@@ -6,6 +6,7 @@ import { useSessionChrome } from '@/components/studio/SessionChrome'
 import { pickDay } from '@/lib/active-workout'
 import Image from 'next/image'
 import { sessionTotals, exerciseLines, prHeadline, recordDetail, encouragement, type ExerciseLine } from '@/lib/session-summary'
+import { timeCut, paceFor, cutHeadline } from '@/lib/time-cut'
 import { durationLabel } from '@/lib/coach-training'
 import ShareSheet from '@/components/studio/ShareSheet'
 import { filterLibrary, MUSCLE_GROUPS, EQUIPMENT_FILTERS } from '@/lib/builder-rules'
@@ -557,6 +558,25 @@ export default function ProgramsPage() {
   const [focusIndex, setFocusIndex] = useState(0)
   /** Exercises the client chose to skip this session. */
   const [skipped, setSkipped] = useState<Record<string, boolean>>({})
+  /**
+   * A session cut down to the time available.
+   *
+   * Keyed `${dayIndex}-${exerciseName}`, holding the reduced set count for an
+   * exercise the cut trimmed. Exercises the cut removed are marked in
+   * `skipped` instead of being filtered out of the day, and that is the whole
+   * reason this integrates safely: skipping already works end to end. The
+   * progress strip counts it, the session tally counts it, the card renders
+   * it, and finishing a session already knows what a skipped exercise means.
+   * Filtering `selected.exercises` instead would have produced a session that
+   * disagreed with itself about what was planned — the set-log keys, the
+   * strip and the end-of-session count all read that list separately.
+   */
+  const [cutSets, setCutSets] = useState<Record<string, number>>({})
+  const [cutMinutes, setCutMinutes] = useState<number | null>(null)
+  /* Which skips belong to the cut rather than to the client. Kept in a ref
+     because undoing a cut must put back exactly what IT removed and nothing
+     the client chose to skip themselves. */
+  const cutDropped = useRef<Set<string>>(new Set())
   /** Exercise name whose demonstration sheet is open over the session. */
   const [demoFor, setDemoFor] = useState<string | null>(null)
   /** Exercise whose swap sheet is open, if any. */
@@ -1232,13 +1252,95 @@ export default function ProgramsPage() {
     return names.size
   }, [swappedExercises])
 
+  /**
+   * Sets prescribed for this exercise TODAY.
+   *
+   * The program's number, unless a time cut reduced it. Every place that asks
+   * "how many sets is this" goes through here, because the one way to break
+   * a trimmed session is for the strip, the tally and the set grid to each
+   * answer that question differently.
+   */
+  const plannedSetsFor = useCallback(
+    (dayIdx: number | null, ex: { name: string; sets: number }) => cutSets[`${dayIdx}-${ex.name}`] ?? ex.sets,
+    [cutSets]
+  )
+
+  /**
+   * How long a set takes THIS client, from their own finished sessions.
+   *
+   * `history` is already loaded for the list further down the page, so this
+   * costs nothing. Somebody who genuinely takes six minutes a set is offered
+   * fewer, not hurried — see paceFor for why the median and not the mean.
+   */
+  const myPace = useMemo(
+    () => paceFor(history.map((h) => ({ durationSeconds: h.duration_seconds, sets: h.set_count }))),
+    [history]
+  )
+
+  /** What the current cut did, for the line under the buttons. */
+  const cutSummary = useMemo(() => {
+    if (cutMinutes === null || !selected) return null
+    return timeCut(
+      selected.exercises.filter((ex) => !isTimedPrescription(ex.reps)).map((ex) => ({ name: ex.name, sets: ex.sets })),
+      cutMinutes,
+      myPace
+    )
+  }, [cutMinutes, selected, myPace])
+
+  /**
+   * Trim today to the time available, or put it back.
+   *
+   * Dropped exercises are marked skipped rather than removed, so every part
+   * of the session agrees about what was planned. Passing null restores the
+   * program — and only clears the skips this function set, so an exercise the
+   * client skipped themselves stays skipped.
+   */
+  const applyTimeCut = (minutes: number | null) => {
+    if (!selected || selectedDay === null) return
+    const trainable = selected.exercises.filter((ex) => !isTimedPrescription(ex.reps))
+
+    if (minutes === null) {
+      setCutMinutes(null)
+      setSkipped((prev) => {
+        const next = { ...prev }
+        for (const key of Object.keys(cutSets)) delete next[key]
+        for (const ex of trainable) {
+          const key = `${selectedDay}-${ex.name}`
+          if (cutDropped.current.has(key)) delete next[key]
+        }
+        return next
+      })
+      cutDropped.current = new Set()
+      setCutSets({})
+      return
+    }
+
+    const result = timeCut(trainable.map((ex) => ({ name: ex.name, sets: ex.sets })), minutes, myPace)
+    const nextSets: Record<string, number> = {}
+    for (const k of result.keep) nextSets[`${selectedDay}-${k.name}`] = k.sets
+    const dropped = new Set(result.dropped.map((n) => `${selectedDay}-${n}`))
+
+    setCutSets(nextSets)
+    setSkipped((prev) => {
+      const next = { ...prev }
+      // Clear the previous cut's skips before applying this one, so moving
+      // from 20 to 45 minutes brings exercises back rather than compounding.
+      // Array.from: this project targets ES5 and cannot iterate a Set directly.
+      for (const key of Array.from(cutDropped.current)) delete next[key]
+      for (const key of Array.from(dropped)) next[key] = true
+      return next
+    })
+    cutDropped.current = dropped
+    setCutMinutes(minutes)
+  }
+
   /** How far through each exercise the client is, for the progress strip. */
   const exerciseProgress = (selected?.exercises ?? []).map((ex) => {
     const key = `${selectedDay}-${ex.name}`
     const rows = setLogs[key] ?? []
     const timed = isTimedPrescription(ex.reps)
     const done = timed ? ((timedLogs[key] ?? '') !== '' ? 1 : 0) : rows.filter((r) => r.logged).length
-    const total = timed ? 1 : ex.sets
+    const total = timed ? 1 : plannedSetsFor(selectedDay, ex)
     return { name: ex.name, done, total, complete: done >= total, skipped: Boolean(skipped[key]) }
   })
 
@@ -1366,7 +1468,13 @@ export default function ProgramsPage() {
     let planned = 0
     for (const ex of selected?.exercises ?? []) {
       if (isTimedPrescription(ex.reps)) continue
-      planned += ex.sets
+      /* A skipped exercise is not outstanding work. Without this, a client
+         who trimmed their session to twenty minutes and then finished it
+         would be told they had logged "6 of 17 sets" on the way out — the
+         prompt that exists to stop somebody ending a session early would be
+         accusing them of exactly that. */
+      if (skipped[`${selectedDay}-${ex.name}`]) continue
+      planned += plannedSetsFor(selectedDay, ex)
       for (const row of setLogs[`${selectedDay}-${ex.name}`] ?? []) {
         if (row.logged) logged++
       }
@@ -2984,10 +3092,11 @@ export default function ProgramsPage() {
                            * column to say so.
                            */
                           const loggedRowCount = setLogs[logKey]?.length ?? 0
-                          const totalSets = Math.max(exercise.sets, loggedRowCount)
-                          const extraSets = totalSets - exercise.sets
+                          const prescribed = plannedSetsFor(selectedDay, exercise)
+                          const totalSets = Math.max(prescribed, loggedRowCount)
+                          const extraSets = totalSets - prescribed
                           const workingSetCount = intensityEnabled ? Math.max(1, totalSets - 1) : totalSets
-                          const fullLogs = setLogs[logKey] ?? Array.from({ length: exercise.sets }, emptyRow)
+                          const fullLogs = setLogs[logKey] ?? Array.from({ length: prescribed }, emptyRow)
                           // Ensure backing array always holds every row so data isn't lost when toggling intensity on/off.
                           const backingLogs = fullLogs.length < totalSets
                             ? [...fullLogs, ...Array.from({ length: totalSets - fullLogs.length }, emptyRow)]
@@ -3194,6 +3303,19 @@ export default function ProgramsPage() {
                                         Swapped
                                       </span>
                                     )}
+                                    {/* Dropped by a time cut.
+                                        Without this the summary line says
+                                        "saving Leg Press for next time" and
+                                        the Leg Press card underneath still
+                                        looks like work to do — the client is
+                                        told once, in a sentence, and then
+                                        contradicted by the list. The card is
+                                        where they will actually look. */}
+                                    {skipped[`${selectedDay}-${exercise.name}`] && (
+                                      <span className="text-badge font-display font-bold px-1.5 py-0.5 rounded bg-white/[0.07] text-ink-3 shrink-0">
+                                        Saved for next time
+                                      </span>
+                                    )}
                                     {/* Changed because of equipment they said
                                         they do not have. Named, never silent:
                                         a client who opens their program and
@@ -3258,7 +3380,7 @@ export default function ProgramsPage() {
                                         in a larger form. */}
                                     {!isOpen && (
                                       <p className="text-ink-3 text-label font-body">
-                                        Reps: {exercise.reps} &middot; {intensityEnabled ? `${workingSetCount} + 2 intensity` : `${totalSets} sets${extraSets > 0 ? ` (${exercise.sets} + ${extraSets})` : ''}`}
+                                        Reps: {exercise.reps} &middot; {intensityEnabled ? `${workingSetCount} + 2 intensity` : `${totalSets} sets${extraSets > 0 ? ` (${prescribed} + ${extraSets})` : ''}`}
                                       </p>
                                     )}
                                     {/* The PR badge is gone, not enlarged.
@@ -4678,6 +4800,72 @@ export default function ProgramsPage() {
                     >
                       Start Workout
                     </button>
+                  )}
+
+                  {/* SHORT ON TIME.
+                      The commonest reason a session does not happen is not
+                      motivation, it is that the hour it needs is not there —
+                      and until now the choice was the whole workout or
+                      nothing. People pick nothing.
+                      Above Start rather than inside the session, because the
+                      decision is made before you walk in. The pace comes from
+                      this client's own finished sessions; the rules for what
+                      survives a cut are in lib/time-cut.ts, and the first
+                      exercise never does. */}
+                  {!sessionActive && selected && selected.exercises.length > 1 && (
+                    <div className="mt-4">
+                      <p className="text-ink-4 text-caption font-display font-bold uppercase tracking-[0.18em]">
+                        Short on time?
+                      </p>
+                      <div className="flex gap-2 mt-2">
+                        {[20, 30, 45].map((mins) => {
+                          const on = cutMinutes === mins
+                          return (
+                            <button
+                              key={mins}
+                              onClick={() => applyTimeCut(on ? null : mins)}
+                              aria-pressed={on}
+                              className={`flex-1 h-tap rounded-control text-label font-display font-bold transition-colors duration-150 ${
+                                on
+                                  ? 'bg-brand-orange/20 border border-brand-orange text-brand-orange'
+                                  : 'bg-white/[0.04] border border-white/[0.08] text-ink-2 hover:bg-white/[0.07]'
+                              }`}
+                            >
+                              {mins} min
+                            </button>
+                          )
+                        })}
+                        <button
+                          onClick={() => applyTimeCut(null)}
+                          aria-pressed={cutMinutes === null}
+                          className={`flex-1 h-tap rounded-control text-label font-display font-bold transition-colors duration-150 ${
+                            cutMinutes === null
+                              ? 'bg-white/[0.12] border border-white/[0.18] text-white'
+                              : 'bg-white/[0.04] border border-white/[0.08] text-ink-2 hover:bg-white/[0.07]'
+                          }`}
+                        >
+                          Full
+                        </button>
+                      </div>
+                      {/* What the cut did, said plainly. A session that
+                          quietly became easier is how somebody stops trusting
+                          the number at the end of it. */}
+                      {cutMinutes !== null && cutSummary && (
+                        <p className="text-ink-2 text-label font-body mt-2.5 leading-relaxed">
+                          {cutHeadline(cutSummary)}
+                          {cutSummary.dropped.length > 0 && (
+                            <span className="text-ink-4">
+                              {' · '}saving {cutSummary.dropped.join(', ')} for next time
+                            </span>
+                          )}
+                          {cutSummary.overruns && (
+                            <span className="text-state-warning">
+                              {' · '}this will run a little over
+                            </span>
+                          )}
+                        </p>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>
