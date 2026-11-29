@@ -45,7 +45,7 @@ const tiers: Tier[] = [
    */
   {
     name: 'The Accelerator',
-    monthlyPrice: 397,
+    monthlyPrice: 249,
     tagline: TIER_EXPERIENCE.accelerator.headline,
     featured: true,
     features: ['Everything in The Blueprint', ...TIER_EXPERIENCE.accelerator.includes],

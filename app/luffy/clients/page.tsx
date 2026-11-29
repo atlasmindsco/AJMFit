@@ -560,7 +560,7 @@ export default function ClientsPage() {
                     tier: 'The Accelerator',
                     count: clients.filter((c) => c.application?.tier === 'accelerator' && c.status === 'active').length,
                     color: '#1A7BFF',
-                    price: '$397/mo',
+                    price: '$249/mo',
                   },
                   {
                     tier: 'The Blueprint',

@@ -23,7 +23,7 @@ const tiers = [
   },
   {
     name: 'The Accelerator',
-    price: '$397',
+    price: '$249',
     tagline: 'For those ready to level up.',
     equipment: 'Dumbbells, Bands, or Full Home Gym',
     featured: true,

@@ -14,7 +14,7 @@ const labelCls = 'text-ink-4 text-caption font-display uppercase tracking-wide b
 
 const TIERS = [
   { name: 'The Blueprint', price: '$19.97/mo', features: 'Self-guided, full app access' },
-  { name: 'The Accelerator', price: '$397/mo', features: 'Custom program + weekly check-ins' },
+  { name: 'The Accelerator', price: '$249/mo', features: 'Custom program + weekly check-ins' },
   { name: 'The Full Experience', price: '$697/mo', features: 'Everything + 2x live training/week' },
 ]
 

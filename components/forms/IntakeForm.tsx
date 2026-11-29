@@ -62,7 +62,7 @@ const tierOptions = [
   {
     value: 'accelerator',
     label: 'The Accelerator',
-    monthlyPrice: 397,
+    monthlyPrice: 249,
     tagline: 'For those ready to level up.',
     featured: true,
     // From TIER_EXPERIENCE, so the form someone applies through promises the

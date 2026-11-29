@@ -32,14 +32,15 @@ const TIERS = [
      THE WEEKLY PRICE HAD TO MOVE WITH IT. The pricing page offers a
      monthly/weekly toggle, and $100 a week against $249 a month would have
      made weekly 74% dearer than monthly for the same thing. At $397 the
-     weekly premium was 9% annualised ($5,200 against $4,764); $65 keeps
-     roughly that relationship against $249 ($3,380 against $2,988).
+     pricing page derives weekly as monthly/4, so $63 keeps that rule true
+     for every tier rather than making the page advertise one price and
+     Stripe charge another.
 
      EXISTING SUBSCRIPTIONS ARE NOT AFFECTED by running this. Stripe prices
      are immutable: the script creates a new one, moves the lookup key, and
      archives the old. Anyone already on $397 stays on $397 until somebody
      deliberately migrates them. */
-  { id: 'accelerator',     name: 'The Accelerator',     monthly: 24900, weekly: 6500 },
+  { id: 'accelerator',     name: 'The Accelerator',     monthly: 24900, weekly: 6300 },
   { id: 'full-experience', name: 'The Full Experience', monthly: 69700, weekly: 17500 },
 ]
 
