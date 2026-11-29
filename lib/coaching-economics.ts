@@ -141,7 +141,24 @@ export const PROPOSED: Record<'blueprint' | 'momentum' | 'accelerator' | 'full-e
   momentum: {
     price: 99,
     commitment: {
-      writtenCheckInMinutes: 15,
+      /* MEASURED, NOT GUESSED — 29 Nov 2026. Anthony timed a written
+         check-in at 25 minutes. This was 15 when it was a guess, and the
+         guess flattered the plan badly:
+
+           10 min  $68.94/hour
+           15 min  $54.76/hour   <- the guess
+           25 min  $38.64/hour   <- the truth
+
+         At the measured figure, $99 a month is the worst-paid thing in the
+         business: below Accelerator's $54.88, below Full Experience's
+         $61.06, and less than half the $87.54 Accelerator earns at its
+         current $397. To clear $60 an hour the plan needs about $154 a
+         month; to match Accelerator's current rate it needs about $223,
+         which runs into Accelerator itself.
+         So a 25-minute check-in is not a $99 product. Either the price
+         moves, the check-in gets shorter, or it goes fortnightly. That is a
+         decision for Anthony and it is written up rather than taken. */
+      writtenCheckInMinutes: 25,
       weeklyCallMinutes: 0,
       liveTrainingMinutes: 0,
       monthlyProgrammingMinutes: 20,

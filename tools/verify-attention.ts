@@ -7,6 +7,7 @@
  * to, are not cosmetic mistakes — so they are asserted here rather than left
  * to whoever edits the list next.
  */
+import { LAYOFF_DAYS, LONG_LAYOFF_DAYS } from '@/lib/progression'
 import { attentionCards, topAttention, PR_FRESH_DAYS, type AttentionInput } from '../lib/attention.ts'
 
 const W = (s: any, n: number) => String(s).padEnd(n)
@@ -130,6 +131,32 @@ console.log('\nTHE CARDS THAT NEED EVIDENCE\n')
   g('a week quiet is acknowledged', kinds(calm({ daysSinceLastWorkout: 9 })).includes('back_after_break'))
   g('and never scolds', !/\b(missed|failed|should have|behind)\b/i.test(
     attentionCards(calm({ daysSinceLastWorkout: 30 })).find((c) => c.kind === 'back_after_break')?.detail ?? ''))
+  /* THE GREETING HAS TO MATCH THE SESSION.
+     This card used to promise "the weights are still there" at every length
+     of absence, while lib/progression takes 10% off from fourteen days and
+     15% from twenty-eight. Somebody back after a month was told their old
+     numbers were waiting and then handed a deload one screen later — and the
+     friendlier of the two messages was the one that gets people hurt. */
+  const breakDetail = (days: number) =>
+    attentionCards(calm({ daysSinceLastWorkout: days })).find((c) => c.kind === 'back_after_break')?.detail ?? ''
+  g('inside two weeks, the weights really are still there',
+    breakDetail(9).includes('still there'), breakDetail(9))
+  g('at the deload threshold it stops saying that',
+    !breakDetail(LAYOFF_DAYS).includes('still there'), breakDetail(LAYOFF_DAYS))
+  g('and says the session starts lighter instead',
+    /lighter/i.test(breakDetail(LAYOFF_DAYS)), breakDetail(LAYOFF_DAYS))
+  g('a long layoff reads differently again',
+    breakDetail(LONG_LAYOFF_DAYS) !== breakDetail(LAYOFF_DAYS), breakDetail(LONG_LAYOFF_DAYS))
+  g('and never claims the old weights at any length',
+    [14, 21, 28, 60, 200].every((d) => !breakDetail(d).includes('still there')))
+  /* The brief's ask: offer a shorter way back in, rather than the full
+     session or nothing. */
+  g('a comeback is offered a shorter session', /twenty minutes/i.test(breakDetail(30)), breakDetail(30))
+  /* And no catch-up, at any length. The rotation does not owe anybody the
+     sessions they did not do. */
+  g('no catch-up is ever demanded',
+    [14, 30, 90].every((d) => !/catch up|make up|owe|double/i.test(breakDetail(d))))
+
   g('trained yesterday, silent', !kinds(calm({ daysSinceLastWorkout: 1 })).includes('back_after_break'))
   g('never trained, silent', !kinds(calm({ daysSinceLastWorkout: null })).includes('back_after_break'), 'that is the coach\'s job')
 }

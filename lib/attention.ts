@@ -81,6 +81,10 @@ export interface AttentionInput {
 export const PR_FRESH_DAYS = 14
 
 /** Quiet for this long and coming back deserves acknowledging. */
+/* The engine's own thresholds, imported rather than repeated — see the note
+   on them in lib/progression.ts for what repeating them cost. */
+import { LAYOFF_DAYS, LONG_LAYOFF_DAYS } from '@/lib/progression'
+
 const BREAK_DAYS = 7
 
 /** A block closing inside this window is worth flagging. */
@@ -229,11 +233,29 @@ export function attentionCards(input: AttentionInput): AttentionCard[] {
   //    in the reminders already handles chasing, and this is the moment they
   //    returned, which is the wrong time to tell someone off.
   if (input.daysSinceLastWorkout !== null && input.daysSinceLastWorkout >= BREAK_DAYS) {
+    const away = input.daysSinceLastWorkout
+    /* WHAT THIS SAYS HAS TO MATCH WHAT THE SESSION DOES.
+       It used to say "the weights are still there" at every length of
+       absence. From fourteen days the progression engine takes 10% off and
+       from twenty-eight it takes 15%, so anybody back after a month was
+       promised their old numbers here and handed a deload one screen later.
+       The thresholds are imported from the engine rather than repeated, so
+       the two cannot drift apart again. */
+    const detail =
+      away >= LONG_LAYOFF_DAYS
+        ? `It has been ${away} days. Today starts well back and builds up — that is on purpose, and it returns faster than you would think.`
+        : away >= LAYOFF_DAYS
+          ? `It has been ${away} days. Today starts a little lighter and builds from there.`
+          : `It has been ${away} days. Start where you left off — the weights are still there.`
     cards.push({
       kind: 'back_after_break',
       rank: 5,
       title: 'Good to see you back',
-      detail: `It has been ${input.daysSinceLastWorkout} days. Start where you left off — the weights are still there.`,
+      /* No catch-up, and no count of what was missed. The rotation does not
+         owe anybody the sessions they did not do, and the reminder ladder
+         has already done any chasing there was to do. This is the moment
+         they came back, which is the worst possible moment to bring it up. */
+      detail: away >= LAYOFF_DAYS ? `${detail} Short on time? Twenty minutes still counts.` : detail,
       href: '/studio/programs',
       tone: 'good',
       dismissible: true,

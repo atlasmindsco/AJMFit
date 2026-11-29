@@ -62,12 +62,36 @@ console.log('\nTHE LADDER DOES NOT SCALE WHAT HE EARNS\n')
 /* Fill the month with any coached plan and the answer is roughly the same.
    The plans differ in price and in how many clients he carries; they do not
    differ much in what his month is worth. */
-const revenues = coached.map((c) => c.capacityRevenue)
-const spread = (Math.max(...revenues) - Math.min(...revenues)) / Math.min(...revenues)
-ok(spread < 0.1, 'a full month of any coached plan is within 10% of the others', revenues.map((r) => '$' + r).join(' / '))
-for (const [i, k] of coachedKeys.entries()) {
-  ok(coached[i].perHour > 40 && coached[i].perHour < 100, `${k} sits in the $40-100/hour band`, `$${coached[i].perHour}`)
-}
+/* Accelerator and Full Experience still converge: a 2.8x price difference
+   worth 3% of a month. More expensive plans buy fewer, more demanding
+   clients rather than a better month. */
+const bigTwo = [coached[1], coached[2]].map((c) => c.capacityRevenue)
+const spread = (Math.max(...bigTwo) - Math.min(...bigTwo)) / Math.min(...bigTwo)
+ok(spread < 0.1, 'a full month of accelerator or full experience is within 10%', bigTwo.map((r) => '$' + r).join(' / '))
+ok(coached[1].perHour > 40 && coached[1].perHour < 100, 'accelerator sits in the $40-100/hour band', `$${coached[1].perHour}`)
+ok(coached[2].perHour > 40 && coached[2].perHour < 100, 'full-experience sits in the $40-100/hour band', `$${coached[2].perHour}`)
+
+console.log('\nAND MOMENTUM AT $99 IS NOW THE WORST-PAID THING IN THE BUSINESS\n')
+/* These three assertions used to say the opposite. They failed the moment a
+   guessed 15-minute check-in was replaced by a measured 25-minute one, which
+   is the entire reason the minutes live in code: the conclusion moved and the
+   tests moved with it instead of quietly passing.
+   Delete this section when the price, the length or the frequency changes --
+   whichever Anthony picks. */
+ok(coached[0].perHour < 40, 'it earns under $40 an hour', `$${coached[0].perHour}`)
+ok(coached[0].perHour < coached[1].perHour, 'less than accelerator', `$${coached[0].perHour} vs $${coached[1].perHour}`)
+ok(coached[0].perHour < coached[2].perHour, 'and less than full experience', `$${coached[0].perHour} vs $${coached[2].perHour}`)
+ok(
+  coached[0].capacityRevenue < Math.min(...bigTwo) * 0.85,
+  'and a month full of it is worth materially less than either',
+  `$${coached[0].capacityRevenue}`
+)
+/* What it would take to fix by price alone. $223 collides with Accelerator
+   at $249, which is the real finding: at 25 minutes there is no room for a
+   written-only plan between Blueprint and Accelerator. */
+const needFor = (target: number) => Math.ceil((coached[0].hours * target + STRIPE_FIXED) / (1 - STRIPE_PERCENT))
+ok(needFor(60) > 140 && needFor(60) < 170, 'reaching $60/hour needs about $154 a month', `$${needFor(60)}`)
+ok(needFor(87) > 210, "and matching accelerator's current rate needs about $223", `$${needFor(87)}`)
 
 console.log('\nCUTTING A PRICE CUTS THE RATE, WITH NO VOLUME TO MAKE IT BACK\n')
 /* The brief proposes dropping Accelerator from $397 to $249. The commitment
@@ -95,7 +119,7 @@ ok(
    that takes proportionally less time is not a worse plan. */
 const mo = tierEconomics(99, PROPOSED.momentum.commitment, BUDGET)
 const ac = tierEconomics(249, PROPOSED.accelerator.commitment, BUDGET)
-ok(Math.abs(mo.perHour - ac.perHour) < 10, '$99 and $249 earn within $10/hour of each other', `$${mo.perHour} vs $${ac.perHour}`)
+ok(mo.perHour < ac.perHour - 10, 'and at a measured 25 minutes $99 is well BELOW $249 per hour', `$${mo.perHour} vs $${ac.perHour}`)
 
 console.log('\nNOTHING ODD BREAKS IT\n')
 const empty = { writtenCheckInMinutes: 0, weeklyCallMinutes: 0, liveTrainingMinutes: 0, monthlyProgrammingMinutes: 0, monthlyAdHocMinutes: 0 }

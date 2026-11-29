@@ -129,8 +129,18 @@ const CUTBACK_FRACTION = 0.1
  */
 const STALL_PATIENCE_WITHOUT_RIR = 2
 
-const LAYOFF_DAYS = 14
-const LONG_LAYOFF_DAYS = 28
+/**
+ * When a comeback stops being a continuation.
+ *
+ * Exported because the home screen has to agree with this. It greets a
+ * returning client, and it used to say "start where you left off — the
+ * weights are still there" from seven days onward, while this file quietly
+ * took 10% off at fourteen and 15% at twenty-eight. Somebody back after a
+ * month was promised their old numbers on one screen and handed a deload on
+ * the next. Two sources, and the friendlier one was the dangerous one.
+ */
+export const LAYOFF_DAYS = 14
+export const LONG_LAYOFF_DAYS = 28
 
 /**
  * Did onboarding actually tell us anything about training age?
