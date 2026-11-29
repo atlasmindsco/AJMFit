@@ -8,7 +8,18 @@ const db = supabase as any
 
 export type UserStatus = 'pending' | 'active' | 'paused' | 'cancelled'
 export type ApplicationStatus = 'pending' | 'reviewing' | 'accepted' | 'declined'
-export type Tier = 'blueprint' | 'accelerator' | 'full-experience'
+/* The trainer portal used to declare its OWN Tier union here, a third list of
+   the plan names alongside the one in lib/stripe/catalog.ts and the labels
+   map below it. That is why adding a fourth plan produced a type error in the
+   catalogue and total silence in the portal: the coach's side of the product
+   had a private idea of what the memberships were, and it was wrong the
+   moment the real list changed.
+   Re-exported rather than just imported, because files already import Tier
+   from here and the point is to remove the second definition, not to make
+   work. */
+export type { Tier } from '@/lib/stripe/catalog'
+import type { Tier } from '@/lib/stripe/catalog'
+import { TIER_LABELS } from '@/lib/stripe/catalog'
 
 export interface ClientRow {
   id: string
@@ -159,12 +170,11 @@ export async function setUserStatus(userId: string, status: UserStatus) {
   if (error) throw error
 }
 
-const TIER_LABELS: Record<Tier, string> = {
-  blueprint: 'The Blueprint',
-  accelerator: 'The Accelerator',
-  'full-experience': 'The Full Experience',
-}
-
+/* The labels used to be written out again here, a second copy of the map in
+   lib/stripe/catalog.ts. Two lists of the plan names is one list that gets
+   forgotten the day a plan is added — which is exactly what happened: adding
+   a fourth tier produced a type error in the catalogue and silence here. One
+   source now. */
 export function tierLabel(tier: Tier | null | undefined): string {
   if (!tier) return ', '
   return TIER_LABELS[tier]

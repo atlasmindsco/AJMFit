@@ -58,6 +58,15 @@ export const TIER_SCHEDULING: Record<Tier, TierScheduling> = {
     onboardingSlug: null,
     weekly: [],
   },
+  /* Momentum books nothing. Its check-in is written, and that is the line
+     between it and Accelerator: the next plan up is where a client gets
+     Anthony's actual time on a call. If Momentum ever gains a welcome call,
+     it stops being a $99 product — a 30-minute call per client per month is
+     the whole margin. */
+  momentum: {
+    onboardingSlug: null,
+    weekly: [],
+  },
   accelerator: {
     // Calendly event "Onboarding Call" (default slug '30min').
     onboardingSlug: '30min',

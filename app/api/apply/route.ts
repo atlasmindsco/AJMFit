@@ -3,11 +3,11 @@ import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendMail, applicationNotificationHTML } from '@/lib/email'
 
-const TIER_LABELS: Record<string, string> = {
-  blueprint: 'The Blueprint',
-  accelerator: 'The Accelerator',
-  'full-experience': 'The Full Experience',
-}
+/* A fourth copy of the plan names used to live here, typed Record<string,
+   string> — so unlike the other copies it produced no type error when a plan
+   was added, and an applicant on the new plan would have been emailed
+   "undefined" as the thing they had just applied for. One source now. */
+import { TIER_LABELS } from '@/lib/stripe/catalog'
 const COACH_EMAIL = 'anthony@ajmfit.com'
 
 /**

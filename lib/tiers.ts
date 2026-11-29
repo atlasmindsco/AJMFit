@@ -85,6 +85,35 @@ export const TIER_EXPERIENCE: Record<Tier, TierExperience> = {
       'Message Anthony Monday to Friday',
     ],
   },
+  /* MOMENTUM — sells consistency, not coaching.
+     For somebody who knows roughly what to do and does not do it. The
+     difference from Blueprint is that a person maintains the program and
+     reads the check-in; the difference from Accelerator is that none of it
+     happens on a call.
+
+     WHAT IT DELIBERATELY DOES NOT PROMISE, and why each one is absent:
+     - `coachInitiates: false`. The plan described "support when the customer
+       falls behind", which means noticing that they have. Nothing notices
+       yet — inactivity detection is phase 4. Promising it now would be the
+       exact failure verify-tier-promises exists to catch: a flag with no
+       mechanism is a bill for something the product does not do.
+     - No calls at all (see TIER_SCHEDULING). Written only.
+     - 72 hours, not 48. Accelerator pays for 48 and must stay clearly
+       faster, or the more expensive plan is worse value on the one thing a
+       client measures. */
+  momentum: {
+    headline: 'Someone keeps your program moving, and reads what you log.',
+    responseHours: 72,
+    weeklyCheckIn: true,
+    coachInitiates: false,
+    programReview: 'Adjusted monthly, and at the end of each block',
+    includes: [
+      'Anthony assigns your program and adjusts it monthly',
+      'Weekly written check-in, answered within 72 hours',
+      'Nutrition targets set for you',
+      'Everything in The Blueprint',
+    ],
+  },
   accelerator: {
     headline: 'A program built for you, and someone who notices whether you do it.',
     responseHours: 48,
@@ -114,6 +143,21 @@ export const TIER_EXPERIENCE: Record<Tier, TierExperience> = {
   },
 }
 
+/**
+ * Does a human read this client's week?
+ *
+ * Derived from the promises rather than listed by hand. It used to name
+ * accelerator and full-experience, which was correct right up until a fourth
+ * plan existed — and then wrong in a way nothing would have reported.
+ * Momentum sells a weekly written check-in, so a Momentum client IS coached;
+ * with the old hard-coded list the product would have taken their money and
+ * then skipped them everywhere coaching is handled: the check-in prompt on
+ * their home screen, the coach's roster, the reply-overdue tracking.
+ *
+ * The definition is "somebody reads what you logged", which is the thing all
+ * the paid plans actually have in common and the thing Blueprint does not.
+ */
 export function isCoached(tier: Tier | null | undefined): boolean {
-  return tier === 'accelerator' || tier === 'full-experience'
+  if (!tier) return false
+  return TIER_EXPERIENCE[tier]?.weeklyCheckIn === true
 }
