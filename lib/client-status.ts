@@ -15,6 +15,7 @@ export type ClientStatus =
   | 'no_program'
   | 'review_needed'
   | 'never_started'
+  | 'not_started_yet'
   | 'at_risk'
   | 'needs_attention'
   | 'check_in_due'
@@ -25,6 +26,9 @@ export const STATUS_META: Record<ClientStatus, { label: string; tone: string; do
   no_program: { label: 'Needs a program', tone: 'text-state-danger', dot: 'bg-state-danger' },
   review_needed: { label: 'Review needed', tone: 'text-brand-blue', dot: 'bg-brand-blue' },
   never_started: { label: 'Never started', tone: 'text-state-danger', dot: 'bg-state-danger' },
+  /* Amber, not red: this is a nudge, not a verdict. Six of the eight people
+     who ever trained here were in this state first. */
+  not_started_yet: { label: 'Not started yet', tone: 'text-state-warning', dot: 'bg-state-warning' },
   at_risk: { label: 'At risk', tone: 'text-state-danger', dot: 'bg-state-danger' },
   needs_attention: { label: 'Needs attention', tone: 'text-state-warning', dot: 'bg-state-warning' },
   check_in_due: { label: 'Check-in due', tone: 'text-white/60', dot: 'bg-white/40' },
@@ -112,7 +116,39 @@ const daysSince = (iso: string | null): number | null =>
 // weekend does not bury it, short enough that it clears once addressed.
 const PAIN_WINDOW_DAYS = 14
 
+/**
+ * THE WINDOW IN WHICH PEOPLE ACTUALLY BEGIN, measured rather than assumed.
+ *
+ * This used to be one number: three days, after which a client was labelled
+ * "Never started" in red. Checked against every client who has ever trained
+ * here, that label would have been wrong about most of them.
+ *
+ *   same day  Alexandro — then 17 sessions
+ *   same day  Chance
+ *     2 days  Twan
+ *     9 days  Ruth
+ *    19 days  (test account)
+ *    27 days  Luis — then 55 sessions, the most of anyone
+ *    53 days  Jamel — then 6
+ *    59 days  Anthony — then 8
+ *
+ * Five of the eight people who ever logged a set would have been marked
+ * "Never started" in danger red before they began, including the two who went
+ * on to train most. A status that is wrong about the best client in the
+ * product is worse than no status: it teaches the coach to ignore the colour,
+ * and it is a verdict delivered during the window when a message would
+ * actually have worked.
+ *
+ * So there are two states now. Up to thirty days somebody has NOT STARTED
+ * YET, which is a prompt — six of the eight arrived inside it. Past thirty it
+ * says never, which by then is a fair description.
+ *
+ * These are small numbers from one small roster and they should be re-read
+ * when there are more. The point is not that thirty is exact; it is that
+ * three was contradicted by the only evidence available.
+ */
 const NEVER_STARTED_GRACE_DAYS = 3
+const STILL_MIGHT_START_DAYS = 30
 
 export function clientStatus({
   coached,
@@ -208,6 +244,12 @@ export function clientStatus({
     const age = daysSince(signedUpAt ?? null)
     if (age != null && age < NEVER_STARTED_GRACE_DAYS) {
       return { status: 'on_track', reason: `Joined ${age === 0 ? 'today' : `${age}d ago`}, not started yet` }
+    }
+    if (age != null && age < STILL_MIGHT_START_DAYS) {
+      return {
+        status: 'not_started_yet',
+        reason: `Joined ${age} days ago, hasn't trained yet`,
+      }
     }
     return {
       status: 'never_started',
@@ -307,6 +349,9 @@ export const STATUS_ORDER: ClientStatus[] = [
   'review_needed',
   'never_started',
   'at_risk',
+  /* Below at_risk: somebody who has stopped is a more urgent conversation
+     than somebody who has not begun, because they have already judged it. */
+  'not_started_yet',
   'needs_attention',
   'check_in_due',
   'on_track',

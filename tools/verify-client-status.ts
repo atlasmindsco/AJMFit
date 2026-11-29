@@ -62,12 +62,32 @@ console.log('NEVER STARTED IS NOT THE SAME AS GONE QUIET\n')
   const d2 = clientStatus({ ...base, lastWorkoutAt: null, signedUpAt: ago(2) })
   g('day 2, still inside the grace', d2.status === 'on_track', d2.status)
 
+  /* Day 3 used to return never_started, in danger red. Checked against every
+     client who has ever trained in this product, that verdict would have
+     been wrong about five of the eight — including Luis, who began on day 27
+     and then logged more sessions than anybody, and Jamel, who began on day
+     53. A status that is wrong about the best client in the product teaches
+     the coach to ignore the colour.
+     Three days still ends the silence, because somebody should see it; it
+     just no longer says "never". */
   const d3 = clientStatus({ ...base, lastWorkoutAt: null, signedUpAt: ago(3) })
-  g('day 3 -> never_started', d3.status === 'never_started', d3.status)
+  g('day 3 -> not started YET, not never', d3.status === 'not_started_yet', d3.status)
   g('and the reason names the age', d3.reason.includes('3 days'), d3.reason)
+  g("and it is amber, because it is a nudge", STATUS_META.not_started_yet.tone.includes('warning'), STATUS_META.not_started_yet.tone)
 
+  /* The real arrivals, by day, from the live database. Every one of these
+     must read as still-worth-a-message rather than as a write-off. */
+  for (const day of [9, 19, 27, 29]) {
+    const s = clientStatus({ ...base, lastWorkoutAt: null, signedUpAt: ago(day) })
+    g(`day ${day} is still a nudge`, s.status === 'not_started_yet', s.status)
+  }
+
+  /* Past thirty, "never" is a fair description. */
   const d30 = clientStatus({ ...base, lastWorkoutAt: null, signedUpAt: ago(30) })
-  g('a month in, never trained', d30.status === 'never_started', d30.reason)
+  g('day 30 -> never_started', d30.status === 'never_started', d30.reason)
+  const d60 = clientStatus({ ...base, lastWorkoutAt: null, signedUpAt: ago(60) })
+  g('and it stays that way', d60.status === 'never_started', d60.reason)
+  g('never_started is still red', STATUS_META.never_started.tone.includes('danger'), STATUS_META.never_started.tone)
 
   // Trained once, then stopped: a different problem, a different status.
   const quit = clientStatus({ ...base, lastWorkoutAt: day(40), signedUpAt: ago(90) })
@@ -141,7 +161,16 @@ console.log('\nTHE SET STAYS SMALL AND ORDERED\n')
   // which blamed them for the coach's omission. This assertion still said six
   // and went red the day they landed; counting a number is only worth doing
   // if somebody updates it when the number changes on purpose.
-  g('eight statuses, no more', STATUS_ORDER.length === 8, String(STATUS_ORDER.length))
+  // Nine now. not_started_yet was split out of never_started once the real
+  // arrival times were measured — see the note on STILL_MIGHT_START_DAYS.
+  g('nine statuses, no more', STATUS_ORDER.length === 9, String(STATUS_ORDER.length))
+  // The split only works if the two sit apart: a write-off must outrank a
+  // nudge, or the coach reads them as the same thing again.
+  g(
+    'a write-off outranks a nudge',
+    STATUS_ORDER.indexOf('never_started') < STATUS_ORDER.indexOf('not_started_yet'),
+    `never=${STATUS_ORDER.indexOf('never_started')} yet=${STATUS_ORDER.indexOf('not_started_yet')}`
+  )
   g('every status has a label', STATUS_META && STATUS_ORDER.every((s) => Boolean(STATUS_META[s as ClientStatus]?.label)))
   // Pain outranks everything: it is the only one that cannot wait for the
   // daily digest. A client with no program comes next, because that is the
