@@ -139,7 +139,18 @@ export const PROPOSED: Record<'blueprint' | 'momentum' | 'accelerator' | 'full-e
     },
   },
   momentum: {
-    price: 99,
+    /* $154, set 29 Nov 2026, and chosen rather than guessed: it is the price
+       at which a measured 25-minute check-in clears $60 an hour. At $99 the
+       same plan paid $38.64, which was the worst-paid thing in the business.
+       It also fixes the ladder. $19.97 to $397 was a 20x step with nothing in
+       it; $19.97 / $154 / $249 / $697 is a shape somebody can choose from.
+       WHAT IT BUYS IS A HARDER SELL, and that is the honest cost of the
+       decision. At $99 the comparison was Kickoff at $95. At $154 it is
+       Future at $149-199 and Trainwell at $99-149, both of which give far
+       more contact than one written check-in a week. The thing that has to
+       carry the difference is that the coach is Anthony rather than whoever
+       a marketplace assigns. */
+    price: 154,
     commitment: {
       /* MEASURED, NOT GUESSED — 29 Nov 2026. Anthony timed a written
          check-in at 25 minutes. This was 15 when it was a guess, and the

@@ -71,27 +71,41 @@ ok(spread < 0.1, 'a full month of accelerator or full experience is within 10%',
 ok(coached[1].perHour > 40 && coached[1].perHour < 100, 'accelerator sits in the $40-100/hour band', `$${coached[1].perHour}`)
 ok(coached[2].perHour > 40 && coached[2].perHour < 100, 'full-experience sits in the $40-100/hour band', `$${coached[2].perHour}`)
 
-console.log('\nAND MOMENTUM AT $99 IS NOW THE WORST-PAID THING IN THE BUSINESS\n')
-/* These three assertions used to say the opposite. They failed the moment a
-   guessed 15-minute check-in was replaced by a measured 25-minute one, which
-   is the entire reason the minutes live in code: the conclusion moved and the
-   tests moved with it instead of quietly passing.
-   Delete this section when the price, the length or the frequency changes --
-   whichever Anthony picks. */
-ok(coached[0].perHour < 40, 'it earns under $40 an hour', `$${coached[0].perHour}`)
-ok(coached[0].perHour < coached[1].perHour, 'less than accelerator', `$${coached[0].perHour} vs $${coached[1].perHour}`)
-ok(coached[0].perHour < coached[2].perHour, 'and less than full experience', `$${coached[0].perHour} vs $${coached[2].perHour}`)
+console.log('\nMOMENTUM AT $154 PAYS FOR THE 25 MINUTES IT COSTS\n')
+/* This section has now been rewritten twice by its own numbers, which is the
+   entire reason the minutes and the price live in code.
+   First it said the three coached plans converged -- true when a check-in was
+   a guessed 15 minutes. Then the check-in was measured at 25 and the same
+   assertions failed, so they were rewritten to say $99 was the worst-paid
+   thing in the business. Then the price moved to $154 and they failed again.
+   Each time the conclusion moved the tests moved with it rather than quietly
+   passing, which is what they are for. */
+ok(coached[0].price === 154, 'the price is the one that clears $60 an hour', `$${coached[0].price}`)
+ok(coached[0].perHour >= 60, 'and it does', `$${coached[0].perHour}`)
+ok(coached[0].perHour > coached[1].perHour, 'better than accelerator at $249', `$${coached[0].perHour} vs $${coached[1].perHour}`)
 ok(
-  coached[0].capacityRevenue < Math.min(...bigTwo) * 0.85,
-  'and a month full of it is worth materially less than either',
-  `$${coached[0].capacityRevenue}`
+  coached[0].capacityRevenue > Math.max(...bigTwo),
+  'and a month full of it is worth more than a month of either',
+  `$${coached[0].capacityRevenue} vs ${bigTwo.map((r) => '$' + r).join(' / ')}`
 )
-/* What it would take to fix by price alone. $223 collides with Accelerator
-   at $249, which is the real finding: at 25 minutes there is no room for a
-   written-only plan between Blueprint and Accelerator. */
+
+console.log('\nWHICH LEAVES ACCELERATOR AT $249 THE WEAKEST COACHED PLAN\n')
+/* The consequence nobody asked for. Cutting Accelerator from $397 to $249
+   was proposed before Momentum had a measured cost; now the cheaper plan
+   earns more per hour AND more per filled month, while asking far less of
+   the coach. A $249 plan that pays less than a $154 one is a plan selling
+   the coach's time at a discount he did not choose.
+   These assertions are a flag, not an approval. Delete them if Accelerator
+   is repriced. */
+ok(coached[1].perHour < coached[0].perHour, 'it pays less per hour than the cheaper plan', `$${coached[1].perHour} vs $${coached[0].perHour}`)
+ok(coached[1].hours > coached[0].hours * 1.5, 'while costing over half again as much of his time', `${coached[1].hours}h vs ${coached[0].hours}h`)
+const acceleratorAtOldPrice = tierEconomics(397, PROPOSED.accelerator.commitment, BUDGET)
+ok(acceleratorAtOldPrice.perHour > coached[0].perHour, 'at its current $397 it would still beat Momentum', `$${acceleratorAtOldPrice.perHour}`)
+
+/* The arithmetic that chose $154, kept so the choice can be rechecked. */
 const needFor = (target: number) => Math.ceil((coached[0].hours * target + STRIPE_FIXED) / (1 - STRIPE_PERCENT))
-ok(needFor(60) > 140 && needFor(60) < 170, 'reaching $60/hour needs about $154 a month', `$${needFor(60)}`)
-ok(needFor(87) > 210, "and matching accelerator's current rate needs about $223", `$${needFor(87)}`)
+ok(needFor(60) > 140 && needFor(60) < 170, '$60/hour needs about $154 a month', `$${needFor(60)}`)
+ok(needFor(87) > 210, "and matching accelerator's old rate would need about $223", `$${needFor(87)}`)
 
 console.log('\nCUTTING A PRICE CUTS THE RATE, WITH NO VOLUME TO MAKE IT BACK\n')
 /* The brief proposes dropping Accelerator from $397 to $249. The commitment
@@ -102,24 +116,22 @@ ok(at397.hours === at249.hours, 'the work is identical at either price', `${at24
 ok(at249.perHour < at397.perHour * 0.7, 'so a 37% price cut is a 37% pay cut', `$${at397.perHour} -> $${at249.perHour}`)
 ok(at397.capacity === at249.capacity, 'and he cannot take more clients to make it up', `${at249.capacity} either way`)
 
-console.log('\nTHE $99 PLAN RESTS ENTIRELY ON THE LENGTH OF A CHECK-IN\n')
-/* The number to watch the day real check-ins start arriving. */
-const budgets = [100, 75, 60, 50].map((t) => [t, checkInMinutesBudget(99, PROPOSED.momentum.commitment, t)] as const)
+console.log('\nAND IT STILL RESTS ON THE LENGTH OF A CHECK-IN\n')
+/* The price now fits a 25-minute check-in. Nothing holds it there. These are
+   the numbers to re-read the first time check-ins routinely run long. */
+const price = PROPOSED.momentum.price
+const budgets = [100, 75, 60, 50].map((t) => [t, checkInMinutesBudget(price, PROPOSED.momentum.commitment, t)] as const)
 for (const [target, mins] of budgets) {
   console.log(`        $${target}/hour needs a check-in under ${mins} minutes`)
 }
-ok(budgets[0][1] < 6, 'to clear $100/hour it must take under six minutes', `${budgets[0][1]} min`)
+ok(budgets[2][1] >= 25, 'at $154 a 25 minute check-in clears $60/hour', `${budgets[2][1]} min of room`)
+ok(budgets[0][1] < 25, 'but $100/hour would need a much shorter one', `${budgets[0][1]} min`)
 ok(budgets[0][1] < budgets[3][1], 'and a lower target buys more time, as it must')
 ok(
   monthlyHours(PROPOSED.momentum.commitment) < monthlyHours(PROPOSED.accelerator.commitment),
   'momentum costs him less time per client than accelerator',
   `${monthlyHours(PROPOSED.momentum.commitment)}h vs ${monthlyHours(PROPOSED.accelerator.commitment)}h`
 )
-/* And yet lands at the same hourly rate — which is the point. A cheaper plan
-   that takes proportionally less time is not a worse plan. */
-const mo = tierEconomics(99, PROPOSED.momentum.commitment, BUDGET)
-const ac = tierEconomics(249, PROPOSED.accelerator.commitment, BUDGET)
-ok(mo.perHour < ac.perHour - 10, 'and at a measured 25 minutes $99 is well BELOW $249 per hour', `$${mo.perHour} vs $${ac.perHour}`)
 
 console.log('\nNOTHING ODD BREAKS IT\n')
 const empty = { writtenCheckInMinutes: 0, weeklyCallMinutes: 0, liveTrainingMinutes: 0, monthlyProgrammingMinutes: 0, monthlyAdHocMinutes: 0 }
