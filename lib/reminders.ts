@@ -10,7 +10,17 @@
  * eleven live clients, a correct day's run should be quiet for most of them.
  */
 
-export type ReminderKind = 'quiet_4d' | 'quiet_7d' | 'check_in_due' | 'training_day' | 'weekly_summary'
+export type ReminderKind =
+  | 'quiet_4d'
+  | 'quiet_7d'
+  | 'check_in_due'
+  | 'training_day'
+  | 'weekly_summary'
+  /* Joined and never trained. See START_RUNGS. */
+  | 'get_started'
+  | 'still_not_started'
+  /* Joined, never trained, and has nothing to train. See the same block. */
+  | 'pick_a_program'
 
 export interface ReminderPrefs {
   training: boolean
@@ -36,6 +46,16 @@ export interface ClientSnapshot {
   signedUpAt: string | null
   /** Monday-keyed weeks this client has already checked in for. */
   checkInWeeks: string[]
+  /**
+   * Does this client actually have a program assigned?
+   *
+   * Separate from trainingDays, which is null both for "no program" and for
+   * "program chosen before anybody asked which days". The never-started
+   * messages name the first session and send somebody to the Programs page,
+   * so promising that to one of the five accounts with nothing assigned
+   * would be a lie that lands them on an empty screen.
+   */
+  hasProgram: boolean
   /**
    * Days of the week they intend to train: 0=Sunday .. 6=Saturday.
    *
@@ -91,6 +111,35 @@ const QUIET_RUNGS: Array<{ day: number; kind: ReminderKind }> = [
   { day: 7, kind: 'quiet_7d' },
 ]
 
+/**
+ * The ladder for somebody who has joined and never trained at all.
+ *
+ * THIS USED TO BE NOBODY'S JOB. The quiet ladder above deliberately skipped
+ * anyone with no last-workout date, on the reasoning that the problem is
+ * setup rather than motivation and therefore belongs to the coach, who is
+ * told by the never_started status. That is a defensible design and the data
+ * says it did not happen: of the ten people who have never logged a set, ten
+ * had received no app message of any kind, and six had never heard from the
+ * coach either. Three of those six had been paying for over two months.
+ *
+ * So the app says something now. Twice, early, and then it stops — past that
+ * it genuinely is a conversation, not a notification.
+ *
+ * Day 2 rather than day 4, because this is not a lapse. Somebody who has
+ * never started has nothing to pick back up, and the gap being closed is
+ * between paying and beginning. Measured across everyone who ever did start
+ * here, the median was about two weeks and the longest was fifty-nine days,
+ * so two early nudges and silence is the honest shape: reach them inside the
+ * window people actually arrive in, without chasing somebody for two months.
+ */
+const START_RUNGS: Array<{ day: number; kind: ReminderKind }> = [
+  { day: 2, kind: 'get_started' },
+  { day: 6, kind: 'still_not_started' },
+]
+
+/** Past this, a client who never began is the coach's conversation. */
+export const START_CEILING_DAYS = 12
+
 /** Past this, automated encouragement stops and it becomes the coach's call. */
 export const QUIET_CEILING_DAYS = 10
 
@@ -129,6 +178,53 @@ export function dueReminder(client: ClientSnapshot, today: string): DueReminder 
   const { prefs } = client
   const weekday = new Date(`${today}T00:00:00Z`).getUTCDay() // 0 = Sunday
 
+  // --- Never started at all ------------------------------------------------
+  //
+  // Counted from signup rather than from a last workout, because there isn't
+  // one. See START_RUNGS for why this exists at all: the old comment here
+  // said a client who had never trained belonged to the coach, and ten out of
+  // ten of them had heard from nobody.
+  //
+  // The occurrence key is the signup date, which never changes, so each rung
+  // claims once and a repeated run finds the claim taken — the same mechanism
+  // the quiet ladder uses.
+  //
+  // Above the training-day branch on purpose. Both would fire for somebody
+  // who has never trained, and "today is a training day" assumes a habit
+  // that has not started yet. After two rungs this falls through to the
+  // training-day reminder like everybody else.
+  if (prefs.training && !client.lastWorkoutDate && client.signedUpAt) {
+    const since = daysBetween(client.signedUpAt.slice(0, 10), today)
+    const key = client.signedUpAt.slice(0, 10)
+    if (since < START_CEILING_DAYS) {
+      /* Nothing assigned. Three accounts are in this state, one of them for
+         226 days, and the two messages above would be a lie to all three:
+         both name a first session and both land them on a page with no
+         program on it.
+
+         Who fixes that depends on what they bought. A Blueprint client picks
+         their own from the library, so there is something useful to say and
+         one message saying it. A coached client's program is Anthony's work,
+         he is already shown 'Needs a program' in red on his own list, and
+         telling the client to go and pick one would be the app handing them
+         the blame for work the coach owns — the same bug that had somebody
+         reading 'joined 210 days ago, never trained'. So: silence to them,
+         and it stays with him. */
+      if (client.hasProgram) {
+        const rung = [...START_RUNGS].reverse().find((r) => since >= r.day)
+        if (rung) {
+          return { userId: client.userId, kind: rung.kind, occurrenceKey: key, daysQuiet: since }
+        }
+      } else if (!client.coached && since >= START_RUNGS[0].day) {
+        /* One message, not two: there is only one thing to say. The second
+           rung would claim the same (kind, key) pair and be refused anyway,
+           and relying on the database to swallow a duplicate is not the same
+           as deciding not to send one. */
+        return { userId: client.userId, kind: 'pick_a_program', occurrenceKey: key, daysQuiet: since }
+      }
+    }
+  }
+
   // --- Today is a training day ---------------------------------------------
   //
   // Above the quiet ladder because it is the more specific statement: "you
@@ -148,10 +244,9 @@ export function dueReminder(client: ClientSnapshot, today: string): DueReminder 
 
   // --- The quiet ladder ----------------------------------------------------
   //
-  // A client who has never trained is deliberately NOT handled here. There is
-  // no "last time you trained" to refer to and the problem is almost always
-  // setup rather than motivation, so it belongs to the coach — who is already
-  // told on day 3 by the never_started status.
+  // Only for somebody who HAS trained: this one refers to their last session,
+  // so it needs there to have been one. The never-started case is handled
+  // above.
   if (prefs.training && client.lastWorkoutDate) {
     const quiet = daysBetween(client.lastWorkoutDate, today)
     if (quiet < QUIET_CEILING_DAYS) {

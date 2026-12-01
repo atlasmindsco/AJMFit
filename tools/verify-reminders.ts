@@ -22,6 +22,7 @@ const client = (over: Partial<ClientSnapshot> = {}): ClientSnapshot => ({
   signedUpAt: '2026-01-01T00:00:00Z',
   checkInWeeks: [],
   trainingDays: null,
+  hasProgram: true,
   prefs: { ...DEFAULT_PREFS },
   ...over,
 })
@@ -78,13 +79,117 @@ console.log('\nONE SEND PER SPELL, NOT ONE PER DAY\n')
   g('and the two keys differ', a?.occurrenceKey !== b?.occurrenceKey)
 }
 
-console.log('\nNEVER-TRAINED CLIENTS ARE NOT NUDGED\n')
+console.log('\nTHE CLIENT WHO NEVER STARTED\n')
 {
-  // Four of eleven live clients. There is no "last time you trained" to refer
-  // to, the problem is usually setup, and the coach is already told on day 3.
-  const never = client({ lastWorkoutDate: null, signedUpAt: '2026-01-01T00:00:00Z' })
-  g('never trained -> no automated nudge', dueReminder(never, '2026-10-05') === null)
-  g('still silent much later', dueReminder(never, '2026-12-25') === null)
+  // This section used to assert the opposite. It read "never trained -> no
+  // automated nudge", on the reasoning that there is no last session to refer
+  // to and the coach is told on day 3 anyway.
+  //
+  // The live data says that reasoning was wrong. Ten of eighteen accounts have
+  // never logged a single set, all ten received no app message of any kind,
+  // and six had never heard from the coach either — three of those six had
+  // been paying for more than two months. A test asserting silence was
+  // protecting the bug.
+  //
+  // Signed up 1 Oct 2026, never trained.
+  const never = (over: Partial<ClientSnapshot> = {}) =>
+    client({ lastWorkoutDate: null, signedUpAt: '2026-10-01T00:00:00Z', ...over })
+
+  const startRungs: Array<[string, number, string | null]> = [
+    ['2026-10-01', 0, null],
+    ['2026-10-02', 1, null],
+    ['2026-10-03', 2, 'get_started'],
+    ['2026-10-04', 3, 'get_started'],
+    ['2026-10-06', 5, 'get_started'],
+    ['2026-10-07', 6, 'still_not_started'],
+    ['2026-10-09', 8, 'still_not_started'],
+    ['2026-10-12', 11, 'still_not_started'],
+    ['2026-10-13', 12, null],
+    ['2026-10-20', 19, null],
+    ['2026-11-30', 60, null],
+  ]
+  for (const [today, days, want] of startRungs) {
+    const r = dueReminder(never(), today)
+    const got = r?.kind ?? null
+    const ok = got === want
+    if (!ok) fail++
+    console.log(W(ok ? '  ok' : '  FAIL', 7), W(`day ${days}`, 10), W(got ?? 'silence', 20), ok ? '' : `expected ${want ?? 'silence'}`)
+  }
+
+  // Two messages in total, and then it stops. The brief asked for helpful
+  // reminders; a third would be chasing.
+  const kinds = new Set(
+    startRungs.map(([today]) => dueReminder(never(), today)?.kind).filter(Boolean)
+  )
+  g('two messages, ever', kinds.size === 2, Array.from(kinds).join(', '))
+
+  // Keyed by the signup date, which never changes, so each rung claims once
+  // in notifications_sent and a second run the same day finds it taken.
+  const r2 = dueReminder(never(), '2026-10-03')
+  const r6 = dueReminder(never(), '2026-10-07')
+  g('keyed by the signup date', r2?.occurrenceKey === '2026-10-01', r2?.occurrenceKey ?? '')
+  g('both rungs share the key', r6?.occurrenceKey === r2?.occurrenceKey, 'the kind is what differs')
+  g('and the days are counted from signup', r6?.daysQuiet === 6, String(r6?.daysQuiet))
+
+  // It must never reach somebody who HAS trained — that is the quiet ladder's
+  // job, and the two overlapping would double up on the same person.
+  const trained = client({ lastWorkoutDate: '2026-10-02', signedUpAt: '2026-10-01T00:00:00Z' })
+  const anyStart = ['2026-10-03', '2026-10-04', '2026-10-07', '2026-10-09'].some((d) => {
+    const k = dueReminder(trained, d)?.kind
+    return k === 'get_started' || k === 'still_not_started'
+  })
+  g('never fires for somebody who has trained', !anyStart)
+
+  // Three accounts have never trained AND have no program, one of them for
+  // 226 days. Both messages above name the first session and send them to the
+  // Programs page, so sending either would be a lie landing on an empty
+  // screen. What to say instead depends on who owns the gap.
+  //
+  // A Blueprint client picks their own program, so there is one useful thing
+  // to say and one message that says it.
+  const bpNoProgram = never({ hasProgram: false, coached: false })
+  g('no program -> pick one', dueReminder(bpNoProgram, '2026-10-03')?.kind === 'pick_a_program',
+    dueReminder(bpNoProgram, '2026-10-03')?.kind ?? 'silence')
+  g('and it is never the first-session message',
+    ['2026-10-03', '2026-10-07', '2026-10-12'].every((d) => {
+      const k = dueReminder(bpNoProgram, d)?.kind
+      return k !== 'get_started' && k !== 'still_not_started'
+    }))
+  // One message, not two: the same kind and the same key, decided here rather
+  // than left for the database to swallow as a duplicate.
+  const p2 = dueReminder(bpNoProgram, '2026-10-03')
+  const p6 = dueReminder(bpNoProgram, '2026-10-07')
+  g('one message, not a ladder', p2?.kind === p6?.kind && p2?.occurrenceKey === p6?.occurrenceKey)
+  g('and it stops at the ceiling too', dueReminder(bpNoProgram, '2026-10-13') === null)
+
+  // A coached client's program is the coach's work. He is already shown
+  // 'Needs a program' in red on his own list, and telling the client to go
+  // and pick one would hand them the blame for it.
+  const coachedNoProgram = never({ hasProgram: false, coached: true })
+  g('coached and no program -> the app says nothing',
+    ['2026-10-03', '2026-10-07', '2026-10-12'].every((d) => dueReminder(coachedNoProgram, d) === null))
+
+  // Nothing to count from.
+  g('no signup date -> silence', dueReminder(never({ signedUpAt: null }), '2026-10-03') === null)
+
+  // The brief required that these can be turned off. They ride the training
+  // switch rather than adding a fourth one to ignore.
+  const muted = { prefs: { ...DEFAULT_PREFS, training: false } }
+  g('the training switch silences both',
+    dueReminder(never(muted), '2026-10-03') === null &&
+    dueReminder(never(muted), '2026-10-07') === null)
+
+  // It sits ABOVE the training-day branch. 2026-10-06 is a Tuesday; this
+  // client said they train Tuesdays but has never actually been, and "today is
+  // a training day" assumes a habit that has not begun.
+  const tue = never({ trainingDays: [2] })
+  g('outranks the training-day reminder', dueReminder(tue, '2026-10-06')?.kind === 'get_started',
+    dueReminder(tue, '2026-10-06')?.kind ?? 'silence')
+
+  // And once the start ladder is spent they rejoin everybody else, rather than
+  // going permanently quiet.
+  g('after the ceiling, training days resume', dueReminder(tue, '2026-10-20')?.kind === 'training_day',
+    dueReminder(tue, '2026-10-20')?.kind ?? 'silence')
 }
 
 console.log('\nTHE WEEKLY CHECK-IN\n')
@@ -117,6 +222,10 @@ console.log('\nTHE ASK STOPS TOO\n')
 {
   // Simulating against the live roster caught this: a coached client 168 days
   // in with no sessions would have been asked twice a week forever.
+  //
+  // Signed up 1 Jan, which is also past START_CEILING_DAYS — the start ladder
+  // has had its two goes and gone quiet, which is what lets this assertion
+  // still be about the check-in ask and nothing else.
   const neverTrained = client({ coached: true, lastWorkoutDate: null })
   g('never trained -> never asked to check in', dueReminder(neverTrained, '2026-10-04') === null)
 

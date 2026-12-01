@@ -242,7 +242,7 @@ function NotificationPrefs({ userId }: { userId: string }) {
   }
 
   const rows: Array<{ key: keyof Omit<Prefs, 'send_hour'>; label: string; hint: string }> = [
-    { key: 'training', label: 'Training', hint: 'A nudge if you go quiet for a few days.' },
+    { key: 'training', label: 'Training', hint: 'A nudge on a training day, if you go quiet, or if you have not started yet.' },
     { key: 'check_ins', label: 'Check-ins', hint: 'A reminder when your weekly check-in is due.' },
     { key: 'progress', label: 'Progress', hint: 'Personal records and finished programs.' },
   ]

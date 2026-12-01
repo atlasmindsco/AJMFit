@@ -27,6 +27,9 @@ export type NotifyKind =
   | 'check_in_due'
   | 'training_day'
   | 'weekly_summary'
+  | 'get_started'
+  | 'still_not_started'
+  | 'pick_a_program'
   /** Sent to the COACH, once per client ever, when they finish their first session. */
   | 'first_workout'
 
@@ -179,7 +182,43 @@ export async function sendReminder(input: {
     let body: string
     let cta = { href: `${SITE}/studio`, label: 'Open your workout' }
 
-    if (input.kind === 'quiet_4d') {
+    /* NEVER TRAINED.
+
+       Ten of the eighteen people who have signed up have never logged a set,
+       and all ten of them were sent nothing at all — the quiet ladder below
+       keys off the last workout, and somebody with no workouts has no last
+       one. Six of them never heard from Anthony either. These two messages
+       are the whole of the fix, and what they must not be is a telling-off:
+       somebody who paid and then did not start already knows. */
+    if (input.kind === 'get_started') {
+      subject = input.nextSession ? `${input.nextSession} is ready when you are` : 'Your program is ready'
+      cta = { href: `${SITE}/studio/programs`, label: 'See your first session' }
+      body = `
+        <p style="margin:0 0 12px;color:#475569;font-size:15px;line-height:1.6;">${hi}your program is built and ${session.charAt(0).toLowerCase() + session.slice(1)} is the first one.</p>
+        <p style="margin:0;color:#475569;font-size:15px;line-height:1.6;">Every exercise has a demo, and the app writes down the weights for you, so there is nothing to work out beforehand.</p>`
+    } else if (input.kind === 'pick_a_program') {
+      /* Never trained AND nothing assigned. Only ever sent to a Blueprint
+         client, because they are the ones who choose their own — a coached
+         client with no program is Anthony's job and gets nothing from the
+         app about it. So this names no session: there isn't one yet. */
+      subject = 'Pick your first program'
+      cta = { href: `${SITE}/studio/programs`, label: 'Browse programs' }
+      body = `
+        <p style="margin:0 0 12px;color:#475569;font-size:15px;line-height:1.6;">${hi}you have not picked a program yet, so there is nothing in the app waiting for you.</p>
+        <p style="margin:0 0 12px;color:#1B2D50;font-size:15px;line-height:1.6;">That is one choice and it takes a minute. Pick one from the library, or build your own.</p>
+        <p style="margin:0;color:#475569;font-size:15px;line-height:1.6;">After that the app tells you what to do each session, including what weights to use.</p>`
+    } else if (input.kind === 'still_not_started') {
+      /* Day six. The honest reason a first session does not happen is almost
+         never motivation — it is that the hour it needs was not there. So
+         this points at the thing that fixes that, which is a real feature
+         sitting above the Start button, not a pep talk. */
+      subject = 'Twenty minutes counts'
+      cta = { href: `${SITE}/studio/programs`, label: 'Start a short one' }
+      body = `
+        <p style="margin:0 0 12px;color:#475569;font-size:15px;line-height:1.6;">${hi}you have not started yet, and that is usually about time rather than anything else.</p>
+        <p style="margin:0 0 12px;color:#1B2D50;font-size:15px;line-height:1.6;">There is a <strong>Short on time?</strong> row above the Start button. Tap <strong>20 min</strong> and the session is cut to fit — the main lift stays, the rest waits for next time.</p>
+        <p style="margin:0;color:#475569;font-size:15px;line-height:1.6;">That is a real session. It is how most weeks go.</p>`
+    } else if (input.kind === 'quiet_4d') {
       subject = `${input.nextSession ?? 'Your next session'} is still next`
       body = `
         <p style="margin:0 0 12px;color:#475569;font-size:15px;line-height:1.6;">${hi}${session} is still next up.</p>

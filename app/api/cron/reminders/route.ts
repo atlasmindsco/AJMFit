@@ -159,6 +159,7 @@ export async function GET(request: Request) {
       userId: u.id,
       coached: tier === 'accelerator' || tier === 'full-experience',
       lastWorkoutDate: lastWorkout[u.id] ?? null,
+      hasProgram: u.id in trainingDaysOf,
       signedUpAt: u.created_at,
       checkInWeeks: weeksOf[u.id] ?? [],
       trainingDays: trainingDaysOf[u.id] ?? null,
