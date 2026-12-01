@@ -1,6 +1,6 @@
 'use client'
 
-import { TIER_PRICES } from '@/lib/stripe/catalog'
+import { TIER_PRICES, TIER_LABELS } from '@/lib/stripe/catalog'
 import { TIER_EXPERIENCE } from '@/lib/tiers'
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -44,6 +44,16 @@ const tiers: Tier[] = [
    * two hand-written lists in step is a promise nobody keeps. One list, used in
    * both places, cannot drift.
    */
+  {
+    name: TIER_LABELS.momentum,
+    monthlyPrice: TIER_PRICES.momentum.monthly,
+    /* Monthly only, like Blueprint. One written check-in a week does not
+       need a weekly bill — that is four times the admin for the same
+       service, and Stripe has no weekly price for it. */
+    monthlyOnly: true,
+    tagline: TIER_EXPERIENCE.momentum.headline,
+    features: TIER_EXPERIENCE.momentum.includes,
+  },
   {
     name: 'The Accelerator',
     monthlyPrice: TIER_PRICES.accelerator.monthly,

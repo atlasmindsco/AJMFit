@@ -42,12 +42,17 @@ export const TIER_ORDER: Tier[] = ['blueprint', 'momentum', 'accelerator', 'full
 /**
  * Plans a new customer can actually buy right now.
  *
- * Momentum is deliberately absent: it has no live Stripe price and nothing on
- * the marketing site, so offering it would take money for something that
- * cannot be delivered or billed. Move it here in the same change that creates
- * its price, not before.
+ * Momentum joined this list on 30 Nov 2026, in the same change that created
+ * its Stripe price and put it on the marketing site — in that order, because
+ * this repo deploys on push and a plan advertised before its price exists is
+ * a checkout that fails in front of a customer.
+ *
+ * It is still the list to remove a plan from first if one is ever withdrawn.
+ * A tier can exist in the product without being for sale; it must never be
+ * for sale without existing in Stripe, and verify-memberships enforces that
+ * in both directions.
  */
-export const TIERS_ON_SALE: Tier[] = ['blueprint', 'accelerator', 'full-experience']
+export const TIERS_ON_SALE: Tier[] = ['blueprint', 'momentum', 'accelerator', 'full-experience']
 
 export const TRIAL_DAYS = 7
 

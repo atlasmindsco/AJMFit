@@ -99,10 +99,11 @@ for (const t of everyTier) {
   if (TIERS_ON_SALE.includes(t)) continue
   ok(!priced.includes(t), `${t} is not on sale, and has no price either`, 'consistent')
 }
-/* Momentum specifically, because it is the one mid-flight. Delete this pair
-   in the same change that puts it on sale. */
-ok(!TIERS_ON_SALE.includes('momentum'), 'momentum is NOT on sale yet', 'no price, nothing on the marketing site')
-ok(Boolean(TIER_EXPERIENCE.momentum), 'but the product already knows what it would be')
+/* Momentum went on sale 30 Nov 2026. These two used to assert the opposite —
+   that it had no price and was on no page — and were marked to be deleted in
+   the same change that launched it. This is that change. */
+ok(TIERS_ON_SALE.includes('momentum'), 'momentum is on sale', `$${TIER_PRICES.momentum.monthly}/month`)
+ok(TIER_PRICES.momentum.weekly === null, 'and is monthly only', 'one written check-in a week does not need a weekly bill')
 
 /* ── THE PRICE SHOWN IS THE PRICE CHARGED ──────────────────────────────── */
 console.log('\nWHAT THE SITE SAYS IS WHAT STRIPE TAKES\n')

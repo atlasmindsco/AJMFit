@@ -1,6 +1,6 @@
 'use client'
 
-import { priceLabel } from '@/lib/stripe/catalog'
+import { priceLabel, TIER_LABELS } from '@/lib/stripe/catalog'
 import { TIER_EXPERIENCE } from '@/lib/tiers'
 import { motion } from 'framer-motion'
 import Button from '@/components/ui/Button'
@@ -21,6 +21,15 @@ const tiers = [
     ],
     idealFor:
       "You want structure without the cost of 1:1 coaching. Track your training, nutrition, and progress in one place, choose from the programs library and run your own training.",
+  },
+  {
+    name: TIER_LABELS.momentum,
+    price: priceLabel('momentum'),
+    tagline: TIER_EXPERIENCE.momentum.headline,
+    equipment: 'Any equipment, the program is built around what you have',
+    features: TIER_EXPERIENCE.momentum.includes,
+    idealFor:
+      'You know roughly what to do and you do not do it. Somebody else keeps the program moving and reads what you logged every week, without the cost of calls.',
   },
   {
     name: 'The Accelerator',

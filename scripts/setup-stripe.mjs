@@ -22,6 +22,14 @@ const stripe = new Stripe(env.STRIPE_SECRET_KEY)
 // amounts in cents; weekly: null => monthly-only
 const TIERS = [
   { id: 'blueprint',       name: 'The Blueprint',       monthly: 1997,  weekly: null },
+  /* $154, monthly only. The price the arithmetic chose: it is where a
+     measured 25-minute written check-in clears $60 an hour. See
+     lib/coaching-economics.ts.
+     No weekly option on purpose. Weekly billing exists for the plans with
+     live calls in them, where somebody might want to pause between blocks.
+     This plan is one written check-in a week; a weekly bill for it is just
+     four times the admin for the same service. */
+  { id: 'momentum',        name: 'The Momentum',        monthly: 15400, weekly: null },
   /* $249, down from $397. Anthony's decision, 29 Nov 2026, taken against the
      recommendation and recorded as such: the work is identical at either
      price (4.4 hours a month), the client ceiling is identical (19), so the

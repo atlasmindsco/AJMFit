@@ -1,6 +1,6 @@
 'use client'
 
-import { TIER_PRICES } from '@/lib/stripe/catalog'
+import { TIER_PRICES, TIER_LABELS } from '@/lib/stripe/catalog'
 import { TIER_EXPERIENCE } from '@/lib/tiers'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -59,6 +59,16 @@ const tierOptions = [
       'Community access',
       'M-F messaging access',
     ],
+  },
+  {
+    value: 'momentum',
+    label: TIER_LABELS.momentum,
+    monthlyPrice: TIER_PRICES.momentum.monthly,
+    monthlyOnly: true,
+    tagline: TIER_EXPERIENCE.momentum.headline,
+    /* From TIER_EXPERIENCE, like the other coached tiers, so the form someone
+       applies through promises exactly what the app will deliver. */
+    features: TIER_EXPERIENCE.momentum.includes,
   },
   {
     value: 'accelerator',
