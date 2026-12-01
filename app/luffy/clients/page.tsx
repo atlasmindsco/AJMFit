@@ -1,5 +1,6 @@
 'use client'
 
+import { priceLabel } from '@/lib/stripe/catalog'
 import { motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import {
@@ -554,19 +555,19 @@ export default function ClientsPage() {
                     tier: 'The Full Experience',
                     count: clients.filter((c) => c.application?.tier === 'full-experience' && c.status === 'active').length,
                     color: '#F76B16',
-                    price: '$697/mo',
+                    price: priceLabel("full-experience") + "/mo",
                   },
                   {
                     tier: 'The Accelerator',
                     count: clients.filter((c) => c.application?.tier === 'accelerator' && c.status === 'active').length,
                     color: '#1A7BFF',
-                    price: '$249/mo',
+                    price: priceLabel("accelerator") + "/mo",
                   },
                   {
                     tier: 'The Blueprint',
                     count: clients.filter((c) => c.application?.tier === 'blueprint' && c.status === 'active').length,
                     color: '#64748B',
-                    price: '$19.97/mo',
+                    price: priceLabel("blueprint") + "/mo",
                   },
                 ].map((t) => (
                   <div key={t.tier} className="flex items-center justify-between">

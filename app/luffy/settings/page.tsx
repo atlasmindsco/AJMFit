@@ -1,5 +1,6 @@
 'use client'
 
+import { priceLabel } from '@/lib/stripe/catalog'
 import { motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { fadeInAdmin as fadeIn } from '@/lib/animations'
@@ -13,9 +14,9 @@ const inputCls =
 const labelCls = 'text-ink-4 text-caption font-display uppercase tracking-wide block mb-2'
 
 const TIERS = [
-  { name: 'The Blueprint', price: '$19.97/mo', features: 'Self-guided, full app access' },
-  { name: 'The Accelerator', price: '$249/mo', features: 'Custom program + weekly check-ins' },
-  { name: 'The Full Experience', price: '$697/mo', features: 'Everything + 2x live training/week' },
+  { name: 'The Blueprint', price: priceLabel('blueprint') + '/mo', features: 'Self-guided, full app access' },
+  { name: 'The Accelerator', price: `${priceLabel('accelerator')}/mo`, features: 'Custom program + weekly check-ins' },
+  { name: 'The Full Experience', price: priceLabel("full-experience") + '/mo', features: 'Everything + 2x live training/week' },
 ]
 
 export default function SettingsPage() {

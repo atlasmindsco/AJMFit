@@ -1,5 +1,6 @@
 'use client'
 
+import { TIER_PRICES } from '@/lib/stripe/catalog'
 import { TIER_EXPERIENCE } from '@/lib/tiers'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -62,7 +63,7 @@ const tierOptions = [
   {
     value: 'accelerator',
     label: 'The Accelerator',
-    monthlyPrice: 249,
+    monthlyPrice: TIER_PRICES.accelerator.monthly,
     tagline: 'For those ready to level up.',
     featured: true,
     // From TIER_EXPERIENCE, so the form someone applies through promises the

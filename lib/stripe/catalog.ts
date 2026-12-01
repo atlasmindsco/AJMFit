@@ -50,3 +50,41 @@ export const TIER_ORDER: Tier[] = ['blueprint', 'momentum', 'accelerator', 'full
 export const TIERS_ON_SALE: Tier[] = ['blueprint', 'accelerator', 'full-experience']
 
 export const TRIAL_DAYS = 7
+
+/**
+ * What each membership costs, in dollars, in one place.
+ *
+ * WHY THIS EXISTS. The Accelerator price was typed out by hand in five files
+ * — the public pricing page, the application form, the sales page, the
+ * coach's client list and his settings — plus a sixth time, in cents, in
+ * scripts/setup-stripe.mjs, which is the one that actually tells Stripe what
+ * to charge. Six copies of a number that decides what a customer pays.
+ *
+ * Changing it meant finding all six, and nothing would have said a word if
+ * one had been missed: the site would have advertised a price Stripe did not
+ * charge. That is the same shape as the four copies of the plan names and the
+ * three separate Tier unions this codebase has already been through, and both
+ * of those were found by a bug rather than by reading.
+ *
+ * The script stays the source of truth for STRIPE, because it is what runs
+ * against the live account. verify-memberships asserts that these two agree,
+ * so the display and the charge cannot drift apart.
+ *
+ * `weekly` is null where the plan is monthly-only. Where it is a number it
+ * must equal monthly / 4, because the pricing page derives the weekly figure
+ * that way rather than reading one.
+ */
+export const TIER_PRICES: Record<Tier, { monthly: number; weekly: number | null }> = {
+  blueprint: { monthly: 19.97, weekly: null },
+  // Not on sale, so not in Stripe. The price the economics chose — see
+  // lib/coaching-economics.ts for why it is this and not $99.
+  momentum: { monthly: 154, weekly: null },
+  accelerator: { monthly: 249, weekly: 63 },
+  'full-experience': { monthly: 697, weekly: 175 },
+}
+
+/** "$249", for anywhere a price is shown as text. */
+export function priceLabel(tier: Tier): string {
+  const p = TIER_PRICES[tier].monthly
+  return `$${Number.isInteger(p) ? p : p.toFixed(2)}`
+}

@@ -1,5 +1,6 @@
 'use client'
 
+import { TIER_PRICES } from '@/lib/stripe/catalog'
 import { TIER_EXPERIENCE } from '@/lib/tiers'
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -17,7 +18,7 @@ interface Tier {
 const tiers: Tier[] = [
   {
     name: 'The Blueprint',
-    monthlyPrice: 19.97,
+    monthlyPrice: TIER_PRICES.blueprint.monthly,
     monthlyOnly: true,
     tagline: 'Self-guided. Full app access.',
     features: [
@@ -45,14 +46,14 @@ const tiers: Tier[] = [
    */
   {
     name: 'The Accelerator',
-    monthlyPrice: 249,
+    monthlyPrice: TIER_PRICES.accelerator.monthly,
     tagline: TIER_EXPERIENCE.accelerator.headline,
     featured: true,
     features: ['Everything in The Blueprint', ...TIER_EXPERIENCE.accelerator.includes],
   },
   {
     name: 'The Full Experience',
-    monthlyPrice: 697,
+    monthlyPrice: TIER_PRICES['full-experience'].monthly,
     tagline: TIER_EXPERIENCE['full-experience'].headline,
     features: ['Everything in The Accelerator', ...TIER_EXPERIENCE['full-experience'].includes],
   },

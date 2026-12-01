@@ -1,5 +1,6 @@
 'use client'
 
+import { priceLabel } from '@/lib/stripe/catalog'
 import { TIER_EXPERIENCE } from '@/lib/tiers'
 import { motion } from 'framer-motion'
 import Button from '@/components/ui/Button'
@@ -7,7 +8,7 @@ import Button from '@/components/ui/Button'
 const tiers = [
   {
     name: 'The Blueprint',
-    price: '$19.97',
+    price: priceLabel('blueprint'),
     tagline: 'Self-guided. Full app access.',
     equipment: 'Any equipment, programs library scales to what you have',
     features: [
@@ -23,7 +24,7 @@ const tiers = [
   },
   {
     name: 'The Accelerator',
-    price: '$249',
+    price: priceLabel('accelerator'),
     tagline: 'For those ready to level up.',
     equipment: 'Dumbbells, Bands, or Full Home Gym',
     featured: true,
@@ -36,7 +37,7 @@ const tiers = [
   },
   {
     name: 'The Full Experience',
-    price: '$697',
+    price: priceLabel("full-experience"),
     tagline: 'Maximum output. Zero guesswork.',
     equipment: 'Full Home Gym Recommended',
     // NOTE FOR ANTHONY: this page used to say "2x live 45-min virtual training
