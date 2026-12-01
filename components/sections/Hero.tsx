@@ -48,8 +48,14 @@ export default function Hero() {
           style={{ animationDelay: '0.32s' }}
           className="animate-fade-up mt-12 flex flex-col sm:flex-row items-center justify-center gap-4"
         >
-          <Button href="/apply" variant="primary">
-            Apply for Coaching
+          {/* The first button used to be "Apply for Coaching", which asks a
+              stranger to fill in a form before they know which plan they
+              want — and three of the four plans are not the one most people
+              need. This asks them six questions and tells them, which is the
+              thing they actually came to find out. Applying is still one tap
+              away from the answer for the two plans that need it. */}
+          <Button href="/find-my-plan" variant="primary">
+            Find My Fitness Plan
           </Button>
           <Button href="/work-with-me" variant="secondary">
             See Programs
