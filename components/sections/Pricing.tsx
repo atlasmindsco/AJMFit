@@ -1,12 +1,15 @@
 'use client'
 
-import { TIER_PRICES, TIER_LABELS } from '@/lib/stripe/catalog'
+import { TIER_PRICES, TIER_LABELS, TIERS_SELF_SERVE, type Tier as CatalogTier } from '@/lib/stripe/catalog'
 import { TIER_EXPERIENCE } from '@/lib/tiers'
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import Button from '@/components/ui/Button'
 
 interface Tier {
+  /** The catalogue id, so the checkout link and the self-serve rule agree. */
+  id: CatalogTier
+  selfServe: boolean
   name: string
   monthlyPrice: number
   tagline: string
@@ -17,6 +20,8 @@ interface Tier {
 
 const tiers: Tier[] = [
   {
+    id: 'blueprint',
+    selfServe: TIERS_SELF_SERVE.indexOf('blueprint') !== -1,
     name: 'The Blueprint',
     monthlyPrice: TIER_PRICES.blueprint.monthly,
     monthlyOnly: true,
@@ -45,6 +50,8 @@ const tiers: Tier[] = [
    * both places, cannot drift.
    */
   {
+    id: 'momentum',
+    selfServe: TIERS_SELF_SERVE.indexOf('momentum') !== -1,
     name: TIER_LABELS.momentum,
     monthlyPrice: TIER_PRICES.momentum.monthly,
     /* Monthly only, like Blueprint. One written check-in a week does not
@@ -55,6 +62,8 @@ const tiers: Tier[] = [
     features: TIER_EXPERIENCE.momentum.includes,
   },
   {
+    id: 'accelerator',
+    selfServe: TIERS_SELF_SERVE.indexOf('accelerator') !== -1,
     name: 'The Accelerator',
     monthlyPrice: TIER_PRICES.accelerator.monthly,
     tagline: TIER_EXPERIENCE.accelerator.headline,
@@ -62,6 +71,8 @@ const tiers: Tier[] = [
     features: ['Everything in The Blueprint', ...TIER_EXPERIENCE.accelerator.includes],
   },
   {
+    id: 'full-experience',
+    selfServe: TIERS_SELF_SERVE.indexOf('full-experience') !== -1,
     name: 'The Full Experience',
     monthlyPrice: TIER_PRICES['full-experience'].monthly,
     tagline: TIER_EXPERIENCE['full-experience'].headline,
@@ -255,12 +266,20 @@ export default function Pricing() {
                   </ul>
 
                   <div className="mt-10">
-                    {tier.name === 'The Blueprint' ? (
-                      // Blueprint is self-serve: no application, straight to
-                      // Stripe Checkout (account + program picker follow).
-                      // Plain <a> so the checkout route is never prefetched.
+                    {/* SELF-SERVE OR APPLY, decided by the catalogue rather
+                        than by matching the plan's NAME, which is what this
+                        used to do: it compared tier.name against the
+                        Blueprint label. A name is a label somebody rewords
+                        one day, and the day
+                        they do, the only plan anybody can buy without asking
+                        quietly stops being buyable.
+                        Blueprint and Momentum go straight to Stripe. The two
+                        that commit the coach's calendar still apply first. */}
+                    {tier.selfServe ? (
+                      // Plain <a> so the checkout route is never prefetched —
+                      // a prefetch would mint a live Stripe session.
                       <a
-                        href="/api/stripe/checkout-blueprint"
+                        href={`/api/stripe/checkout-blueprint?tier=${tier.id}`}
                         className="inline-flex w-full items-center justify-center gap-2 px-8 py-4 font-display font-bold text-sm uppercase tracking-[0.15em] rounded-control transition-colors duration-200 bg-transparent text-brand-navy border-2 border-brand-navy/30 hover:border-brand-navy hover:bg-brand-navy/5 active:bg-brand-navy/10"
                       >
                         Start Now

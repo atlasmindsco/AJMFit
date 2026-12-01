@@ -1,3 +1,4 @@
+import { TIER_LABELS, type Tier } from '@/lib/stripe/catalog'
 import { NextResponse } from 'next/server'
 import type Stripe from 'stripe'
 import { stripe } from '@/lib/stripe/server'
@@ -131,7 +132,17 @@ export async function POST(request: Request) {
           // record a placeholder accepted application (keeps tier resolution +
           // the coach dashboard coherent), send the set-password invite, and
           // backfill user_id so subscription events sync from here on.
-          if (!sub.metadata?.user_id && session.metadata?.flow === 'blueprint_direct') {
+          /* Any self-serve checkout, not just Blueprint.
+             This used to test `flow === 'blueprint_direct'` and then write
+             `tier: 'blueprint'` into the placeholder application, because
+             Blueprint was the only plan that could reach it. Momentum can
+             now, and a Momentum buyer recorded as a Blueprint client would
+             be a paying customer the coach never sees on the right list and
+             whose app never asks them to check in. The flow name carries the
+             tier and so does the session metadata. */
+          const directTier = (session.metadata?.tier as Tier | undefined) ?? 'blueprint'
+          const isDirect = typeof session.metadata?.flow === 'string' && session.metadata.flow.endsWith('_direct')
+          if (!sub.metadata?.user_id && isDirect) {
             const email = session.customer_details?.email?.toLowerCase()
             if (email) {
               const name =
@@ -168,10 +179,10 @@ export async function POST(request: Request) {
                 if (!existingApp) {
                   await db.from('applications').insert({
                     user_id: user.id,
-                    goals: 'Blueprint self-serve signup (direct checkout)',
+                    goals: TIER_LABELS[directTier] + ' self-serve signup (direct checkout)',
                     equipment: [],
                     availability: 'Self-guided',
-                    tier: 'blueprint',
+                    tier: directTier,
                     billing_cycle: 'monthly',
                     status: 'accepted',
                     reviewed_at: new Date().toISOString(),

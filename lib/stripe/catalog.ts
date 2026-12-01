@@ -88,6 +88,28 @@ export const TIER_PRICES: Record<Tier, { monthly: number; weekly: number | null 
   'full-experience': { monthly: 697, weekly: 175 },
 }
 
+/**
+ * Plans somebody can buy on the spot, without applying first.
+ *
+ * THE APPLICATION GATE IS THE BIGGEST THING BETWEEN THIS BUSINESS AND A SALE.
+ * Blueprint has always been self-serve — click, pay, done — and it has
+ * seventeen customers. Accelerator and Full Experience route through /apply,
+ * which creates a pending user and waits for the coach to approve them, and
+ * between them they have taken nineteen applications and made zero sales. The
+ * plan you can buy sold; the plans you have to ask for did not.
+ *
+ * Momentum joins Blueprint here because the gate has nothing to do for it: it
+ * books no calls and commits none of the coach's calendar, so there is
+ * nothing to vet and nobody to turn away. Making somebody apply and wait for
+ * a $154 plan that needs no scheduling is friction with no purpose behind it.
+ *
+ * Accelerator and Full Experience stay gated deliberately. They commit real
+ * hours — 4.4 and 11.1 a month — and the coach can carry 19 and 7 of them
+ * respectively. That is a genuine reason to vet somebody before taking their
+ * money; "we have not got round to it" is not.
+ */
+export const TIERS_SELF_SERVE: Tier[] = ['blueprint', 'momentum']
+
 /** "$249", for anywhere a price is shown as text. */
 export function priceLabel(tier: Tier): string {
   const p = TIER_PRICES[tier].monthly

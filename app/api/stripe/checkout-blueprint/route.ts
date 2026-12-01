@@ -3,6 +3,7 @@ import { stripe } from '@/lib/stripe/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 import { BILLABLE } from '@/lib/duplicate-subs'
+import { TIERS_SELF_SERVE, TIER_LABELS, priceLookupKey, TRIAL_DAYS, type Tier } from '@/lib/stripe/catalog'
 
 export const runtime = 'nodejs'
 
@@ -38,14 +39,14 @@ function looksLikeBot(ua: string): boolean {
  * Record the click. Best-effort and never in the way: a logging failure must
  * not stop someone buying, so this swallows everything and returns.
  */
-async function logAttempt(request: Request, stripeSessionId: string | null): Promise<void> {
+async function logAttempt(request: Request, stripeSessionId: string | null, tier: Tier): Promise<void> {
   try {
     const ua = request.headers.get('user-agent') ?? ''
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const admin = createAdminClient() as any
     await admin.from('checkout_attempts').insert({
       stripe_session_id: stripeSessionId,
-      flow: 'blueprint_direct',
+      flow: tier + '_direct',
       user_agent: ua.slice(0, 500),
       referer: (request.headers.get('referer') ?? '').slice(0, 500),
       looks_like_bot: looksLikeBot(ua),
@@ -66,7 +67,23 @@ async function logAttempt(request: Request, stripeSessionId: string | null): Pro
  * unpaid Checkout Session that expires on its own.
  */
 export async function GET(request: Request) {
-  const origin = new URL(request.url).origin
+  const url = new URL(request.url)
+  const origin = url.origin
+
+  /* WHICH PLAN IS BEING BOUGHT.
+     This route was Blueprint-only and is now the door for every self-serve
+     plan, because everything that makes it safe — the bot filter, the
+     already-paying guard that exists because Ruth ended up with three
+     subscriptions, the click logging — would otherwise have to be copied per
+     tier, and a copy is a thing that drifts.
+     Anything not on the self-serve list is REFUSED rather than defaulted, so
+     an edited query string cannot open a side door into a plan that is meant
+     to be vetted. */
+  const asked = (url.searchParams.get('tier') ?? 'blueprint') as Tier
+  const tier: Tier | null = TIERS_SELF_SERVE.indexOf(asked) !== -1 ? asked : null
+  if (!tier) {
+    return NextResponse.redirect(`${origin}/work-with-me?checkout=unavailable`, 303)
+  }
 
   /**
    * Already paying? Then this link is not for them.
@@ -121,7 +138,7 @@ export async function GET(request: Request) {
   }
 
   const price = (
-    await stripe.prices.list({ lookup_keys: ['blueprint_monthly'], limit: 1 })
+    await stripe.prices.list({ lookup_keys: [priceLookupKey(tier, 'monthly')], limit: 1 })
   ).data[0]
   if (!price) {
     return NextResponse.redirect(`${origin}/?checkout=unavailable`, 303)
@@ -134,10 +151,13 @@ export async function GET(request: Request) {
     // privately by the coach; nothing on the site advertises them.
     allow_promotion_codes: true,
     subscription_data: {
-      trial_period_days: 7,
-      metadata: { tier: 'blueprint', billing_cycle: 'monthly', flow: 'blueprint_direct' },
+      trial_period_days: TRIAL_DAYS,
+      metadata: { tier, billing_cycle: 'monthly', flow: `${tier}_direct` },
     },
-    metadata: { flow: 'blueprint_direct' },
+    // `tier` on the session too, not just the subscription: the webhook reads
+    // the session when deciding what to record for a guest buyer, and it used
+    // to assume blueprint because that was the only thing that could get here.
+    metadata: { flow: `${tier}_direct`, tier },
     // A signed-in buyer without a live subscription — somebody whose payment
     // lapsed, say — is attached to the account they already have. Without
     // this the webhook matches on the checkout email alone, and a different
@@ -157,7 +177,7 @@ export async function GET(request: Request) {
   // than fired and forgotten: a serverless function can be frozen the moment
   // it returns, and a dropped insert would leave exactly the blind spot this
   // is here to remove.
-  await logAttempt(request, session.id)
+  await logAttempt(request, session.id, tier)
 
   if (!session.url) {
     return NextResponse.redirect(`${origin}/?checkout=unavailable`, 303)

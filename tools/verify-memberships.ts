@@ -24,7 +24,7 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { TIER_LABELS, TIER_ORDER, TIERS_ON_SALE, TIER_PRICES, type Tier } from '@/lib/stripe/catalog'
+import { TIER_LABELS, TIER_ORDER, TIERS_ON_SALE, TIER_PRICES, type Tier, TIERS_SELF_SERVE } from '@/lib/stripe/catalog'
 import { TIER_EXPERIENCE, isCoached } from '@/lib/tiers'
 import { TIER_SCHEDULING } from '@/lib/scheduling-tiers'
 
@@ -176,6 +176,39 @@ ok(
   'no screen writes a price out by hand',
   priceLiterals.length ? `\n         ${priceLiterals.slice(0, 10).join('\n         ')}` : 'clean'
 )
+
+console.log('\nWHO CAN BUY WITHOUT ASKING\n')
+/* The application gate is the single biggest thing between this business and
+   a sale: the one plan you can buy on the spot has seventeen customers, and
+   the two you must apply for have taken nineteen applications and made zero
+   sales. So which plans are self-serve is a decision worth pinning. */
+ok(TIERS_SELF_SERVE.every((t) => TIERS_ON_SALE.includes(t)), 'nothing is self-serve that is not on sale')
+ok(TIERS_SELF_SERVE.includes('blueprint'), 'blueprint is self-serve', 'always has been')
+ok(TIERS_SELF_SERVE.includes('momentum'), 'momentum is self-serve', 'it books no calls, so there is nothing to vet')
+/* The two that commit real hours stay gated, and that IS a reason, unlike
+   "we have not got round to it". */
+for (const t of ['accelerator', 'full-experience'] as Tier[]) {
+  ok(!TIERS_SELF_SERVE.includes(t), `${t} still applies first`, 'it commits the coach’s calendar')
+  ok(TIER_SCHEDULING[t].onboardingSlug !== null, `and it really does book a call`, TIER_SCHEDULING[t].onboardingSlug ?? 'none')
+}
+/* The rule used to be a string match on the plan's NAME. A name is a label
+   somebody rewords, and the day they did, the only buyable plan would have
+   quietly stopped being buyable. */
+const pricingSrc = readFileSync(join(ROOT, 'components/sections/Pricing.tsx'), 'utf8')
+/* Code lines only. The comment above the fix quotes the old condition
+   verbatim, which is the point of it, and a check that cannot tell prose
+   from code would fail on its own explanation. */
+const pricingCode = pricingSrc
+  .split('\n')
+  .filter((l) => !/^\s*(\*|\/\/|\/\*)/.test(l))
+  .join('\n')
+ok(!/tier\.name === 'The Blueprint'/.test(pricingCode), 'the pricing page no longer decides by plan name')
+ok(/tier\.selfServe/.test(pricingSrc), 'it reads the catalogue instead')
+/* A self-serve plan with no Stripe price is a button that fails in front of
+   a customer. */
+for (const t of TIERS_SELF_SERVE) {
+  ok(priced.includes(t), `${t} is self-serve AND has a price to charge`, priced.includes(t) ? '' : 'NO PRICE')
+}
 
 /* And the ladder climbs. Four plans is the first time it could not. */
 for (let i = 0; i < TIER_ORDER.length - 1; i++) {

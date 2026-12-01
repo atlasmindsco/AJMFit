@@ -1,3 +1,4 @@
+import { TIER_LABELS, type Tier } from '@/lib/stripe/catalog'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { stripe } from '@/lib/stripe/server'
@@ -5,14 +6,20 @@ import ResendInviteButton from '@/components/blueprint/ResendInviteButton'
 import ClaimAccount from '@/components/blueprint/ClaimAccount'
 
 export const metadata: Metadata = {
-  title: 'Welcome to The Blueprint',
+  title: 'Welcome to AJM Fit',
   robots: { index: false, follow: false },
 }
 
 export const dynamic = 'force-dynamic'
 
 /**
- * Landing page after a direct Blueprint checkout.
+ * Landing page after any direct checkout.
+ *
+ * The plan NAME is read from the Stripe session rather than written here.
+ * It said "The Blueprint" in both the tab title and the page, which was true
+ * while Blueprint was the only plan anybody could buy without applying. A
+ * Momentum buyer landing on a page congratulating them on a different, and
+ * cheaper, membership would be the first thing they ever saw of the product.
  *
  * This page used to say "check your inbox". That cost real customers: of the
  * first thirteen Blueprint buyers, one never opened the account at all and is
@@ -32,11 +39,14 @@ export default async function BlueprintWelcome({
   const sessionId = searchParams.session_id
   let email: string | null = null
   let paid = false
+  let planName = 'AJM Fit'
   if (sessionId && /^cs_(live|test)_[A-Za-z0-9]+$/.test(sessionId)) {
     try {
       const session = await stripe.checkout.sessions.retrieve(sessionId)
       paid = session.status === 'complete'
       email = session.customer_details?.email?.toLowerCase() ?? null
+      const t = session.metadata?.tier as Tier | undefined
+      if (t && TIER_LABELS[t]) planName = TIER_LABELS[t]
     } catch {
       // fall through to the generic copy
     }
@@ -55,7 +65,7 @@ export default async function BlueprintWelcome({
           </svg>
         </div>
         <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-blue">
-          The Blueprint
+          {planName}
         </span>
         <h1 className="font-display font-extrabold text-4xl md:text-5xl uppercase tracking-[-0.02em] mt-3 text-brand-navy">
           You&rsquo;re in
