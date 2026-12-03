@@ -56,6 +56,23 @@ export const EQUIPMENT_FILTERS: Array<{ key: string; label: string; equipment: s
   { key: 'machine', label: 'Machines & cables', equipment: ['machine', 'cable'] },
 ]
 
+/**
+ * Compound and isolation test the library's own label exactly, which means
+ * four strength rows match neither.
+ *
+ * Double Kettlebell Windmill, Kettlebell Figure 8, Reverse Hyperextension and
+ * Side Bridge carry no `mechanic`, so a client narrowing to Compound or
+ * Isolation cannot find them. They remain reachable under "Anything", which is
+ * the default, so the cost is small.
+ *
+ * Widening Compound to swallow anything unlabelled was tried and reverted.
+ * Side Bridge is an isometric core hold; putting it in front of someone who
+ * asked for compound lifts is a different wrong answer, not a fix, and it
+ * breaks the contract verify-builder-rules.ts states plainly: compound means
+ * compound. The right fix is to classify those four, which is a coaching call
+ * on exercise mechanics rather than something to infer from a name --
+ * tools/verify-exercise-db.ts lists them on every run so they stay visible.
+ */
 export const TYPE_FILTERS: Array<{ key: string; label: string; match: (e: LibraryExercise) => boolean }> = [
   { key: 'any', label: 'Anything', match: () => true },
   { key: 'compound', label: 'Compound', match: (e) => e.mechanic === 'compound' },
