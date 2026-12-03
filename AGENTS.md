@@ -49,15 +49,18 @@ Writes that always require confirmation:
 
 ## 3. The business
 
-**Three tiers** (`applications.tier`, `subscriptions.tier`):
+**Four memberships** (`applications.tier`, `subscriptions.tier`). [lib/tiers.ts](lib/tiers.ts) is the single source for what each one promises:
 
 | Tier | What it is |
 |---|---|
-| `blueprint` | Self-guided. No coaching. Client picks a pre-made program themselves. |
-| `accelerator` | Coached. |
-| `full-experience` | Coached, highest touch. |
+| `blueprint` | Self-guided. No coaching. Client picks a pre-made program themselves. Replies are best effort. |
+| `momentum` | Coached in writing, no calls at all. Anthony assigns the program and adjusts it monthly. Weekly written check-in, answered within 72 hours. |
+| `accelerator` | Coached. Program assigned and adjusted. Weekly check-in answered within 48 hours, plus a welcome call and a weekly call. |
+| `full-experience` | Coached, highest touch. Replies within 24 hours, Anthony reaches out when something slips rather than waiting to be asked, plus live training sessions. |
 
-Blueprint clients are self-serve by design — they pick their own program through the app and do not get program-building from Anthony. Do not build custom programs for a Blueprint client; if asked, confirm the tier first.
+Blueprint is the only self-serve tier — those clients pick their own program through the app and do not get program-building from Anthony. Do not build custom programs for a Blueprint client; if asked, confirm the tier first. The other three all get their program assigned by Anthony.
+
+Do not hard-code a list of which tiers are coached. Call `isCoached()` from [lib/tiers.ts](lib/tiers.ts), which derives it from the promises: "somebody reads what you logged", which is what every paid plan has in common and Blueprint does not. A hand-written list of `accelerator` and `full-experience` was correct right up until Momentum existed, and then wrong in a way nothing reported — a Momentum client would have been billed and then skipped everywhere coaching is handled.
 
 **Billing cycle** is `monthly` or `weekly`.
 
@@ -134,6 +137,8 @@ Read-only reporting runs through [tools/ops/report.mjs](tools/ops/report.mjs):
 node tools/ops/report.mjs clients | applications | behind [--days=7] | unread | log
 ```
 
+`report.mjs` is no longer the only script in there. [tools/ops/](tools/ops/) now holds around two dozen, a mix of read-only reports and one-off repairs — list the directory rather than assuming what exists, and read a script's header before running it. Every one built on [tools/ops/_lib.mjs](tools/ops/_lib.mjs) is dry run by default and only writes when passed `--confirm`, but a filename alone does not tell you which of those a script is.
+
 Operations marked **[toolkit]** are deliberately **not** scripted. They already exist as trainer-only API routes behind `/luffy`, and the invite flow in particular creates auth accounts, generates temporary passwords, and sends branded email — reimplementing that in a script would duplicate logic that must not drift out of sync with the app. Anthony does those in the portal; you prepare the decision, not the write.
 
 Never reproduce a [toolkit] operation by writing directly to the database. A plain insert skips the auth-account and email side effects and leaves the client in a broken half-state.
@@ -185,6 +190,18 @@ Exercise names should come from the app's exercise dataset at `public/exercises/
 ### Money
 
 Read-only, through Stripe. Revenue this month, active subscription count, and who is `past_due`. Never issue refunds, never change a price, never cancel a subscription — surface it and let Anthony do it in the Stripe dashboard.
+
+**Nothing has ever been collected, and this is not a broken report.** Every subscription carries the promotion code `ZEROOUT` — coupon "Blueprint Free (zeroout)", 100% off, duration **forever**, no expiry, no redemption limit, created 12 July 2026, the same day as the first subscription. The consequence, measured against the live account: 17 active subscriptions worth $339.49 a month on paper, 72 invoices all marked paid and every one of them for $0.00, and no charge, payment intent or balance transaction in the account's history.
+
+So when reporting money, never collapse these into one figure:
+
+- **Billed on paper** — what the price list says the live subscriptions are worth.
+- **Realised** — what they bill after discounts. Currently zero.
+- **Collected** — what Stripe actually moved. Currently zero, all time.
+
+[lib/growth.ts](lib/growth.ts) computes all three and keeps them apart deliberately; use it rather than recomputing, and say which one you are quoting. Reporting the on-paper figure as income would be the single most misleading thing you could tell Anthony. Whether those clients get grandfathered, migrated to the current prices, or asked to start paying is his decision, not yours to propose as a fix.
+
+The local `subscriptions` table is a mirror kept by the webhook and it has been wrong: on the day this was written it held 19 rows against Stripe's 18, including one row for an Accelerator trial Stripe has no record of and one marked active for a subscription Stripe says is cancelled. Money comes from Stripe. `mirrorDrift()` in [lib/growth.ts](lib/growth.ts) names the disagreements rather than quietly picking a side.
 
 ### Feedback
 
@@ -273,7 +290,8 @@ Accurate as of the last update to this file. Verify before relying on any of it.
 - `approve-application`, `invite-client`, `decline`. The spec lists these as toolkit scripts, but they already exist as trainer-only API routes and duplicating their auth-account and email side effects in a second implementation invites drift. They stay in `/luffy`.
 - `build-program`. The drafting half is the agent's job, not a script's — you draft conversationally and Anthony reviews. Only persistence would be worth scripting, and only once the review loop is settled.
 
-**Known broken:**
-- Two of the three 4-day emphasis options in the Blueprint picker (`chest_back`, `legs_shoulders` in `lib/blueprint.ts`) map to split keys that do not exist in the database, so clients who choose them get "That program is not available yet." Only `balanced` works. Do not tell a Blueprint client to use those options.
+**Known broken:** nothing outstanding.
+
+- ~~Two of the three 4-day emphasis options in the Blueprint picker~~ — **fixed, and the warning should not come back.** The emphasis step pointed at split keys that were never seeded, so two of its three choices gave the client "That program is not available yet." Both the hardcoded day count and the emphasis step are gone: the split step is driven by `SPLIT_OPTIONS` in [lib/splits.ts](lib/splits.ts), so a day count with two real splits offers them and one with a single split skips the question, and [app/api/studio/blueprint/assign/route.ts](app/api/studio/blueprint/assign/route.ts) now validates the chosen split against the real options for that day count and falls back to the recommended one rather than trusting what arrives off the wire. `chest_back` and `legs_shoulders` no longer appear anywhere in the repo.
 
 **Blocked on account access:** Vercel team transfer, Supabase org membership, Hostinger/DNS ownership, and the OpenAI billing swap. See [ANTHONY_HANDOFF.md](ANTHONY_HANDOFF.md).
