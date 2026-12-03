@@ -36,13 +36,40 @@ const jump = (level: ExperienceLevel, ex: string) => {
   const r = run([S(100, 12), S(95, 12)], '8-12', ctx(level), ex)
   return r?.suggestedWeight ?? null
 }
-console.log(W('  beginner upper', 26), jump('beginner', 'Dumbbell Bench Press'), ' (expect 105)')
-const advUp = jump('advanced', 'Dumbbell Bench Press')
+// Deliberately a BARBELL lift. These two checks used to use a dumbbell one,
+// where the load step is 5 -- there is no 102.5 lb dumbbell -- so the advanced
+// 2.5 lb increment rounded straight back to the beginner's 105 and both of
+// them failed. That rounding is the rack rather than a bug, and it is pinned
+// on purpose just below.
+console.log(W('  beginner upper', 26), jump('beginner', 'Barbell Bench Press'), ' (expect 105)')
+const advUp = jump('advanced', 'Barbell Bench Press')
 console.log(W(advUp === 102.5 ? '  ok' : '  FAIL', 7), W('advanced upper jump is 2.5 not 5', 46), advUp)
 if (advUp !== 102.5) fail++
 console.log(W('  beginner lower', 26), jump('beginner', 'Barbell Squat'), ' (expect 110)')
 console.log(W('  advanced lower', 26), jump('advanced', 'Barbell Squat'), ' (expect 105)')
-if (jump('advanced','Dumbbell Bench Press')! >= jump('beginner','Dumbbell Bench Press')!) { console.log('  FAIL advanced should jump less'); fail++ }
+if (jump('advanced','Barbell Bench Press')! >= jump('beginner','Barbell Bench Press')!) { console.log('  FAIL advanced should jump less'); fail++ }
+
+// The rack constraint, pinned so nobody "fixes" it back.
+//
+// A dumbbell lift steps in fives, so BOTH levels land on 105 and the advanced
+// tier gets no smaller jump here. 80 of the 873 exercises in
+// public/exercises/exercises.json are upper-body dumbbell movements, so this
+// is the common case and not a corner. What differentiates advanced on these
+// is patience, not magnitude: it waits two sessions at the top of the range
+// instead of one, which the two checks below already cover on this same
+// dumbbell lift.
+//
+// If this ever fails because advanced came back 102.5, the load step was
+// loosened and the app is now telling clients to load a weight that does not
+// exist. roundLoad's own rule -- any rounding step coarser than the smallest
+// increment eats that increment -- is what is being traded away here, and it
+// is the right trade only because the rack decides, not the lifter.
+const dbBeg = jump('beginner', 'Dumbbell Bench Press')
+const dbAdv = jump('advanced', 'Dumbbell Bench Press')
+const dbOk = dbBeg === 105 && dbAdv === 105
+if (!dbOk) fail++
+console.log(W(dbOk ? '  ok' : '  FAIL', 7), W('dumbbell steps in fives for both levels', 46),
+  `beginner ${dbBeg}, advanced ${dbAdv}`)
 
 // advanced needs TWO sessions at the top before adding
 check('advanced, 1 session at top -> hold',
@@ -94,9 +121,21 @@ g('bodyweight load does not become a load increase',
 const realLoad = nextTarget('Barbell Squat', '8-12', bwCtx, [S(160, 12), S(160, 12)])
 g('a real 160 lb squat still adds load', realLoad?.verdict === 'add_load',
   `${realLoad?.verdict} -> ${realLoad?.suggestedWeight}`)
-const weighted = nextTarget('Pull-Up', '8-12', bwCtx, [S(25, 12), S(25, 12)])
+// THREE sessions at the top, not two. What this checks is the guard: 25 lb of
+// added load is nowhere near the 158 lb bodyweight, so loadIsActuallyBodyweight
+// must not fire and the engine must still add load. With only two sessions it
+// came back 'push_reps' anyway, for an unrelated reason -- +5 lb on a 25 lb
+// added load is a 20% jump, past BIG_JUMP, so sessionsBeforeAdding asks for
+// three. The big-jump patience was masking the thing under test.
+const weighted = nextTarget('Pull-Up', '8-12', bwCtx, [S(25, 12), S(25, 12), S(25, 12)])
 g('a genuinely weighted pull-up still adds load', weighted?.verdict === 'add_load',
   `${weighted?.verdict} -> ${weighted?.suggestedWeight}`)
+// A heavier belt, where +5 is a small enough share to move after two sessions.
+// This is what separates the two causes: if the guard ever starts over-firing
+// on real added load, this fails while the case above still passes.
+const weightedHeavy = nextTarget('Pull-Up', '8-12', bwCtx, [S(90, 12), S(90, 12)])
+g('a heavy weighted pull-up adds load after two', weightedHeavy?.verdict === 'add_load',
+  `${weightedHeavy?.verdict} -> ${weightedHeavy?.suggestedWeight}`)
 
 console.log('\nCROSS-EXERCISE FATIGUE\n')
 const hist = { A:[S(100,10)], B:[S(100,10)], C:[S(100,10)], D:[S(100,10)] }
