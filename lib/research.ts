@@ -380,7 +380,7 @@ export const ALIGNMENT: RuleAlignment[] = [
     findings: ['RES-001'],
     alignment: 'below_evidence',
     note:
-      'RES-001 puts hypertrophy at >=10 sets/week per muscle group. Four of the six floors sit below that, shoulders and arms at 2. The floors were honestly derived but from the wrong reference: they describe what AJM Fit happens to ship, not what produces growth. This is the clearest single gap the review found. Raising them changes what clients are told about live programs, so it needs coaching review first.',
+      'RES-001 puts hypertrophy at >=10 sets/week per muscle group. Five of the six floors sit below that: only legs, at 12, meets it, while shoulders, arms and core sit at 2 and chest and back at 6. The floors were honestly derived but from the wrong reference: they describe what AJM Fit happens to ship, not what produces growth. This is the clearest single gap the review found. Raising them changes what clients are told about live programs, so it needs coaching review first.',
   },
   {
     rule: 'lib/nutrition-goals.ts PROTEIN_PER_LB',

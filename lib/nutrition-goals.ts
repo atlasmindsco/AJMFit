@@ -247,6 +247,43 @@ export function proteinReferenceWeight(currentWeight: number, goalWeight: number
   return Math.min(currentWeight, goalWeight * 1.25)
 }
 
+/**
+ * Grams of protein per pound of reference weight, by goal.
+ *
+ * WHERE THESE SIT AGAINST THE EVIDENCE, as reviewed on 2 Dec 2026. In g/kg:
+ * lose_fat 2.09, body_recomposition 2.20, build_muscle 1.87, maintain 1.65.
+ *
+ * Maintenance and muscle-gain land inside the 1.4-2.0 g/kg the ISSN protein
+ * position stand gives for building and maintaining muscle (RES-004 in
+ * lib/research.ts). Those two are fine.
+ *
+ * The fat-loss number is the open question, and it is genuinely open rather
+ * than merely unexamined. The two ISSN stands disagree with each other:
+ *
+ *   RES-004  protein and exercise      2.3-3.1 g/kg of BODYWEIGHT in a deficit
+ *   RES-005  diets and body composition 2.3-3.1 g/kg of FAT-FREE MASS
+ *
+ * Same society, same year, published six days apart, same figures, different
+ * denominators. Against the bodyweight reading 2.09 is short. Against the
+ * fat-free-mass reading it is adequate or generous: at 25% body fat, 2.3 g/kg
+ * FFM is about 1.73 g/kg of bodyweight. Recorded as CONF-001.
+ *
+ * AJM Fit collects no body-composition data, so the fat-free-mass version is
+ * not computable for any client we have, and raising this number on one
+ * reading of one stand would be picking a side of a live disagreement on the
+ * strength of nothing. It stays until either a reviewer decides or the app
+ * starts estimating body fat.
+ *
+ * SEPARATELY, AND LESS AMBIGUOUS: the 1.25x cap in proteinReferenceWeight
+ * above puts a heavy client cutting hard at roughly 0.71 g/lb of their actual
+ * bodyweight, which is 1.57 g/kg -- below BOTH readings. The cap exists for a
+ * good reason, so that someone with 120 lb to lose is not told to eat 300 g,
+ * but the client it protects is the one it shortchanges. That one is worth a
+ * reviewer's time first.
+ *
+ * tools/verify-evidence-alignment.ts holds these values to what
+ * lib/research.ts says about them, so the comparison cannot quietly go stale.
+ */
 const PROTEIN_PER_LB: Record<FitnessGoal, number> = {
   lose_fat: 0.95,
   body_recomposition: 1.0,

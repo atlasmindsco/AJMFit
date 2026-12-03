@@ -107,8 +107,34 @@ export function volumeOf(
 
 const label = (key: string) => MUSCLE_GROUPS.find((g) => g.key === key)?.label ?? key
 
-/** The library's own floor for each group, so "thin" means thinner than anything shipped. */
-const SHIPPED_FLOOR: Record<string, number> = {
+/**
+ * The library's own floor for each group, so "thin" means thinner than
+ * anything shipped.
+ *
+ * KNOWN TO BE BELOW THE EVIDENCE, AND LEFT ALONE ON PURPOSE. RES-001 in
+ * lib/research.ts -- the ACSM 2026 position stand -- puts hypertrophy at >=10
+ * sets per week per muscle group. Five of the six floors below are under that:
+ * only legs, at 12, meets it, while shoulders, arms and core sit at 2 and
+ * chest and back at 6.
+ *
+ * These were honestly derived, from the 68 programs AJM Fit ships. That makes
+ * them a description of the catalogue, not of what grows muscle: if the
+ * shipped programs are thin, the checker agrees with them.
+ *
+ * Raising them is not a refactor. This module's contract, stated at the top of
+ * the file, is that running it over all 68 shipped programs fires NOT ONE
+ * warning -- because a health check that tells a client the program their
+ * coach sold them is wrong has failed at something more important than being
+ * right. Move these to 10 and that contract breaks for most of the library,
+ * and every affected client sees a warning about a program Anthony gave them.
+ *
+ * So this is a coaching decision about the programs themselves, taken before
+ * the thresholds follow. tools/verify-evidence-alignment.ts measures the gap
+ * on every run so it stays visible instead of becoming a comment nobody reads.
+ *
+ * Exported for that verifier. Nothing else should read it.
+ */
+export const SHIPPED_FLOOR: Record<string, number> = {
   chest: 6,
   back: 6,
   shoulders: 2,

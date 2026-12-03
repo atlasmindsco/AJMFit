@@ -1,0 +1,189 @@
+/**
+ * Holds lib/research.ts to the code it describes.
+ *
+ * THE FAILURE THIS PREVENTS. lib/research.ts carries an ALIGNMENT table saying
+ * things like "the fat-loss protein target is 2.09 g/kg and the evidence asks
+ * for 2.3-3.1". That is useful exactly as long as it is true. The moment
+ * somebody edits PROTEIN_PER_LB, or nudges a floor in program-health.ts, the
+ * knowledge base becomes a confident description of code that no longer
+ * exists -- and it would not break a single test, because nothing connected
+ * the prose to the constants.
+ *
+ * So every number ALIGNMENT quotes is re-derived from live code here. Not read
+ * from a duplicate copy: derived through the real functions wherever possible,
+ * so the check tracks behaviour rather than a literal.
+ *
+ * THESE ARE TRIPWIRES, NOT TARGETS. A failure here does not mean the code is
+ * wrong. It means an evidence-sensitive rule moved and somebody now has to
+ * decide whether lib/research.ts should change with it. For the fat-loss
+ * protein target in particular, a failure means: go and read CONF-001 before
+ * you keep going, because that number sits on an unresolved disagreement
+ * between two position stands.
+ *
+ * Nothing here asserts the evidence is right. It asserts we have not lost
+ * track of where we stand against it.
+ */
+import { deriveMacros, calculateNutritionTargets, type NutritionGoalSetup } from '../lib/nutrition-goals.ts'
+import { SHIPPED_FLOOR } from '../lib/program-health.ts'
+import { SPLIT_OPTIONS, splitsFor } from '../lib/splits.ts'
+import { nextTarget, type TargetContext } from '../lib/progression.ts'
+import { HYPERTROPHY_SETS_PER_WEEK } from '../lib/volume.ts'
+import { ALIGNMENT, FINDINGS, CONFLICTS, findingById } from '../lib/research.ts'
+import { MUSCLE_GROUPS } from '../lib/builder-rules.ts'
+
+const W = (s: any, n: number) => String(s).padEnd(n)
+let fail = 0
+const eq = (label: string, got: any, want: any, hint = '') => {
+  const ok = got === want
+  if (!ok) fail++
+  console.log(W(ok ? '  ok' : '  FAIL', 7), W(label, 54), W(got, 10), ok ? '' : `expected ${want}. ${hint}`)
+}
+const ok_ = (label: string, cond: boolean, detail: string) => {
+  if (!cond) fail++
+  console.log(W(cond ? '  ok' : '  FAIL', 7), W(label, 54), detail)
+}
+const LB_PER_KG = 2.20462
+
+/* ── Every alignment claim points at a finding that exists ─────────────── */
+console.log('THE TABLE IS WIRED UP\n')
+for (const a of ALIGNMENT) {
+  const missing = a.findings.filter((id) => findingById(id) === null)
+  ok_(`"${a.rule.replace('lib/', '')}"`, missing.length === 0, missing.length ? `dangling: ${missing}` : a.alignment)
+}
+eq('every finding is cited by at least one rule',
+  FINDINGS.filter((f) => !ALIGNMENT.some((a) => a.findings.includes(f.id))).length, 0,
+  'an uncited finding is research nobody applied')
+
+/* ── Protein: the numbers CONF-001 turns on ────────────────────────────── */
+console.log('\nPROTEIN TARGETS  (derived through deriveMacros, not read off a constant)\n')
+// A weight where neither the 1.25x reference cap nor the 50%-of-calories
+// protein cap binds, so what comes back is the per-pound rate itself.
+const perLb = (goal: NutritionGoalSetup['goal']) => {
+  const w = 180
+  const m = deriveMacros(3000, w, w, goal)
+  return m.proteinGrams / w
+}
+const gPerKg = (goal: NutritionGoalSetup['goal']) => perLb(goal) * LB_PER_KG
+
+for (const [goal, lb] of [
+  ['lose_fat', 0.95],
+  ['body_recomposition', 1.0],
+  ['build_muscle', 0.85],
+  ['maintain', 0.75],
+] as const) {
+  const got = Math.round(perLb(goal) * 1000) / 1000
+  eq(`${goal} is still ${lb} g/lb`, got, lb, 'if this moved, update lib/research.ts ALIGNMENT')
+}
+
+// RES-004: 1.4-2.0 g/kg builds and maintains. These two should sit inside it.
+for (const goal of ['build_muscle', 'maintain'] as const) {
+  const k = gPerKg(goal)
+  ok_(`${goal} inside RES-004's 1.4-2.0 g/kg`, k >= 1.4 && k <= 2.0, `${k.toFixed(2)} g/kg`)
+}
+
+// RES-004 asks 2.3-3.1 g/kg bodyweight in a deficit. We are short, knowingly.
+const cutKg = gPerKg('lose_fat')
+eq('lose_fat g/kg, to 2dp', Math.round(cutKg * 100) / 100, 2.09)
+ok_('and it is below RES-004 bodyweight reading', cutKg < 2.3,
+  `${cutKg.toFixed(2)} vs 2.3 floor -- known, see CONF-001`)
+// ...but adequate against RES-005's fat-free-mass reading at 25% body fat.
+const ffmEquivalent = 2.3 * 0.75
+ok_('yet above RES-005 FFM reading at 25% body fat', cutKg > ffmEquivalent,
+  `${cutKg.toFixed(2)} vs ${ffmEquivalent.toFixed(2)} g/kg bodyweight equivalent`)
+ok_('so CONF-001 is still recorded as unresolved',
+  CONFLICTS.some((c) => c.id === 'CONF-001' && c.between.includes('RES-004') && c.between.includes('RES-005')),
+  'the two stands genuinely disagree; do not pick a side silently')
+
+// The cap, which is below both readings and is the clearer problem.
+const heavyCut = deriveMacros(2400, 300, 180, 'lose_fat')
+const heavyPerLb = heavyCut.proteinGrams / 300
+ok_('the 1.25x cap puts a heavy cutter below both readings',
+  heavyPerLb * LB_PER_KG < 1.73,
+  `${heavyCut.proteinGrams}g at 300lb = ${(heavyPerLb * LB_PER_KG).toFixed(2)} g/kg`)
+
+/* ── Volume floors ─────────────────────────────────────────────────────── */
+console.log('\nVOLUME FLOORS vs RES-001  (>=' + HYPERTROPHY_SETS_PER_WEEK + ' sets/week)\n')
+const below = Object.keys(SHIPPED_FLOOR).filter((g) => SHIPPED_FLOOR[g] < HYPERTROPHY_SETS_PER_WEEK)
+for (const g of Object.keys(SHIPPED_FLOOR)) {
+  const v = SHIPPED_FLOOR[g]
+  console.log(
+    W(v >= HYPERTROPHY_SETS_PER_WEEK ? '  meets' : '  under', 7),
+    W(g, 54),
+    W(v + ' sets', 10),
+    v >= HYPERTROPHY_SETS_PER_WEEK ? '' : `${HYPERTROPHY_SETS_PER_WEEK - v} short of RES-001`
+  )
+}
+eq('five of six floors are below the evidence', below.length, 5,
+  'if this changed, somebody moved a floor -- update ALIGNMENT and re-read the no-warnings contract')
+eq('legs is the only group that meets it', Object.keys(SHIPPED_FLOOR).filter((g) => SHIPPED_FLOOR[g] >= HYPERTROPHY_SETS_PER_WEEK).join(','), 'legs')
+ok_('and research.ts still says so',
+  ALIGNMENT.find((a) => a.rule.includes('SHIPPED_FLOOR'))?.alignment === 'below_evidence',
+  `recorded as ${ALIGNMENT.find((a) => a.rule.includes('SHIPPED_FLOOR'))?.alignment}`)
+ok_('every floor group is a real muscle group',
+  Object.keys(SHIPPED_FLOOR).every((g) => MUSCLE_GROUPS.some((m) => m.key === g)),
+  Object.keys(SHIPPED_FLOOR).join(','))
+
+/* ── The bodybuilding split's frequency ────────────────────────────────── */
+console.log('\n5day_bro FREQUENCY vs RES-002\n')
+const bro = SPLIT_OPTIONS[5].find((o) => o.key === '5day_bro')
+ok_('5day_bro is still offered at 5 days', bro != null, bro?.label ?? 'gone')
+ok_('and still described as once a week per muscle',
+  /once a week/i.test(bro?.sub ?? ''),
+  bro?.sub ?? '-')
+ok_('RES-002 best-ranked hypertrophy was twice weekly',
+  /twice.weekly/i.test(findingById('RES-002')?.outcome ?? ''),
+  'so once-weekly is not the best-ranked arrangement')
+ok_('recorded as below_evidence, not withdrawn',
+  ALIGNMENT.find((a) => a.rule.includes('5day_bro'))?.alignment === 'below_evidence',
+  'the same paper found all prescriptions comparably effective, so it still works')
+// It must remain a legitimate choice: RES-002 does not justify removing it.
+ok_('and it is still selectable by a non-beginner',
+  splitsFor(5, 'muscle', false).some((o) => o.key === '5day_bro'),
+  'still on offer')
+
+/* ── The RIR signal ────────────────────────────────────────────────────── */
+console.log('\nRIR AS A STALL SIGNAL vs RES-001\n')
+const S = (topWeight: number, topReps: number, rir: number | null = null) => ({
+  date: '2026-01-01', topWeight, topReps, lowestReps: topReps, sets: 3, rir,
+})
+const ctx: TargetContext = { goal: 'muscle', level: 'intermediate', daysSinceLast: 2 }
+const flatHard = nextTarget('Barbell Bench Press', '8-12', ctx, [S(100, 9, 0), S(100, 9), S(100, 9), S(100, 9)])
+const flatEasy = nextTarget('Barbell Bench Press', '8-12', ctx, [S(100, 9, 3), S(100, 9), S(100, 9), S(100, 9)])
+eq('4 flat sessions at RIR 0 calls a stall', flatHard?.verdict, 'change_exercise')
+eq('4 flat sessions at RIR 3 does not', flatEasy?.verdict, 'push_reps')
+ok_('so proximity to failure still shortens the stall threshold',
+  flatHard?.verdict !== flatEasy?.verdict,
+  'this is the behaviour RES-001 does not support as an effort proxy')
+ok_('RES-001 does say failure training is not consistently impactful',
+  /momentary muscle fatigue/i.test(findingById('RES-001')?.outcome ?? ''),
+  'which is about adaptation, not about detecting a stuck lift')
+ok_('recorded as unsupported rather than contradicted',
+  ALIGNMENT.find((a) => a.rule.includes('stall detection'))?.alignment === 'unsupported',
+  'the code uses it to spot a stuck lift, which the paper does not speak to')
+
+/* ── The supported three must stay supported ───────────────────────────── */
+console.log('\nTHE RULES THE EVIDENCE BACKS\n')
+// RES-005: harder deficits for higher body fat, slower for leaner clients.
+const atWeight = (currentWeight: number, height: number): number => {
+  const setup: NutritionGoalSetup = {
+    currentWeight, goalWeight: currentWeight * 0.85, height, age: 35,
+    sex: 'male', activityLevel: 'moderate', goal: 'lose_fat',
+  }
+  return Math.abs(calculateNutritionTargets(setup).expectedRatePctPerWeek)
+}
+const heavier = atWeight(260, 70) // BMI ~37
+const leaner = atWeight(165, 70) // BMI ~24
+ok_('a heavier client gets a faster prescribed rate', heavier > leaner,
+  `BMI 37: ${heavier}%/wk vs BMI 24: ${leaner}%/wk`)
+ok_('which is what RES-005 supports',
+  ALIGNMENT.find((a) => a.rule.includes('targetRatePerWeek'))?.alignment === 'supported',
+  'higher baseline body fat tolerates a more aggressive deficit')
+
+// RES-006: no advanced method beats traditional. The engine stays plain.
+const plain = nextTarget('Barbell Bench Press', '8-12', ctx, [S(100, 12), S(100, 12)])
+ok_('progression still returns plain verdicts only',
+  ['add_load', 'push_reps', 'repeat', 'cut_back', 'change_exercise', 'returning', 'first_time']
+    .includes(plain?.verdict ?? ''),
+  `${plain?.verdict} -- no drop sets, no cluster sets, as RES-006 supports`)
+
+console.log('\n' + (fail === 0 ? 'ALL EVIDENCE-ALIGNMENT CHECKS PASSED' : `*** ${fail} FAILURES ***`))
