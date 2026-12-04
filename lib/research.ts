@@ -89,6 +89,15 @@ export interface Citation {
   openAccess: string | null
   /** The licence, when it matters for what we may reproduce. */
   licence: string | null
+  /**
+   * A published correction, retraction or erratum, when one exists.
+   *
+   * Brief section 22 asks for retracted publications to be tracked, and the
+   * only way that happens is if the field exists to put them in. A paper with
+   * a correction is not discredited; it is a paper to re-read before leaning
+   * on a specific number from it.
+   */
+  erratum?: string
 }
 
 export interface Finding {
@@ -454,6 +463,99 @@ export const FINDINGS: Finding[] = [
     conflicts: null,
     lastReviewed: '2026-12-03',
   },
+  {
+    id: 'RES-012',
+    topic: 'diet breaks and metabolic adaptation',
+    citation: {
+      title:
+        'Effects of intermittent dieting with break periods on body composition and metabolic adaptation: a systematic review and meta-analysis',
+      authors: 'Poon ET, Tsang JH, Sun F, Zheng C, Wong SH',
+      journal: 'Nutrition Reviews 83(1):59-71',
+      published: '2025-01',
+      doi: '10.1093/nutrit/nuad168',
+      pmid: '38193357',
+      openAccess: null,
+      licence: 'Oxford University Press, subscription. Abstract read via NCBI E-utilities.',
+      erratum: 'Nutr Rev 2025;83(1):200, doi:10.1093/nutrit/nuae018. Re-read before quoting a specific figure.',
+    },
+    design: 'meta_analysis',
+    populations: ['healthy_adults', 'resistance_trained', 'mixed'],
+    sampleSize: 881,
+    participantExperience:
+      'Twelve randomised trials. Subgroups split people with overweight or obesity from resistance-trained participants.',
+    outcome:
+      'Compared intermittent dieting with break periods against continuous energy restriction. On BODY COMPOSITION they were equivalent: both produced significant improvements in body mass, fat mass, BMI, body-fat percentage and waist circumference, with no significant differences between groups. The difference was metabolic. Resting metabolic rate fell significantly following continuous restriction only, and the compensatory drop in RMR was significantly smaller with diet breaks. The benefit to RMR retention was larger in people with overweight or obesity than in resistance-trained participants. PROSPERO CRD42023448959.',
+    practicalRecommendation:
+      'A diet break is worth prescribing, and for the right reason. It does not make a client lose more fat than dieting straight through -- that was equivalent. What it does is blunt the drop in resting metabolic rate. Say that, rather than implying faster progress.',
+    limitations:
+      'Twelve trials, 881 participants, and the protocols varied in what counted as a break. The paper carries a published erratum. The RMR benefit was weaker in the resistance-trained subgroup, which is the group a training app skews toward.',
+    grade: 'moderate',
+    contraindications:
+      'Not for anyone with a history of disordered eating, where cycling restriction and release is its own risk. Already blocked by the health screen.',
+    conflicts: null,
+    lastReviewed: '2026-12-03',
+  },
+  {
+    id: 'RES-013',
+    topic: 'detraining and time away',
+    citation: {
+      title:
+        'Use It or Lose It? A Meta-Analysis on the Effects of Resistance Training Cessation (Detraining) on Muscle Size in Older Adults',
+      authors: 'Grgic J',
+      journal: 'International Journal of Environmental Research and Public Health 19(21):14048',
+      published: '2022-10',
+      doi: '10.3390/ijerph192114048',
+      pmid: '36360927',
+      openAccess: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9657634/',
+      licence: 'Open access, MDPI',
+    },
+    design: 'meta_analysis',
+    populations: ['older_adults'],
+    sampleSize: null,
+    participantExperience:
+      'OLDER ADULTS ONLY, across six studies and eight groups. Training interventions ran 9-24 weeks, cessation 12-52 weeks. PEDro quality fair to good.',
+    outcome:
+      'Training built muscle (d 0.99, CI 0.63 to 1.36) and stopping lost it (d -0.83, CI -1.30 to -0.36). The subgroup split is the useful part: after 12-24 WEEKS of cessation there was no significant decrease (d -0.60, CI -1.21 to 0.01), while after 31-52 weeks there was (d -1.11, CI -1.75 to -0.47). Loss tracked the duration of the layoff.',
+    practicalRecommendation:
+      'Muscle does not evaporate over a few weeks off, so a returning client has not lost what they built and should not be told they have. This says nothing about what they can safely LIFT on their first session back, which is a different question about technique, connective tissue and confidence rather than muscle size.',
+    limitations:
+      'Older adults only, six studies, and it measures muscle SIZE and nothing else. It cannot be read across to strength, to younger clients, or to the risk of a hard comeback session. The author calls for work establishing the time course.',
+    grade: 'moderate',
+    contraindications:
+      'Do not generalise to younger trainees or to performance readiness. The population and the outcome are both narrower than the question most callers would want answered.',
+    conflicts: 'None declared.',
+    lastReviewed: '2026-12-03',
+  },
+  {
+    id: 'RES-014',
+    topic: 'carbohydrate and resistance training',
+    citation: {
+      title: 'The Effect of Carbohydrate Intake on Strength and Resistance Training Performance: A Systematic Review',
+      authors: 'Henselmans M, Bjørnsen T, Hedderman R, Vårvik FT',
+      journal: 'Nutrients 14(4):856',
+      published: '2022-02',
+      doi: '10.3390/nu14040856',
+      pmid: '35215506',
+      openAccess: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8878406/',
+      licence: 'Open access, MDPI',
+    },
+    design: 'systematic_review',
+    populations: ['healthy_adults', 'resistance_trained', 'trained', 'untrained'],
+    sampleSize: null,
+    participantExperience:
+      'Forty-nine studies: strength trainees or athletes in 39, recreationally active in 6, untrained in 4.',
+    outcome:
+      'High carbohydrate intake is routinely recommended to strength trainees and this review does not find the basis for it. Acutely, higher intake did not improve performance in 13 studies and did in 6, and those 6 were primarily studies with FASTED control groups or workouts exceeding 10 sets per muscle group. No dose-response effect. None of the seven short-term manipulation studies found a benefit. Over the longer term, performance was unaffected in 15 of 17 studies, with one favouring higher carbohydrate and one favouring LOWER. The authors conclude carbohydrate intake per se is unlikely to affect strength performance in a fed state in workouts of up to 10 sets per muscle group, while higher volumes may benefit.',
+    practicalRecommendation:
+      'The threshold that matters is not how many days a week somebody trains, it is how many sets per muscle group they do in a session, and the figure is about 10. Below that, in a fed state, carbohydrate intake is not the lever. Note this is the same number RES-001 gives as the weekly hypertrophy volume target, arrived at independently.',
+    limitations:
+      'The authors ask for more studies with isocaloric controls, sensory-matched placebos and locally measured glycogen. Performance outcomes only: it does not address how carbohydrate affects training enjoyment, adherence or recovery between sessions.',
+    grade: 'moderate',
+    contraindications:
+      'Performance in a fed state. Says nothing about clients training fasted, nor about anyone managing blood glucose, who the health screen already blocks.',
+    conflicts: 'None declared by any author.',
+    lastReviewed: '2026-12-03',
+  },
 ]
 
 /* ── Where the sources disagree (brief section 3) ──────────────────────── */
@@ -596,12 +698,91 @@ export const ALIGNMENT: RuleAlignment[] = [
       'See CONF-002, which is where the two sources disagree and where the disagreement resolves. The short version: the strength benefit RES-011 found is small, absent for hypertrophy, and in the undulating-versus-linear comparison it appeared only in trained participants and disappeared in untrained ones. AJM Fit’s clients are overwhelmingly new, which is the subgroup showing nothing. Not periodizing is a supported choice for the client base we have, and becomes questionable if that base changes.',
   },
   {
+    rule: 'lib/nutrition-adjustment.ts diet_break at 12 weeks',
+    current:
+      'After 12 weeks in a deficit, raise calories 15% or to maintenance, whichever is lower, for a week or two.',
+    findings: ['RES-012', 'RES-005'],
+    alignment: 'supported',
+    note:
+      'Prescribing the break is supported. The reason given to the client is the part to watch. RES-012 found body-composition outcomes EQUIVALENT between dieting straight through and dieting with breaks -- what differed was resting metabolic rate, which fell with continuous restriction and fell less with breaks. RES-005 independently reports no body-composition advantage to intermittent restriction. So the honest claim is that a break protects metabolic rate, not that it produces more fat loss. The current copy says it "makes the next block work better", which is defensible through the RMR mechanism but drifts toward promising a better outcome. Worth a coach rewording. Also note RES-012 found the RMR benefit weaker in resistance-trained participants than in people with overweight or obesity.',
+  },
+  {
+    rule: 'lib/progression.ts LAYOFF_DAYS and LONG_LAYOFF_DAYS',
+    current: 'A layoff of 14 days cuts the next session 10%; 28 days cuts it 15%.',
+    findings: ['RES-013'],
+    alignment: 'above_evidence',
+    note:
+      'More cautious than the detraining evidence requires, and defensibly so. RES-013 found no significant loss of muscle SIZE even after 12-24 weeks away, which is six to twelve times longer than our 14-day trigger. But it measures size, in older adults, and nothing else. What a deload on a comeback session protects against is not atrophy: it is a client loading their old weight with weeks-stale technique and unprepared connective tissue. The paper cannot speak to that, so it does not license relaxing these numbers. It does say something useful for the client-facing copy: their muscle has not gone, and "it will come back faster than you think" is well founded.',
+  },
+  {
+    rule: 'lib/nutrition-goals.ts LOW_CARB_GRAMS',
+    current:
+      '100 g of carbohydrate per day, below which the calculation reports a low_carb clamp, described as too low to support four or more sessions a week.',
+    findings: ['RES-014'],
+    alignment: 'unsupported',
+    note:
+      'Both halves of this need work. The 100 g figure appears nowhere in the evidence: RES-014 gives no gram threshold at all. And the trigger is keyed to the wrong variable -- the review found carbohydrate intake unlikely to affect strength performance in a fed state up to about 10 SETS PER MUSCLE GROUP, with higher volumes possibly benefiting. Sessions per week is not that. The flag itself is worth keeping, because a real threshold effect does appear in the literature; it should fire on weekly sets per muscle group, which volumeOf in lib/program-health.ts can now compute, rather than on a gram count and a session count. Note the threshold RES-014 lands on is the same 10 sets RES-001 gives as the weekly hypertrophy target, reached independently.',
+  },
+  {
     rule: 'lib/cues.ts coaching cues',
     current: 'Cues ask for full lockout and controlled depth, e.g. "Full lockout at the top", "Depth you can control with a flat back".',
     findings: ['RES-010', 'RES-001'],
     alignment: 'supported',
     note:
       'RES-010 is the clearest single result in this whole knowledge base: full range beat partial for strength (ES 0.56, p=0.004) and lower-limb hypertrophy (ES 0.88, p=0.027), and RES-001 independently asks for a complete range of motion. The cues already coach it. The qualifier in "depth you can control" is the right one rather than a hedge: the finding is about range a client owns, and nothing here supports pushing someone deeper than they can control.',
+  },
+]
+
+/* ── What we looked for and did not find ───────────────────────────────── */
+
+/**
+ * Searched, and no finding resulted.
+ *
+ * This exists so the absence is a record rather than a silence. Without it the
+ * next person cannot tell a topic nobody has examined from one that was
+ * examined and came back empty, and they repeat the search. It also keeps an
+ * honest answer available to "what does the evidence say about X" when the
+ * answer is that we looked and could not establish it.
+ *
+ * The rule that matters: a gap is never filled from memory. A number recalled
+ * rather than read is indistinguishable from a number invented, and for a
+ * nutrition prescription that is not a risk worth taking to avoid an empty
+ * row in a table.
+ */
+export interface Gap {
+  topic: string
+  /** The rule that would cite it, when there is one. */
+  rule: string | null
+  /** What was searched, so nobody repeats it. */
+  searched: string
+  /** What came back, and why it did not become a finding. */
+  outcome: string
+}
+
+export const KNOWN_GAPS: Gap[] = [
+  {
+    topic: 'dietary fat intake',
+    rule: 'lib/nutrition-goals.ts deriveMacros: fat is 27.5% of calories or 0.3 g/lb of reference weight, whichever is higher',
+    searched:
+      'PubMed via E-utilities, 3 Dec 2026: "low fat diet resistance training body composition", "dietary fat intake athletes testosterone performance", "dietary fat intake sports nutrition position", "fat intake minimum essential athletes", each filtered to meta-analyses, systematic reviews and guidelines.',
+    outcome:
+      'No usable quantitative source. The authoritative document is the ACSM / Academy of Nutrition and Dietetics / Dietitians of Canada joint position statement on Nutrition and Athletic Performance (PMID 26891166, doi:10.1249/MSS.0000000000000852, with an erratum at Med Sci Sports Exerc 2017;49(1):222). Its abstract states only that the organisations provide guidelines; it carries no figures, and the full text is behind a subscription. So the fat percentage and the essential-fat floor in deriveMacros remain unsourced. They were NOT filled in from recollection. Getting this needs the full text, which is a purchase or a library, not another search.',
+  },
+  {
+    topic: 'deloading within a training block',
+    rule: 'lib/progression.ts cut_back: three consecutive declines triggers a 10% load cut',
+    searched:
+      'PubMed via E-utilities, 3 Dec 2026: "reduced training volume maintenance strength muscle" and "deload planned overreaching resistance training", filtered as above.',
+    outcome:
+      'Nothing usable. The only on-topic return was a 2013 paper on development, retention and decay of strength in elite rugby players (PMID 23529287), which is an elite athletic population and not transferable to this client base. RES-013 covers detraining -- stopping altogether -- which is a different question from a planned reduction inside a block. The cut_back rule stays unsourced.',
+  },
+  {
+    topic: 'fibre, micronutrients and hydration',
+    rule: null,
+    searched:
+      'Hydration only, incidentally: the leading return was the ACSM position stand on Exercise and Fluid Replacement (PMID 17277604), published 2007. Fibre and micronutrients have not been searched.',
+    outcome:
+      'Not pursued in this slice. The hydration stand is nineteen years old and would need checking for a current replacement before being cited. AJM Fit prescribes none of these three today, so nothing in the code is waiting on them -- they are brief topics without a corresponding rule, which makes them lower priority than a number already shipping to clients.',
   },
 ]
 

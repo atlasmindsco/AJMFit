@@ -30,7 +30,9 @@ import { nextTarget, type TargetContext } from '../lib/progression.ts'
 import { targetRirFor } from '../lib/rep-ranges.ts'
 import { defaultRestSeconds } from '../lib/builder-rules.ts'
 import { HYPERTROPHY_SETS_PER_WEEK } from '../lib/volume.ts'
-import { ALIGNMENT, FINDINGS, CONFLICTS, findingById } from '../lib/research.ts'
+import { decideAdjustment, type AdjustmentInputs } from '../lib/nutrition-adjustment.ts'
+import { LAYOFF_DAYS, LONG_LAYOFF_DAYS } from '../lib/progression.ts'
+import { ALIGNMENT, FINDINGS, CONFLICTS, KNOWN_GAPS, findingById } from '../lib/research.ts'
 import { MUSCLE_GROUPS } from '../lib/builder-rules.ts'
 
 const W = (s: any, n: number) => String(s).padEnd(n)
@@ -204,6 +206,75 @@ const athletic = hybrids.find((o) => o.key === 'hybrid_athletic')
 ok_('hybrid_athletic still puts conditioning before strength',
   /before the strength work/i.test(athletic?.sub ?? ''),
   'the one ordering that runs against RES-009’s sequence trend -- defensible for speed work, worth knowing')
+
+/* ── Diet break, which RES-012 supports for a specific reason ──────────── */
+console.log('\nDIET BREAK vs RES-012\n')
+const ADJ: AdjustmentInputs = {
+  currentAvgWeight: 200, priorAvgWeight: 202, daysBetween: 14, weighInsInWindow: 5, priorWeighInsInWindow: 5,
+  currentCalories: 2300, maintenanceCalories: 2900, bmr: 1850,
+  sex: 'male', goal: 'lose_fat', currentWeight: 200, goalWeight: 175,
+  targetRatePctPerWeek: -0.65,
+  adherence: 5, hunger: 2, energy: 4, sleep: 4, trainingPerformance: 4, waistChangeIn: null,
+  daysSinceLastChange: 30, priorSlowPeriods: 0, priorStrainPeriods: 0, weeksInDeficit: 4,
+  medicationFlag: false, coached: true,
+}
+eq('12 weeks in a deficit earns a break', decideAdjustment({ ...ADJ, weeksInDeficit: 12 }).verdict, 'diet_break')
+eq('11 weeks does not', decideAdjustment({ ...ADJ, weeksInDeficit: 11 }).verdict !== 'diet_break', true)
+const brk = decideAdjustment({ ...ADJ, weeksInDeficit: 12 })
+ok_('the break raises calories', (brk.newCalories ?? 0) > ADJ.currentCalories, `${ADJ.currentCalories} -> ${brk.newCalories}`)
+ok_('and never above maintenance', (brk.newCalories ?? 0) <= ADJ.maintenanceCalories, `${brk.newCalories} vs ${ADJ.maintenanceCalories}`)
+ok_('recorded as supported', ALIGNMENT.find((a) => a.rule.includes('diet_break'))?.alignment === 'supported',
+  'RES-012 and RES-005 both found no body-composition advantage; the benefit is to resting metabolic rate')
+// The claim made to the client is the thing RES-012 constrains.
+ok_('the client reason still promises a better next block',
+  /makes the next block work better/i.test(brk.reason),
+  'defensible via the RMR mechanism, but it drifts toward promising more fat loss -- flagged for rewording')
+
+/* ── Layoff deloads, which sit above the detraining evidence ───────────── */
+console.log('\nLAYOFF DELOADS vs RES-013\n')
+eq('short layoff threshold, days', LAYOFF_DAYS, 14)
+eq('long layoff threshold, days', LONG_LAYOFF_DAYS, 28)
+const back = (days: number) => nextTarget('Barbell Bench Press', '8-12', { ...ctx, daysSinceLast: days }, [S(200, 10)])
+eq('14 days back cuts 10%', back(14)?.suggestedWeight, 180)
+eq('28 days back cuts 15%', back(28)?.suggestedWeight, 170)
+eq('5 days back cuts nothing', back(5)?.verdict, 'push_reps')
+ok_('our trigger is far earlier than RES-013 measured loss',
+  LAYOFF_DAYS < 12 * 7,
+  `${LAYOFF_DAYS} days vs no significant muscle loss before 12-24 weeks`)
+ok_('recorded as above_evidence, not as a mistake',
+  ALIGNMENT.find((a) => a.rule.includes('LAYOFF_DAYS'))?.alignment === 'above_evidence',
+  'the paper measures muscle size in older adults; a comeback deload guards technique and tissue')
+
+/* ── Low carbohydrate flag, which RES-014 does not support ─────────────── */
+console.log('\nLOW CARB FLAG vs RES-014\n')
+// Derive the threshold from behaviour: sweep calories and find where the flag
+// flips, rather than importing a constant.
+let flipAt: number | null = null
+for (let cals = 1200; cals <= 3600; cals += 25) {
+  const m = deriveMacros(cals, 180, 175, 'lose_fat')
+  if (!m.lowCarb) { flipAt = m.carbGrams; break }
+}
+ok_('the flag flips at 100 g of carbohydrate', flipAt !== null && flipAt >= 100 && flipAt < 125,
+  `first non-flagged week carries ${flipAt} g`)
+ok_('RES-014 gives a SETS threshold, not a gram one',
+  /10 sets per muscle group/i.test(findingById('RES-014')?.outcome ?? ''),
+  'the review found carbohydrate irrelevant up to ~10 sets per muscle group in a fed state')
+ok_('recorded as unsupported',
+  ALIGNMENT.find((a) => a.rule.includes('LOW_CARB_GRAMS'))?.alignment === 'unsupported',
+  'wrong variable and an unsourced magnitude; the flag itself is worth keeping')
+ok_('and the better trigger is already computable',
+  HYPERTROPHY_SETS_PER_WEEK === 10,
+  'RES-014 and RES-001 land on the same 10 sets per muscle group, independently')
+
+/* ── Gaps must not masquerade as coverage ──────────────────────────────── */
+console.log('\nGAPS STAY GAPS\n')
+eq('gaps recorded', KNOWN_GAPS.length, 3)
+ok_('dietary fat is still listed as unsourced',
+  KNOWN_GAPS.some((g) => /fat/i.test(g.topic)),
+  'the 27.5% and the 0.3 g/lb floor have no citation and were not invented one')
+ok_('no finding claims to cover dietary fat',
+  !FINDINGS.some((f) => /dietary fat/i.test(f.topic)),
+  'if one appears, move the gap to ALIGNMENT rather than leaving both')
 
 /* ── The supported three must stay supported ───────────────────────────── */
 console.log('\nTHE RULES THE EVIDENCE BACKS\n')

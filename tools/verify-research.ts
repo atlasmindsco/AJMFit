@@ -24,6 +24,7 @@ import {
   alignmentsNeedingReview,
   formatCitation,
   findingsDueReview,
+  KNOWN_GAPS,
   type EvidenceGrade,
   type Alignment,
 } from '../lib/research.ts'
@@ -142,6 +143,28 @@ ok_(
   FINDINGS.filter((f) => f.citation.openAccess !== null).length >= 4,
   `${FINDINGS.filter((f) => f.citation.openAccess !== null).length} of ${FINDINGS.length} have free full text`
 )
+
+console.log('\nGAPS ARE RECORDED, NOT PAPERED OVER\n')
+ok_('gaps are recorded at all', KNOWN_GAPS.length > 0, `${KNOWN_GAPS.length} topics searched without result`)
+for (const g of KNOWN_GAPS) {
+  const problems: string[] = []
+  if (!g.topic) problems.push('no topic')
+  // The searched field is the whole point: it stops the next person repeating
+  // a search that already came back empty.
+  if (!g.searched || g.searched.length < 60) problems.push('does not say what was searched')
+  if (!g.outcome || g.outcome.length < 80) problems.push('does not say what came back')
+  ok_(`"${g.topic}"`, problems.length === 0, problems.length ? problems.join(', ') : g.rule ? 'has a rule waiting on it' : 'no rule waiting')
+}
+// A gap must not quietly become an alignment: if a rule is named in a gap, no
+// ALIGNMENT entry may claim evidence for that same rule.
+for (const g of KNOWN_GAPS) {
+  if (!g.rule) continue
+  const file = g.rule.split(':')[0]
+  const claimed = ALIGNMENT.filter((a) => a.rule.split(' ')[0] === file.split(' ')[0] && a.alignment === 'supported')
+  ok_(`  "${g.topic}" is not also claimed as supported`,
+    !claimed.some((a) => g.rule!.includes(a.rule.split(' ').slice(1).join(' '))),
+    'no alignment claims evidence for a rule listed as a gap')
+}
 
 console.log('\nREVIEW PROCESS\n')
 eq('nothing is due review yet at 12 months', findingsDueReview('2026-12-02', 12).length, 0)
