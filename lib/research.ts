@@ -638,16 +638,16 @@ export const ALIGNMENT: RuleAlignment[] = [
     findings: ['RES-001'],
     alignment: 'below_evidence',
     note:
-      'RES-001 puts hypertrophy at >=10 sets/week per muscle group. Five of the six floors sit below that: only legs, at 12, meets it, while shoulders, arms and core sit at 2 and chest and back at 6. The floors were honestly derived but from the wrong reference: they describe what AJM Fit happens to ship, not what produces growth. This is the clearest single gap the review found. Raising them changes what clients are told about live programs, so it needs coaching review first.',
+      'MEASURED PROPERLY 3 Dec 2026, and it is not a threshold problem. This was first recorded by comparing RES-001’s >=10 sets/week against the SHIPPED_FLOOR constants, which describe the thinnest program in the library rather than what any program carries. Reading the real sets out of the database for all 68, via volumeOf, gives: legs min 12 median 27, back min 6 median 11, chest min 6 median 8, shoulders min 2 median 8, arms min 2 median 7. Legs clear the target everywhere. The upper body does not, and 51 of the 68 programs fall short on at least one group trained for size. Core sits at median 3 and is excluded from the comparison: >=10 sets is a HYPERTROPHY figure and nobody programs core for size, so holding it to that number is a category error rather than a finding. No check was added, because one would fire on three quarters of the library and tell every one of those clients the program Anthony sold them is deficient. The gap is in the programs, and closing it means adding sets -- a decision about the product. tools/verify-program-health.ts prints the table on every run so the decision has numbers.',
   },
   {
     rule: 'lib/nutrition-goals.ts PROTEIN_PER_LB',
     current:
       'lose_fat 0.95 g/lb (2.09 g/kg), body_recomposition 1.0 (2.20), build_muscle 0.85 (1.87), maintain 0.75 (1.65).',
     findings: ['RES-004', 'RES-005'],
-    alignment: 'below_evidence',
+    alignment: 'supported',
     note:
-      'Maintenance and muscle-gain targets sit inside RES-004’s 1.4-2.0 g/kg band. The fat-loss target is the question: RES-004 asks for 2.3-3.1 g/kg of bodyweight during a deficit and we give 2.09. Under RES-005’s fat-free-mass reading the same number is adequate or generous. So the two stands bracket our figure and CONF-001 is unresolved. Do not move this number on one reading of one stand. Separately, the 1.25x goal-weight cap in proteinReferenceWeight takes a heavy client well below both readings, which is a real finding.',
+      'RECLASSIFIED 3 Dec 2026, from below_evidence, and the earlier reading was mine rather than the code’s. Maintenance and muscle-gain sit inside RES-004’s 1.4-2.0 g/kg band, which was never in doubt. The fat-loss target of 2.09 g/kg looks short of RES-004’s 2.3-3.1 g/kg of BODYWEIGHT, and I had recorded the 1.25x cap in proteinReferenceWeight as making that worse for heavy clients. Measuring it says the opposite. Across clients from 165 lb to 300 lb at plausible body-fat levels for their distance above goal weight, the delivered protein lands at 2.50 to 2.98 g per kg of FAT-FREE MASS -- inside RES-005’s 2.3-3.1 g/kg FFM range in every case. The cap is not a shortfall, it is an implicit fat-free-mass calculation: anchoring to 1.25x goal weight approximates lean mass without measuring body fat, which is exactly what RES-005 asks for and what the app has no data to do directly. This also goes some way to settling CONF-001. One dependency to keep in view: it holds because validateSetup refuses a goal weight below BMI 18.5. An unrealistically low goal would shrink the reference weight and push delivered protein under both readings.',
   },
   {
     rule: 'lib/splits.ts 5day_bro',
@@ -655,7 +655,7 @@ export const ALIGNMENT: RuleAlignment[] = [
     findings: ['RES-002'],
     alignment: 'below_evidence',
     note:
-      'RES-002’s highest-ranked hypertrophy prescription was higher-load, multiset, TWICE weekly. Once-weekly frequency is below that. This is not grounds for withdrawing the split: the same paper found all prescriptions promoted hypertrophy comparably, so the honest statement is that this option is not the best-ranked arrangement rather than that it does not work.',
+      'RES-002’s highest-ranked hypertrophy prescription was higher-load, multiset, TWICE weekly. Once-weekly frequency is below that. This is not grounds for withdrawing the split: the same paper found all prescriptions promoted hypertrophy comparably, so the honest statement is that this option is not the best-ranked arrangement rather than that it does not work. PARTLY ADDRESSED 3 Dec 2026 on the volume side rather than the frequency side: the description used to read "Higher volume, once a week each", and higher was false in the direction that matters -- 5 leg exercises a week against 10 in 5day_ulppl, which sits beside it in the picker. It now says more work per session but less total leg work than the balanced split. The programs themselves are seeded in the database and cannot be rewritten from here, so disclosure was the available fix.',
   },
   {
     rule: 'lib/progression.ts stall detection via RIR',
@@ -667,11 +667,11 @@ export const ALIGNMENT: RuleAlignment[] = [
   },
   {
     rule: 'lib/rep-ranges.ts targetRirFor',
-    current: 'strength 2, muscle 2, lean_out 3, and 2 when the goal is unknown.',
+    current: 'strength 2, muscle 1, lean_out 3, and 2 when the goal is unknown.',
     findings: ['RES-007'],
-    alignment: 'below_evidence',
+    alignment: 'supported',
     note:
-      'Strength and muscle are given the SAME target, and RES-007 is the finding that says they should differ. Strength gains were similar across a wide range of RIR, so 2 costs a strength client nothing. Hypertrophy improved as sets ended closer to failure, so a muscle client is the one leaving something on the table. The honest change is to move muscle closer to failure rather than to touch strength. Two cautions before anyone does: the authors call their own analysis exploratory with modest model fit and RIR estimated rather than measured, and lean_out sits furthest from failure at 3, which RES-007 cannot speak to because it does not cover energy-restricted training.',
+      'CHANGED 3 Dec 2026: muscle moved from 2 to 1. Strength and muscle had the same target, and RES-007 is the finding that says they should differ -- strength gains were similar across a wide range of RIR, while hypertrophy improved as sets ended closer to failure. Strength was left alone because a buffer costs it nothing; muscle was the one leaving something on the table. One is the bottom of the 1-3 band lib/progression.ts already publishes to muscle clients, so this asks nothing of them the app was not already saying. lean_out stays at 3, furthest from failure, on coaching grounds RES-007 cannot speak against because it does not cover energy-restricted training. Worth knowing the change has no production effect yet: the only caller, lib/custom-program.ts, passes null, because a client-built program has no goal to read. The function is now right for the day a goal reaches it.',
   },
   {
     rule: 'lib/builder-rules.ts defaultRestSeconds',
@@ -704,7 +704,7 @@ export const ALIGNMENT: RuleAlignment[] = [
     findings: ['RES-012', 'RES-005'],
     alignment: 'supported',
     note:
-      'Prescribing the break is supported. The reason given to the client is the part to watch. RES-012 found body-composition outcomes EQUIVALENT between dieting straight through and dieting with breaks -- what differed was resting metabolic rate, which fell with continuous restriction and fell less with breaks. RES-005 independently reports no body-composition advantage to intermittent restriction. So the honest claim is that a break protects metabolic rate, not that it produces more fat loss. The current copy says it "makes the next block work better", which is defensible through the RMR mechanism but drifts toward promising a better outcome. Worth a coach rewording. Also note RES-012 found the RMR benefit weaker in resistance-trained participants than in people with overweight or obesity.',
+      'Prescribing the break is supported, and the reason given to the client was the part to watch. RES-012 found body-composition outcomes EQUIVALENT between dieting straight through and dieting with breaks -- what differed was resting metabolic rate, which fell with continuous restriction and fell less with breaks. RES-005 independently reports no body-composition advantage to intermittent restriction. So the honest claim is that a break protects metabolic rate, not that it produces more fat loss. REWORDED 3 Dec 2026: the copy said it "makes the next block work better", which is arguable through the RMR mechanism and reads as a promise of faster progress. It now names the mechanism -- eating at maintenance keeps the metabolism from settling to the lower intake -- and tools/verify-evidence-alignment.ts asserts both the new wording and the absence of the old one. Still worth knowing RES-012 found the RMR benefit weaker in resistance-trained participants than in people with overweight or obesity.',
   },
   {
     rule: 'lib/progression.ts LAYOFF_DAYS and LONG_LAYOFF_DAYS',
@@ -721,7 +721,7 @@ export const ALIGNMENT: RuleAlignment[] = [
     findings: ['RES-014'],
     alignment: 'unsupported',
     note:
-      'Both halves of this need work. The 100 g figure appears nowhere in the evidence: RES-014 gives no gram threshold at all. And the trigger is keyed to the wrong variable -- the review found carbohydrate intake unlikely to affect strength performance in a fed state up to about 10 SETS PER MUSCLE GROUP, with higher volumes possibly benefiting. Sessions per week is not that. The flag itself is worth keeping, because a real threshold effect does appear in the literature; it should fire on weekly sets per muscle group, which volumeOf in lib/program-health.ts can now compute, rather than on a gram count and a session count. Note the threshold RES-014 lands on is the same 10 sets RES-001 gives as the weekly hypertrophy target, reached independently.',
+      'PARTLY ADDRESSED 3 Dec 2026. deriveMacros now takes an optional weeklySetsPerMuscle, and when that is supplied and sits at or below LOW_CARB_SETS_PER_MUSCLE (10, from RES-014) the flag does not fire -- the review found carbohydrate intake unlikely to affect strength performance in a fed state below about that volume. The client-facing message was also wrong in a way worth naming: it asserted the target was "low for your training load" when the calculation cannot see the client’s training load at all, nothing in the nutrition path reading their program. It now says the number came out low and that whether it matters depends on their training, which Anthony will review. Still unsupported, and this is why the label has not moved: the 100 g itself appears nowhere in the evidence, and no caller supplies the volume yet, so in practice the gram test still stands alone. The shape of the test is right now; the magnitude is ours.',
   },
   {
     rule: 'lib/cues.ts coaching cues',

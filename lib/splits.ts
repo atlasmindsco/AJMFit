@@ -57,7 +57,21 @@ export const SPLIT_OPTIONS: Record<number, SplitOption[]> = {
   ],
   5: [
     { key: '5day_ulppl', label: 'Upper / Lower / Push / Pull / Legs', sub: 'Balanced. Most muscles twice a week, varied stimulus.' },
-    { key: '5day_bro', label: 'Bodybuilding Split', sub: 'One muscle group per day. Higher volume, once a week each.' },
+    /*
+     * "Higher volume" was wrong, and wrong in the direction that matters.
+     *
+     * Measured over the library by tools/verify-volume.ts: this split carries
+     * 5 leg exercises a week against 10 in 5day_ulppl, which sits beside it in
+     * this very list. A client reading "higher volume" and picking it was
+     * choosing HALF the leg work, told the opposite.
+     *
+     * The description now says what the trade actually is. RES-003 in
+     * lib/research.ts endorses letting a client pick a split on preference,
+     * but only where weekly volume is equated, and here it is not -- so the
+     * honest fix is to tell them, since the programs themselves are seeded in
+     * the database and not ours to rewrite from here.
+     */
+    { key: '5day_bro', label: 'Bodybuilding Split', sub: 'One muscle group per day, trained hard once a week. More work per session, but less total leg work than the balanced split.' },
     { key: 'hybrid_hyper_cond', label: 'Muscle + Conditioning', sub: 'Four lifting days plus low-impact conditioning.', goals: ['muscle', 'lean_out'] },
     { key: 'hybrid_strength_endurance', label: 'Strength + Endurance', sub: 'Three lifting days and two long easy sessions.', advanced: true, goals: ['strength', 'muscle'] },
   ],

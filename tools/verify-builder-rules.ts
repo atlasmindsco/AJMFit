@@ -10,6 +10,7 @@ import {
   EQUIPMENT_FILTERS,
   type LibraryExercise,
 } from '../lib/builder-rules.ts'
+import { mechanicOf } from '../lib/exercise-mechanics.ts'
 
 const W = (s: any, n: number) => String(s).padEnd(n)
 let fail = 0
@@ -59,8 +60,17 @@ console.log('\nFILTERS DO WHAT THEY SAY\n')
   const bar = filterLibrary(LIB, { ...base, equipment: 'barbell' })
   g('barbell includes the EZ bar', bar.some((e) => e.equipment === 'e-z curl bar'), `${bar.length} found`)
 
+  // Checked against the RESOLVED mechanic, not the raw library field. The
+  // library marks several flyes and pullovers compound and two rows isolation;
+  // lib/exercise-mechanics.ts corrects 18 of those by the single-joint
+  // definition, and the filter honours the correction. The contract is
+  // unchanged in spirit -- compound means compound -- it just no longer takes
+  // the vendored label as the last word.
   const comp = filterLibrary(LIB, { ...base, type: 'compound' })
-  g('compound is compound', comp.every((e) => e.mechanic === 'compound'), `${comp.length} found`)
+  g('compound is compound', comp.every((e) => mechanicOf(e) === 'compound'), `${comp.length} found`)
+  g('and a fly is not in it',
+    !comp.some((e) => /\bflyes?\b/i.test(e.name)),
+    `${comp.filter((e) => /\bflyes?\b/i.test(e.name)).length} flyes present`)
 
   // The combination a home client actually uses.
   const home = filterLibrary(LIB, { ...base, group: 'chest', equipment: 'dumbbell' })

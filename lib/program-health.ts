@@ -30,6 +30,7 @@
  */
 
 import { MUSCLE_GROUPS, estimateMinutes, type LibraryExercise } from '@/lib/builder-rules'
+import { mechanicOf } from '@/lib/exercise-mechanics'
 import {
   patternFor,
   ESSENTIAL_PATTERNS,
@@ -294,7 +295,11 @@ export function reviewProgram(
     const noRest = day.exercises.filter((ex) => {
       if (ex.restSeconds > 0) return false
       const lib = lookup(ex.exerciseName)
-      if (!lib || lib.mechanic !== 'compound') return false
+      // Resolved, not raw: the library marks several flyes and pullovers as
+      // compound, and warning that a fly needs a couple of minutes between
+      // sets was a false alarm on a single-joint movement. See
+      // lib/exercise-mechanics.ts.
+      if (!lib || mechanicOf({ name: ex.exerciseName, mechanic: lib.mechanic }) !== 'compound') return false
       return !['cardio', 'stretching', 'plyometrics'].includes(lib.category)
     })
     if (noRest.length > 0) {

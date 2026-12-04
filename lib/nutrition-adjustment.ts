@@ -292,7 +292,16 @@ export function decideAdjustment(i: AdjustmentInputs): AdjustmentResult {
       newProtein: m.proteinGrams,
       newCarbs: m.carbGrams,
       newFats: m.fatGrams,
-      reason: `You have been in a deficit for ${i.weeksInDeficit} weeks. We are moving you to maintenance for a week or two. This is part of the plan, not a setback, and it makes the next block work better.`,
+      // What this break does, in the words the evidence supports. RES-012 in
+      // lib/research.ts compared dieting straight through against dieting with
+      // breaks and found body-composition outcomes EQUIVALENT -- RES-005 says
+      // the same. What differed was resting metabolic rate: it dropped with
+      // continuous restriction and dropped less with breaks. So the break is
+      // worth taking, and it is not worth claiming it produces more fat loss.
+      // The previous wording said it "makes the next block work better", which
+      // is arguable through that mechanism and reads as a promise of faster
+      // progress.
+      reason: `You have been in a deficit for ${i.weeksInDeficit} weeks. We are moving you to maintenance for a week or two. This is part of the plan, not a setback: eating at maintenance for a spell keeps your metabolism from settling down to the lower intake, so you start the next block from a better place.`,
       coachNote: `${i.weeksInDeficit} weeks in a deficit. Proposing a maintenance phase at ${target} cal.`,
       escalation: null,
       requiresApproval: i.coached,

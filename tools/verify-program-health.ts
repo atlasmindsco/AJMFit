@@ -12,7 +12,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { reviewProgram, volumeOf, healthSummary, type Finding } from '../lib/program-health.ts'
-import type { LibraryExercise } from '../lib/builder-rules.ts'
+import { MUSCLE_GROUPS, type LibraryExercise } from '../lib/builder-rules.ts'
 
 const W = (s: any, n: number) => String(s).padEnd(n)
 let fail = 0
@@ -268,6 +268,65 @@ if (!url) {
     (noteTally.missing_pattern ?? 0) === 3,
     `${noteTally.missing_pattern ?? 0} are`
   )
+
+  /* ── The library against the hypertrophy volume evidence ─────────────── *
+   *
+   * RES-001 in lib/research.ts, the ACSM 2026 position stand, puts hypertrophy
+   * at >=10 sets per week per muscle group. This is the measurement that was
+   * missing when that gap was first recorded: it had been inferred from the
+   * SHIPPED_FLOOR constants, which describe the thinnest program in the
+   * library rather than what any program actually carries.
+   *
+   * The real numbers are below, and they say the gap is not in a threshold.
+   * Every one of the 68 falls short somewhere, so no check could fire on it
+   * without telling every client the program Anthony sold them is deficient.
+   * Closing it means adding sets to the programs, which is a decision about
+   * the product.
+   *
+   * Reported, never failed. The day somebody rebuilds the library this is the
+   * before-and-after.
+   *
+   * Core is excluded from the comparison on purpose. The ACSM figure is a
+   * HYPERTROPHY target and core work is not prescribed for hypertrophy by
+   * anyone, here or elsewhere; holding it to that number is a category error
+   * rather than a finding. Its real spread is printed anyway.
+   */
+  const TARGET = 10
+  const HYPERTROPHY_GROUPS = ['chest', 'back', 'shoulders', 'arms', 'legs']
+  const setsByGroup: Record<string, number[]> = {}
+  for (const grp of MUSCLE_GROUPS) setsByGroup[grp.key] = []
+  let programsShort = 0
+
+  for (const p of progs.values()) {
+    const days = [...p.days.entries()].sort((a, b) => a[0] - b[0]).map(([, d]) => d)
+    const vol = volumeOf({ days }, lookup)
+    let short = false
+    for (const grp of MUSCLE_GROUPS) {
+      const s = vol.setsByGroup[grp.key] ?? 0
+      setsByGroup[grp.key].push(s)
+      if (HYPERTROPHY_GROUPS.indexOf(grp.key) !== -1 && s > 0 && s < TARGET) short = true
+    }
+    if (short) programsShort++
+  }
+
+  console.log(`\n  weekly SETS per muscle group across the 68, against RES-001's >=${TARGET}:`)
+  console.log('    ' + W('group', 12) + W('min', 6) + W('median', 8) + W('max', 6) + 'below target')
+  for (const grp of MUSCLE_GROUPS) {
+    const v = setsByGroup[grp.key].slice().sort((a, b) => a - b)
+    const below = v.filter((x) => x > 0 && x < TARGET).length
+    const note = HYPERTROPHY_GROUPS.indexOf(grp.key) === -1 ? `${below}  (not a hypertrophy target)` : String(below)
+    console.log('    ' + W(grp.key, 12) + W(v[0], 6) + W(v[Math.floor(v.length / 2)], 8) + W(v[v.length - 1], 6) + note)
+  }
+  console.log(`\n    ${programsShort} of ${progs.size} programs fall below ${TARGET} sets on at least one`)
+  console.log('    muscle group trained for size. Legs clear it everywhere; the upper body')
+  console.log('    does not. Adding sets is a product decision, not a threshold change.')
+
+  g('no muscle group is left untrained in any shipped program',
+    MUSCLE_GROUPS.every((grp) => setsByGroup[grp.key].every((s) => s > 0)),
+    'every group gets something in all 68')
+  g('legs clear the hypertrophy target throughout',
+    setsByGroup.legs.every((s) => s >= TARGET),
+    `min ${Math.min(...setsByGroup.legs)} sets`)
 }
 
 /* ── The pattern check itself ───────────────────────────────────────────── */

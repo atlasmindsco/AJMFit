@@ -106,8 +106,31 @@ const MAX_DEFICIT_FRACTION = 0.25
 const MAX_SURPLUS_FRACTION = 0.15
 /** A surplus smaller than this is inside measurement noise and just demoralising. */
 const MIN_SURPLUS = 150
-/** Below this, carbohydrate is too low to support four or more sessions a week. */
+/**
+ * Below this, carbohydrate may be too low for a high-volume training week.
+ *
+ * THE 100 HAS NO SOURCE AND THE OLD TRIGGER WAS THE WRONG VARIABLE. This used
+ * to read "too low to support four or more sessions a week". RES-014 in
+ * lib/research.ts reviewed 49 studies and found carbohydrate intake unlikely
+ * to affect strength performance in a fed state in workouts of up to about
+ * TEN SETS PER MUSCLE GROUP, with higher volumes possibly benefiting. Sessions
+ * per week is not that measure, and the review offers no gram threshold at
+ * all, so the 100 is ours.
+ *
+ * It is kept because a threshold effect does appear in the literature and
+ * because 100 g is not an unreasonable place to start asking the question. It
+ * is now only HALF the test: see LOW_CARB_SETS_PER_MUSCLE below.
+ */
 const LOW_CARB_GRAMS = 100
+
+/**
+ * The volume above which carbohydrate starts to matter, from RES-014.
+ *
+ * Ten sets per muscle group per week. Worth noting this is the same figure
+ * RES-001 gives as the weekly volume target for hypertrophy, reached by a
+ * different route in a different literature.
+ */
+export const LOW_CARB_SETS_PER_MUSCLE = 10
 
 export function bmi(weightLb: number, heightIn: number): number {
   if (!heightIn) return 0
@@ -301,7 +324,18 @@ export function deriveMacros(
   dailyCalories: number,
   currentWeight: number,
   goalWeight: number,
-  goal: FitnessGoal
+  goal: FitnessGoal,
+  /**
+   * Weekly sets for the client's hardest-trained muscle group, when the caller
+   * knows it. lib/program-health.ts volumeOf computes exactly this.
+   *
+   * Optional, and absent at every call site today: nothing in the nutrition
+   * path currently reaches the client's program. So the flag behaves as it
+   * always did until somebody wires it, which is the honest state to leave it
+   * in -- the parameter is here so that the day it IS wired, the test fires on
+   * the variable RES-014 actually measured rather than on a session count.
+   */
+  weeklySetsPerMuscle?: number
 ): { proteinGrams: number; fatGrams: number; carbGrams: number; lowCarb: boolean } {
   const refWeight = proteinReferenceWeight(currentWeight, goalWeight)
   let proteinGrams = Math.round(refWeight * PROTEIN_PER_LB[goal])
@@ -325,7 +359,16 @@ export function deriveMacros(
   }
   const carbGrams = Math.max(0, Math.round(carbCals / 4))
 
-  return { proteinGrams, fatGrams, carbGrams, lowCarb: carbGrams < LOW_CARB_GRAMS }
+  // Low carbohydrate is only a finding if the training volume makes it one.
+  // RES-014 found intake irrelevant in a fed state below about ten sets per
+  // muscle group, so where we know the volume and it is under that, a thin
+  // carbohydrate number is not worth flagging to anybody. Where we do not
+  // know -- which is everywhere today -- the gram test stands alone, as it
+  // always has.
+  const volumeCouldMatter = weeklySetsPerMuscle == null || weeklySetsPerMuscle > LOW_CARB_SETS_PER_MUSCLE
+  const lowCarb = carbGrams < LOW_CARB_GRAMS && volumeCouldMatter
+
+  return { proteinGrams, fatGrams, carbGrams, lowCarb }
 }
 
 /** The floors the adjustment engine must also respect. */
@@ -437,7 +480,13 @@ export function clampExplanation(clamp: ClampReason, sex: Sex): string {
     case 'max_surplus':
       return 'We have capped your surplus at 15% above maintenance. Eating more than this adds fat faster than it adds muscle.'
     case 'low_carb':
-      return 'Your carbohydrate target is low for your training load. Anthony will review whether this target should be adjusted.'
+      // This used to assert the target was "low for your training load", and
+      // the calculation cannot see the client's training load -- nothing in
+      // the nutrition path reads their program. Saying it anyway put a claim
+      // in front of a client that the app had no way to know. The number is
+      // low; whether that matters depends on how much work they are doing,
+      // which is a question for Anthony and not an assertion for us.
+      return 'Your carbohydrate target has come out low. Whether that matters depends on how much training you are doing, so Anthony will review it with you.'
   }
 }
 

@@ -114,7 +114,13 @@ for (const preset of ['5', '6-8', '8-12', '10-15', '12-15', '15-20']) {
 
 console.log('\nEFFORT TARGETS MATCH THE GUIDANCE ALREADY IN THE APP\n')
 ok(targetRirFor('strength') === 2, 'strength leaves 2 in reserve', String(targetRirFor('strength')))
-ok(targetRirFor('muscle') === 2, 'muscle leaves 2', String(targetRirFor('muscle')))
+// Moved from 2 to 1 on RES-007 in lib/research.ts, the one finding that
+// separates these outcomes: proximity to failure is negligible for strength
+// and does track hypertrophy. One is the bottom of the 1-3 band
+// lib/progression.ts already publishes to muscle clients.
+ok(targetRirFor('muscle') === 1, 'muscle leaves 1, closer to failure', String(targetRirFor('muscle')))
+ok(targetRirFor('muscle') < targetRirFor('strength'), 'and that is nearer failure than strength',
+  `muscle ${targetRirFor('muscle')} vs strength ${targetRirFor('strength')}`)
 ok(targetRirFor('lean_out') === 3, 'lean out leaves 3', String(targetRirFor('lean_out')))
 ok(targetRirFor(null) === 2, 'a program with no goal gets the middle value', String(targetRirFor(null)))
 for (const g of ['strength', 'muscle', 'lean_out', null, undefined, 'nonsense']) {

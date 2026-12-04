@@ -164,10 +164,27 @@ export function boundsFor(reps: string): RepRange | null {
 export function targetRirFor(goal: string | null | undefined): number {
   switch (goal) {
     case 'strength':
+      // RES-007 in lib/research.ts found strength gains similar across a wide
+      // range of RIR, so a buffer here costs nothing. Kept at the top of the
+      // 1-2 band this app publishes for strength.
       return 2
     case 'muscle':
-      return 2
+      // Moved from 2 to 1 on RES-007, which is the one finding in this area
+      // that separates the two outcomes: proximity to failure is negligible
+      // for strength and DOES track hypertrophy, with muscle size increasing
+      // as sets end closer to failure. Giving muscle and strength the same
+      // target discarded the only place this variable does work.
+      //
+      // One is the bottom of the 1-3 band lib/progression.ts already
+      // publishes to muscle clients, so this asks for nothing the app was not
+      // already telling them, and the authors' cautions are worth keeping in
+      // view: their analysis is exploratory, model fit was modest, and RIR
+      // was estimated from study descriptions rather than measured.
+      return 1
     case 'lean_out':
+      // Left at 3, furthest from failure. RES-007 does not cover
+      // energy-restricted training at all, and managing fatigue in a deficit
+      // is a coaching reason the evidence has nothing to say against.
       return 3
     default:
       // A client-built program has no goal. Two is the middle of the three

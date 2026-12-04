@@ -168,15 +168,18 @@ ok_('recorded as unsupported rather than contradicted',
 /* ── RIR targets by goal, which RES-007 says should differ ─────────────── */
 console.log('\nRIR TARGETS vs RES-007\n')
 eq('strength target', targetRirFor('strength'), 2)
-eq('muscle target', targetRirFor('muscle'), 2)
+eq('muscle target, moved to 1 on RES-007', targetRirFor('muscle'), 1)
 eq('lean_out target', targetRirFor('lean_out'), 3)
 eq('unknown goal falls back to 2', targetRirFor(null), 2)
-ok_('strength and muscle are still given the same target',
-  targetRirFor('strength') === targetRirFor('muscle'),
-  'RES-007 found RIR negligible for strength but tracking hypertrophy, so these should differ')
-ok_('  which is why this is recorded as below_evidence',
-  ALIGNMENT.find((a) => a.rule.includes('targetRirFor'))?.alignment === 'below_evidence',
-  'the muscle target is the one leaving something on the table')
+ok_('muscle now trains nearer failure than strength',
+  targetRirFor('muscle') < targetRirFor('strength'),
+  `muscle ${targetRirFor('muscle')} vs strength ${targetRirFor('strength')} -- RES-007 found RIR negligible for strength and tracking hypertrophy`)
+ok_('  and 1 is inside the band the app already publishes',
+  targetRirFor('muscle') >= 1,
+  'lib/progression.ts tells muscle clients 1-3 reps in reserve')
+ok_('  so this is now recorded as supported',
+  ALIGNMENT.find((a) => a.rule.includes('targetRirFor'))?.alignment === 'supported',
+  'the two goals differ, in the direction the evidence points')
 ok_('  and lean_out sits furthest from failure',
   targetRirFor('lean_out') > targetRirFor('muscle'),
   'RES-007 cannot speak to energy-restricted training, so this is coaching judgment, not a gap')
@@ -225,10 +228,16 @@ ok_('the break raises calories', (brk.newCalories ?? 0) > ADJ.currentCalories, `
 ok_('and never above maintenance', (brk.newCalories ?? 0) <= ADJ.maintenanceCalories, `${brk.newCalories} vs ${ADJ.maintenanceCalories}`)
 ok_('recorded as supported', ALIGNMENT.find((a) => a.rule.includes('diet_break'))?.alignment === 'supported',
   'RES-012 and RES-005 both found no body-composition advantage; the benefit is to resting metabolic rate')
-// The claim made to the client is the thing RES-012 constrains.
-ok_('the client reason still promises a better next block',
-  /makes the next block work better/i.test(brk.reason),
-  'defensible via the RMR mechanism, but it drifts toward promising more fat loss -- flagged for rewording')
+// The claim made to the client is the thing RES-012 constrains, so it is
+// asserted rather than left to drift. RES-012 found body composition
+// EQUIVALENT; the difference was resting metabolic rate. The copy now says
+// that and no longer implies faster progress.
+ok_('the client reason names the metabolic mechanism',
+  /metabolism from settling down/i.test(brk.reason),
+  'what RES-012 actually found')
+ok_('  and no longer promises a better next block',
+  !/makes the next block work better/i.test(brk.reason),
+  'the old wording read as a promise of more fat loss, which the evidence does not support')
 
 /* ── Layoff deloads, which sit above the detraining evidence ───────────── */
 console.log('\nLAYOFF DELOADS vs RES-013\n')

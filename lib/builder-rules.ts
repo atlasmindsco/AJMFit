@@ -8,6 +8,7 @@
 
 import { isHold, formatHold, DEFAULT_HOLD_SECONDS } from '@/lib/holds'
 import { parsePrescribedDuration } from '@/lib/conditioning'
+import { mechanicOf } from '@/lib/exercise-mechanics'
 
 export interface LibraryExercise {
   name: string
@@ -75,8 +76,8 @@ export const EQUIPMENT_FILTERS: Array<{ key: string; label: string; equipment: s
  */
 export const TYPE_FILTERS: Array<{ key: string; label: string; match: (e: LibraryExercise) => boolean }> = [
   { key: 'any', label: 'Anything', match: () => true },
-  { key: 'compound', label: 'Compound', match: (e) => e.mechanic === 'compound' },
-  { key: 'isolation', label: 'Isolation', match: (e) => e.mechanic === 'isolation' },
+  { key: 'compound', label: 'Compound', match: (e) => mechanicOf(e) === 'compound' },
+  { key: 'isolation', label: 'Isolation', match: (e) => mechanicOf(e) === 'isolation' },
   { key: 'cardio', label: 'Cardio', match: (e) => e.category === 'cardio' },
   { key: 'stretching', label: 'Stretching', match: (e) => e.category === 'stretching' },
   { key: 'plyometric', label: 'Plyometric', match: (e) => e.category === 'plyometrics' },
@@ -123,7 +124,7 @@ export function defaultRestSeconds(e: LibraryExercise): number {
   // A plank is not a heavy single. 45s is enough to go again.
   if (isHold(e)) return 45
   if (e.category === 'plyometrics' || e.category === 'olympic weightlifting') return 120
-  if (e.mechanic === 'isolation') return 60
+  if (mechanicOf(e) === 'isolation') return 60
   // Compound: heavier with a bar than with a machine.
   if (e.equipment === 'barbell' || e.equipment === 'e-z curl bar') return 150
   return 90
@@ -138,7 +139,7 @@ export function defaultPrescription(e: LibraryExercise): { sets: number; reps: s
   // library's own field, covering Plank, Side Bridge and the isometric work.
   if (isHold(e)) return { sets: 3, reps: formatHold(DEFAULT_HOLD_SECONDS) }
   if (e.category === 'plyometrics') return { sets: 4, reps: '3' }
-  if (e.mechanic === 'isolation') return { sets: 3, reps: '12-15' }
+  if (mechanicOf(e) === 'isolation') return { sets: 3, reps: '12-15' }
   return { sets: 3, reps: '8-12' }
 }
 
