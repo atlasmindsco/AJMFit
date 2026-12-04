@@ -268,22 +268,76 @@ ok_('the flag flips at 100 g of carbohydrate', flipAt !== null && flipAt >= 100 
 ok_('RES-014 gives a SETS threshold, not a gram one',
   /10 sets per muscle group/i.test(findingById('RES-014')?.outcome ?? ''),
   'the review found carbohydrate irrelevant up to ~10 sets per muscle group in a fed state')
-ok_('recorded as unsupported',
-  ALIGNMENT.find((a) => a.rule.includes('LOW_CARB_GRAMS'))?.alignment === 'unsupported',
-  'wrong variable and an unsourced magnitude; the flag itself is worth keeping')
+ok_('recorded as below_evidence, not unsupported',
+  ALIGNMENT.find((a) => a.rule.includes('LOW_CARB_GRAMS'))?.alignment === 'below_evidence',
+  'RES-016 gives 2-5 g/kg bodyweight, so 100 g is below the band rather than unsourced -- the flag fires late, not spuriously')
+ok_('  and 100 g really is below the band for a typical client',
+  100 < 2 * 80,
+  '2 g/kg for an 80 kg client is 160 g; the flag triggers at 100')
 ok_('and the better trigger is already computable',
   HYPERTROPHY_SETS_PER_WEEK === 10,
   'RES-014 and RES-001 land on the same 10 sets per muscle group, independently')
 
+/* ── Fat targets, against RES-015's 15-30% of calories ─────────────────── */
+console.log('\nFAT TARGETS vs RES-015  (15-30% of calories)\n')
+const fatPct = (cals: number, cw: number, gw: number) => {
+  const m = deriveMacros(cals, cw, gw, 'lose_fat')
+  return { grams: m.fatGrams, pct: (m.fatGrams * 9 * 100) / cals }
+}
+for (const [label, cals, cw, gw] of [
+  ['comfortable, 180lb', 2700, 180, 170],
+  ['moderate, 165lb', 2200, 165, 155],
+  ['lean small female', 1600, 130, 120],
+  ['high intake', 3600, 200, 220],
+] as const) {
+  const f = fatPct(cals, cw, gw)
+  ok_(`${label} sits inside 15-30%`, f.pct >= 15 && f.pct <= 30, `${f.grams}g = ${f.pct.toFixed(1)}%`)
+}
+ok_('recorded as supported', ALIGNMENT.find((a) => a.rule.includes('deriveMacros fat'))?.alignment === 'supported',
+  'the 27.5% lands in RES-015’s band in every unclamped case')
+
+// The floor is the half that has no source, and it exceeds the band on
+// purpose. Asserted so the behaviour is documented rather than discovered.
+const clamped = fatPct(1500, 200, 180)
+ok_('the 0.3 g/lb floor exceeds 30% when it binds', clamped.pct > 30,
+  `${clamped.grams}g = ${clamped.pct.toFixed(1)}% at 1500 cal for a 200lb client -- essential intake outranking a percentage band`)
+ok_('and the floor is still recorded as a gap',
+  KNOWN_GAPS.some((g) => /essential-fat floor/i.test(g.topic)),
+  'the percentage is sourced; the 0.3 g/lb is not')
+
+/* ── Rate bands, now corroborated twice ────────────────────────────────── */
+console.log('\nRATE BANDS vs RES-015 and RES-016  (0.5-1.0 %bw/week)\n')
+const rateAt = (currentWeight: number, height: number): number => {
+  const setup: NutritionGoalSetup = {
+    currentWeight, goalWeight: currentWeight * 0.85, height, age: 35,
+    sex: 'male', activityLevel: 'moderate', goal: 'lose_fat',
+  }
+  return Math.abs(calculateNutritionTargets(setup).expectedRatePctPerWeek)
+}
+ok_('our fastest band is inside the cited range', rateAt(260, 70) <= 1.0,
+  `BMI 37 gets ${rateAt(260, 70)}%/wk, under the 1.0% ceiling`)
+ok_('our slowest band is at or below the cited floor', rateAt(165, 70) <= 0.55,
+  `BMI 24 gets ${rateAt(165, 70)}%/wk against a 0.5% floor -- erring slow for the leanest`)
+ok_('both rate findings are cited by the rule',
+  (ALIGNMENT.find((a) => a.rule.includes('targetRatePerWeek'))?.findings ?? []).includes('RES-015'),
+  'RES-005 gave the principle; RES-015 and RES-016 give the numbers')
+
 /* ── Gaps must not masquerade as coverage ──────────────────────────────── */
 console.log('\nGAPS STAY GAPS\n')
 eq('gaps recorded', KNOWN_GAPS.length, 3)
-ok_('dietary fat is still listed as unsourced',
-  KNOWN_GAPS.some((g) => /fat/i.test(g.topic)),
-  'the 27.5% and the 0.3 g/lb floor have no citation and were not invented one')
-ok_('no finding claims to cover dietary fat',
-  !FINDINGS.some((f) => /dietary fat/i.test(f.topic)),
-  'if one appears, move the gap to ALIGNMENT rather than leaving both')
+// NARROWED 3 Dec 2026. This pair used to assert that dietary fat was wholly
+// unsourced and that no finding covered it. RES-015 now covers the
+// percentage, so both fired -- the tripwire doing its job on a gap that
+// became coverage. The gap is now the FLOOR alone, and the checks say so.
+ok_('the remaining gap is the FLOOR, not fat generally',
+  KNOWN_GAPS.some((g) => /essential-fat floor/i.test(g.topic)),
+  'the 27.5% is sourced to RES-015; the 0.3 g/lb is still ours')
+ok_('  and a finding does now cover the percentage',
+  FINDINGS.some((f) => /dietary fat/i.test(f.topic)),
+  'RES-015, 15-30% of calories from fat')
+ok_('  so the rule is no longer gap-only',
+  ALIGNMENT.some((a) => a.rule.includes('deriveMacros fat')),
+  'it has an ALIGNMENT entry as well as a narrowed gap, which is the correct end state')
 
 /* ── The supported three must stay supported ───────────────────────────── */
 console.log('\nTHE RULES THE EVIDENCE BACKS\n')

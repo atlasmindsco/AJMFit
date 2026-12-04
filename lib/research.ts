@@ -556,6 +556,64 @@ export const FINDINGS: Finding[] = [
     conflicts: 'None declared by any author.',
     lastReviewed: '2026-12-03',
   },
+  {
+    id: 'RES-015',
+    topic: 'dietary fat, and macronutrients in a fat-loss phase',
+    citation: {
+      title: 'Evidence-based recommendations for natural bodybuilding contest preparation: nutrition and supplementation',
+      authors: 'Helms ER, Aragon AA, Fitschen PJ',
+      journal: 'Journal of the International Society of Sports Nutrition 11:20',
+      published: '2014-05-12',
+      doi: '10.1186/1550-2783-11-20',
+      pmid: '24864135',
+      openAccess: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4033492/',
+      licence: 'Open access, BMC',
+    },
+    design: 'narrative_review',
+    populations: ['resistance_trained', 'trained'],
+    sampleSize: null,
+    participantExperience: 'Natural bodybuilders preparing for competition. A lean, disciplined and unusually extreme population.',
+    outcome:
+      'The source that finally puts a number on dietary fat: 15-30% OF CALORIES FROM FAT, within a calorie intake set to lose roughly 0.5-1% of bodyweight per week to maximise muscle retention, with 2.3-3.1 g/kg of LEAN BODY MASS of protein and carbohydrate taking the remainder. Three to six meals, 0.4-0.5 g/kg bodyweight of protein before and after training, though the authors note nutrient timing and frequency appear to have little effect on fat loss or lean-mass retention. It also warns of the raised risk of eating and body-image disorders in aesthetic sport and says competitors should have access to mental health professionals.',
+    practicalRecommendation:
+      'Fat as a share of calories has a defensible band rather than a point, and it is wide. Anything from 15% to 30% is supportable, which means the exact figure matters far less than that it sits in the range. Note the protein denominator: this paper says LEAN BODY MASS, siding with RES-005 against RES-004.',
+    limitations:
+      'A narrative review, not a meta-analysis, and twelve years old. Written for contest preparation in natural bodybuilders, who are leaner, more experienced and more compliant than any client this app serves. The fat range is broad enough to survive that gap; the rest of the paper should not be read across to a general-fitness client without thought.',
+    grade: 'limited',
+    contraindications:
+      'Contest preparation is not a model for ordinary fat loss. The paper’s own warning about disordered eating in aesthetic sport applies doubly to anyone applying it outside that context.',
+    conflicts: 'Not stated in the abstract. Aragon AA also authors RES-005.',
+    lastReviewed: '2026-12-03',
+  },
+  {
+    id: 'RES-016',
+    topic: 'fat-loss phase for resistance-trained clients',
+    citation: {
+      title: 'Achieving an Optimal Fat Loss Phase in Resistance-Trained Athletes: A Narrative Review',
+      authors: 'Ruiz-Castellano C, Espinar S, Contreras C, Mata F, Aragon AA, Martínez-Sanz JM',
+      journal: 'Nutrients 13(9):3255',
+      published: '2021-09-18',
+      doi: '10.3390/nu13093255',
+      pmid: '34579132',
+      openAccess: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8471721/',
+      licence: 'Open access, MDPI',
+    },
+    design: 'narrative_review',
+    populations: ['resistance_trained', 'trained'],
+    sampleSize: null,
+    participantExperience: 'Resistance-trained athletes cutting for aesthetics or for a weight class.',
+    outcome:
+      'Sets calorie intake from a target of 0.5-1.0% of bodyweight lost per week to maximise fat-free-mass retention -- the same rate band as RES-015, reached separately. Protein 2.2-3.0 g/kg of BODYWEIGHT per day across 3-6 meals at 0.40-0.55 g/kg per meal. Carbohydrate 2-5 g/kg of bodyweight per day, adapted to the athlete’s activity level rather than fixed. Caffeine and creatine monohydrate are endorsed; micronutrient complexes are not, except for a demonstrated deficiency.',
+    practicalRecommendation:
+      'Gives the carbohydrate figure RES-014 withheld, and it is per kilogram rather than a flat gram count: 2-5 g/kg bodyweight for a resistance-trained client in a deficit. For an 80 kg client that is 160-400 g, which puts AJM Fit’s 100 g low-carb flag well below the bottom of the band rather than near it.',
+    limitations:
+      'A narrative review. Aimed at athletes rather than general-fitness clients, and the protein figure is per kg of BODYWEIGHT where RES-015 and RES-005 say lean or fat-free mass -- the same ambiguity as CONF-001, in a paper sharing an author with both sides.',
+    grade: 'limited',
+    contraindications:
+      'Athletes. Does not address clients who are not resistance training, nor anyone the health screen blocks.',
+    conflicts: 'The authors declare none. Aragon AA also authors RES-005 and RES-015.',
+    lastReviewed: '2026-12-03',
+  },
 ]
 
 /* ── Where the sources disagree (brief section 3) ──────────────────────── */
@@ -573,9 +631,9 @@ export const CONFLICTS: Conflict[] = [
     id: 'CONF-001',
     between: ['RES-004', 'RES-005'],
     description:
-      'Both ISSN stands give the same figure of 2.3-3.1 g/kg for protein during a deficit, and they use different denominators. The protein stand says per kg of BODYWEIGHT; the diets stand says per kg of FAT-FREE MASS. Same society, same year, published six days apart. The gap is not academic: for a client at 25% body fat the fat-free-mass reading is 25% fewer grams.',
+      'Both ISSN stands give the same figure of 2.3-3.1 g/kg for protein during a deficit, and they use different denominators. The protein stand says per kg of BODYWEIGHT; the diets stand says per kg of FAT-FREE MASS. Same society, same year, published six days apart. The gap is not academic: for a client at 25% body fat the fat-free-mass reading is 25% fewer grams. The literature stays split as it grows -- RES-015 says lean body mass, RES-016 says bodyweight -- so it is now two sources each way, with Aragon AA an author on three of the four.',
     resolution:
-      'AJM Fit collects no body-composition data, so the fat-free-mass version is not computable for any current client and the bodyweight version is the only one we could act on. Treat the bodyweight figure as the ceiling of what the evidence asks for rather than a target, and do not describe either as settled. Revisit if body-fat estimates are ever collected.',
+      'Narrowed rather than settled, 3 Dec 2026. AJM Fit collects no body-composition data, so the fat-free-mass version cannot be computed directly. But measuring what the code delivers shows it is already the FFM reading in effect: the 1.25x goal-weight cap in proteinReferenceWeight approximates lean mass, and across clients from 165 to 300 lb the delivered protein lands at 2.50-2.98 g per kg of estimated fat-free mass, inside the range in every case. So the app is not picking a side on the denominator question so much as sidestepping it with a proxy that happens to land where the FFM reading asks. That is a better position than it looks, and it is still a proxy: it holds because validateSetup refuses a goal weight below BMI 18.5, and it would stop holding if body-fat estimates were ever collected and used directly without revisiting the cap.',
   },
   {
     id: 'CONF-002',
@@ -610,10 +668,10 @@ export const ALIGNMENT: RuleAlignment[] = [
     rule: 'lib/nutrition-goals.ts targetRatePerWeek',
     current:
       'Fat-loss rate is banded by BMI: 0.85%/wk of bodyweight at BMI>=30, 0.65% at >=25, 0.5% at >=22, 0.4% below that.',
-    findings: ['RES-005'],
+    findings: ['RES-005', 'RES-015', 'RES-016'],
     alignment: 'supported',
     note:
-      'RES-005 states the higher the baseline body fat, the more aggressively a deficit may be imposed, and that slower loss better preserves lean mass in leaner subjects. That is exactly this design. The specific percentages are still ours: the stand gives no numeric rate, so the bands are a coaching decision resting on a supported principle.',
+      'RES-005 states the higher the baseline body fat, the more aggressively a deficit may be imposed, and that slower loss better preserves lean mass in leaner subjects. That is exactly this design. The specific percentages were ours, because that stand gives no numeric rate -- but they are no longer unsourced: RES-015 and RES-016 independently both put the target at 0.5-1.0% of bodyweight per week to maximise retention of lean mass. Our bands run 0.4% to 0.85%, which sits inside that range at the top and slightly below it at the bottom. Being more conservative than two narrative reviews for the leanest clients is the right direction to err, and it is now a deliberate position rather than an unexamined number.',
   },
   {
     rule: 'lib/progression.ts double progression',
@@ -698,6 +756,14 @@ export const ALIGNMENT: RuleAlignment[] = [
       'See CONF-002, which is where the two sources disagree and where the disagreement resolves. The short version: the strength benefit RES-011 found is small, absent for hypertrophy, and in the undulating-versus-linear comparison it appeared only in trained participants and disappeared in untrained ones. AJM Fit’s clients are overwhelmingly new, which is the subgroup showing nothing. Not periodizing is a supported choice for the client base we have, and becomes questionable if that base changes.',
   },
   {
+    rule: 'lib/nutrition-goals.ts deriveMacros fat targets',
+    current: 'Fat is the higher of 27.5% of calories and 0.3 g per pound of reference weight.',
+    findings: ['RES-015'],
+    alignment: 'supported',
+    note:
+      'The PERCENTAGE is supported. RES-015 gives 15-30% of calories from fat, and measuring deriveMacros across unclamped cases from 1600 to 3600 calories puts it at 27.2-27.7% every time -- inside the band, toward the upper end. The band is wide enough that the exact figure matters less than that it sits in it, which it does. THE FLOOR IS A DIFFERENT MATTER and is recorded as a gap rather than given a citation it lacks. Measured, 0.3 g/lb takes fat ABOVE the 30% ceiling whenever a heavy client is clamped to low calories: 36% at 1500 cal for a 200 lb client, 41% at 1500 for a 300 lb one, and 49% at 1200 for a 220 lb one, crossing over around 2000 calories. That is a floor behaving as a floor -- essential intake outranking a percentage band -- and it is defensible, but it means a heavily clamped client is prescribed a notably high-fat diet, which squeezes carbohydrate and is one reason the low_carb flag fires on exactly those cases.',
+  },
+  {
     rule: 'lib/nutrition-adjustment.ts diet_break at 12 weeks',
     current:
       'After 12 weeks in a deficit, raise calories 15% or to maintenance, whichever is lower, for a week or two.',
@@ -718,10 +784,10 @@ export const ALIGNMENT: RuleAlignment[] = [
     rule: 'lib/nutrition-goals.ts LOW_CARB_GRAMS',
     current:
       '100 g of carbohydrate per day, below which the calculation reports a low_carb clamp, described as too low to support four or more sessions a week.',
-    findings: ['RES-014'],
-    alignment: 'unsupported',
+    findings: ['RES-014', 'RES-016'],
+    alignment: 'below_evidence',
     note:
-      'PARTLY ADDRESSED 3 Dec 2026. deriveMacros now takes an optional weeklySetsPerMuscle, and when that is supplied and sits at or below LOW_CARB_SETS_PER_MUSCLE (10, from RES-014) the flag does not fire -- the review found carbohydrate intake unlikely to affect strength performance in a fed state below about that volume. The client-facing message was also wrong in a way worth naming: it asserted the target was "low for your training load" when the calculation cannot see the client’s training load at all, nothing in the nutrition path reading their program. It now says the number came out low and that whether it matters depends on their training, which Anthony will review. Still unsupported, and this is why the label has not moved: the 100 g itself appears nowhere in the evidence, and no caller supplies the volume yet, so in practice the gram test still stands alone. The shape of the test is right now; the magnitude is ours.',
+      'PARTLY ADDRESSED 3 Dec 2026. deriveMacros now takes an optional weeklySetsPerMuscle, and when that is supplied and sits at or below LOW_CARB_SETS_PER_MUSCLE (10, from RES-014) the flag does not fire -- the review found carbohydrate intake unlikely to affect strength performance in a fed state below about that volume. The client-facing message was also wrong in a way worth naming: it asserted the target was "low for your training load" when the calculation cannot see the client’s training load at all, nothing in the nutrition path reading their program. It now says the number came out low and that whether it matters depends on their training, which Anthony will review. RECLASSIFIED 3 Dec 2026 from unsupported to below_evidence, because RES-016 finally gives a number to compare against: 2-5 g of carbohydrate per kg of bodyweight per day for a resistance-trained client in a deficit, adapted to activity. For an 80 kg client that is 160-400 g. So 100 g is not merely unsourced, it is well BELOW the bottom of the recommended band -- which means the flag is firing later than it arguably should, not spuriously. That is a more comfortable place to be than the earlier reading suggested. What is still ours: the flat gram count instead of a per-kilogram figure, and the fact that no caller supplies volume yet, so in practice the gram test still stands alone. A per-kg threshold is the obvious next shape.',
   },
   {
     rule: 'lib/cues.ts coaching cues',
@@ -761,12 +827,12 @@ export interface Gap {
 
 export const KNOWN_GAPS: Gap[] = [
   {
-    topic: 'dietary fat intake',
-    rule: 'lib/nutrition-goals.ts deriveMacros: fat is 27.5% of calories or 0.3 g/lb of reference weight, whichever is higher',
+    topic: 'the essential-fat floor, specifically',
+    rule: 'lib/nutrition-goals.ts deriveMacros: the 0.3 g/lb of reference weight floor, when it binds instead of the 27.5%',
     searched:
-      'PubMed via E-utilities, 3 Dec 2026: "low fat diet resistance training body composition", "dietary fat intake athletes testosterone performance", "dietary fat intake sports nutrition position", "fat intake minimum essential athletes", each filtered to meta-analyses, systematic reviews and guidelines.',
+      'PubMed via E-utilities, 3 Dec 2026. First pass filtered to meta-analyses, systematic reviews and guidelines and found nothing usable. Second pass added the free-full-text filter, on the reasoning that a paywalled abstract with no figures is what blocked the first attempt: "minimum dietary fat intake essential fatty acid requirement adults", "low fat diet testosterone men", "acceptable macronutrient distribution range dietary reference intakes fat", "dietary fat intake athletes performance body composition review".',
     outcome:
-      'No usable quantitative source. The authoritative document is the ACSM / Academy of Nutrition and Dietetics / Dietitians of Canada joint position statement on Nutrition and Athletic Performance (PMID 26891166, doi:10.1249/MSS.0000000000000852, with an erratum at Med Sci Sports Exerc 2017;49(1):222). Its abstract states only that the organisations provide guidelines; it carries no figures, and the full text is behind a subscription. So the fat percentage and the essential-fat floor in deriveMacros remain unsourced. They were NOT filled in from recollection. Getting this needs the full text, which is a purchase or a library, not another search.',
+      'THE PERCENTAGE IS NOW SOURCED and this gap has narrowed to the floor alone. RES-015 gives 15-30% of calories from fat, and measurement puts deriveMacros at 27.2-27.7% in every unclamped case, inside that band. What remains unsourced is the 0.3 g/lb floor. Nothing found addresses a minimum essential fat intake for a healthy adult in a deficit: the open-access returns were a 1981 parenteral-nutrition paper, testosterone studies in other contexts, and population intake surveys. The ACSM joint position statement (PMID 26891166) is still the document that would settle it and is still paywalled with a figure-free abstract. The floor has not been given a citation it does not have, and its measured behaviour is recorded in the ALIGNMENT entry instead.',
   },
   {
     topic: 'deloading within a training block',
