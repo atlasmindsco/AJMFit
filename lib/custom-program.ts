@@ -15,6 +15,7 @@
  */
 
 import { boundsFor, targetRirFor } from '@/lib/rep-ranges'
+import { fetchTrainingGoal } from '@/lib/onboarding'
 import { supabase } from '@/lib/supabase'
 import { fetchAssignmentStart } from '@/lib/programs'
 import { renamesFor, planRenameOps, nextCopyName, type Rename } from '@/lib/day-renames'
@@ -318,6 +319,23 @@ export async function saveCustomProgram(input: {
     ((dayRows ?? []) as Array<{ id: string; day_index: number }>).map((d) => [d.day_index, d.id])
   )
 
+  /* The client's own goal, so the effort target is theirs rather than a
+     middle value.
+
+     targetRirFor has always branched on goal and has always been called with
+     null, because this function had no goal in scope and the program itself
+     does not carry one. The client does: users.nutrition_goal, which is the
+     only place in the app a goal is actually recorded. It speaks the nutrition
+     vocabulary, so fetchTrainingGoal puts it through the bridge in
+     lib/goals.ts.
+
+     It returns null for the client who said "maintain" and for the eleven of
+     eighteen who have set no nutrition goal at all, and null is what
+     targetRirFor already handles -- it falls back to 2, which is what every
+     client got before this. So this can only make the number more specific,
+     never less. */
+  const trainingGoal = await fetchTrainingGoal(userId)
+
   /* Record the rep range and effort target alongside the text.
      The seeded catalog carries these on all 1,400-odd prescriptions; a
      program built here did not, so the moment a client saved one they had a
@@ -342,10 +360,9 @@ export async function saveCustomProgram(input: {
         superset_group: e.supersetGroup ?? null,
         rep_min: bounds?.min ?? null,
         rep_max: bounds?.max ?? null,
-        // A program somebody built has no goal to read one from, so this is
-        // the middle of the three the app uses. It is a suggestion on a
-        // screen, not a rule.
-        target_rir: bounds ? targetRirFor(null) : null,
+        // The client's goal where they have one, the middle value where they
+        // do not. It is a suggestion on a screen, not a rule.
+        target_rir: bounds ? targetRirFor(trainingGoal) : null,
       }
     })
   )

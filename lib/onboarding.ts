@@ -1,4 +1,6 @@
 import { supabase } from '@/lib/supabase'
+import { trainingGoalFromNutrition, isNutritionGoal } from '@/lib/goals'
+import type { ProgressionGoal } from '@/lib/progression'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any
@@ -144,6 +146,30 @@ export async function fetchTrainingExperience(userId: string): Promise<string | 
     .eq('id', userId)
     .maybeSingle()
   return (data as { training_experience?: string | null } | null)?.training_experience ?? null
+}
+
+/**
+ * The client's goal, read as a TRAINING goal.
+ *
+ * Deliberately not from `answers.goal`, which is typed as the training
+ * vocabulary and would need no translating, because that object is empty for
+ * every client -- see the warning on fetchTrainingExperience above, which is
+ * the same problem on a different field.
+ *
+ * `users.nutrition_goal` is the only place a goal is actually recorded. It
+ * holds the nutrition vocabulary, so it goes through the bridge in
+ * lib/goals.ts, which returns null for `maintain` because maintaining
+ * bodyweight says nothing about how somebody wants to train. Null means the
+ * caller should use its own safe default rather than guess.
+ */
+export async function fetchTrainingGoal(userId: string): Promise<ProgressionGoal | null> {
+  const { data } = await db
+    .from('users')
+    .select('nutrition_goal')
+    .eq('id', userId)
+    .maybeSingle()
+  const raw = (data as { nutrition_goal?: string | null } | null)?.nutrition_goal
+  return isNutritionGoal(raw) ? trainingGoalFromNutrition(raw) : null
 }
 
 /** Everything the template matcher needs is present. */
