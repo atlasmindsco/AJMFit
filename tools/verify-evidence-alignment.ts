@@ -27,6 +27,8 @@ import { deriveMacros, calculateNutritionTargets, type NutritionGoalSetup } from
 import { SHIPPED_FLOOR } from '../lib/program-health.ts'
 import { SPLIT_OPTIONS, splitsFor } from '../lib/splits.ts'
 import { nextTarget, type TargetContext } from '../lib/progression.ts'
+import { targetRirFor } from '../lib/rep-ranges.ts'
+import { defaultRestSeconds } from '../lib/builder-rules.ts'
 import { HYPERTROPHY_SETS_PER_WEEK } from '../lib/volume.ts'
 import { ALIGNMENT, FINDINGS, CONFLICTS, findingById } from '../lib/research.ts'
 import { MUSCLE_GROUPS } from '../lib/builder-rules.ts'
@@ -160,6 +162,48 @@ ok_('RES-001 does say failure training is not consistently impactful',
 ok_('recorded as unsupported rather than contradicted',
   ALIGNMENT.find((a) => a.rule.includes('stall detection'))?.alignment === 'unsupported',
   'the code uses it to spot a stuck lift, which the paper does not speak to')
+
+/* ── RIR targets by goal, which RES-007 says should differ ─────────────── */
+console.log('\nRIR TARGETS vs RES-007\n')
+eq('strength target', targetRirFor('strength'), 2)
+eq('muscle target', targetRirFor('muscle'), 2)
+eq('lean_out target', targetRirFor('lean_out'), 3)
+eq('unknown goal falls back to 2', targetRirFor(null), 2)
+ok_('strength and muscle are still given the same target',
+  targetRirFor('strength') === targetRirFor('muscle'),
+  'RES-007 found RIR negligible for strength but tracking hypertrophy, so these should differ')
+ok_('  which is why this is recorded as below_evidence',
+  ALIGNMENT.find((a) => a.rule.includes('targetRirFor'))?.alignment === 'below_evidence',
+  'the muscle target is the one leaving something on the table')
+ok_('  and lean_out sits furthest from failure',
+  targetRirFor('lean_out') > targetRirFor('muscle'),
+  'RES-007 cannot speak to energy-restricted training, so this is coaching judgment, not a gap')
+
+/* ── Rest defaults, which RES-008 supports ─────────────────────────────── */
+console.log('\nREST DEFAULTS vs RES-008  (short <=60s vs long >60s)\n')
+const restOf = (over: Partial<LibraryExercise>) =>
+  defaultRestSeconds({ category: 'strength', mechanic: 'compound', equipment: 'dumbbell', ...over } as LibraryExercise)
+eq('isolation', restOf({ mechanic: 'isolation' }), 60)
+eq('compound, dumbbell', restOf({}), 90)
+eq('compound, barbell', restOf({ equipment: 'barbell' }), 150)
+ok_('no lifting default prescribes the SHORT condition',
+  [restOf({ mechanic: 'isolation' }), restOf({}), restOf({ equipment: 'barbell' })].every((r) => r >= 60),
+  'all at or above the 60s boundary, and RES-008 leans toward longer for trained lifters')
+ok_('  recorded as supported',
+  ALIGNMENT.find((a) => a.rule.includes('defaultRestSeconds'))?.alignment === 'supported',
+  'support for not shortening rest, not a mandate to lengthen it')
+
+/* ── Hybrid tracks, which RES-009 supports ─────────────────────────────── */
+console.log('\nHYBRID TRACKS vs RES-009\n')
+const hybrids = Object.keys(SPLIT_OPTIONS).flatMap((d) => SPLIT_OPTIONS[Number(d)]).filter((o) => o.key.startsWith('hybrid_'))
+eq('hybrid tracks on offer', hybrids.length, 5)
+ok_('recorded as supported, not as an interference risk',
+  ALIGNMENT.find((a) => a.rule.includes('hybrid'))?.alignment === 'supported',
+  'RES-009 found strength, power and hypertrophy comparable to resistance training alone')
+const athletic = hybrids.find((o) => o.key === 'hybrid_athletic')
+ok_('hybrid_athletic still puts conditioning before strength',
+  /before the strength work/i.test(athletic?.sub ?? ''),
+  'the one ordering that runs against RES-009’s sequence trend -- defensible for speed work, worth knowing')
 
 /* ── The supported three must stay supported ───────────────────────────── */
 console.log('\nTHE RULES THE EVIDENCE BACKS\n')

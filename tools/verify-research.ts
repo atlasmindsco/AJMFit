@@ -150,8 +150,11 @@ ok_(
   findingsDueReview('2028-01-01', 12).length >= 2,
   `${findingsDueReview('2028-01-01', 12).length} due by Jan 2028`
 )
+// Relative to now, not to a date baked in when this file was written: a
+// hardcoded ceiling fails the day somebody adds a finding reviewed today.
+const TODAY = new Date().toISOString().slice(0, 10)
 for (const f of FINDINGS) {
-  ok_(`${f.id} not reviewed in the future`, f.lastReviewed <= '2026-12-02', f.lastReviewed)
+  ok_(`${f.id} not reviewed in the future`, f.lastReviewed <= TODAY, f.lastReviewed)
 }
 
 console.log('\nCITATIONS ARE USABLE\n')

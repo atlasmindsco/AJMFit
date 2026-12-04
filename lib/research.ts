@@ -306,6 +306,154 @@ export const FINDINGS: Finding[] = [
     conflicts: null,
     lastReviewed: '2026-12-02',
   },
+  {
+    id: 'RES-007',
+    topic: 'proximity to failure and reps in reserve',
+    citation: {
+      title:
+        'Exploring the Dose-Response Relationship Between Estimated Resistance Training Proximity to Failure, Strength Gain, and Muscle Hypertrophy: A Series of Meta-Regressions',
+      authors: 'Robinson ZP, Pelland JC, Remmert JF, Refalo MC, Jukic I, Steele J, Zourdos MC',
+      journal: 'Sports Medicine 54(9):2209-2231',
+      published: '2024-09',
+      doi: '10.1007/s40279-024-02069-2',
+      pmid: '38970765',
+      openAccess: null,
+      licence: 'Springer, subscription. Abstract read via NCBI E-utilities.',
+    },
+    design: 'meta_analysis',
+    populations: ['healthy_adults', 'trained', 'untrained', 'mixed'],
+    sampleSize: null,
+    participantExperience: 'Mixed. Models were adjusted for training status alongside load, volume-equating method and duration.',
+    outcome:
+      'Treats reps-in-reserve as a continuous variable rather than failure-versus-not. The two outcomes come apart. For STRENGTH, every best-fit model had confidence intervals for the RIR slope containing a null point estimate: a negligible relationship, with strength gains similar across a wide range of RIR. For HYPERTROPHY, the slopes were negative and their intervals excluded null: muscle size increased as sets were terminated closer to failure.',
+    practicalRecommendation:
+      'Proximity to failure should not be one setting for everybody. A strength client can leave a comfortable buffer and lose nothing. A muscle client gains from working closer to failure. Giving both the same target discards the only place this variable does work.',
+    limitations:
+      'The authors are emphatic: overall model fit was of modest quality, the analysis is exploratory, and crucially the RIR for each effect was ESTIMATED from how each study described its training rather than measured. They state the exact relationship remains unclear and urge caution.',
+    grade: 'moderate',
+    contraindications:
+      'Says nothing about energy-restricted clients, where fatigue management may argue for a larger buffer than hypertrophy alone would suggest.',
+    conflicts: null,
+    lastReviewed: '2026-12-03',
+  },
+  {
+    id: 'RES-008',
+    topic: 'rest between sets',
+    citation: {
+      title:
+        'The effects of short versus long inter-set rest intervals in resistance training on measures of muscle hypertrophy: A systematic review',
+      authors: 'Grgic J, Lazinica B, Mikulic P, Krieger JW, Schoenfeld BJ',
+      journal: 'European Journal of Sport Science 17(8):983-993',
+      published: '2017-09',
+      doi: '10.1080/17461391.2017.1340524',
+      pmid: '28641044',
+      openAccess: null,
+      licence: 'Taylor & Francis, subscription. Abstract read via NCBI E-utilities.',
+    },
+    design: 'systematic_review',
+    populations: ['healthy_adults', 'trained', 'untrained'],
+    sampleSize: null,
+    participantExperience:
+      'Six studies met inclusion, in participants without chronic disease or injury. The clearest signal came from the trained subset.',
+    outcome:
+      'Compared short rest (<=60 s) against long rest (>60 s) over interventions of at least four weeks at two or more sessions a week. Both were found useful for hypertrophy. The novel part: in trained participants, using measures sensitive enough to detect change, there was a possible advantage to LONGER rest intervals for hypertrophy.',
+    practicalRecommendation:
+      'Do not prescribe short rest as a way to make a session feel harder or run shorter. If anything the evidence leans the other way for a trained client. Sixty seconds is the boundary between the two conditions, not a recommendation.',
+    limitations:
+      'Only six studies met the criteria and the authors call the wider findings equivocal, with the practical implications unclear and further research needed. This is a weak base to move a number on.',
+    grade: 'limited',
+    contraindications: 'Hypertrophy outcomes only. It does not address rest for strength or for power work.',
+    conflicts: 'Schoenfeld BJ is an author here and of RES-001; the two are not independent readings.',
+    lastReviewed: '2026-12-03',
+  },
+  {
+    id: 'RES-009',
+    topic: 'concurrent resistance and endurance training',
+    citation: {
+      title: 'Maximizing Adaptations in Concurrent Training: An Umbrella Review of Meta-analyses',
+      authors: 'Held S, Wolf L, Rappelt L, Bloch W, Donath L, Micke F, Geisler S, Isenmann E',
+      journal: 'Sports Medicine 56(6):1489-1512',
+      published: '2026-06',
+      doi: '10.1007/s40279-026-02401-y',
+      pmid: '41762427',
+      openAccess: null,
+      licence: 'Springer, subscription. Abstract read via NCBI E-utilities.',
+    },
+    design: 'overview_of_reviews',
+    populations: ['healthy_adults', 'trained', 'mixed'],
+    sampleSize: 1492,
+    participantExperience:
+      'Recreationally trained, across 17 meta-analyses and 144 individual studies. The authors note data from highly trained to elite athletes remain scarce.',
+    outcome:
+      'The feared interference effect did not show up for this population. Against endurance training alone, concurrent training gave significantly greater strength (SMD 0.59, p<0.001). Against resistance training alone, concurrent training improved aerobic capacity (SMD 0.77, p=0.02) while strength, power AND hypertrophy outcomes were comparable. Training sequence showed no significant effect, though a trend suggested resistance before endurance may favour strength (SMD 1.69, p<0.001) and hypertrophy (SMD 0.83, but p=0.36, so not significant).',
+    practicalRecommendation:
+      'Mixing lifting and running does not cost a recreational client their strength or their muscle, and it buys aerobic capacity. Where a session contains both, put the lifting first: that is a trend rather than a finding for hypertrophy, but it is free to follow.',
+    limitations:
+      'An umbrella review inherits the overlap and the quality of what it summarises. The sequence result is a trend the authors decline to call a difference, and the hypertrophy half of it was not significant. Nothing here transfers to elite athletes.',
+    grade: 'strong',
+    contraindications:
+      'Recreationally trained healthy adults. Not a basis for programming an endurance athlete or anyone training at elite volume.',
+    conflicts: null,
+    lastReviewed: '2026-12-03',
+  },
+  {
+    id: 'RES-010',
+    topic: 'range of motion',
+    citation: {
+      title: 'Effects of range of motion on resistance training adaptations: A systematic review and meta-analysis',
+      authors: 'Pallarés JG, Hernández-Belmonte A, Martínez-Cava A, Vetrovsky T, Steffl M, Courel-Ibáñez J',
+      journal: 'Scandinavian Journal of Medicine & Science in Sports 31(10):1866-1881',
+      published: '2021-10',
+      doi: '10.1111/sms.14006',
+      pmid: '34170576',
+      openAccess: null,
+      licence: 'Wiley. Abstract read via NCBI E-utilities.',
+    },
+    design: 'meta_analysis',
+    populations: ['healthy_adults', 'mixed'],
+    sampleSize: null,
+    participantExperience: 'Sixteen studies in healthy adults; the abstract does not break down training status.',
+    outcome:
+      'Full range of motion beat partial range for muscle strength (ES 0.56, p=0.004) and for lower-limb hypertrophy (ES 0.88, p=0.027). Functional performance also favoured full range but not significantly (ES 0.44, p=0.186). Neither range was superior for muscle architecture: thickness, pennation angle and fascicle length did not differ (ES 0.28, p=0.226). Registered as PROSPERO CRD42020160976, with RoB 2 and GRADE applied.',
+    practicalRecommendation:
+      'Coach full range as the default and treat partial-range work as a specific tool rather than an equivalent option. This is the one variable in the set where a clear winner emerged.',
+    limitations:
+      'Sixteen studies, and the functional-performance and architecture results did not reach significance. The hypertrophy benefit was demonstrated for the lower limb; the abstract does not establish it upper-body.',
+    grade: 'moderate',
+    contraindications:
+      'Range must be range the client can control. Someone with a joint restriction or an injury is a coaching case, not a candidate for being pushed deeper.',
+    conflicts: null,
+    lastReviewed: '2026-12-03',
+  },
+  {
+    id: 'RES-011',
+    topic: 'periodization',
+    citation: {
+      title:
+        'Effects of Periodization on Strength and Muscle Hypertrophy in Volume-Equated Resistance Training Programs: A Systematic Review and Meta-analysis',
+      authors: 'Moesgaard L, Beck MM, Christiansen L, Aagaard P, Lundbye-Jensen J',
+      journal: 'Sports Medicine 52(7):1647-1666',
+      published: '2022-07',
+      doi: '10.1007/s40279-021-01636-1',
+      pmid: '35044672',
+      openAccess: null,
+      licence: 'Springer, subscription. Abstract read via NCBI E-utilities.',
+    },
+    design: 'meta_analysis',
+    populations: ['healthy_adults', 'trained', 'untrained'],
+    sampleSize: null,
+    participantExperience: 'Thirty-five studies, with subgroup analyses splitting trained from untrained participants.',
+    outcome:
+      'With volume equated, periodized training beat non-periodized for 1RM strength, but modestly: ES 0.31 (95% CI 0.04 to 0.57, p=0.02). Hypertrophy did not differ at all (ES 0.13, CI -0.10 to 0.36, p=0.27). Undulating periodization beat linear for 1RM (ES 0.31, CI 0.02 to 0.61, p=0.04), and the subgroup split is the important part: that advantage appeared in TRAINED participants (ES 0.61, p=0.05) and vanished in UNTRAINED ones (ES 0.06, CI -0.20 to 0.31, p=0.67). Hypertrophy did not differ between the two models.',
+    practicalRecommendation:
+      'For an untrained client there is no demonstrated reason to periodize, and for hypertrophy there is none at any training level. The small strength benefit is real but it is a trained lifter’s concern. Not periodizing a beginner is a defensible choice rather than a shortcoming.',
+    limitations:
+      'Effects are small and the confidence intervals nearly touch null. Meta-analyses of other periodization models were not possible for want of studies, so this speaks only to periodized-versus-not and linear-versus-undulating.',
+    grade: 'moderate',
+    contraindications: 'Volume-equated comparisons only. It does not license adding volume under the name of periodization.',
+    conflicts: null,
+    lastReviewed: '2026-12-03',
+  },
 ]
 
 /* ── Where the sources disagree (brief section 3) ──────────────────────── */
@@ -326,6 +474,14 @@ export const CONFLICTS: Conflict[] = [
       'Both ISSN stands give the same figure of 2.3-3.1 g/kg for protein during a deficit, and they use different denominators. The protein stand says per kg of BODYWEIGHT; the diets stand says per kg of FAT-FREE MASS. Same society, same year, published six days apart. The gap is not academic: for a client at 25% body fat the fat-free-mass reading is 25% fewer grams.',
     resolution:
       'AJM Fit collects no body-composition data, so the fat-free-mass version is not computable for any current client and the bodyweight version is the only one we could act on. Treat the bodyweight figure as the ceiling of what the evidence asks for rather than a target, and do not describe either as settled. Revisit if body-fat estimates are ever collected.',
+  },
+  {
+    id: 'CONF-002',
+    between: ['RES-001', 'RES-011'],
+    description:
+      'Periodization. The ACSM position stand lists it among the variables that are NOT consistently impactful, and reports strength unaffected by it. The volume-equated meta-analysis finds periodized training beating non-periodized for 1RM strength, ES 0.31 with a confidence interval of 0.04 to 0.57. Both cannot be read as the last word.',
+    resolution:
+      'They are less far apart than they look. The effect RES-011 found is small, confined to strength (hypertrophy did not differ at all), and its clearest form -- undulating over linear -- appeared only in TRAINED participants and vanished in untrained ones. RES-001 summarises reviews across all training statuses, where a trained-only effect of that size would wash out. For AJM Fit, whose clients are overwhelmingly new and self-guided, the untrained subgroup is the relevant one and it shows nothing. So: not periodizing stays correct here, and this stops being settled the day the client base is mostly experienced lifters.',
   },
 ]
 
@@ -405,7 +561,47 @@ export const ALIGNMENT: RuleAlignment[] = [
     findings: ['RES-001'],
     alignment: 'unsupported',
     note:
-      'RES-001 lists training to momentary muscle fatigue as not consistently impactful, and reports strength unaffected by lifting to failure. Using proximity to failure as a signal that training is working hard enough is therefore not evidence-backed. It may still be a fine engineering signal for "is this person stuck", which is what the code actually uses it for. Worth re-reading rather than changing.',
+      'RES-001 lists training to momentary muscle fatigue as not consistently impactful, and reports strength unaffected by lifting to failure. Using proximity to failure as a signal that training is working hard enough is therefore not evidence-backed. It may still be a fine engineering signal for "is this person stuck", which is what the code actually uses it for. Worth re-reading rather than changing. RES-007 sharpens this: RIR is negligible for strength but DOES track hypertrophy, so the variable is not inert, it is outcome-specific.',
+  },
+  {
+    rule: 'lib/rep-ranges.ts targetRirFor',
+    current: 'strength 2, muscle 2, lean_out 3, and 2 when the goal is unknown.',
+    findings: ['RES-007'],
+    alignment: 'below_evidence',
+    note:
+      'Strength and muscle are given the SAME target, and RES-007 is the finding that says they should differ. Strength gains were similar across a wide range of RIR, so 2 costs a strength client nothing. Hypertrophy improved as sets ended closer to failure, so a muscle client is the one leaving something on the table. The honest change is to move muscle closer to failure rather than to touch strength. Two cautions before anyone does: the authors call their own analysis exploratory with modest model fit and RIR estimated rather than measured, and lean_out sits furthest from failure at 3, which RES-007 cannot speak to because it does not cover energy-restricted training.',
+  },
+  {
+    rule: 'lib/builder-rules.ts defaultRestSeconds',
+    current: 'holds 45s, isolation 60s, compound 90s, barbell compound 150s, plyometric and olympic 120s, cardio and stretching 0.',
+    findings: ['RES-008', 'RES-001'],
+    alignment: 'supported',
+    note:
+      'RES-008 compared short rest (<=60s) against long (>60s) and found both useful, with a possible advantage to LONGER rest for hypertrophy in trained lifters. Every lifting default here is at or above that 60s boundary and compounds sit well above it, so nothing is prescribing the short condition. RES-001 separately reports strength unaffected by inter-set rest. Worth knowing the base is thin: six studies, and the authors call the practical implications unclear. This is support for not shortening rest, not a mandate to lengthen it.',
+  },
+  {
+    rule: 'lib/splits.ts hybrid tracks',
+    current: 'Five of thirteen splits mix lifting with running, sprinting or conditioning.',
+    findings: ['RES-009'],
+    alignment: 'supported',
+    note:
+      'The interference effect is the standard objection to these tracks and RES-009 does not find it for this population: against resistance training alone, concurrent training matched it on strength, power AND hypertrophy while adding aerobic capacity (SMD 0.77). So a hybrid client is not quietly trading away their muscle. One thing to look at: the paper found no significant sequence effect but a trend favouring resistance BEFORE endurance, and hybrid_athletic puts sprints and jumps before the strength work. That is defensible, since speed work wants a fresh client and sprinting is not the endurance training the trend concerns, but it is the one place our ordering runs against the trend.',
+  },
+  {
+    rule: 'lib/progression.ts has no periodization',
+    current: 'Double progression with no training blocks, waves or planned intensity cycling.',
+    findings: ['RES-011', 'RES-001'],
+    alignment: 'supported',
+    note:
+      'See CONF-002, which is where the two sources disagree and where the disagreement resolves. The short version: the strength benefit RES-011 found is small, absent for hypertrophy, and in the undulating-versus-linear comparison it appeared only in trained participants and disappeared in untrained ones. AJM Fit’s clients are overwhelmingly new, which is the subgroup showing nothing. Not periodizing is a supported choice for the client base we have, and becomes questionable if that base changes.',
+  },
+  {
+    rule: 'lib/cues.ts coaching cues',
+    current: 'Cues ask for full lockout and controlled depth, e.g. "Full lockout at the top", "Depth you can control with a flat back".',
+    findings: ['RES-010', 'RES-001'],
+    alignment: 'supported',
+    note:
+      'RES-010 is the clearest single result in this whole knowledge base: full range beat partial for strength (ES 0.56, p=0.004) and lower-limb hypertrophy (ES 0.88, p=0.027), and RES-001 independently asks for a complete range of motion. The cues already coach it. The qualifier in "depth you can control" is the right one rather than a hedge: the finding is about range a client owns, and nothing here supports pushing someone deeper than they can control.',
   },
 ]
 
