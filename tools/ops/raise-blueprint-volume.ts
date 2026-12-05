@@ -356,12 +356,35 @@ await logAction({
   action: 'raise_blueprint_volume',
   target: `${limited.length} programs`,
   summary: `Added ${setsAdded} weekly sets across ${written} prescriptions in ${limited.length} blueprint programs, toward RES-001's ${TARGET} sets/week per muscle group.`,
-  detail: JSON.stringify({
+  // An OBJECT, not JSON.stringify of one. ops_action_log.detail is jsonb and
+  // the other ops script passes an object; stringifying first stores a jsonb
+  // STRING SCALAR, so `detail->'undo'` comes back null and the audit trail
+  // cannot be queried, only parsed. The two rows already written this session
+  // have string detail and stay that way: the log is append-only by design and
+  // revoked from every role including service_role, so they are not editable
+  // and the data in them is recoverable with `detail #>> '{}'`.
+  detail: {
     target: TARGET,
     capPerExercise: MAX_SETS_PER_EXERCISE,
+    maxIncrease: MAX_SET_INCREASE,
     sessionCeiling: SESSION_CEILING_MINUTES,
     growthLimit: MAX_SESSION_GROWTH,
-    programs: limited.map((p) => ({ name: p.name, sets: p.edits.reduce((a, b) => a + (b.to - b.from), 0), partial: Object.keys(p.unresolved).length > 0 })),
+    programs: limited.map((p) => ({
+      name: p.name,
+      clients: p.clients,
+      sets: p.edits.reduce((a, b) => a + (b.to - b.from), 0),
+      partial: Object.keys(p.unresolved).length > 0,
+    })),
     leftAlone: skipped.map((s) => ({ name: s.name, why: s.why })),
-  }),
+    /**
+     * Every prescription touched, with the value it had before.
+     *
+     * Without this the log says a change happened and not how to undo it, and
+     * recomputing the before-values afterwards means trusting that the
+     * library has not moved since. The action log is append-only, so this is
+     * the durable record: `update program_exercises set sets = <from> where
+     * id = <id>` over this list puts the library back exactly.
+     */
+    undo: limited.flatMap((p) => p.edits.map((e) => ({ id: e.id, from: e.from, to: e.to }))),
+  },
 })
