@@ -29,6 +29,7 @@ import {
   MINUTES_PER_SET,
   MAX_SESSION_GROWTH,
   canCloseGap,
+  distributeSets,
   type ProgramVolume,
 } from '../lib/volume.ts'
 import { MUSCLE_GROUPS } from '../lib/builder-rules.ts'
@@ -177,6 +178,54 @@ ok_('a program already at the ceiling cannot take more',
 ok_('zero training days is not a divide-by-zero',
   Number.isFinite(canCloseGap(10, 0, 30).minutesAtTarget),
   `${canCloseGap(10, 0, 30).minutesAtTarget} min, reported as not fitting`)
+
+/* ── Placing the sets, which is what gets written ──────────────────────── */
+console.log('\nDISTRIBUTING A SHORTFALL\n')
+const ex = (id: string, sets: number) => ({ id, sets })
+
+const even = distributeSets(4, [ex('a', 3), ex('b', 3)], 5, 2)
+eq('4 sets over two exercises places all of them', even.unplaced, 0)
+eq('  across both', even.allocations.length, 2)
+ok_('  evenly, not all on the first', even.allocations.every((a) => a.to - a.from === 2),
+  even.allocations.map((a) => `${a.from}->${a.to}`).join(', '))
+
+// Round-robin: the first exercise must not absorb everything.
+const three = distributeSets(3, [ex('a', 3), ex('b', 3)], 5, 2)
+eq('3 sets over two exercises', three.unplaced, 0)
+ok_('  go 2 and 1, not 3 and 0',
+  three.allocations.some((a) => a.to - a.from === 2) && three.allocations.some((a) => a.to - a.from === 1),
+  three.allocations.map((a) => `${a.from}->${a.to}`).join(', '))
+
+console.log()
+// The absolute cap.
+const atCap = distributeSets(3, [ex('a', 5)], 5, 2)
+eq('an exercise already at the cap takes nothing', atCap.allocations.length, 0)
+eq('  and the shortfall is reported, not swallowed', atCap.unplaced, 3)
+
+// The per-pass increase cap, which is what stopped a curl going 2 -> 5.
+const curl = distributeSets(5, [ex('curl', 2)], 5, 2)
+eq('a single exercise rises by at most 2', curl.allocations[0]?.to, 4)
+eq('  leaving the rest unplaced', curl.unplaced, 3)
+ok_('  rather than tripling it', curl.allocations[0]?.to !== 5, 'the absolute cap alone would have allowed 5')
+
+// The case that makes several programs only partially closeable.
+const oneExercise = distributeSets(8, [ex('only', 2)], 5, 2)
+eq('one exercise cannot absorb eight sets', oneExercise.unplaced, 6)
+eq('  it goes to 4', oneExercise.allocations[0]?.to, 4)
+
+console.log()
+eq('no shortfall allocates nothing', distributeSets(0, [ex('a', 3)], 5, 2).allocations.length, 0)
+eq('no eligible exercise reports the whole shortfall', distributeSets(6, [], 5, 2).unplaced, 6)
+eq('a negative shortfall is not negative unplaced', distributeSets(-2, [ex('a', 3)], 5, 2).unplaced, 0)
+ok_('allocations never exceed the absolute cap',
+  distributeSets(99, [ex('a', 1), ex('b', 4)], 5, 2).allocations.every((a) => a.to <= 5),
+  'both caps hold under an absurd request')
+ok_('and never rise by more than the pass limit',
+  distributeSets(99, [ex('a', 1), ex('b', 4)], 5, 2).allocations.every((a) => a.to - a.from <= 2),
+  '')
+ok_('every allocation is an increase',
+  distributeSets(4, [ex('a', 3), ex('b', 3)], 5, 2).allocations.every((a) => a.to > a.from),
+  'nothing is listed that does not change')
 
 /* ── The real catalogue ────────────────────────────────────────────────── */
 type Ex = { name: string; primaryMuscles: string[] }

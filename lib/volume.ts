@@ -321,6 +321,66 @@ export function meetsHypertrophyVolume(
   })
 }
 
+/* ── Placing the sets ──────────────────────────────────────────────────── */
+
+export interface SetAllocation {
+  id: string
+  from: number
+  to: number
+}
+
+/**
+ * Spread a shortfall across the exercises that already train the group.
+ *
+ * Pulled out of tools/ops/raise-blueprint-volume.ts and into here because it
+ * is the code that decides what gets WRITTEN to a client's program, and that
+ * should not be untested logic sitting inline in a script. Pure, so it can be.
+ *
+ * Round-robin rather than filling one exercise at a time, so no single
+ * prescription absorbs the whole increase. Two caps, both enforced: an
+ * absolute ceiling per prescription, and a limit on how far one may rise in a
+ * single pass.
+ *
+ * `unplaced` is the part of the shortfall the caps would not allow, and it is
+ * returned rather than swallowed. A group with one exercise cannot reach ten
+ * weekly sets by raising sets alone, and the honest answer is to say so and
+ * leave adding an exercise to a coach.
+ */
+export function distributeSets(
+  needed: number,
+  eligible: Array<{ id: string; sets: number }>,
+  maxPerExercise: number,
+  maxIncrease: number
+): { allocations: SetAllocation[]; unplaced: number } {
+  if (needed <= 0 || eligible.length === 0) {
+    return { allocations: [], unplaced: Math.max(0, needed) }
+  }
+
+  const added = new Map<string, number>()
+  let left = needed
+  let progress = true
+
+  while (left > 0 && progress) {
+    progress = false
+    for (const e of eligible) {
+      if (left <= 0) break
+      const already = added.get(e.id) ?? 0
+      if (e.sets + already >= maxPerExercise) continue
+      if (already >= maxIncrease) continue
+      added.set(e.id, already + 1)
+      left--
+      progress = true
+    }
+  }
+
+  const allocations: SetAllocation[] = []
+  for (const e of eligible) {
+    const add = added.get(e.id) ?? 0
+    if (add > 0) allocations.push({ id: e.id, from: e.sets, to: e.sets + add })
+  }
+  return { allocations, unplaced: left }
+}
+
 /** One line a coach can read. Null when there is nothing worth saying. */
 export function divergenceSummary(ds: Divergence[]): string | null {
   const warns = ds.filter((d) => d.level === 'warn')
