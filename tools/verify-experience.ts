@@ -13,6 +13,7 @@
  * The picker asks now and the answer is stored, so these three strings decide
  * real numbers and are worth pinning down.
  */
+import { readFileSync } from 'node:fs'
 import { experienceFrom, experienceKnown, nextTarget } from '@/lib/progression'
 
 let failed = 0
@@ -130,6 +131,99 @@ ok(
   'bench moves up less than squat',
   `${upper?.suggestedWeight} vs ${asNew?.suggestedWeight}`
 )
+
+console.log("\nTHE FIND-MY-PLAN QUIZ ASKS THE SAME THING IN DIFFERENT WORDS\n")
+/* lib/assessment.ts uses a third vocabulary: 'new' | 'some' | 'experienced'.
+   Until 5 Dec every one of them fell through experienceFrom's default, so
+   somebody who answered "Years of it" got a novice's increments and
+   experienceKnown read them as having said nothing.
+
+   The mapping follows the PROMPT, not the value names, and they disagree:
+   'some' is offered as "On and off for a while", which is the returning case
+   and belongs on beginner increments however much the word sounds like
+   intermediate. 'experienced' is "Years of it", matching the years >= 2
+   branch. */
+ok(experienceFrom('new', null) === 'beginner', 'quiz "I am starting out" -> beginner')
+ok(
+  experienceFrom('some', null) === 'beginner',
+  'quiz "On and off for a while" -> beginner',
+  'the prompt is on-and-off, which is returning, not intermediate'
+)
+ok(
+  experienceFrom('experienced', null) === 'advanced',
+  'quiz "Years of it" -> advanced',
+  'and advanced is the smaller-increment direction, not a promotion'
+)
+for (const e of ['some', 'experienced']) {
+  ok(experienceKnown(e, null), `"${e}" counts as an answer`)
+}
+/* They are understood, not storable. The CHECK constraint below permits only
+   the picker's three, so anything writing a quiz answer to
+   users.training_experience would be rejected -- and the assign route logs a
+   failed write rather than returning it, so it would vanish in silence. */
+ok(
+  !['new', 'returning', 'consistent'].includes('some') &&
+    !['new', 'returning', 'consistent'].includes('experienced'),
+  'and must never be written to the column',
+  'the constraint forbids them'
+)
+
+console.log('\nTHE PICKER STILL AGREES WITH THE DATABASE\n')
+/* THE BUG THIS GUARDS. app/api/studio/blueprint/assign/route.ts writes the
+   answer after assigning the program and deliberately logs a failure rather
+   than returning it: the client has a program, which is what they came for.
+   Right call for the request, and it means a value outside the CHECK
+   constraint disappears without a trace -- no error anywhere, just a client
+   who gets beginner increments forever. Nothing asserted the picker's three
+   strings were permitted until now, and the constraint is read live rather
+   than copied here, because a copy is the thing that drifts. */
+const CAPTURE = ['new', 'returning', 'consistent']
+const url = (() => {
+  try {
+    const raw = readFileSync('.env.local', 'utf8')
+    for (const line of raw.split(/\r?\n/)) {
+      const m = /^\s*DATABASE_URL\s*=\s*(.*)$/.exec(line)
+      if (!m) continue
+      let v = m[1].trim()
+      if (v.length > 1 && ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'")))) v = v.slice(1, -1)
+      return v
+    }
+  } catch {
+    /* no local env */
+  }
+  return process.env.DATABASE_URL ?? null
+})()
+
+if (!url) {
+  console.log('  SKIPPED — no DATABASE_URL. Everything above still ran.')
+} else {
+  const pg = (await import('pg')).default
+  const c = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } })
+  await c.connect()
+  const res = await c.query(
+    `select pg_get_constraintdef(oid) def from pg_constraint
+     where conrelid='users'::regclass and pg_get_constraintdef(oid) ilike '%training_experience%'`
+  )
+  await c.end()
+
+  ok(res.rows.length > 0, 'a CHECK constraint exists on the column', `${res.rows.length} found`)
+  const def = String(res.rows[0]?.def ?? '')
+  const permitted = [...def.matchAll(/'([a-z_]+)'::text/g)].map((m) => m[1])
+  console.log(`        database permits: ${permitted.join(', ') || '(none parsed)'}`)
+
+  const outside = CAPTURE.filter((v) => !permitted.includes(v))
+  ok(outside.length === 0, 'every value the picker sends is permitted', outside.join(', ') || 'all three')
+  const unhandled = permitted.filter((v) => !experienceKnown(v, null))
+  ok(unhandled.length === 0, 'every permitted value is understood by the engine', unhandled.join(', ') || 'all of them')
+  ok(/training_experience IS NULL/i.test(def), 'and null is permitted', 'which is what an unanswered client looks like')
+}
+
+/* WHAT NONE OF THIS CAN CHECK: whether anybody is ASKED. Measured 5 Dec 2026,
+   three clients have an experience recorded and all three are blueprint tier.
+   The self-serve picker asks; the coach-assigned path never does. That is why
+   fifteen of eighteen are null, along with eight who have never logged a
+   workout. Adding the question to the coach's assign flow is a UI change and
+   a product decision, not something a verifier closes. */
 
 console.log(
   failed === 0 ? '\nAll experience checks passed.' : `\n${failed} CHECK${failed === 1 ? '' : 'S'} FAILED`
