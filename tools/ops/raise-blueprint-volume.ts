@@ -129,12 +129,41 @@ const { data: rows, error } = await db
   .eq('source', 'blueprint')
 if (error) throw new Error(error.message)
 
+/* ── Who is actually on these programs ─────────────────────────────────── *
+ *
+ * The first version of this script did not ask, and the first run it did
+ * happened to pick a program nobody is assigned. That was luck. With twelve
+ * clients spread over eight programs, a later run would have hit a live one
+ * without saying so.
+ */
+const { data: assignments, error: aErr } = await db
+  .from('program_assignments')
+  .select('program_id')
+  .is('ended_at', null)
+if (aErr) throw new Error(aErr.message)
+
+// Only blueprint ids can match below, but the SUMMARY must not count
+// assignments to custom programs as if they were ours: the query returns every
+// open assignment, and the first version reported 13 across 9 when the
+// blueprint figure is lower.
+const blueprintIds = new Set(rows.map((r) => r.id))
+const clientsOn = {}
+for (const a of assignments ?? []) {
+  if (!blueprintIds.has(a.program_id)) continue
+  clientsOn[a.program_id] = (clientsOn[a.program_id] ?? 0) + 1
+}
+const blueprintAssignments = Object.values(clientsOn).reduce((x, y) => x + y, 0)
+
 console.log(`Loaded ${rows.length} blueprint programs.`)
+console.log(
+  `${blueprintAssignments} active assignment${blueprintAssignments === 1 ? '' : 's'} across ${Object.keys(clientsOn).length} of them` +
+    ` (${(assignments?.length ?? 0) - blueprintAssignments} more are on custom programs and are not touched).`
+)
 console.log(`Target: ${TARGET} weekly sets per group trained for size (${GROUPS.join(', ')}).`)
 console.log(`Cap: ${MAX_SETS_PER_EXERCISE} sets per exercise. Ceiling: ${SESSION_CEILING_MINUTES} min, growth limit ${MAX_SESSION_GROWTH * 100}%.`)
 
 /* ── Build the plan ────────────────────────────────────────────────────── */
-const plan = []
+let plan = []
 const skipped = []
 
 for (const p of rows) {
@@ -217,10 +246,36 @@ for (const p of rows) {
     // reach 10 by raising sets alone. canCloseGap only ever knew about
     // minutes, so this is the distinction it could not make.
     fullyCloses: Object.keys(unresolved).length === 0,
+    clients: clientsOn[p.id] ?? 0,
   })
 }
 
-plan.sort((a, b) => b.short - a.short)
+/**
+ * Safest and cleanest first, so --max=N is a graduated rollout.
+ *
+ * The first version sorted by shortfall descending, which took the HARDEST
+ * cases first: the program the first run picked stays short on two groups even
+ * after the change, and the next one it would have picked was another like it.
+ * If the point of --max=1 is a step you can judge before widening, it should
+ * be a program that actually reaches the target and that nobody is on.
+ *
+ *   1. nobody assigned, before programs clients are running
+ *   2. fully closes, before the ones that stay short
+ *   3. biggest shortfall, so among equals the change is worth most
+ */
+plan.sort(
+  (a, b) =>
+    a.clients - b.clients ||
+    Number(b.fullyCloses) - Number(a.fullyCloses) ||
+    b.short - a.short
+)
+
+if (args['unassigned-only']) {
+  const before = plan.length
+  plan = plan.filter((p) => p.clients === 0)
+  console.log(`\n--unassigned-only: ${before - plan.length} programs with clients on them excluded.`)
+}
+
 const limited = plan.slice(0, max)
 
 /* ── Show it all ───────────────────────────────────────────────────────── */
@@ -232,7 +287,11 @@ let setsAdded = 0
 let rowsTouched = 0
 for (const p of limited) {
   console.log(`\n${p.name}`)
-  console.log(`  ${p.days} training days · ${p.short} sets short · +${p.addedMinutes} min/session → ${p.atMinutes} min`)
+  console.log(
+    `  ${p.days} training days · ${p.short} sets short · +${p.addedMinutes} min/session → ${p.atMinutes} min` +
+      ` · ${p.fullyCloses ? 'reaches the target' : 'STAYS SHORT'}` +
+      ` · ${p.clients === 0 ? 'no client assigned' : `⚠ ${p.clients} CLIENT${p.clients === 1 ? '' : 'S'} TRAINING THIS`}`
+  )
   for (const e of p.edits) {
     console.log(`    ${W(e.group, 10)}${W(e.name.slice(0, 44), 46)}${e.from} → ${e.to} sets${e.mechanic === 'isolation' ? '  (isolation)' : ''}`)
     setsAdded += e.to - e.from
@@ -261,7 +320,13 @@ console.log(`  ${partial} get closer but stay short: raising sets alone cannot p
 console.log(`  because a group with one or two exercises caps out before ${TARGET}. Those need an`)
 console.log(`  exercise added, which is a coaching decision this script deliberately will not make.`)
 console.log(`Nothing else changes: no exercise added or removed, no reps, no rest, no day structure.`)
-console.log(`Twelve clients are currently assigned a blueprint program.`)
+const liveCount = limited.reduce((a, b) => a + b.clients, 0)
+if (liveCount === 0) {
+  console.log(`No client is currently assigned any program in this run.`)
+} else {
+  console.log(`⚠ ${liveCount} client assignment${liveCount === 1 ? '' : 's'} across this run. Those people are training these programs now.`)
+}
+console.log(`Ordered safest first: unassigned before assigned, reaching the target before staying short.`)
 console.log('='.repeat(78))
 
 if (limited.length === 0) {
