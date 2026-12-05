@@ -12,7 +12,8 @@
  */
 import { readFileSync } from 'node:fs'
 import { reviewProgram, volumeOf, healthSummary, type Finding } from '../lib/program-health.ts'
-import { MUSCLE_GROUPS, type LibraryExercise } from '../lib/builder-rules.ts'
+import { MUSCLE_GROUPS, estimateMinutes, type LibraryExercise } from '../lib/builder-rules.ts'
+import { canCloseGap, SESSION_CEILING_MINUTES } from '../lib/volume.ts'
 
 const W = (s: any, n: number) => String(s).padEnd(n)
 let fail = 0
@@ -319,7 +320,64 @@ if (!url) {
   }
   console.log(`\n    ${programsShort} of ${progs.size} programs fall below ${TARGET} sets on at least one`)
   console.log('    muscle group trained for size. Legs clear it everywhere; the upper body')
-  console.log('    does not. Adding sets is a product decision, not a threshold change.')
+  console.log('    does not.')
+
+  /* ── Which of those shortfalls are worth closing ─────────────────────── *
+   *
+   * The gap is a function of training frequency, not of the threshold. Five
+   * groups at ten weekly sets is fifty working sets, which is 25 a session at
+   * two days a week and 8.3 at six. Measured here, closing it takes a 2-day
+   * program from 38 minutes a session to about 71, and a 6-day one from 34 to
+   * 37.
+   *
+   * So the 51 split into two piles that want different answers: the ones
+   * where this is a few minutes, and the ones where it is a different product
+   * sold to somebody who said they have two days a week. canCloseGap in
+   * lib/volume.ts draws the line, at a session ceiling that is a stated
+   * product decision rather than a measurement.
+   */
+  const closeable: Array<{ name: string; days: number; short: number; added: number; at: number }> = []
+  const tooCostly: Array<{ name: string; days: number; short: number; at: number; why: string }> = []
+
+  for (const p of progs.values()) {
+    const days = [...p.days.entries()].sort((a, b) => a[0] - b[0]).map(([, d]) => d)
+    const training = days.filter((d) => d.exercises.length > 0)
+    const vol = volumeOf({ days }, lookup)
+    let short = 0
+    for (const grp of HYPERTROPHY_GROUPS) {
+      const s = vol.setsByGroup[grp] ?? 0
+      if (s > 0 && s < TARGET) short += TARGET - s
+    }
+    if (short === 0) continue
+    const mins = training.map((d) => estimateMinutes(d.exercises))
+    const avg = mins.reduce((a, b) => a + b, 0) / Math.max(1, mins.length)
+    const c = canCloseGap(short, training.length, avg)
+    if (c.fits) closeable.push({ name: p.name, days: training.length, short, added: c.addedMinutesPerSession, at: c.minutesAtTarget })
+    else tooCostly.push({ name: p.name, days: training.length, short, at: c.minutesAtTarget, why: c.blockedBy ?? '?' })
+  }
+
+  console.log(`\n  CLOSEABLE inside a ${SESSION_CEILING_MINUTES}-minute session: ${closeable.length} programs`)
+  const byDays: Record<number, { n: number; sets: number; added: number }> = {}
+  for (const r of closeable) {
+    const b = (byDays[r.days] ??= { n: 0, sets: 0, added: 0 })
+    b.n++; b.sets += r.short; b.added += r.added
+  }
+  console.log('    ' + W('days/wk', 9) + W('programs', 10) + W('sets to add', 13) + 'avg added per session')
+  for (const d of Object.keys(byDays).map(Number).sort()) {
+    const b = byDays[d]
+    console.log('    ' + W(d, 9) + W(b.n, 10) + W(b.sets, 13) + (b.added / b.n).toFixed(1) + ' min')
+  }
+  console.log(`    total sets to add across these: ${closeable.reduce((a, b) => a + b.short, 0)}`)
+
+  console.log(`\n  WOULD CHANGE THE PRODUCT: ${tooCostly.length} programs`)
+  for (const r of tooCostly.sort((a, b) => b.short - a.short)) {
+    console.log('    ' + W(r.days + ' days', 8) + W(r.short + ' sets short', 15) + W('-> ' + r.at + ' min/session', 22) + W('(' + r.why + ')', 10) + r.name.slice(0, 40))
+  }
+  console.log('\n    These are not defects. A client with two or three days a week is better')
+  console.log('    served by sensible sessions than by the arithmetic of a weekly target,')
+  console.log('    and RES-001 does not say what to do when frequency makes it impractical.')
+  console.log('\n    Editing any of this writes to programs clients are running. AGENTS.md')
+  console.log('    requires a confirmed write, so nothing here changes the database.')
 
   g('no muscle group is left untrained in any shipped program',
     MUSCLE_GROUPS.every((grp) => setsByGroup[grp.key].every((s) => s > 0)),

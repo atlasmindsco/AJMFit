@@ -189,6 +189,109 @@ export function findDivergences(
  */
 export const HYPERTROPHY_SETS_PER_WEEK = 10
 
+/**
+ * The target is not reachable at every training frequency, and pretending it
+ * is produces nonsense.
+ *
+ * Five muscle groups at ten weekly sets is fifty working sets. Spread over the
+ * training days a program actually has:
+ *
+ *   2 days/wk   25.0 sets a session
+ *   3 days/wk   16.7
+ *   4 days/wk   12.5
+ *   5 days/wk   10.0
+ *   6 days/wk    8.3
+ *
+ * Measured against the real library, closing the gap would take a 2-day
+ * program from 38 minutes a session to 71. That is not a threshold being
+ * raised, it is a different product being sold to somebody who told us they
+ * have two days a week. At 5 and 6 days the same gap is about five sets and
+ * costs two to four minutes a session.
+ *
+ * So the evidence figure is a CEILING on the target, not the target itself.
+ * RES-001 says >=10 sets per week per group for hypertrophy; it does not say
+ * what to do when frequency makes that impractical, and this is where we stop
+ * quoting it and make a product decision.
+ *
+ * SESSION_CEILING_MINUTES is that decision and is recorded as one. Sixty
+ * minutes is what the library already builds toward -- its programs average
+ * 33 to 38 minutes a session and its longest day check fires at two hours --
+ * and a beginner who said they have two days a week did not agree to seventy.
+ */
+export const SESSION_CEILING_MINUTES = 60
+
+/** Minutes a working set costs, rest included. Taken from the library's own rest values. */
+export const MINUTES_PER_SET = 3.5
+
+/**
+ * How much longer a session may get before it is a different commitment.
+ *
+ * A ceiling alone is not enough, and the report caught it: two 2-day programs
+ * start at about 25 minutes a session, so adding the 19 sets they are short
+ * lands at 58 and clears a 60-minute ceiling while MORE THAN DOUBLING the
+ * session. Somebody who agreed to half an hour twice a week did not agree to
+ * an hour twice a week because the total still looks reasonable.
+ *
+ * Half again is the limit. Like the ceiling, a product decision and not a
+ * measurement, and the two are deliberately both required: a session must end
+ * up short enough AND not have grown too far from what the client accepted.
+ */
+export const MAX_SESSION_GROWTH = 0.5
+
+export interface GapClosure {
+  /** Minutes each session would gain if the missing sets were spread evenly. */
+  addedMinutesPerSession: number
+  /** What a session would then run to. */
+  minutesAtTarget: number
+  /** How much longer the session gets, as a fraction of what it is now. */
+  growth: number
+  /** Inside SESSION_CEILING_MINUTES *and* within MAX_SESSION_GROWTH. */
+  fits: boolean
+  /** Which test it failed, when it failed one. */
+  blockedBy: 'ceiling' | 'growth' | null
+}
+
+/**
+ * Could this program reach the target without the sessions becoming something
+ * else?
+ *
+ * Takes the shortfall the caller measured rather than recomputing it, and
+ * answers the only question that matters: what would closing it cost per
+ * session, and is that still the program the client agreed to.
+ *
+ * This is deliberately not a verdict on the program. A program that cannot
+ * close the gap is not wrong -- a client with two days a week is better served
+ * by two sensible sessions than by the arithmetic of a weekly target.
+ */
+export function canCloseGap(
+  setsShort: number,
+  trainingDays: number,
+  currentMinutesPerSession: number
+): GapClosure {
+  if (trainingDays <= 0) {
+    return {
+      addedMinutesPerSession: 0,
+      minutesAtTarget: currentMinutesPerSession,
+      growth: 0,
+      fits: false,
+      blockedBy: 'ceiling',
+    }
+  }
+  const added = (setsShort * MINUTES_PER_SET) / trainingDays
+  const at = currentMinutesPerSession + added
+  const growth = currentMinutesPerSession > 0 ? added / currentMinutesPerSession : Infinity
+  const overCeiling = at > SESSION_CEILING_MINUTES
+  const overGrowth = growth > MAX_SESSION_GROWTH
+  return {
+    addedMinutesPerSession: Math.round(added * 10) / 10,
+    minutesAtTarget: Math.round(at),
+    growth: Math.round(growth * 100) / 100,
+    fits: !overCeiling && !overGrowth,
+    // Ceiling named first when both bind: it is the plainer objection.
+    blockedBy: overCeiling ? 'ceiling' : overGrowth ? 'growth' : null,
+  }
+}
+
 export interface ThresholdResult {
   muscleGroup: string
   sets: number

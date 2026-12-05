@@ -25,6 +25,10 @@ import {
   divergenceSummary,
   DIVERGENCE_RATIO,
   HYPERTROPHY_SETS_PER_WEEK,
+  SESSION_CEILING_MINUTES,
+  MINUTES_PER_SET,
+  MAX_SESSION_GROWTH,
+  canCloseGap,
   type ProgramVolume,
 } from '../lib/volume.ts'
 import { MUSCLE_GROUPS } from '../lib/builder-rules.ts'
@@ -131,6 +135,48 @@ try {
   mixedThrew = true
 }
 ok_('mixing sets and exercises is refused', mixedThrew, 'threw, as it must')
+
+/* ── Can the gap be closed without changing what the program is? ───────── */
+console.log('\nCLOSING THE GAP, AGAINST THE SESSION CEILING\n')
+eq('the ceiling is a stated product decision', SESSION_CEILING_MINUTES, 60)
+eq('and a set costs this many minutes', MINUTES_PER_SET, 3.5)
+
+// The real library, measured: a 2-day program is ~19 sets short at 38 min a
+// session; a 6-day one is ~5 short at 34.
+const twoDay = canCloseGap(19, 2, 38)
+const sixDay = canCloseGap(5, 6, 34)
+eq('a 2-day program would add this per session', twoDay.addedMinutesPerSession, 33.3)
+eq('  taking it to', twoDay.minutesAtTarget, 71)
+ok_('  which does NOT fit', !twoDay.fits, 'nearly doubling a beginner’s session is a different product')
+eq('a 6-day program would add', sixDay.addedMinutesPerSession, 2.9)
+eq('  taking it to', sixDay.minutesAtTarget, 37)
+ok_('  which fits comfortably', sixDay.fits, 'the same evidence gap, a tenth of the cost')
+
+ok_('the gap gets cheaper as frequency rises',
+  canCloseGap(19, 2, 38).addedMinutesPerSession > canCloseGap(19, 6, 38).addedMinutesPerSession,
+  'the same shortfall spread over more sessions')
+
+// The case a ceiling alone lets through, and the reason there are two tests.
+// Two real 2-day programs start near 25 minutes: adding their 19 sets lands
+// at 58, inside a 60-minute ceiling, having more than doubled the session.
+const shortSession = canCloseGap(19, 2, 25)
+eq('a 25-minute session would land at', shortSession.minutesAtTarget, 58)
+ok_('  which is under the ceiling', shortSession.minutesAtTarget <= SESSION_CEILING_MINUTES, 'so a ceiling alone allows it')
+eq('  but more than doubles the session', shortSession.growth, 1.33)
+ok_('  so it is refused on growth', !shortSession.fits && shortSession.blockedBy === 'growth',
+  'somebody who agreed to half an hour did not agree to an hour')
+eq('a 71-minute outcome is refused on the ceiling', canCloseGap(19, 2, 38).blockedBy, 'ceiling')
+eq('and a cheap one is refused by neither', canCloseGap(5, 6, 34).blockedBy, null)
+ok_('growth is reported even when it passes',
+  canCloseGap(5, 6, 34).growth > 0 && canCloseGap(5, 6, 34).growth <= MAX_SESSION_GROWTH,
+  `${canCloseGap(5, 6, 34).growth} of the current session`)
+ok_('no shortfall costs nothing', canCloseGap(0, 4, 40).addedMinutesPerSession === 0, 'and fits')
+ok_('a program already at the ceiling cannot take more',
+  !canCloseGap(1, 3, 60).fits,
+  'at 60 minutes there is no headroom left')
+ok_('zero training days is not a divide-by-zero',
+  Number.isFinite(canCloseGap(10, 0, 30).minutesAtTarget),
+  `${canCloseGap(10, 0, 30).minutesAtTarget} min, reported as not fitting`)
 
 /* ── The real catalogue ────────────────────────────────────────────────── */
 type Ex = { name: string; primaryMuscles: string[] }
