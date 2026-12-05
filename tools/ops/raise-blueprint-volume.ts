@@ -83,7 +83,25 @@ const MAX_SET_INCREASE = 2
 
 const args = parseArgs()
 const only = typeof args.only === 'string' ? args.only.toLowerCase() : null
+
+/**
+ * `--max` must carry a number.
+ *
+ * parseArgs gives `true` for a bare `--max`, and the first version treated
+ * anything non-string as Infinity -- so typing `--max` to be careful meant all
+ * forty programs, the exact opposite of the intent. A flag that silently means
+ * "no limit" when somebody reaches for it to impose one is a footgun, so it is
+ * now an error.
+ */
+if (args.max === true) {
+  console.error('--max needs a number, e.g. --max=1. Bare --max is refused: it used to mean no limit at all.')
+  process.exit(1)
+}
 const max = typeof args.max === 'string' ? parseInt(args.max, 10) : Infinity
+if (typeof args.max === 'string' && (!Number.isFinite(max) || max < 1)) {
+  console.error(`--max=${args.max} is not a positive number.`)
+  process.exit(1)
+}
 
 const W = (s, n) => String(s).padEnd(n)
 
