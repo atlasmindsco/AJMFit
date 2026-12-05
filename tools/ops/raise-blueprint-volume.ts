@@ -138,7 +138,7 @@ if (error) throw new Error(error.message)
  */
 const { data: assignments, error: aErr } = await db
   .from('program_assignments')
-  .select('program_id')
+  .select('program_id, users(name)')
   .is('ended_at', null)
 if (aErr) throw new Error(aErr.message)
 
@@ -148,9 +148,14 @@ if (aErr) throw new Error(aErr.message)
 // blueprint figure is lower.
 const blueprintIds = new Set(rows.map((r) => r.id))
 const clientsOn = {}
+const namesOn = {}
 for (const a of assignments ?? []) {
   if (!blueprintIds.has(a.program_id)) continue
   clientsOn[a.program_id] = (clientsOn[a.program_id] ?? 0) + 1
+  // Named, not counted. AGENTS.md: list the affected clients before a write
+  // that touches more than one, because "3 clients" is not something anybody
+  // can sanity-check and "Ruth Fleurime twice" is.
+  ;(namesOn[a.program_id] ??= []).push(a.users?.name ?? '(unnamed)')
 }
 const blueprintAssignments = Object.values(clientsOn).reduce((x, y) => x + y, 0)
 
@@ -247,6 +252,7 @@ for (const p of rows) {
     // minutes, so this is the distinction it could not make.
     fullyCloses: Object.keys(unresolved).length === 0,
     clients: clientsOn[p.id] ?? 0,
+    clientNames: namesOn[p.id] ?? [],
   })
 }
 
@@ -270,10 +276,23 @@ plan.sort(
     b.short - a.short
 )
 
+if (args['unassigned-only'] && args['assigned-only']) {
+  console.error('--unassigned-only and --assigned-only are opposites. Pick one.')
+  process.exit(1)
+}
 if (args['unassigned-only']) {
   const before = plan.length
   plan = plan.filter((p) => p.clients === 0)
   console.log(`\n--unassigned-only: ${before - plan.length} programs with clients on them excluded.`)
+}
+// The mirror image, so the programs people are training can be done as their
+// own deliberate step rather than swept along with the rest. Without it the
+// only way to reach them is to run the whole plan, which would also take
+// another throttled pass at the unassigned ones.
+if (args['assigned-only']) {
+  const before = plan.length
+  plan = plan.filter((p) => p.clients > 0)
+  console.log(`\n--assigned-only: ${before - plan.length} programs with nobody on them excluded.`)
 }
 
 const limited = plan.slice(0, max)
@@ -292,6 +311,7 @@ for (const p of limited) {
       ` · ${p.fullyCloses ? 'reaches the target' : 'STAYS SHORT'}` +
       ` · ${p.clients === 0 ? 'no client assigned' : `⚠ ${p.clients} CLIENT${p.clients === 1 ? '' : 'S'} TRAINING THIS`}`
   )
+  if (p.clientNames.length) console.log(`    affects: ${p.clientNames.join(', ')}`)
   for (const e of p.edits) {
     console.log(`    ${W(e.group, 10)}${W(e.name.slice(0, 44), 46)}${e.from} → ${e.to} sets${e.mechanic === 'isolation' ? '  (isolation)' : ''}`)
     setsAdded += e.to - e.from
