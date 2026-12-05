@@ -223,6 +223,30 @@ console.log('\nABSENCE OF EVIDENCE IS NOT EVIDENCE\n')
   // The fallback itself must not change: guessing small is right for load.
   g('still defaults to beginner for increments', experienceFrom(null, null) === 'beginner')
   g('and still reads real answers', experienceFrom(null, 3) === 'advanced')
+
+  /* ── The find-my-plan quiz's vocabulary ──────────────────────────────── *
+   *
+   * lib/assessment.ts asks the same question in a third set of words, and
+   * before these cases existed every one of them fell through to beginner:
+   * somebody who answered "Years of it" got a novice's load increments, and
+   * experienceKnown read them as having said nothing at all.
+   */
+  g('quiz "I am starting out" is a beginner', experienceFrom('new', null) === 'beginner')
+  g('quiz "On and off for a while" is a beginner', experienceFrom('some', null) === 'beginner',
+    'the prompt is on-and-off, which is the returning case, whatever the value is called')
+  g('quiz "Years of it" is advanced', experienceFrom('experienced', null) === 'advanced',
+    'matches the years >= 2 branch, and advanced is the smaller-increment direction')
+  g('all three quiz answers count as known',
+    ['new', 'some', 'experienced'].every((e) => experienceKnown(e, null)),
+    'each is something a person actually told us')
+  g('and a value from no vocabulary is still unknown',
+    !experienceKnown('quite a bit actually', null),
+    'tolerant of strings, not credulous about them')
+  // The level for 'some' is unchanged from the default; what changes is that
+  // we now KNOW it, which is what gates anything that takes a tool away.
+  g('"some" is known even though it maps to the default level',
+    experienceKnown('some', null) && experienceFrom('some', null) === 'beginner',
+    'knowing someone is a beginner is not the same as not knowing')
 }
 
 console.log('\n' + (fail === 0 ? 'ALL PROGRESSION CHECKS PASSED (incl. prefill + known)' : `*** ${fail} FAILURES ***`))

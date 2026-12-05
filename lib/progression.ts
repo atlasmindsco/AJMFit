@@ -160,7 +160,17 @@ export function experienceKnown(
 ): boolean {
   const years = Number(yearsTraining)
   if (yearsTraining != null && yearsTraining !== '' && Number.isFinite(years) && years > 0) return true
-  return experience === 'consistent' || experience === 'returning' || experience === 'new'
+  return (
+    experience === 'consistent' ||
+    experience === 'returning' ||
+    experience === 'new' ||
+    // The quiz's vocabulary. All three are answers somebody gave, so all
+    // three count as knowing. 'some' and 'experienced' previously read as
+    // unknown, which meant a person who had just told us they have trained
+    // for years was treated as somebody who had said nothing.
+    experience === 'some' ||
+    experience === 'experienced'
+  )
 }
 
 /** Map whatever onboarding collected onto a training age. */
@@ -176,6 +186,25 @@ export function experienceFrom(
   }
   if (experience === 'consistent') return 'intermediate'
   if (experience === 'returning') return 'beginner'
+
+  /* The find-my-plan quiz asks the same thing in a third vocabulary.
+   *
+   * lib/assessment.ts uses 'new' | 'some' | 'experienced', and without these
+   * cases every one of them fell through to beginner -- so somebody who
+   * answered "Years of it" was handed a novice's load increments.
+   *
+   * The mapping comes from what the question ASKS, not from what the values
+   * are called, and the two disagree. 'some' reads like "some experience",
+   * which sounds intermediate; the prompt offers it as "On and off for a
+   * while", which is the returning case and belongs on beginner increments.
+   * Somebody training on and off has not accumulated the consistent practice
+   * intermediate assumes. 'experienced' is offered as "Years of it", which is
+   * the years >= 2 branch above, so it lands on advanced -- and note that is
+   * the CONSERVATIVE direction for load: advanced takes 2.5 lb steps where
+   * beginner takes 5, and waits two sessions at the top instead of one.
+   */
+  if (experience === 'experienced') return 'advanced'
+  if (experience === 'some') return 'beginner'
   return 'beginner'
 }
 
