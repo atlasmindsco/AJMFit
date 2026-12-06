@@ -1,0 +1,192 @@
+# Things waiting on Anthony — 6 December 2026
+
+Seven items. None of them is a bug and none can be fixed by writing more code —
+each one needs a decision, a message to a client, or someone filling in a form.
+
+Every number below was read out of the live database on 6 December, not
+remembered. Where something is uncertain it says so.
+
+Ordered by what I would do first.
+
+---
+
+## 1. Two clients have an unread message signed by you that you did not write
+
+**What happened.** On 5 December, programme volume was raised across 40
+programmes (item 4 explains why). Two of those programmes belonged to clients
+who are actively training, so they were sent a message explaining the change.
+The message is signed as coming from you, because that is how the app's
+messaging works — clients have no concept of anyone else being involved.
+
+**Where it stands.** Both messages are still unread:
+
+| Client | Opening line |
+|---|---|
+| Rich Homie Twan | "Quick heads up. I've added some volume to your Full Body pro…" |
+| Jamel Vivenzio | "Quick heads up. I've added some volume to your Upper/Lower p…" |
+
+**Why it matters.** If either of them replies, you will be answering about a
+change you did not make, in a conversation you did not start. That is a bad
+thirty seconds and entirely avoidable.
+
+**What I need.** Nothing, if you just read the two messages so you know what
+they say. Worth deciding, though, whether scripts should ever message clients
+in your name again, or whether that should always be you pressing send.
+
+---
+
+## 2. Your "recommended programme" panel is blank for every client
+
+**What it is.** When you open a client to assign them a programme, there is a
+panel that picks a starting template and tells you what to watch out for — the
+knee that will not like day one's squats, the barbell they do not own, sessions
+running past the time they said they had.
+
+**Where it stands.** It resolves a recommendation for **0 of 18 clients** and
+raises **0 warnings in total.** It has never worked for anybody.
+
+**Why.** It reads the assessment at `/studio/onboarding` — the eight-question
+form that asks goal, experience, days per week and where they train. **No
+client has ever completed it.** The form works, is reachable, asks exactly the
+right four questions, and refuses to submit until all four are answered. Nobody
+has filled it in.
+
+**What I need.** A decision on how clients get asked. Three options:
+
+- Put the form in front of them — in the welcome email, or as a step they
+  cannot skip on first sign-in. Best answer, most work.
+- Ask the four questions yourself on the welcome call and type them in. Needs a
+  screen building for you, which does not exist.
+- Leave it. The panel stays blank and you keep assigning by judgement, which is
+  what you are doing now anyway.
+
+**My recommendation:** the first. This is the highest-leverage item on the list
+— a quarter of the engineering work done this week is sitting behind it, unable
+to tell you anything.
+
+---
+
+## 3. When you assign a programme, nothing asks how experienced the client is
+
+**What it is.** How much weight the app tells a client to add each week depends
+on how long they have been training. A beginner gets 10 lb on a squat after one
+good session; someone further along waits longer.
+
+**Where it stands.** **3 of 18 clients** have an experience level recorded.
+Those three answered it themselves in the self-serve programme picker. The
+path where you assign someone a programme never asks, so for the other fifteen
+the app uses its most cautious setting.
+
+**Why it matters less than it sounds.** The cautious setting is the safe
+direction to be wrong in, and it is what everybody was getting before. Nobody
+is being pushed too hard by this. But a client two years in is being handed
+beginner-sized jumps, and they will notice.
+
+**What I need.** Whether the assign flow should ask. It is one question on one
+screen — small, but it is a product change and your call.
+
+---
+
+## 4. Twenty-two programmes are still light on volume, and eleven of them cannot be fixed by arithmetic
+
+**What happened.** The research base (ACSM 2026) puts muscle growth at 10+ sets
+per muscle group per week. Measured against the library, most programmes fell
+short somewhere. On 5 December, **286 weekly sets were added across 173
+exercise slots in 40 programmes**, every change recorded and reversible.
+
+**Where it stands.** 22 of 68 programmes are still below 10 sets on at least one
+muscle group trained for size. Legs clears it everywhere; the upper body does
+not. The 22 split cleanly in two:
+
+- **11 can be closed** by adding 55 sets, and no session goes over an hour.
+  Average cost: 3–4 minutes per session. This is safe and I can do it.
+- **11 would change the product.** These are the 2- and 3-day programmes. To hit
+  10 sets a group, a two-day Full Body would need **85-minute sessions**. That
+  is not a fix, it is a different product.
+
+**My view on the second group:** leave them. Someone who has two days a week is
+better served by sensible sessions than by the arithmetic of a weekly target,
+and the research does not say what to do when frequency makes the target
+impractical. I would rather the app say "this is as much as two days can carry"
+than quietly stretch everyone's sessions to 85 minutes.
+
+**What I need.** A yes on the 11 closeable ones. And whether you agree the
+other 11 should be left alone and labelled rather than changed.
+
+---
+
+## 5. Ruth Fleurime has two accounts, both on the same programme
+
+**Where it stands.** `rumafle07@gmail.com` and `rfleurm07@gmail.com`, both
+assigned *Blueprint · Lean Out · Upper / Lower (4-day) · Gym*, both 17–18 weeks
+into an 8-week block.
+
+**What I need.** Which one is hers. I will not merge or close an account on a
+guess — whichever is the duplicate may still have workouts logged against it,
+and deleting the wrong one loses her history.
+
+---
+
+## 6. Five programme blocks have run well past their end date
+
+**Where it stands.** Blocks are 8 weeks. Five open assignments are past that,
+covering four people (Ruth appears twice, see item 5):
+
+| Client | Weeks in | Block |
+|---|---|---|
+| Ruth Fleurime | 18 | 8 |
+| Leonard W. Underwood | 18 | 8 |
+| Ruth Fleurime | 17 | 8 |
+| Chance London | 15 | 8 |
+| Ellena Martin | 12 | 8 |
+
+**Why it matters.** Running the same programme for 18 weeks is not dangerous,
+but it is not what the product promises, and after a certain point a client
+notices they have been on the same thing since the summer.
+
+**What I need.** For each: new block, same block extended deliberately, or
+closed because they have stopped. These are coaching calls, not data problems.
+
+---
+
+## 7. Three copyrighted books are still in the repository's history
+
+**What happened.** The AI assistant's knowledge base contained 1,596 chunks
+copied from three published works. Those were removed on 2 December and the
+file now holds 14 chunks of public-domain US dietary guidance instead — 2.5 MB
+down to 21 KB.
+
+**Where it stands.** **The removal only affects the current version.** The full
+2.5 MB file is still reachable in the repository's history, at commit
+`34e335f`. Anyone who can read the repository can still retrieve all three
+books.
+
+Two things to settle, and they are related:
+
+- **Does your ISSA certification licence cover redistributing that material?**
+  If it does, this is less urgent. If it does not, the history needs
+  rewriting.
+- **Rewriting history requires a force-push**, which rewrites every commit from
+  that point on. It is a one-way operation and worth doing deliberately rather
+  than in passing.
+
+I also recorded in November that this repository is public. I could not
+re-confirm that today — the GitHub CLI is not installed on this machine — so
+**please check whether `atlasmindsco/AJMFit` is public or private before
+deciding how urgent this is.** Public makes it urgent. Private makes it a
+tidy-up.
+
+**What I need.** The answer on the licence, the answer on visibility, and then
+a go-ahead on the force-push if it is needed.
+
+---
+
+## Smaller note, no decision needed
+
+The first of the four volume runs recorded what it changed by programme name,
+but not the per-slot before-and-after the other three recorded — a logging bug
+that was found and fixed the same evening. The affected programme was touched
+again by a later run, so it does have a reversal record; 286 of the 295 sets
+reported in the run summaries are covered by one. The action log is
+append-only by design, so the two imperfect rows stay as they are rather than
+being tidied up. Nothing is lost that matters.
