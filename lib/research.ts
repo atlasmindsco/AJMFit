@@ -737,7 +737,24 @@ export const ALIGNMENT: RuleAlignment[] = [
     findings: ['RES-008', 'RES-001'],
     alignment: 'supported',
     note:
-      'RES-008 compared short rest (<=60s) against long (>60s) and found both useful, with a possible advantage to LONGER rest for hypertrophy in trained lifters. Every lifting default here is at or above that 60s boundary and compounds sit well above it, so nothing is prescribing the short condition. RES-001 separately reports strength unaffected by inter-set rest. Worth knowing the base is thin: six studies, and the authors call the practical implications unclear. This is support for not shortening rest, not a mandate to lengthen it.',
+      'RES-008 compared short rest (<=60s) against long (>60s) and found both useful, with a possible advantage to LONGER rest for hypertrophy in trained lifters. RES-001 separately reports strength unaffected by inter-set rest. Worth knowing the base is thin: six studies, and the authors call the practical implications unclear. This is support for not shortening rest, not a mandate to lengthen it. CORRECTED 6 Dec 2026: this entry used to end "so nothing is prescribing the short condition", which was false. It compared RES-008 against the DEFAULTS in this function and never looked at what the seeded library actually prescribes. It does prescribe the short condition, on 406 prescriptions — see the entry below. The defaults themselves are also not all above the boundary: holds sit at 45s.',
+  },
+  {
+    rule: 'the 68 seeded programs, rest periods as prescribed',
+    current:
+      'muscle: median 75s, 40% of prescriptions at or under 60s. strength: median 90s, 40% under. lean_out: median 45s, and 100% of its 406 prescriptions are at or under 60s — 154 of them at 30s. All 18 lean_out programs are entirely in the short-rest condition.',
+    findings: ['RES-008', 'RES-005', 'RES-004'],
+    alignment: 'below_evidence',
+    note:
+      'FOUND 6 Dec 2026 while measuring something else, and it is the reason the entry above was wrong. The claim that nothing prescribes short rest was checked against defaultRestSeconds rather than against the library, and the library disagrees: every lean_out program rests 30 to 60 seconds between sets, with nothing above 60. RES-008 puts both conditions in the useful range, so this is not a contradiction — but its one novel result is a possible advantage to LONGER rest for hypertrophy in trained lifters, and the lean_out client is precisely the one for whom retention of lean mass is the priority: RES-005 says fat loss is driven by the deficit, not by the training variables, and RES-004 asks for more protein in a deficit specifically to retain muscle. So the circuit-style prescription is doing nothing for the fat loss itself while sitting in the rest condition the evidence mildly disfavours for the thing that actually matters here. Recorded, not changed. Shortening rest raises session density and that is a defensible coaching choice Anthony made deliberately across 18 programs; what was not defensible was an evidence record claiming it was not happening. tools/verify-evidence-alignment.ts now measures this against the live library rather than trusting a sentence.',
+  },
+  {
+    rule: 'matching a client goal against their program goal',
+    current: 'Not checked anywhere, and deliberately still not checked after measuring it.',
+    findings: ['RES-005', 'RES-004', 'RES-015'],
+    alignment: 'supported',
+    note:
+      'MEASURED 6 Dec 2026 and NOT BUILT, which is the finding. Section 11 asks for a goal-mismatch validator, and reading users.nutrition_goal through lib/goals.ts against programs.goal makes 14 of 28 live assignments disagree — almost all of them lose_fat clients on muscle programs. Building a warning on that would have told Anthony half his roster was misassigned, and it would have been wrong. RES-005 is explicit that fat loss is driven by a sustained caloric deficit; RES-004 and RES-015 both make muscle RETENTION the training priority in a deficit, which is what a hypertrophy program is for. A lose_fat client on a Build Muscle program is correct practice, not a mismatch. The vocabularies disagreeing is a fact about the vocabularies — lib/goals.ts says in its own header that the mapping is lossy — and not evidence about the assignment. Three more assignments cannot be compared at all because programs.goal is null on every custom program, which IS a defect and is fixed in this commit.',
   },
   {
     rule: 'lib/splits.ts hybrid tracks',

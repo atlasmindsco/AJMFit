@@ -279,16 +279,18 @@ if (!url) {
     const c2 = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } })
     await c2.connect()
     const r = await c2.query(
-      `select p.name, p.location, count(pa.id) assignments
+      `select p.name, p.location, p.goal, count(pa.id) assignments
        from programs p left join program_assignments pa on pa.program_id = p.id
-       where p.source = 'custom' group by p.id, p.name, p.location order by p.name`
+       where p.source = 'custom' group by p.id, p.name, p.location, p.goal order by p.name`
     )
     await c2.end()
-    return r.rows as Array<{ name: string; location: string | null; assignments: string }>
+    return r.rows as Array<{ name: string; location: string | null; goal: string | null; assignments: string }>
   })()
-  console.log(`\n  custom programs and the location column (${custom.length}):`)
+  console.log(`\n  custom programs, and the two columns the builder never wrote (${custom.length}):`)
   for (const p of custom) {
-    console.log(`    ${W(p.name.slice(0, 46), 48)} ${W(p.location ?? '(null)', 8)} ${p.assignments} assignment(s)`)
+    console.log(
+      `    ${W(p.name.slice(0, 40), 42)} location ${W(p.location ?? '(null)', 8)} goal ${W(p.goal ?? '(null)', 10)} ${p.assignments} assignment(s)`
+    )
   }
 
   console.log('\n  notes across the 68 (allowed, these are observations):')

@@ -83,6 +83,23 @@ export interface BuilderProgram {
    * UI change and Anthony's call.
    */
   location?: 'home' | 'gym' | null
+  /**
+   * What this program trains for, in the TRAINING vocabulary that
+   * programs.goal holds: muscle | strength | lean_out.
+   *
+   * The same null as `location`, and found the same way. All 68 seeded
+   * programs set it — 26 muscle, 24 strength, 18 lean_out — and the insert
+   * below never wrote it, so three live assignments sit on a program whose
+   * goal column is empty. Those three cannot be compared against the client's
+   * own goal by anything, and app/api/studio/blueprint/assign cannot match a
+   * template to them.
+   *
+   * Carried from the copy first, and only then from the client's own recorded
+   * goal. That order matters: writing the client's goal unconditionally would
+   * blank the goal of a program copied from a blueprint whenever the client
+   * has no nutrition goal set, which is eleven of eighteen of them.
+   */
+  goal?: 'muscle' | 'strength' | 'lean_out' | null
 }
 
 export interface LibraryProgram {
@@ -143,7 +160,7 @@ export async function loadIntoBuilder(
 ): Promise<BuilderProgram | null> {
   const { data: prog } = await db
     .from('programs')
-    .select('id, name, location')
+    .select('id, name, location, goal')
     .eq('id', programId)
     .maybeSingle()
   if (!prog) return null
@@ -158,6 +175,7 @@ export async function loadIntoBuilder(
     return {
       name: prog.name as string,
       location: (prog.location as BuilderProgram['location']) ?? null,
+      goal: (prog.goal as BuilderProgram['goal']) ?? null,
       days: [],
     }
 
@@ -192,6 +210,7 @@ export async function loadIntoBuilder(
   return {
     name: prog.name as string,
     location: (prog.location as BuilderProgram['location']) ?? null,
+    goal: (prog.goal as BuilderProgram['goal']) ?? null,
     days: dayRows.map((d) => ({
       name: shortDayName(d.name),
       exercises: byDay.get(d.id) ?? [],
@@ -286,11 +305,28 @@ export async function saveCustomProgram(input: {
   const { userId, program } = input
   const trainable = program.days.filter((d) => d.exercises.length > 0).length
 
+  /* The client's own goal, through the bridge in lib/goals.ts. Resolved here
+     rather than further down, where it used to be, because the writes below
+     now need it as well as the per-exercise effort target does. One fetch
+     either way. */
+  const trainingGoal = await fetchTrainingGoal(userId)
+
+  /* What goes in programs.goal. The COPY's goal wins, and the client's own is
+     only the fallback: a program copied from "Build Strength · Full Body"
+     keeps strength even for the eleven of eighteen clients who have recorded
+     no goal at all, where writing theirs would blank it. */
+  const goalToWrite = program.goal ?? trainingGoal ?? null
+
   let programId = input.programId
   if (programId) {
     const { error } = await db
       .from('programs')
-      .update({ name: program.name, days_per_week: trainable, location: program.location ?? null })
+      .update({
+        name: program.name,
+        days_per_week: trainable,
+        location: program.location ?? null,
+        goal: goalToWrite,
+      })
       .eq('id', programId)
     if (error) throw error
     // Replace the content wholesale.
@@ -312,6 +348,7 @@ export async function saveCustomProgram(input: {
         // a blank slate, which keeps the equipment check quiet rather than
         // having it guess.
         location: program.location ?? null,
+        goal: goalToWrite,
       })
       .select('id')
       .single()
@@ -360,8 +397,10 @@ export async function saveCustomProgram(input: {
      eighteen who have set no nutrition goal at all, and null is what
      targetRirFor already handles -- it falls back to 2, which is what every
      client got before this. So this can only make the number more specific,
-     never less. */
-  const trainingGoal = await fetchTrainingGoal(userId)
+     never less.
+
+     Resolved at the top of this function now, because programs.goal needs it
+     too. One fetch, two uses. */
 
   /* Record the rep range and effort target alongside the text.
      The seeded catalog carries these on all 1,400-odd prescriptions; a
