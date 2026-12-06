@@ -28,7 +28,7 @@
  * could not be checked by a verifier — and these rules are the entire reason
  * the file exists.
  */
-import { isBodyweightMovement } from '@/lib/progression'
+import { isBodyweightMovement, type EquipmentLookup } from '@/lib/progression'
 
 /** One session of one exercise. Matches ExerciseSession in lib/workout.ts. */
 export interface SessionPoint {
@@ -95,13 +95,16 @@ function monthOf(date: string): string | null {
  * only if you believe 20 was ever a real attempt. Absolute pounds are a true
  * statement either way, and a percentage is the number that gets screenshotted.
  */
-export function bestLift(history: Record<string, SessionPoint[]>): LiftProgress | null {
+export function bestLift(
+  history: Record<string, SessionPoint[]>,
+  lookup?: EquipmentLookup | null
+): LiftProgress | null {
   let best: LiftProgress | null = null
 
   for (const exerciseName of Object.keys(history)) {
     // The weight box means something different on these. See the comment at
     // the top of the file for what happens without this line.
-    if (isBodyweightMovement(exerciseName)) continue
+    if (isBodyweightMovement(exerciseName, lookup)) continue
 
     const sessions = (history[exerciseName] ?? [])
       .filter((s) => s && s.topWeight > 0 && typeof s.date === 'string' && s.date.length >= 10)
