@@ -10,7 +10,7 @@
  * Needs DATABASE_URL, because the seeded content is the point. Without it the
  * synthetic half still runs and the real half is skipped loudly.
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { reviewProgram, volumeOf, healthSummary, type Finding } from '../lib/program-health.ts'
 import { MUSCLE_GROUPS, estimateMinutes, type LibraryExercise } from '../lib/builder-rules.ts'
 import { canCloseGap, SESSION_CEILING_MINUTES } from '../lib/volume.ts'
@@ -557,6 +557,59 @@ if (!url) {
 
   // An empty shell is an unfinished program, not a programming opinion.
   g('a week missing everything says nothing about patterns', !codes(['Plank']).includes('missing_pattern'))
+}
+
+/* ── Who actually reads any of this ─────────────────────────────────────── *
+ *
+ * A tripwire on a fact, not on behaviour. Every check in this file verifies
+ * that the findings are RIGHT; none of them could notice that nobody with the
+ * authority to act on them ever sees one.
+ *
+ * On 6 Dec 2026 I wrote in a commit message that the unreachable_target note
+ * reaches Anthony "every time he opens the builder". I had checked that it
+ * rendered and not who was looking at it. reviewProgram has one caller, in
+ * the CLIENT app, and nothing on the trainer side imports this module — so
+ * the claim was false and no verifier here was capable of saying so.
+ *
+ * This one is. If the import list below ever grows a trainer surface, the
+ * check fails and tells whoever did it to go and read the module header,
+ * because that is the day an override record starts being worth building.
+ */
+console.log('\nWHO READS THESE FINDINGS\n')
+{
+  const importers: string[] = []
+  const roots = ['app', 'components', 'lib']
+  const walk = (dir: string) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = `${dir}/${e.name}`
+      if (e.isDirectory()) walk(p)
+      else if (/\.tsx?$/.test(e.name)) {
+        const src = readFileSync(p, 'utf8')
+        // The module itself is not an importer of itself.
+        if (p.endsWith('lib/program-health.ts')) continue
+        if (/from '@\/lib\/program-health'|from '\.\.\/lib\/program-health/.test(src)) importers.push(p)
+      }
+    }
+  }
+  for (const r of roots) walk(r)
+
+  /* Importing the Finding TYPE is not reading a finding. ProgramReview.tsx
+     does exactly that and renders what it is handed, which is why the
+     assertion is about who CALLS reviewProgram -- my first draft said
+     "exactly one file imports this" and failed on its own second importer. */
+  const callers = importers.filter((p) => /\breviewProgram\s*\(/.test(readFileSync(p, 'utf8')))
+  for (const p of importers.sort()) {
+    console.log(`        ${p}${callers.includes(p) ? '   <- calls reviewProgram' : '   (type only)'}`)
+  }
+  g('exactly one file calls reviewProgram', callers.length === 1, `${callers.length} do`)
+  g('  and it is the client-facing builder',
+    callers[0] === 'components/studio/builder/ProgramBuilder.tsx',
+    callers[0] ?? 'none')
+  const trainerSide = importers.filter((p) => p.includes('/luffy/') || p.includes('components/admin'))
+  g('  nothing on the trainer side sees a finding', trainerSide.length === 0,
+    trainerSide.length
+      ? `${trainerSide.join(', ')} -- read the module header, this changes what an override log is worth`
+      : 'which is why no override record was built; see ALIGNMENT in lib/research.ts')
 }
 
 console.log(fail === 0 ? '\nAll health checks passed.' : `\n${fail} FAILED`)
