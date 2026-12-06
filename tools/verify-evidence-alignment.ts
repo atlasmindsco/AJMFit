@@ -34,6 +34,8 @@ import { decideAdjustment, type AdjustmentInputs } from '../lib/nutrition-adjust
 import { LAYOFF_DAYS, LONG_LAYOFF_DAYS } from '../lib/progression.ts'
 import { ALIGNMENT, FINDINGS, CONFLICTS, KNOWN_GAPS, findingById } from '../lib/research.ts'
 import { MUSCLE_GROUPS } from '../lib/builder-rules.ts'
+import { readFileSync } from 'node:fs'
+import { trainingGoalFromNutrition } from '../lib/goals.ts'
 
 const W = (s: any, n: number) => String(s).padEnd(n)
 let fail = 0
@@ -191,12 +193,29 @@ const restOf = (over: Partial<LibraryExercise>) =>
 eq('isolation', restOf({ mechanic: 'isolation' }), 60)
 eq('compound, dumbbell', restOf({}), 90)
 eq('compound, barbell', restOf({ equipment: 'barbell' }), 150)
-ok_('no lifting default prescribes the SHORT condition',
+ok_('no STRENGTH default prescribes the short condition',
   [restOf({ mechanic: 'isolation' }), restOf({}), restOf({ equipment: 'barbell' })].every((r) => r >= 60),
   'all at or above the 60s boundary, and RES-008 leans toward longer for trained lifters')
+/* Deliberately narrowed from "no lifting default". The holds default is 45s,
+   and the sentence this check used to carry was quoted in ALIGNMENT as proof
+   that nothing in the app prescribes short rest — which the seeded library
+   flatly contradicts. See the live measurement at the bottom of this file. */
+// A hold is `force === 'static'`, the library's own field, not a category.
+eq('and the holds default is NOT above it', restOf({ force: 'static' }), 45,
+  'which is why the old wording of this check was too broad')
 ok_('  recorded as supported',
   ALIGNMENT.find((a) => a.rule.includes('defaultRestSeconds'))?.alignment === 'supported',
   'support for not shortening rest, not a mandate to lengthen it')
+{
+  /* The note still QUOTES the sentence it retracts, which is deliberate — a
+     correction that hides what it corrected is not much of a record. So this
+     asserts the retraction is present and dated, rather than that the words
+     are absent. */
+  const note = ALIGNMENT.find((a) => a.rule.includes('defaultRestSeconds'))?.note ?? ''
+  ok_('  and the entry now retracts what it used to claim',
+    /CORRECTED 6 Dec 2026/.test(note) && /which was false/.test(note) && /holds sit at 45s/.test(note),
+    'dated, names the claim as false, and gives the default that disproves it')
+}
 
 /* ── Hybrid tracks, which RES-009 supports ─────────────────────────────── */
 console.log('\nHYBRID TRACKS vs RES-009\n')
@@ -363,5 +382,121 @@ ok_('progression still returns plain verdicts only',
   ['add_load', 'push_reps', 'repeat', 'cut_back', 'change_exercise', 'returning', 'first_time']
     .includes(plain?.verdict ?? ''),
   `${plain?.verdict} -- no drop sets, no cluster sets, as RES-006 supports`)
+
+/* ── What the SEEDED LIBRARY prescribes, not what the defaults say ──────── *
+ *
+ * The check this exists to make impossible. ALIGNMENT claimed "nothing is
+ * prescribing the short condition" on the strength of the three defaults
+ * above, and never looked at the 1,502 prescriptions that actually ship. All
+ * 406 in the lean_out programs are at or under 60 seconds.
+ *
+ * Measured live rather than copied here, because a copied number is the thing
+ * that drifts — which is exactly how the sentence it replaces survived.
+ */
+console.log('\nREST AS THE 68 PROGRAMS ACTUALLY PRESCRIBE IT  vs RES-008\n')
+{
+  const url = (() => {
+    try {
+      const raw = readFileSync('.env.local', 'utf8')
+      for (const line of raw.split(/\r?\n/)) {
+        const m = /^\s*DATABASE_URL\s*=\s*(.*)$/.exec(line)
+        if (!m) continue
+        let v = m[1].trim()
+        if (v.length > 1 && v.startsWith('"') && v.endsWith('"')) v = v.slice(1, -1)
+        return v
+      }
+    } catch {
+      /* no local env */
+    }
+    return process.env.DATABASE_URL ?? null
+  })()
+
+  if (!url) {
+    console.log('  SKIPPED — no DATABASE_URL. Every check above still ran.')
+  } else {
+    const pg = (await import('pg')).default
+    const c = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } })
+    await c.connect()
+    const rows = await c.query(`
+      select p.goal, p.id, pe.rest_seconds r
+      from programs p
+      join program_days pd on pd.program_id = p.id
+      join program_exercises pe on pe.program_day_id = pd.id
+      where p.source = 'blueprint' and pe.rest_seconds is not null`)
+    await c.end()
+
+    const byGoal: Record<string, number[]> = {}
+    const progs: Record<string, Set<string>> = {}
+    const allShort: Record<string, Set<string>> = {}
+    for (const x of rows.rows as Array<{ goal: string; id: string; r: number }>) {
+      ;(byGoal[x.goal] ??= []).push(Number(x.r))
+      ;(progs[x.goal] ??= new Set()).add(x.id)
+      if (Number(x.r) > 60) (allShort[x.goal] ??= new Set()).add(x.id)
+    }
+    const med = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]
+
+    console.log('    GOAL       PROGRAMS  PRESCRIPTIONS  <=60s  MEDIAN')
+    for (const g of ['muscle', 'strength', 'lean_out']) {
+      const xs = byGoal[g] ?? []
+      const short = xs.filter((v) => v <= 60).length
+      console.log(
+        `    ${W(g, 10)} ${W(progs[g]?.size ?? 0, 9)} ${W(xs.length, 14)} ${W(`${Math.round((100 * short) / xs.length)}%`, 6)} ${med(xs)}s`
+      )
+    }
+
+    const lean = byGoal.lean_out ?? []
+    eq('every lean_out prescription is in the SHORT condition',
+      lean.filter((v) => v <= 60).length, lean.length,
+      'if this moved, the library was rebuilt -- re-read the ALIGNMENT entry')
+    eq('  and no lean_out program escapes it', (allShort.lean_out ?? new Set()).size, 0,
+      'a single prescription above 60s in any lean_out program would show here')
+    ok_('  so the claim that nothing prescribes short rest was false',
+      lean.length > 0 && lean.every((v) => v <= 60),
+      `${lean.length} prescriptions, median ${med(lean)}s, max ${Math.max(...lean)}s`)
+
+    // The other two goals are mixed, which is the honest contrast: 40% of
+    // their prescriptions are short too, but neither is wholly so.
+    for (const g of ['muscle', 'strength']) {
+      const xs = byGoal[g] ?? []
+      ok_(`${g} is mixed, not short`, xs.some((v) => v > 60) && med(xs) > 60,
+        `median ${med(xs)}s, ${Math.round((100 * xs.filter((v) => v <= 60).length) / xs.length)}% at or under 60s`)
+    }
+
+    ok_('recorded as below_evidence against the library, not supported',
+      ALIGNMENT.find((a) => a.rule.includes('seeded programs, rest periods'))?.alignment === 'below_evidence',
+      `recorded as ${ALIGNMENT.find((a) => a.rule.includes('seeded programs, rest periods'))?.alignment ?? 'MISSING'}`)
+  }
+}
+
+/* ── The goal-mismatch check that was measured and NOT built ────────────── */
+console.log('\nGOAL MATCHING: THE CHECK THAT SHOULD NOT EXIST\n')
+{
+  /* Section 11 asks for a goal-mismatch validator. Reading a client's
+     nutrition goal against their program's goal makes half the roster
+     disagree, and acting on that would be wrong: RES-005 says fat loss comes
+     from the deficit, and RES-004 makes retention the training priority in
+     one. A lose_fat client on a hypertrophy program is correct practice.
+
+     Asserted here so the decision is recorded as a decision. The day somebody
+     adds that warning, this check tells them to read the entry first. */
+  const entry = ALIGNMENT.find((a) => a.rule.includes('matching a client goal'))
+  ok_('the decision is written down', entry != null, entry?.current ?? 'MISSING')
+  ok_('  recorded as supported, meaning NOT building it is the right call',
+    entry?.alignment === 'supported', `recorded as ${entry?.alignment ?? 'MISSING'}`)
+  ok_('  and it names the findings that say so',
+    ['RES-005', 'RES-004'].every((id) => entry?.findings.includes(id) === true),
+    (entry?.findings ?? []).join(', '))
+  for (const id of entry?.findings ?? []) {
+    ok_(`  ${id} exists`, findingById(id) != null, findingById(id)?.topic ?? 'MISSING')
+  }
+
+  /* The bridge is lossy and the entry leans on that. Pinned so the claim and
+     the code cannot part company. */
+  ok_('lose_fat still reads as lean_out', trainingGoalFromNutrition('lose_fat') === 'lean_out',
+    String(trainingGoalFromNutrition('lose_fat')))
+  ok_('  and maintain still reads as nothing at all',
+    trainingGoalFromNutrition('maintain') === null,
+    'which is why 1 of 18 clients cannot be compared either way')
+}
 
 console.log('\n' + (fail === 0 ? 'ALL EVIDENCE-ALIGNMENT CHECKS PASSED' : `*** ${fail} FAILURES ***`))
