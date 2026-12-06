@@ -387,6 +387,56 @@ if (!url) {
     `min ${Math.min(...setsByGroup.legs)} sets`)
 }
 
+/* ── A target that cannot be reached by editing sets ────────────────────── */
+{
+  console.log('\nUNREACHABLE VOLUME TARGETS\n')
+  const ex = (exerciseName: string, sets: number) => ({ exerciseName, sets, restSeconds: 90 })
+  const run = (exercises: Array<{ exerciseName: string; sets: number; restSeconds: number }>) =>
+    reviewProgram({ days: [{ name: 'Day 1', exercises }] }, lookup)
+  // Scoped per group on purpose. A one-day synthetic week is short on nearly
+  // everything, so an unscoped search for the code finds whichever group
+  // happens to be thin and proves nothing about the one under test.
+  const noteFor = (fs: Finding[], group: string) =>
+    fs.find((f) => f.code === 'unreachable_target' && new RegExp('^' + group, 'i').test(f.title))
+
+  // One shoulder exercise caps the group at 5 weekly sets. No edit reaches 10.
+  const oneShoulder = run([ex('Standing Military Press', 3), ex('Barbell Squat', 4)])
+  const note = noteFor(oneShoulder, 'shoulders')
+  g('one exercise for a group is flagged', note != null, note?.title ?? 'not flagged')
+  g('  and it is a note, never a warning', note?.severity === 'note', note?.severity ?? '-')
+  g('  it names the ceiling, not a set count to add',
+    /capped at 5 sets/.test(note?.title ?? '') && /adding another/.test(note?.detail ?? ''),
+    note?.detail?.slice(0, 64) ?? '-')
+
+  // Two exercises reach 10, so there is nothing to say.
+  const twoShoulders = run([
+    ex('Standing Military Press', 3),
+    ex('Side Lateral Raise', 3),
+    ex('Barbell Squat', 4),
+  ])
+  g('two exercises can reach the target, so it is silent',
+    noteFor(twoShoulders, 'shoulders') == null,
+    '2 x 5 = 10')
+
+  // A group already at the target is silent even though its nominal ceiling is
+  // 5: the ceiling only matters when the group is short.
+  const alreadyThere = run([ex('Barbell Squat', 10)])
+  g('a group already at the target is silent',
+    noteFor(alreadyThere, 'legs') == null,
+    '10 sets from one exercise is over the cap but not a problem to report')
+
+  // Core is excluded on purpose: 10 sets is a hypertrophy figure and nobody
+  // programs core for size, so every program in the library would trip it.
+  const coreOnly = run([ex('Crunches', 3), ex('Barbell Squat', 4)])
+  g('core is never flagged for it', noteFor(coreOnly, 'core') == null, '3 sets, one exercise')
+
+  // An untrained group is a different finding and must not double-report.
+  const noShoulders = run([ex('Barbell Bench Press - Medium Grip', 3), ex('Barbell Squat', 4)])
+  g('a group with nothing at all is not called unreachable',
+    noteFor(noShoulders, 'shoulders') == null,
+    'zero sets is missing_group territory, not a ceiling problem')
+}
+
 /* ── The pattern check itself ───────────────────────────────────────────── */
 {
   console.log('\nMOVEMENT PATTERNS\n')

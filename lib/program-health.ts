@@ -31,12 +31,23 @@
 
 import { MUSCLE_GROUPS, estimateMinutes, type LibraryExercise } from '@/lib/builder-rules'
 import { mechanicOf } from '@/lib/exercise-mechanics'
+import { HYPERTROPHY_SETS_PER_WEEK } from '@/lib/volume'
 import {
   patternFor,
   ESSENTIAL_PATTERNS,
   PATTERN_LABELS,
   type MovementPattern,
 } from '@/lib/movement-patterns'
+
+/**
+ * The most sets one prescription is worth, which sets the ceiling a group can
+ * reach without another exercise.
+ *
+ * Same figure tools/ops/raise-blueprint-volume.ts caps at, and measured the
+ * same way: across the library's 1,502 prescriptions, 3 sets is 61%, 4 is 18%,
+ * 5 is 6% and 6 is 0.8%. Five is where the library itself stops.
+ */
+const MAX_SETS_PER_PRESCRIPTION = 5
 
 export type Severity = 'warn' | 'note'
 
@@ -69,6 +80,15 @@ export interface HealthInput {
 export interface Volume {
   setsByGroup: Record<string, number>
   daysByGroup: Record<string, number[]>
+  /**
+   * How many prescriptions train each group.
+   *
+   * Separate from the set count because it is what decides whether a target is
+   * REACHABLE at all. Raising sets is capped per prescription, so a group
+   * trained by one exercise has a ceiling no amount of editing gets past, and
+   * the only fix is another exercise. See the unreachable_target note below.
+   */
+  exercisesByGroup: Record<string, number>
   totalSets: number
 }
 
@@ -78,11 +98,13 @@ export function volumeOf(
 ): Volume {
   const setsByGroup: Record<string, number> = {}
   const daysByGroup: Record<string, number[]> = {}
+  const exercisesByGroup: Record<string, number> = {}
   let totalSets = 0
 
   for (const g of MUSCLE_GROUPS) {
     setsByGroup[g.key] = 0
     daysByGroup[g.key] = []
+    exercisesByGroup[g.key] = 0
   }
 
   input.days.forEach((day, i) => {
@@ -96,6 +118,7 @@ export function volumeOf(
       for (const g of MUSCLE_GROUPS) {
         if (lib.primaryMuscles.some((m) => g.muscles.includes(m))) {
           setsByGroup[g.key] += ex.sets
+          exercisesByGroup[g.key] += 1
           if (!daysByGroup[g.key].includes(i)) daysByGroup[g.key].push(i)
           break
         }
@@ -103,7 +126,7 @@ export function volumeOf(
     }
   })
 
-  return { setsByGroup, daysByGroup, totalSets }
+  return { setsByGroup, daysByGroup, exercisesByGroup, totalSets }
 }
 
 const label = (key: string) => MUSCLE_GROUPS.find((g) => g.key === key)?.label ?? key
@@ -273,6 +296,43 @@ export function reviewProgram(
         detail: `The lightest AJM Fit program gives it ${SHIPPED_FLOOR[g.key]}. Enough to maintain, not much to build on.`,
       })
     }
+  }
+
+  /* A group that cannot reach the volume target however the sets are edited.
+   *
+   * RES-001 in lib/research.ts puts hypertrophy at >=10 weekly sets per muscle
+   * group. Raising sets is capped per prescription -- 5, measured as the
+   * library's own 99th percentile -- so a group trained by ONE exercise has a
+   * hard ceiling of 5 and no amount of editing gets it to 10. The only fix is
+   * a second exercise, which is why this says so rather than suggesting more
+   * sets.
+   *
+   * Measured across the 68 shipped programs: 18 of them have exactly one such
+   * group, 14 shoulders and 4 arms. Chest, back and legs never hit it. So this
+   * is specific rather than universal, which is the difference between a note
+   * worth reading and wallpaper.
+   *
+   * CORE IS EXCLUDED. The 10-set figure is a hypertrophy target and nobody
+   * programs core for size; holding it to that number is a category error, and
+   * every one of the 68 would trip it.
+   *
+   * A note, never a warning. A client with four days and a plan they like is
+   * not doing anything wrong, and this module's contract is that nothing it
+   * says about a shipped program rises above an observation.
+   */
+  for (const g of MUSCLE_GROUPS) {
+    if (g.key === 'core') continue
+    const sets = vol.setsByGroup[g.key]
+    const exercises = vol.exercisesByGroup[g.key] ?? 0
+    if (sets === 0 || sets >= HYPERTROPHY_SETS_PER_WEEK) continue
+    const ceiling = exercises * MAX_SETS_PER_PRESCRIPTION
+    if (ceiling >= HYPERTROPHY_SETS_PER_WEEK) continue
+    notes.push({
+      code: 'unreachable_target',
+      severity: 'note',
+      title: `${g.label} is capped at ${ceiling} sets a week`,
+      detail: `Only ${exercises} ${exercises === 1 ? 'exercise trains' : 'exercises train'} it, and a single exercise is not worth more than ${MAX_SETS_PER_PRESCRIPTION} sets. Research points at ${HYPERTROPHY_SETS_PER_WEEK}+ for growth, so adding another ${g.label.toLowerCase()} movement does more here than adding sets.`,
+    })
   }
 
   /* ── Day by day ────────────────────────────────────────────────────── */
