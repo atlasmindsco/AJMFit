@@ -123,8 +123,30 @@ export default function ProgramRecommendation({
         }
       }
 
+      /* The library, for the equipment flag only.
+       *
+       * Fetched here rather than threaded down from the page because this
+       * panel is the only consumer, and the same static file is already
+       * fetched this way in app/luffy/programs/page.tsx. A failure is
+       * survivable: matchProgram goes silent on equipment rather than falling
+       * back to guessing at exercise names, and every other flag still runs.
+       *
+       * Only `equipment` is kept. The rest of a library record is images and
+       * muscle lists this panel has no use for, and the file is 2 MB. */
+      let lookup: ((n: string) => { equipment: string } | null) | undefined
+      if (exerciseNames.length) {
+        try {
+          const res = await fetch('/exercises/exercises.json')
+          const lib = (await res.json()) as Array<{ name: string; equipment: string }>
+          const equipByName = new Map(lib.map((e) => [e.name, { equipment: e.equipment }]))
+          lookup = (n: string) => equipByName.get(n) ?? null
+        } catch (e) {
+          console.error('[ProgramRecommendation] library fetch failed, equipment flag off', e)
+        }
+      }
+
       // Second pass, now that the flags have exercises to scan.
-      const match = matchProgram({ answers, exerciseNames, minutesPerDay })
+      const match = matchProgram({ answers, exerciseNames, minutesPerDay, lookup })
       setData({ answers, programId, programName, match })
     } catch (e) {
       console.error('[ProgramRecommendation] load failed', e)

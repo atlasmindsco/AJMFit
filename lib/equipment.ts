@@ -121,3 +121,58 @@ export function swapFor(exerciseName: string, has: Partial<Record<Kit, boolean>>
   if (!instead) return null
   return { name: instead, because: `you said no ${kit === 'bench' ? 'bench' : 'pull-up bar'}` }
 }
+
+/* ────────────────────────────────────────────────────────────────────────────
+   THE OTHER DIRECTION: a program that needs a gym, given to somebody at home.
+
+   Everything above is about the two things the library's `equipment` field
+   CANNOT record. This part is about trusting the field where it does say
+   something, because three places in the app were guessing at it instead.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * Equipment values a client cannot reasonably own.
+ *
+ * Measured off what the 68 seeded programs actually prescribe, which is a far
+ * smaller surface than the library's twelve values suggests. Home programs
+ * draw on four: `dumbbell` (26 exercises), `body only` (16), `other` (3) and
+ * `medicine ball` (1). Gym programs add `barbell` (15), `machine` (11),
+ * `cable` (7) and `e-z curl bar` (1).
+ *
+ * So these four, and the line is drawn at what a person can keep in a room:
+ *
+ *   - `kettlebells`, `medicine ball`, `exercise ball`, `bands`, `foam roll`
+ *     are all things people own. A medicine ball is about $20. Calling them
+ *     gym-only would flag two home programs that are correct.
+ *   - `other` is not a gym category. Across the 68 it covers Rope Jumping,
+ *     Side Hop-Sprint, Single-Cone Sprint Drill, Front Box Jump and Dips —
+ *     a rope, two cones, a step and a pair of chairs.
+ *   - `body only` and `dumbbell` need no argument.
+ *
+ * Grouped the same way lib/builder-rules.ts EQUIPMENT_FILTERS already groups
+ * them, which is the existing precedent for barbell-with-e-z-curl-bar and
+ * machine-with-cable.
+ */
+export const GYM_ONLY_EQUIPMENT: readonly string[] = ['barbell', 'e-z curl bar', 'machine', 'cable']
+
+/**
+ * Whether this exercise needs a gym, read off the field rather than the name.
+ *
+ * `lib/program-match.ts` used to decide this by testing the exercise NAME
+ * against ten substrings. It is the fourth place tonight where code guessed at
+ * a field instead of reading it, and it was wrong in the direction that
+ * matters: `Chest Push (multiple response)` is tagged `medicine ball`, carries
+ * no gym word in its name, and sits in two home programs. Reading the field
+ * gets it right in both directions at once — it also stops the name heuristic
+ * from flagging a `Dumbbell Bench Press` on a bench, which no substring list
+ * can distinguish from a barbell one without a table.
+ *
+ * Returns false for an exercise the library does not hold. An unknown name is
+ * already a finding of its own in lib/program-health.ts, and saying it twice
+ * in different words helps nobody.
+ */
+export function needsGym(exerciseName: string, lookup: (n: string) => { equipment: string } | null): boolean {
+  const lib = lookup(exerciseName)
+  if (!lib) return false
+  return GYM_ONLY_EQUIPMENT.includes(lib.equipment)
+}

@@ -66,6 +66,23 @@ export interface BuilderDay {
 export interface BuilderProgram {
   name: string
   days: BuilderDay[]
+  /**
+   * Home or gym, carried across from the program this one was copied from.
+   *
+   * THE DEFECT THIS CLOSES. `programs.location` is set on all 68 seeded
+   * programs, 34 each way, and every rule in the app that cares about
+   * equipment reads it. The insert below never wrote it, so every custom
+   * program in production has location null — three live assignments sit on
+   * one named "… · Gym (my version)" whose location column says nothing — and
+   * every location-gated check silently skipped them.
+   *
+   * Carried, never asked. Copying the home Upper/Lower keeps 'home' because
+   * that is already true of the thing being copied; a program built from a
+   * blank slate keeps null, and lib/program-health.ts stays quiet about its
+   * equipment rather than guessing. Putting the question in the builder is a
+   * UI change and Anthony's call.
+   */
+  location?: 'home' | 'gym' | null
 }
 
 export interface LibraryProgram {
@@ -126,7 +143,7 @@ export async function loadIntoBuilder(
 ): Promise<BuilderProgram | null> {
   const { data: prog } = await db
     .from('programs')
-    .select('id, name')
+    .select('id, name, location')
     .eq('id', programId)
     .maybeSingle()
   if (!prog) return null
@@ -137,7 +154,12 @@ export async function loadIntoBuilder(
     .eq('program_id', programId)
     .order('day_index', { ascending: true })
   const dayRows = (days ?? []) as Array<{ id: string; name: string }>
-  if (dayRows.length === 0) return { name: prog.name as string, days: [] }
+  if (dayRows.length === 0)
+    return {
+      name: prog.name as string,
+      location: (prog.location as BuilderProgram['location']) ?? null,
+      days: [],
+    }
 
   const { data: exs } = await db
     .from('program_exercises')
@@ -169,6 +191,7 @@ export async function loadIntoBuilder(
 
   return {
     name: prog.name as string,
+    location: (prog.location as BuilderProgram['location']) ?? null,
     days: dayRows.map((d) => ({
       name: shortDayName(d.name),
       exercises: byDay.get(d.id) ?? [],
@@ -267,7 +290,7 @@ export async function saveCustomProgram(input: {
   if (programId) {
     const { error } = await db
       .from('programs')
-      .update({ name: program.name, days_per_week: trainable })
+      .update({ name: program.name, days_per_week: trainable, location: program.location ?? null })
       .eq('id', programId)
     if (error) throw error
     // Replace the content wholesale.
@@ -285,6 +308,10 @@ export async function saveCustomProgram(input: {
         days_per_week: trainable,
         level: 'All Levels',
         split: 'Custom',
+        // Carried from the program this was copied from. Null when built from
+        // a blank slate, which keeps the equipment check quiet rather than
+        // having it guess.
+        location: program.location ?? null,
       })
       .select('id')
       .single()

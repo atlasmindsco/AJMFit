@@ -31,6 +31,7 @@
 
 import { MUSCLE_GROUPS, estimateMinutes, type LibraryExercise } from '@/lib/builder-rules'
 import { mechanicOf } from '@/lib/exercise-mechanics'
+import { needsGym } from '@/lib/equipment'
 import { HYPERTROPHY_SETS_PER_WEEK } from '@/lib/volume'
 import {
   patternFor,
@@ -74,6 +75,20 @@ export interface HealthInput {
       reps?: string | null
     }>
   }>
+  /**
+   * Where this program is meant to be done, when anybody has said.
+   *
+   * Optional, and null is the common case rather than the exception: the
+   * column exists on `programs` and all 68 seeded programs set it, 34 home and
+   * 34 gym, but lib/custom-program.ts never writes it on a hand-built one. So
+   * every custom program in production has location null, three live
+   * assignments included, and the equipment check below skips all of them.
+   *
+   * Left optional rather than required on purpose. A check that silently
+   * passes is better than a default that guesses 'gym' and then says nothing
+   * about a barbell lift in somebody's living room.
+   */
+  location?: 'home' | 'gym' | null
 }
 
 /** Weekly sets per muscle group, and which day each group was trained on. */
@@ -333,6 +348,46 @@ export function reviewProgram(
       title: `${g.label} is capped at ${ceiling} sets a week`,
       detail: `Only ${exercises} ${exercises === 1 ? 'exercise trains' : 'exercises train'} it, and a single exercise is not worth more than ${MAX_SETS_PER_PRESCRIPTION} sets. Research points at ${HYPERTROPHY_SETS_PER_WEEK}+ for growth, so adding another ${g.label.toLowerCase()} movement does more here than adding sets.`,
     })
+  }
+
+  /* Equipment the program needs and a home client does not have.
+   *
+   * A warning rather than a note, and the only equipment finding that is: the
+   * others in this module are about a program being less good than it could
+   * be, and this one is about a client opening their session and being handed
+   * a lift they physically cannot perform. There is nothing to weigh.
+   *
+   * Safe to make a warning because it is measured, not guessed: across the 34
+   * seeded home programs, ZERO prescribe barbell, machine, cable or e-z curl
+   * bar. They draw on dumbbells, bodyweight, a rope, two cones and one
+   * medicine ball. So the module's contract -- that no shipped program raises
+   * a warning -- is not at risk, and the verifier asserts that zero.
+   *
+   * Reads the library's equipment field through needsGym rather than testing
+   * the exercise NAME, which is what lib/program-match.ts did until this
+   * commit. The name heuristic missed `Chest Push (multiple response)`, which
+   * carries no gym word and sits in two home programs, and it had no way to
+   * tell a dumbbell bench press from a barbell one.
+   *
+   * Silent when location is null, which is every custom program in production.
+   * See the note on HealthInput.location.
+   */
+  if (input.location === 'home') {
+    const offenders = Array.from(
+      new Set(
+        trainingDays.flatMap((d) =>
+          d.exercises.map((e) => e.exerciseName).filter((n) => needsGym(n, lookup))
+        )
+      )
+    )
+    if (offenders.length > 0) {
+      warns.push({
+        code: 'gym_equipment_at_home',
+        severity: 'warn',
+        title: `${offenders.length} exercise${offenders.length === 1 ? '' : 's'} need${offenders.length === 1 ? 's' : ''} a gym`,
+        detail: `This is a home program, but ${offenders.slice(0, 3).join(', ')}${offenders.length > 3 ? ` and ${offenders.length - 3} more` : ''} ${offenders.length === 1 ? 'needs' : 'need'} a barbell, machine or cable. Swap ${offenders.length === 1 ? 'it' : 'them'} for a dumbbell or bodyweight movement, or mark the program as gym.`,
+      })
+    }
   }
 
   /* ── Day by day ────────────────────────────────────────────────────── */

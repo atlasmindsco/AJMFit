@@ -17,6 +17,7 @@
 
 import type { OnboardingAnswers } from '@/lib/onboarding'
 import { splitsFor, type BlueprintGoal, type BlueprintLocation } from '@/lib/splits'
+import { needsGym } from '@/lib/equipment'
 
 export interface MatchInput {
   answers: OnboardingAnswers
@@ -32,6 +33,22 @@ export interface MatchInput {
    * lib/builder-rules.ts and hands over the answer.
    */
   minutesPerDay?: number
+  /**
+   * The exercise library, for the equipment check.
+   *
+   * Needed because the equipment a program requires lives on the library
+   * record and nowhere in `program_exercises`. This used to be decided by
+   * testing the exercise NAME against ten substrings — 'barbell', 'cable',
+   * 'leg press' and so on — which is the fourth place in this codebase where
+   * code guessed at a field instead of reading it. It missed `Chest Push
+   * (multiple response)`, tagged `medicine ball`, which carries no gym word
+   * and sits in two of the home programs.
+   *
+   * Optional, and the equipment flag is SILENT without it rather than falling
+   * back to the old substring list. A flag that is right most of the time
+   * teaches a coach to skim past the ones that are right.
+   */
+  lookup?: (name: string) => { equipment: string } | null
 }
 
 export interface Flag {
@@ -80,9 +97,6 @@ const BODY_PART_MOVEMENTS: Array<{ part: string; says: string[]; loads: string[]
   { part: 'neck', says: ['neck', 'cervical'], loads: ['shrug', 'overhead press', 'upright row'] },
   { part: 'ankle', says: ['ankle', 'achilles', 'plantar'], loads: ['lunge', 'calf raise', 'jump', 'sprint', 'step up'] },
 ]
-
-/** Equipment a home trainer will not have, and the words that mean it. */
-const GYM_ONLY = ['barbell', 'smith machine', 'cable', 'lat pulldown', 'leg press', 'hack squat', 'pec deck', 'leg extension', 'leg curl', 'machine']
 
 const lower = (s: string | undefined) => (s ?? '').toLowerCase()
 
@@ -142,9 +156,17 @@ export function matchProgram(input: MatchInput): Match {
     }
   }
 
-  /* 2. Equipment the program needs and they said they do not have. */
-  if (location === 'home' && names.length) {
-    const needs = Array.from(new Set(names.filter((n) => GYM_ONLY.some((g) => n.includes(g)))))
+  /* 2. Equipment the program needs and they said they do not have.
+   *
+   * Reads the library's equipment field through needsGym. Uses the original
+   * exercise names rather than the lowercased `names` the injury scan works
+   * on, because these go in front of a coach: "barbell squat" read like a
+   * typo, and the lookup is case-sensitive against the library anyway. */
+  const look = input.lookup
+  if (location === 'home' && look) {
+    const needs = Array.from(
+      new Set((input.exerciseNames ?? []).filter((n) => needsGym(n, look)))
+    )
     if (needs.length) {
       flags.push({
         level: 'warn',
