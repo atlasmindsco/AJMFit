@@ -412,6 +412,22 @@ export default function ProgramsPage() {
   const [selectedDay, setSelectedDay] = useState<number | null>(null)
   const [selectedExercise, setSelectedExercise] = useState<string | null>(null)
   const [exerciseDB, setExerciseDB] = useState<ExerciseDB[]>([])
+  /**
+   * The library by name, for the progression engine's bodyweight guard.
+   *
+   * lib/progression.ts matched exercise NAMES to decide what is loaded by the
+   * body, which missed eight exercises tagged `body only` and wrongly claimed
+   * `Barbell Glute Bridge` because the name contains "bridge". It takes a
+   * lookup now, and this page already holds the catalog.
+   *
+   * Empty until the fetch lands, and a lookup that finds nothing falls back to
+   * the name regex — the behaviour that shipped — so the first render is no
+   * worse than before rather than unguarded.
+   */
+  const equipLookup = useMemo(() => {
+    const m = new Map(exerciseDB.map((e) => [e.name, { equipment: e.equipment }]))
+    return (n: string) => m.get(n) ?? null
+  }, [exerciseDB])
   const [expandedWorkoutExercise, setExpandedWorkoutExercise] = useState<string | null>(null)
   /**
    * One row per set.
@@ -3158,6 +3174,7 @@ export default function ProgramsPage() {
                                     level,
                                     daysSinceLast: daysSince,
                                     bodyWeightLb,
+                                    lookup: equipLookup,
                                   },
                                   exerciseHist
                                 )
@@ -3777,7 +3794,7 @@ export default function ProgramsPage() {
                                                       the same as "lift your bodyweight". See
                                                       loadLabel — the rule is pinned in
                                                       tools/verify-load-label.ts. */}
-                                                  {loadLabel(t.suggestedWeight, displayName)}
+                                                  {loadLabel(t.suggestedWeight, displayName, equipLookup)}
                                                   {t.suggestedReps != null && <span className="text-ink-2 font-body text-label"> &times; {exercise.reps}</span>}
                                                 </span>
                                                 {t.addLoad && (
@@ -4211,7 +4228,7 @@ export default function ProgramsPage() {
                                         // added plates. Asked once, never blocked.
                                         const typedWeight = Number(shownWeight)
                                         const bodyweightLooking =
-                                          isBodyweightMovement(displayName) &&
+                                          isBodyweightMovement(displayName, equipLookup) &&
                                           bodyWeightLb != null &&
                                           log.weight !== '' &&
                                           Number.isFinite(typedWeight) &&

@@ -10,6 +10,7 @@
  * Pinned here because the failure is one keystroke away from coming back:
  * `null` is "I do not know yet" and must never render as an instruction.
  */
+import { readFileSync } from 'node:fs'
 import { loadLabel } from '@/lib/progression'
 
 let failed = 0
@@ -61,6 +62,31 @@ for (const [w, name] of [
 ] as Array<[number | null, string]>) {
   const got = loadLabel(w, name)
   ok(typeof got === 'string' && got.length > 0 && !got.includes('null') && !got.includes('undefined'), `(${w}, "${name}")`, got)
+}
+
+console.log('\nAND THE LIBRARY OVERRULES THE NAME\n')
+/* The failure this file was written about, found again in a different shape.
+   `Barbell Glute Bridge` matches the "bridge" in isBodyweightMovement's
+   pattern, so this said "Bodyweight" about a barbell lift — prescribed in
+   three programs. Given the library it reads the equipment field instead.
+
+   Checked against the real catalog rather than a hand-written pair, because a
+   copied value is the thing that drifts. */
+{
+  const LIB = JSON.parse(readFileSync('public/exercises/exercises.json', 'utf8')) as Array<{
+    name: string
+    equipment: string
+  }>
+  const byName = new Map(LIB.map((e) => [e.name, { equipment: e.equipment }]))
+  const look = (n: string) => byName.get(n) ?? null
+
+  ok(byName.get('Barbell Glute Bridge')?.equipment === 'barbell', 'Barbell Glute Bridge is a barbell lift')
+  ok(loadLabel(null, 'Barbell Glute Bridge', look) === 'Your call', 'and reads "Your call", not "Bodyweight"', loadLabel(null, 'Barbell Glute Bridge', look))
+  ok(loadLabel(null, 'Pullups', look) === 'Bodyweight', 'a real bodyweight movement still reads "Bodyweight"', loadLabel(null, 'Pullups', look))
+  ok(loadLabel(null, 'Russian Twist', look) === 'Bodyweight', 'including one the name pattern never matched', loadLabel(null, 'Russian Twist', look))
+  // A known load still wins over everything. The library cannot make a
+  // number disappear.
+  ok(loadLabel(135, 'Pullups', look) === '135 lb', 'and a stated load always prints as a load', loadLabel(135, 'Pullups', look))
 }
 
 console.log(failed === 0 ? '\nAll load-label checks passed.' : `\n${failed} CHECK${failed === 1 ? '' : 'S'} FAILED`)

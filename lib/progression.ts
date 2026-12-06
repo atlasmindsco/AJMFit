@@ -226,14 +226,57 @@ function isLowerBody(exerciseName: string): boolean {
 }
 
 /**
+ * Enough of a library record to tell what loads an exercise.
+ *
+ * Deliberately one field. This module takes a function rather than importing
+ * the catalog because the catalog is a 2 MB JSON file the server has no reason
+ * to parse, and because every caller that cares already holds a lookup for its
+ * own purposes.
+ */
+export interface EquipmentLookup {
+  (exerciseName: string): { equipment: string } | null
+}
+
+/**
  * Movements loaded by the body rather than by a bar.
  *
  * Used to catch a client typing their bodyweight into a load field, which has
  * already happened: an Inverted Row logged at 160 lb and a Floor Glute-Ham
  * Raise at 158 lb, both of them the client's own weight, now sitting in their
  * personal-record history.
+ *
+ * Measured across all 327 sets logged on `body only` exercises: the MEDIAN
+ * load is 101% of the client's bodyweight, and the 25th percentile is 100%.
+ * Typing your bodyweight into the load box is not an edge case here, it is
+ * what most of this data is.
  */
-export function isBodyweightMovement(exerciseName: string): boolean {
+export function isBodyweightMovement(
+  exerciseName: string,
+  lookup?: EquipmentLookup | null
+): boolean {
+  /* THE FIELD FIRST, WHERE THERE IS ONE.
+   *
+   * This module's comment used to say it "cannot reach" the library, so it
+   * matched names. Measured against the 85 exercises the 68 programs
+   * prescribe, the regex gets two kinds of thing wrong:
+   *
+   *   MISSES 8 tagged `body only` — Air Bike, Carioca Quick Step, Dead Bug,
+   *   Knee Tuck Jump, Lateral Bound, Linear Acceleration Wall Drill, Russian
+   *   Twist, Trail Running/Walking. No name pattern reaches that list, and
+   *   hand-extending one is how it got here.
+   *
+   *   AND CLAIMS ONE IT SHOULD NOT: `Barbell Glute Bridge` matches "bridge",
+   *   and the field says `barbell`. It is prescribed in three programs, and
+   *   loadLabel(null, 'Barbell Glute Bridge') returns "Bodyweight" today —
+   *   the app telling somebody a barbell lift needs no weight, which is the
+   *   exact failure tools/verify-load-label.ts exists to prevent.
+   *
+   * So the field decides when the caller can supply one, and the regex is the
+   * fallback for a name the library does not hold — a swapped-in exercise, or
+   * a row older than the catalog. */
+  const lib = lookup?.(exerciseName)
+  if (lib) return lib.equipment === 'body only'
+
   // `dip\b` missed every dip in the library, because they are all named in
   // the plural: "Dips - Triceps Version", "Dips - Chest Version". The word
   // boundary after "dip" cannot match the "s". Caught by verify-load-label,
@@ -281,6 +324,16 @@ export interface TargetContext {
   daysSinceLast?: number
   /** Used to spot a bodyweight figure sitting in a load field. */
   bodyWeightLb?: number | null
+  /**
+   * The exercise library, so the bodyweight guard can read a field instead of
+   * matching a name.
+   *
+   * Optional, and the guard falls back to the name regex without it rather
+   * than going silent — unlike the equipment check in lib/program-health.ts,
+   * because here the fallback is the behaviour that shipped and has been
+   * mostly right, not a worse guess than nothing.
+   */
+  lookup?: EquipmentLookup | null
 }
 
 /**
@@ -296,9 +349,36 @@ export interface TargetContext {
 function loadIsActuallyBodyweight(
   exerciseName: string,
   weight: number,
-  bodyWeightLb: number | null | undefined
+  bodyWeightLb: number | null | undefined,
+  lookup?: EquipmentLookup | null
 ): boolean {
-  if (!bodyWeightLb || !isBodyweightMovement(exerciseName)) return false
+  const confirmed = lookup?.(exerciseName)?.equipment === 'body only'
+  if (!isBodyweightMovement(exerciseName, lookup)) return false
+
+  /* NO WEIGHT ON RECORD USED TO MEAN NO PROTECTION.
+   *
+   * This returned false without a bodyweight, and only 5 of 18 clients have
+   * one. The live consequence: a client with `Push-Ups - Close Triceps
+   * Position` logged at 230 lb and no weight on file is being told to go up
+   * to 235 lbs on a push-up.
+   *
+   * So when the LIBRARY confirms there is no bar on this movement and we
+   * cannot check the number against anything, progress the reps instead.
+   * Measured cost: 4 (client, exercise) pairs, and three of them are the
+   * junk rows this is about — a Plank at 1 lb, a Butt Lift at 10 lb, a Plank
+   * at 45 lb. Nobody doing real weighted dips loses anything, and recording a
+   * bodyweight restores load progression for anyone who did.
+   *
+   * Only on the FIELD, never on the regex. A regex match with no bodyweight
+   * to check against is two guesses stacked on each other. */
+  if (bodyWeightLb == null || bodyWeightLb <= 0) return confirmed
+
+  /* WHAT THIS STILL MISSES, and why it is not widened here. A client at 185
+   * lb has Dips, Hanging Leg Raise and Pullups all logged at exactly 120 —
+   * one habit of entering a partial bodyweight figure, three exercises, and
+   * 65 lb outside this window. Catching it needs a share-of-bodyweight
+   * threshold, and every threshold I could measure also suppresses a genuine
+   * 100 lb weighted dip. Left alone rather than guessed at. */
   return Math.abs(weight - bodyWeightLb) <= 12
 }
 
@@ -417,7 +497,7 @@ export function nextTarget(
 
   // On a movement the body loads, with the body's weight in the load field,
   // "add 5 lbs" is meaningless. Progress the reps instead and say so plainly.
-  if (atTop >= needed && loadIsActuallyBodyweight(exerciseName, last.topWeight, ctx.bodyWeightLb)) {
+  if (atTop >= needed && loadIsActuallyBodyweight(exerciseName, last.topWeight, ctx.bodyWeightLb, ctx.lookup)) {
     return {
       verdict: 'push_reps',
       addLoad: false,
@@ -621,7 +701,16 @@ export function sessionFatigue(
  * load to prescribe; a barbell squat on its first session has a load nobody
  * has worked out yet. Only the first of those is "Bodyweight".
  */
-export function loadLabel(suggestedWeight: number | null, exerciseName: string): string {
+export function loadLabel(
+  suggestedWeight: number | null,
+  exerciseName: string,
+  lookup?: EquipmentLookup | null
+): string {
   if (suggestedWeight != null) return `${suggestedWeight} lb`
-  return isBodyweightMovement(exerciseName) ? 'Bodyweight' : 'Your call'
+  /* Takes the lookup for one reason: 'Barbell Glute Bridge' reads "Bodyweight"
+     without it. The regex matches "bridge"; the field says `barbell`; the
+     exercise is prescribed in three programs. Saying "Bodyweight" on a
+     barbell lift is the same class of error as the squat Anthony was shown
+     under his own 155 lb record, which is why this function exists. */
+  return isBodyweightMovement(exerciseName, lookup) ? 'Bodyweight' : 'Your call'
 }
