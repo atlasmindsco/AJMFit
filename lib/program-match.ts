@@ -49,6 +49,14 @@ export interface MatchInput {
    * teaches a coach to skim past the ones that are right.
    */
   lookup?: (name: string) => { equipment: string } | null
+  /**
+   * `users.training_experience`, for when the assessment has no answer.
+   *
+   * Same three words as the assessment's own field, so it is read directly
+   * rather than translated. Optional, and the caller should pass
+   * fetchTrainingExperience(userId) from lib/onboarding.ts.
+   */
+  trainingExperience?: string | null
 }
 
 export interface Flag {
@@ -105,18 +113,36 @@ export function matchProgram(input: MatchInput): Match {
   const goal = GOALS.includes(a.goal as BlueprintGoal) ? (a.goal as BlueprintGoal) : null
   const location = LOCATIONS.includes(a.location as BlueprintLocation) ? (a.location as BlueprintLocation) : null
   const days = a.daysPerWeek ? Number(a.daysPerWeek) : null
-  const beginner = a.experience === 'new'
+
+  /* THE ASSESSMENT FIRST, THEN THE COLUMN THAT ACTUALLY HAS ANSWERS.
+   *
+   * Both speak the same three words -- 'new' | 'returning' | 'consistent' --
+   * so no bridging is needed, and the CHECK constraint on
+   * users.training_experience permits exactly those three (asserted live in
+   * tools/verify-experience.ts).
+   *
+   * This read the assessment alone, which no client has completed since the
+   * form was rebuilt: `onboarding_forms` holds one row with zero keys. So
+   * every experience-dependent decision in this file was being made from
+   * undefined while three clients had a real answer sitting in the users
+   * table, put there by the Blueprint picker. The sixth feature in this
+   * codebase to be gated on the empty object.
+   *
+   * The assessment still wins where it exists. It is the more deliberate
+   * answer, given in the context of being assigned a program. */
+  const experience = a.experience ?? input.trainingExperience ?? null
+  const beginner = experience === 'new'
 
   const splits = days ? splitsFor(days, goal, beginner) : []
   const split = splits[0] ?? null
 
   const because: string[] = []
   if (days) because.push(`Trains ${days} days a week`)
-  if (a.experience) {
+  if (experience) {
     because.push(
-      a.experience === 'new'
+      experience === 'new'
         ? 'New to training, so no sprinting or jumping in week one'
-        : a.experience === 'returning'
+        : experience === 'returning'
         ? 'Coming back after a break'
         : 'Already training consistently'
     )
@@ -197,7 +223,23 @@ export function matchProgram(input: MatchInput): Match {
       detail: 'Starting at 3 or 4 holds up better. Worth a sentence about why when you assign it.',
     })
   }
-  if (a.experience === 'consistent' && days && days <= 2) {
+  /* A RETURNING CLIENT IS NOT A NEW ONE, and the flag above used to be the
+     only thing said about either.
+     `returning` takes the same cautious load increments as `new` in
+     lib/progression.ts, so a five- or six-day week is worth a word for them
+     too -- but telling somebody with years behind them that they are new to
+     training is wrong in a way they would notice, and it is the kind of thing
+     that makes a coach stop reading the panel. Different sentence, same
+     caution. */
+  if (experience === 'returning' && days && days >= 5) {
+    flags.push({
+      level: 'check',
+      title: `Coming back after a break and asking for ${days} days`,
+      detail:
+        'They have done this before, so the movements are not the problem — the schedule is. Three or four weeks at 3 or 4 days first tends to stick better than starting where they left off.',
+    })
+  }
+  if (experience === 'consistent' && days && days <= 2) {
     flags.push({
       level: 'check',
       title: 'Trains consistently but only has 2 days',

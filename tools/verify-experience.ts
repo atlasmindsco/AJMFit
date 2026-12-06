@@ -15,6 +15,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { experienceFrom, experienceKnown, nextTarget } from '@/lib/progression'
+import { matchProgram } from '@/lib/program-match'
 
 let failed = 0
 const ok = (cond: boolean, label: string, extra = '') => {
@@ -225,6 +226,145 @@ if (!url) {
    workout. Adding the question to the coach's assign flow is a UI change and
    a product decision, not something a verifier closes. */
 
+
+console.log('\nTHE MATCHER NOW READS THE COLUMN THAT HAS ANSWERS\n')
+/* lib/program-match.ts read the assessment's `experience` and nothing else.
+   No client has completed that assessment since it was rebuilt -- one row,
+   zero keys -- so every experience-dependent flag in that file was deciding
+   from undefined while three clients had a real answer in
+   users.training_experience, put there by the Blueprint picker.
+
+   Same three words on both sides, which is why no bridge is needed, and the
+   live CHECK constraint read further up this file is what guarantees it. */
+{
+  const base = { goal: 'muscle', location: 'gym', daysPerWeek: '5' }
+  const titles = (m: { flags: Array<{ title: string }> }) => m.flags.map((f) => f.title)
+
+  // Nothing anywhere: the flag cannot fire, which was the old behaviour for
+  // every client on the platform.
+  const blind = matchProgram({ answers: base })
+  ok(
+    !titles(blind).some((t) => /New to training|Coming back/.test(t)),
+    'with no experience anywhere, nothing is said about it',
+    'and this was every client until today'
+  )
+
+  // The column alone is now enough.
+  const fromColumn = matchProgram({ answers: base, trainingExperience: 'new' })
+  ok(
+    titles(fromColumn).some((t) => /^New to training and asking for 5 days$/.test(t)),
+    'the users column alone raises the flag',
+    titles(fromColumn).join(' | ') || 'no flags'
+  )
+
+  // The assessment still wins. It is the more deliberate answer.
+  const both = matchProgram({
+    answers: { ...base, experience: 'consistent' },
+    trainingExperience: 'new',
+  })
+  ok(
+    !titles(both).some((t) => /New to training/.test(t)),
+    'and the assessment overrules the column when it has an answer',
+    titles(both).join(' | ') || 'no flags'
+  )
+}
+
+console.log('\nA RETURNING CLIENT IS NOT TOLD THEY ARE NEW\n')
+/* `returning` takes the same cautious increments as `new`, so a five-day week
+   deserves a word -- but it is a different word. Telling somebody with years
+   behind them that they are new to training is wrong in a way they would
+   notice, and it is how a coach learns to stop reading the panel. */
+{
+  const ret = matchProgram({
+    answers: { goal: 'muscle', location: 'gym', daysPerWeek: '5' },
+    trainingExperience: 'returning',
+  })
+  const t = ret.flags.map((f) => f.title)
+  ok(
+    t.some((x) => /^Coming back after a break and asking for 5 days$/.test(x)),
+    'they get their own flag',
+    t.join(' | ') || 'no flags'
+  )
+  ok(!t.some((x) => /New to training/.test(x)), '  and are never called new to training')
+  ok(
+    ret.flags.find((f) => /Coming back after a break and asking/.test(f.title))?.level === 'check',
+    '  and it is a check, not a warning',
+    'the movements are not the problem, the schedule is'
+  )
+  // Four days is fine for somebody coming back. The flag is about volume of
+  // sessions, not about them having had a break.
+  const four = matchProgram({
+    answers: { goal: 'muscle', location: 'gym', daysPerWeek: '4' },
+    trainingExperience: 'returning',
+  })
+  ok(
+    !four.flags.some((f) => /Coming back after a break and asking/.test(f.title)),
+    'four days says nothing',
+    'the threshold is 5, the same one the new-client flag uses'
+  )
+}
+
+console.log('\nprograms.level CANNOT CARRY THIS CHECK\n')
+/* The column section 11's experience check would naturally use. It is a
+   constant. Read live, because a constant that stops being constant is
+   exactly the thing worth knowing about. */
+if (!url) {
+  console.log('  SKIPPED — no DATABASE_URL.')
+} else {
+  const pg = (await import('pg')).default
+  const c = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } })
+  await c.connect()
+  const lv = await c.query(`select coalesce(level,'(null)') level, count(*) n from programs group by level order by n desc`)
+  await c.end()
+  console.log('        programs.level across every program:')
+  for (const r of lv.rows as Array<{ level: string; n: string }>) console.log(`          ${r.level}  x${r.n}`)
+  ok(
+    lv.rows.length === 1 && lv.rows[0].level === 'All Levels',
+    'every program in the database says "All Levels"',
+    'so no experience-vs-level threshold could ever fire -- days per week is the real signal'
+  )
+
+  /* AND WHY ALL OF THIS IS CURRENTLY SILENT.
+   *
+   * Reported, not failed. The flags above are correct and fire for nobody,
+   * because the panel they live in needs the assessment at /studio/onboarding
+   * and no client has completed it since it was rebuilt from seventeen
+   * questions to eight. The form asks the right four things and refuses to
+   * submit without them, so what stands between these flags and working is a
+   * client filling in a form.
+   *
+   * Printed every run so it cannot quietly become false in either direction.
+   * The day this reads anything other than 0, somebody completed it. */
+  const c3 = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } })
+  await c3.connect()
+  const forms = await c3.query(
+    `select u.id, coalesce(o.answers, '{}'::jsonb) answers
+     from users u left join onboarding_forms o on o.user_id = u.id`
+  )
+  const exps = await c3.query(
+    `select count(training_experience) have, count(*) total from users`
+  )
+  await c3.end()
+
+  let resolves = 0
+  let anyAnswers = 0
+  for (const r of forms.rows as Array<{ answers: Record<string, unknown> }>) {
+    const a = r.answers ?? {}
+    if (Object.keys(a).length > 0) anyAnswers++
+    if (matchProgram({ answers: a as never }).ready) resolves++
+  }
+  const n = forms.rows.length
+  console.log(`        assessments with any answer at all:  ${anyAnswers} of ${n}`)
+  console.log(`        clients a template resolves for:     ${resolves} of ${n}`)
+  console.log(
+    `        clients with an experience recorded: ${exps.rows[0].have} of ${exps.rows[0].total}  (only the self-serve picker asks)`
+  )
+  ok(
+    resolves === anyAnswers,
+    'a template resolves for exactly the clients who answered',
+    resolves === 0 ? 'which is nobody, and that is the honest state' : `${resolves} of ${n}`
+  )
+}
 console.log(
   failed === 0 ? '\nAll experience checks passed.' : `\n${failed} CHECK${failed === 1 ? '' : 'S'} FAILED`
 )
