@@ -27,6 +27,24 @@
  * warning may fire. A health check that tells a client the program their coach
  * sells them is wrong has failed at something more important than being right.
  * Notes are observations and may fire anywhere.
+ *
+ * WHO READS THIS, which is narrower than it looks and worth stating because I
+ * got it wrong in a commit message on 6 Dec 2026. reviewProgram has exactly
+ * one caller: components/studio/builder/ProgramBuilder.tsx, rendered only from
+ * app/studio/programs/page.tsx. That is the CLIENT app. Nothing under
+ * /luffy and nothing in components/admin imports this module, so Anthony never
+ * sees a finding from it — I claimed the unreachable_target note would reach
+ * him "every time he opens the builder", having checked that it rendered and
+ * not who was looking at it.
+ *
+ * The practical consequence, measured the same day: one custom program has
+ * ever been built, by Anthony himself through his own client account. So every
+ * finding here is advice to a client, and surfacing it on the trainer side —
+ * next to the Assign button, where components/admin/ProgramRecommendation.tsx
+ * already sits — is a real feature that does not exist. It is also what any
+ * record of overridden warnings would need first, in order to have a reader.
+ * tools/verify-program-health.ts asserts the single caller, so the day that
+ * changes somebody is told.
  */
 
 import { MUSCLE_GROUPS, estimateMinutes, type LibraryExercise } from '@/lib/builder-rules'
