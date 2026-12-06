@@ -14,6 +14,8 @@
  * up to a substituted program they never asked for. That is what the first
  * section checks.
  */
+import { readFileSync } from 'node:fs'
+import { EQUIPMENT_FILTERS } from '@/lib/builder-rules'
 import {
   needs,
   swapFor,
@@ -22,6 +24,8 @@ import {
   REQUIRED_AT_HOME,
   ASKED_AT_HOME,
   KIT_LABELS,
+  needsGym,
+  GYM_ONLY_EQUIPMENT,
   type Kit,
 } from '@/lib/equipment'
 
@@ -119,6 +123,99 @@ console.log('\nEVERY KIT HAS WORDS A CLIENT CAN READ\n')
 for (const kit of ['bench', 'pullup_bar'] as Kit[]) {
   ok(Boolean(KIT_LABELS[kit]), kit, KIT_LABELS[kit])
 }
+
+
+console.log('\nTHE OTHER DIRECTION: A GYM LIFT IN A HOME PROGRAM\n')
+/* needsGym reads the library's equipment FIELD. lib/program-match.ts decided
+   this by testing the exercise NAME against ten substrings until this commit,
+   which is the fourth place in the codebase where code guessed at a field
+   instead of reading it. */
+const LIB = JSON.parse(readFileSync('public/exercises/exercises.json', 'utf8')) as Array<{
+  name: string
+  equipment: string
+}>
+const byName = new Map(LIB.map((e) => [e.name, { equipment: e.equipment }]))
+const look = (n: string) => byName.get(n) ?? null
+
+for (const [name, want] of [
+  ['Barbell Squat', true],
+  ['Barbell Bench Press - Medium Grip', true],
+  ['Cable Crossover', true],
+  ['Barbell Curl', true],
+  ['Dumbbell Bench Press', false],
+  ['Pushups', false],
+  ['Side Lateral Raise', false],
+  ['Rope Jumping', false],
+] as Array<[string, boolean]>) {
+  const got = needsGym(name, look)
+  ok(got === want, `${name} ${want ? 'needs a gym' : 'does not'}`, `${got} (${look(name)?.equipment})`)
+}
+
+console.log('\nWHAT THE NAME HEURISTIC GOT WRONG\n')
+/* The one case that proves the field read is not cosmetic. Tagged
+   `medicine ball`, no gym word anywhere in the name, and it sits in two of
+   the 34 home programs. A substring list cannot reach it. */
+const mb = 'Chest Push (multiple response)'
+ok(look(mb) !== null, `${mb} is in the library`, String(look(mb)?.equipment))
+ok(
+  !needsGym(mb, look),
+  'and a medicine ball is NOT gym-only',
+  'about $20, and flagging it would warn on two correct home programs'
+)
+const OLD_HEURISTIC = ['barbell', 'smith machine', 'cable', 'lat pulldown', 'leg press', 'hack squat', 'pec deck', 'leg extension', 'leg curl', 'machine']
+ok(
+  !OLD_HEURISTIC.some((g) => mb.toLowerCase().includes(g)),
+  'the old substring list could never have seen it either way',
+  'which is the point: a name is not a field'
+)
+/* And the reverse: a dumbbell press on a bench. No substring list separates
+   this from a barbell one without a table of names, which is what the top
+   half of this file is. */
+ok(
+  !needsGym('Dumbbell Bench Press', look) && needs('Dumbbell Bench Press') === 'bench',
+  'a dumbbell bench press needs a BENCH, not a gym',
+  'two different problems, and the field tells them apart'
+)
+
+console.log('\nUNKNOWN NAMES SAY NOTHING\n')
+/* An unresolvable name is already its own finding in lib/program-health.ts.
+   Saying it twice in different words helps nobody. */
+for (const n of ['Not A Real Exercise', '']) {
+  ok(!needsGym(n, look), `${n || '(empty name)'} is not called a gym lift`)
+}
+
+console.log('\nTHE GYM-ONLY LIST IS THE ONE THE PROGRAMS NEED\n')
+/* Measured, not chosen. These four are exactly the values the 34 gym programs
+   use that the 34 home programs do not. */
+ok(GYM_ONLY_EQUIPMENT.length === 4, 'four values', GYM_ONLY_EQUIPMENT.join(', '))
+for (const v of ['barbell', 'e-z curl bar', 'machine', 'cable']) {
+  ok(GYM_ONLY_EQUIPMENT.includes(v), `${v} needs a gym`)
+}
+for (const v of ['body only', 'dumbbell', 'bands', 'kettlebells', 'medicine ball', 'exercise ball', 'foam roll', 'other']) {
+  ok(!GYM_ONLY_EQUIPMENT.includes(v), `${v} does not`, 'a thing a person can keep in a room')
+}
+/* Every value in the list is one the library actually uses. A typo here would
+   be a check that silently never fires. */
+const used = new Set(LIB.map((e) => e.equipment))
+for (const v of GYM_ONLY_EQUIPMENT) {
+  ok(used.has(v), `"${v}" is spelled the way the library spells it`)
+}
+
+console.log('\nAND IT AGREES WITH THE FILTERS CLIENTS ALREADY USE\n')
+/* lib/builder-rules.ts EQUIPMENT_FILTERS is the existing precedent for
+   grouping barbell with e-z curl bar and machine with cable. If the two ever
+   disagree, the picker offers a filter the health check contradicts. */
+const filterValues = new Set(
+  EQUIPMENT_FILTERS.filter((f) => f.key === 'barbell' || f.key === 'machine').flatMap(
+    (f) => f.equipment ?? []
+  )
+)
+ok(
+  GYM_ONLY_EQUIPMENT.every((v) => filterValues.has(v)) &&
+    filterValues.size === GYM_ONLY_EQUIPMENT.length,
+  'the barbell and machine filters cover exactly these four',
+  Array.from(filterValues).sort().join(', ')
+)
 
 console.log(failed === 0 ? '\nAll equipment checks passed.' : `\n${failed} CHECK${failed === 1 ? '' : 'S'} FAILED`)
 process.exit(failed === 0 ? 0 : 1)

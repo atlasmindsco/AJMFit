@@ -216,7 +216,7 @@ if (!url) {
   const c = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } })
   await c.connect()
   const rows = await c.query(`
-    select p.id, p.name, pd.day_index, pd.name day_name,
+    select p.id, p.name, p.location, pd.day_index, pd.name day_name,
            pe.exercise_name, pe.sets, pe.rest_seconds
     from programs p
     join program_days pd on pd.program_id = p.id
@@ -225,10 +225,10 @@ if (!url) {
     order by p.id, pd.day_index, pe.order_index`)
   await c.end()
 
-  const progs = new Map<string, { name: string; days: Map<number, { name: string; exercises: Array<{ exerciseName: string; sets: number; restSeconds: number }> }> }>()
+  const progs = new Map<string, { name: string; location: 'home' | 'gym' | null; days: Map<number, { name: string; exercises: Array<{ exerciseName: string; sets: number; restSeconds: number }> }> }>()
   for (const r of rows.rows as any[]) {
     let p = progs.get(r.id)
-    if (!p) { p = { name: r.name, days: new Map() }; progs.set(r.id, p) }
+    if (!p) { p = { name: r.name, location: r.location ?? null, days: new Map() }; progs.set(r.id, p) }
     if (!p.days.has(r.day_index)) p.days.set(r.day_index, { name: r.day_name, exercises: [] })
     if (r.exercise_name) {
       p.days.get(r.day_index)!.exercises.push({
@@ -243,9 +243,14 @@ if (!url) {
 
   const offenders: string[] = []
   const noteTally: Record<string, number> = {}
+  // location is passed on purpose: without it the equipment warning is skipped
+  // and "no shipped program triggers a warning" would pass for the wrong
+  // reason. The 34 home programs are the whole point of that check.
+  let homeSeen = 0
   for (const p of progs.values()) {
     const days = [...p.days.entries()].sort((a, b) => a[0] - b[0]).map(([, d]) => d)
-    const findings = reviewProgram({ days }, lookup)
+    if (p.location === 'home') homeSeen++
+    const findings = reviewProgram({ days, location: p.location }, lookup)
     for (const f of findings) {
       if (f.severity === 'warn') offenders.push(`${p.name.slice(0, 46)} :: ${f.code} :: ${f.title}`)
       else noteTally[f.code] = (noteTally[f.code] ?? 0) + 1
@@ -254,6 +259,37 @@ if (!url) {
 
   g('no shipped program triggers a warning', offenders.length === 0, offenders.length ? `${offenders.length} did` : '')
   for (const o of offenders.slice(0, 10)) console.log('         ' + o)
+  g('and 34 of them were checked AS home programs', homeSeen === 34, `${homeSeen} were`)
+
+  /* Every seeded program states its location, which is what makes the check
+     above mean anything. Asserted rather than assumed: a seed that stopped
+     setting it would turn the equipment warning off across the library and
+     nothing else would notice. */
+  const unlocated = [...progs.values()].filter((p) => p.location == null)
+  g('every shipped program says where it is done', unlocated.length === 0, `${unlocated.length} do not`)
+
+  /* The custom programs, REPORTED not asserted. lib/custom-program.ts never
+     wrote the location column until this commit, so every one of these is
+     null and every location-gated rule skipped it -- including three live
+     assignments on a program whose own NAME ends in "Gym". The fix carries
+     the location across when a program is copied, which only takes effect on
+     the next save, so this count goes down over time rather than to zero now.
+     No assertion, because the honest number today is "all of them". */
+  const custom = await (async () => {
+    const c2 = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } })
+    await c2.connect()
+    const r = await c2.query(
+      `select p.name, p.location, count(pa.id) assignments
+       from programs p left join program_assignments pa on pa.program_id = p.id
+       where p.source = 'custom' group by p.id, p.name, p.location order by p.name`
+    )
+    await c2.end()
+    return r.rows as Array<{ name: string; location: string | null; assignments: string }>
+  })()
+  console.log(`\n  custom programs and the location column (${custom.length}):`)
+  for (const p of custom) {
+    console.log(`    ${W(p.name.slice(0, 46), 48)} ${W(p.location ?? '(null)', 8)} ${p.assignments} assignment(s)`)
+  }
 
   console.log('\n  notes across the 68 (allowed, these are observations):')
   const entries = Object.entries(noteTally).sort((a, b) => b[1] - a[1])
@@ -435,6 +471,58 @@ if (!url) {
   g('a group with nothing at all is not called unreachable',
     noteFor(noShoulders, 'shoulders') == null,
     'zero sets is missing_group territory, not a ceiling problem')
+}
+
+/* ── A gym lift in a home program ───────────────────────────────────────── */
+{
+  console.log('\nEQUIPMENT AGAINST THE STATED LOCATION\n')
+  const ex = (exerciseName: string) => ({ exerciseName, sets: 3, restSeconds: 90 })
+  const run = (names: string[], location?: 'home' | 'gym' | null) =>
+    reviewProgram({ location, days: [{ name: 'Day 1', exercises: names.map(ex) }] }, lookup)
+  const equip = (fs: Finding[]) => fs.find((f) => f.code === 'gym_equipment_at_home')
+
+  const athome = run(['Barbell Squat', 'Dumbbell Bench Press'], 'home')
+  const f = equip(athome)
+  g('a barbell lift in a home program is flagged', f != null, f?.title ?? 'not flagged')
+  g('  as a WARNING, not a note', f?.severity === 'warn', f?.severity ?? '-')
+  g('  and it names the exercise', /Barbell Squat/.test(f?.detail ?? ''), f?.detail?.slice(0, 70) ?? '-')
+  g('  but not the dumbbell one beside it',
+    !/Dumbbell Bench Press/.test(f?.detail ?? ''),
+    'a dumbbell press is fine at home; it needs a bench, which is a different finding')
+
+  g('the same program in a gym says nothing', equip(run(['Barbell Squat', 'Dumbbell Bench Press'], 'gym')) == null)
+
+  /* THE CASE THAT IS MOST OF PRODUCTION. Every custom program has location
+     null, because lib/custom-program.ts never wrote the column. A null must
+     stay silent rather than defaulting either way: guessing 'home' would warn
+     on three live assignments that are correct, and guessing 'gym' would say
+     nothing about a barbell lift in somebody's living room. */
+  g('an unset location is silent, not assumed', equip(run(['Barbell Squat'], null)) == null, 'null')
+  g('  and so is an absent one', equip(run(['Barbell Squat'])) == null, 'undefined')
+
+  /* Counted and worded per exercise, not per prescription. The same lift on
+     three days is one problem to solve. */
+  const many = reviewProgram(
+    {
+      location: 'home',
+      days: [
+        { name: 'A', exercises: [ex('Barbell Squat'), ex('Cable Crossover')] },
+        { name: 'B', exercises: [ex('Barbell Squat'), ex('Barbell Curl')] },
+      ],
+    },
+    lookup
+  )
+  const fm = equip(many)
+  g('a lift on two days counts once', /^3 exercises need a gym$/.test(fm?.title ?? ''), fm?.title ?? '-')
+
+  const one = equip(run(['Barbell Squat', 'Pushups'], 'home'))
+  g('and one reads as one', /^1 exercise needs a gym$/.test(one?.title ?? ''), one?.title ?? '-')
+
+  /* A home program of dumbbells and bodyweight is the normal case and must be
+     quiet, medicine ball included — two of the 34 use one. */
+  g('dumbbells, bodyweight and a medicine ball are fine at home',
+    equip(run(['Dumbbell Bench Press', 'Pushups', 'Rope Jumping', 'Chest Push (multiple response)'], 'home')) == null,
+    'nothing here needs a gym')
 }
 
 /* ── The pattern check itself ───────────────────────────────────────────── */

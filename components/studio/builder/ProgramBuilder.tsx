@@ -106,6 +106,10 @@ export default function ProgramBuilder({
 
   const health = useMemo(() => {
     const input = {
+      /* Carried from whatever was copied, and null for a program built from a
+         blank slate — see BuilderProgram.location. The equipment warning is
+         silent on null rather than assuming a gym. */
+      location: program.location ?? null,
       days: program.days.map((d) => ({
         name: d.name,
         exercises: d.exercises.map((e) => ({
