@@ -749,6 +749,15 @@ export const ALIGNMENT: RuleAlignment[] = [
       'FOUND 6 Dec 2026 while measuring something else, and it is the reason the entry above was wrong. The claim that nothing prescribes short rest was checked against defaultRestSeconds rather than against the library, and the library disagrees: every lean_out program rests 30 to 60 seconds between sets, with nothing above 60. RES-008 puts both conditions in the useful range, so this is not a contradiction — but its one novel result is a possible advantage to LONGER rest for hypertrophy in trained lifters, and the lean_out client is precisely the one for whom retention of lean mass is the priority: RES-005 says fat loss is driven by the deficit, not by the training variables, and RES-004 asks for more protein in a deficit specifically to retain muscle. So the circuit-style prescription is doing nothing for the fat loss itself while sitting in the rest condition the evidence mildly disfavours for the thing that actually matters here. Recorded, not changed. Shortening rest raises session density and that is a defensible coaching choice Anthony made deliberately across 18 programs; what was not defensible was an evidence record claiming it was not happening. tools/verify-evidence-alignment.ts now measures this against the live library rather than trusting a sentence.',
   },
   {
+    rule: 'matching a client experience level against their program',
+    current:
+      'Not possible against programs.level, which reads "All Levels" on all 69 programs. Checked instead against the shape of the week, in lib/program-match.ts.',
+    findings: ['RES-002', 'RES-001'],
+    alignment: 'supported',
+    note:
+      'MEASURED 6 Dec 2026. Section 11 asks for an experience-mismatch validator and programs.level is the obvious column for it. It is a constant: every one of the 68 seeded programs and the one custom program says "All Levels", so there is nothing to mismatch against and no threshold could ever fire. Days per week is the real signal and lib/program-match.ts already flags it, which is where the fix went instead of a new check. Two things worth knowing about how thin the ground is here. users.training_experience is recorded for 3 of 18 clients, because only the self-serve picker asks and the coach-assigned path never does — adding the question to that flow is a UI change. And the panel those flags live in resolves a template for 0 of 18 clients today: it reads the assessment at /studio/onboarding, which asks the right four questions and refuses to submit without them, and which no client has completed since it was rebuilt from seventeen questions to eight. onboarding_forms holds one row with zero keys. So the flags are correct and currently silent, and what stands between them and working is a client filling in a form, not a line of code.',
+  },
+  {
     rule: 'matching a client goal against their program goal',
     current: 'Not checked anywhere, and deliberately still not checked after measuring it.',
     findings: ['RES-005', 'RES-004', 'RES-015'],

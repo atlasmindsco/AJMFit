@@ -21,7 +21,7 @@ import { supabase } from '@/lib/supabase'
 import { matchProgram, type Match } from '@/lib/program-match'
 import { estimateMinutes } from '@/lib/builder-rules'
 import { GOAL_LABELS, LOCATION_LABELS } from '@/lib/splits'
-import type { OnboardingAnswers } from '@/lib/onboarding'
+import { fetchTrainingExperience, type OnboardingAnswers } from '@/lib/onboarding'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any
@@ -65,8 +65,17 @@ export default function ProgramRecommendation({
         .maybeSingle()
       const answers: OnboardingAnswers = form?.answers ?? {}
 
+      /* The Blueprint picker's answer, for when the assessment has none.
+       *
+       * Measured 6 Dec 2026: matchProgram resolves a template for 0 of 18
+       * clients and raises 0 flags in total, because no client has completed
+       * the assessment since it was rebuilt — onboarding_forms holds one row
+       * with zero keys. Three clients have a real experience answer in
+       * users.training_experience from the picker, and nothing here read it. */
+      const trainingExperience = await fetchTrainingExperience(userId)
+
       // First pass with no exercises: enough to resolve which template.
-      const first = matchProgram({ answers })
+      const first = matchProgram({ answers, trainingExperience })
       let programId: string | null = null
       let programName: string | null = null
       let exerciseNames: string[] = []
@@ -146,7 +155,7 @@ export default function ProgramRecommendation({
       }
 
       // Second pass, now that the flags have exercises to scan.
-      const match = matchProgram({ answers, exerciseNames, minutesPerDay, lookup })
+      const match = matchProgram({ answers, trainingExperience, exerciseNames, minutesPerDay, lookup })
       setData({ answers, programId, programName, match })
     } catch (e) {
       console.error('[ProgramRecommendation] load failed', e)
