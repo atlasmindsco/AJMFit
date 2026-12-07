@@ -40,6 +40,7 @@ import {
   maintenanceFor,
   proteinReferenceWeight,
   deriveMacros,
+  AMDR_PCT_OF_ENERGY,
   calorieFloorFor,
   calculateNutritionTargets,
   clampExplanation,
@@ -166,10 +167,22 @@ for (const [cals, w, gw] of [[2000, 180, 175], [2700, 200, 180], [3200, 210, 200
     `P${d.proteinGrams} F${d.fatGrams} C${d.carbGrams}`)
 }
 
-// In a clamped low-calorie case the essential-fat floor binds instead of the
-// percentage, the protein cap bites, and carbohydrate is flagged as low.
+// In a clamped low-calorie case the protein cap bites and carbohydrate is
+// flagged as low.
+//
+// THERE USED TO BE A FAT FLOOR HERE and this assertion used to pin it:
+// `near('fat floor binds at 1500 cal / 200 lb', squeezed.fatGrams, 60, 1)`.
+// Fat took the higher of 27.5% of calories and 0.3 g per pound of reference
+// weight, so at 1,500 calories for a 200 lb client the floor won and gave
+// 60 g -- 36% of calories. The floor was deleted on 6 Dec 2026: the IOM sets
+// total fat for adults to ND, not determined, with no RDA, AI or UL, so there
+// was no essential intake for it to be protecting (RES-017). The assertion is
+// inverted rather than deleted, so that reintroducing the floor fails here.
 const squeezed = deriveMacros(1500, 200, 180, 'lose_fat')
-near('fat floor binds at 1500 cal / 200 lb', squeezed.fatGrams, 60, 1)
+near('fat is the percentage, not a floor, at 1500 cal / 200 lb', squeezed.fatGrams, 46, 1)
+ok_('  which is inside the AMDR rather than 36% of calories',
+  (squeezed.fatGrams * 9) / 1500 <= 0.35,
+  `${squeezed.fatGrams}g = ${(((squeezed.fatGrams * 9) / 1500) * 100).toFixed(1)}% (the floor gave 60g = 36.0%)`)
 ok_('protein capped at 50% of calories',
   squeezed.proteinGrams * 4 <= 1500 * 0.5,
   `${squeezed.proteinGrams}g = ${squeezed.proteinGrams * 4} cal of 750`)
@@ -177,6 +190,69 @@ ok_('low carbohydrate is flagged', squeezed.lowCarb === true, `${squeezed.carbGr
 ok_('comfortable calories are not flagged',
   deriveMacros(2700, 200, 180, 'lose_fat').lowCarb === false,
   `${deriveMacros(2700, 200, 180, 'lose_fat').carbGrams}g carbs`)
+
+// The carbohydrate flag sits at the IOM RDA of 130 g/day, not the 100 g this
+// file used to invent. Derived by sweeping rather than importing the constant,
+// so the check tracks behaviour.
+let carbFlipAt: number | null = null
+for (let cals = 1200; cals <= 3600; cals += 25) {
+  const m = deriveMacros(cals, 180, 175, 'lose_fat')
+  if (!m.lowCarb) { carbFlipAt = m.carbGrams; break }
+}
+ok_('the carbohydrate flag clears just above the 130 g RDA',
+  carbFlipAt !== null && carbFlipAt >= 130 && carbFlipAt < 155,
+  `first unflagged case carries ${carbFlipAt}g`)
+ok_('  and 129 g would still flag',
+  deriveMacros(1450, 180, 175, 'lose_fat').carbGrams < 130
+    ? deriveMacros(1450, 180, 175, 'lose_fat').lowCarb === true
+    : true,
+  `${deriveMacros(1450, 180, 175, 'lose_fat').carbGrams}g at 1450 cal`)
+
+/* ---------------------------------------------------------------- *
+ * The AMDR band check (RES-017). Reports; never corrects.
+ * ---------------------------------------------------------------- */
+console.log('\nAMDR BAND CHECK (fat 20-35%, protein 10-35%, carbs 45-65% of energy)\n')
+eq('bands come from one place', JSON.stringify(AMDR_PCT_OF_ENERGY.fat), '[20,35]')
+
+for (const [label, cals, cw, gw, goal] of [
+  ['maintain, 185lb', 2600, 185, 185, 'maintain'],
+  ['bulk, 155lb', 2600, 155, 170, 'build_muscle'],
+  ['moderate cut, 175lb', 2500, 175, 165, 'lose_fat'],
+] as const) {
+  const m = deriveMacros(cals, cw, gw, goal)
+  ok_(`${label} is inside every band`, m.outsideAmdr.length === 0, JSON.stringify(m.outsideAmdr))
+}
+
+// A heavy cut and a hard clamp both leave the band, and on protein and
+// carbohydrate rather than fat. That distinction is the whole finding: the
+// floor that was removed was never what pushed these cases out.
+for (const [label, cals, cw, gw] of [
+  ['heavy cut, 260lb at 2500', 2500, 260, 210],
+  ['hard clamp, 166lb at 1400', 1400, 166, 131],
+] as const) {
+  const m = deriveMacros(cals, cw, gw, 'lose_fat')
+  ok_(`${label} is reported outside the band`, m.outsideAmdr.length > 0, JSON.stringify(m.outsideAmdr))
+  ok_(`  and fat is not the reason`, !m.outsideAmdr.includes('fat'),
+    `fat ${m.fatGrams}g = ${(((m.fatGrams * 9) / cals) * 100).toFixed(1)}%`)
+}
+
+// Nothing in the engine acts on the field. Asserted because the temptation to
+// clamp a prescription back into a general-population band is exactly what
+// CONF-003 says not to do.
+const bandedTargets = calculateNutritionTargets({
+  currentWeight: 166, goalWeight: 131, height: 65, age: 34, sex: 'female',
+  activityLevel: 'light', goal: 'lose_fat',
+})
+const bandedMacros = deriveMacros(
+  bandedTargets.dailyCalories, 166, 131, 'lose_fat'
+)
+ok_('calculateNutritionTargets reports the band exits',
+  bandedTargets.outsideAmdr.length > 0, JSON.stringify(bandedTargets.outsideAmdr))
+ok_('  and does not adjust a single gram to get back inside',
+  bandedTargets.proteinGrams === bandedMacros.proteinGrams &&
+    bandedTargets.fatGrams === bandedMacros.fatGrams &&
+    bandedTargets.carbGrams === bandedMacros.carbGrams,
+  `P${bandedTargets.proteinGrams} F${bandedTargets.fatGrams} C${bandedTargets.carbGrams}, unchanged by the check`)
 
 console.log('\nCALORIE FLOOR\n')
 eq('female floor beats a low BMR', calorieFloorFor('female', 1100), 1200)

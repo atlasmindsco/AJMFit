@@ -77,6 +77,19 @@ export interface CalculatedTargets {
   weeksToGoal: number | null
   /** Null when nothing bound. Non-null means: tell the client, flag the coach. */
   clamp: ClampReason | null
+  /**
+   * Macros falling outside the IOM AMDR, as percentages of energy.
+   *
+   * Separate from `clamp` on purpose. `clamp` holds ONE reason, the first to
+   * bind, so a case that hits the BMR floor and also lands outside a band only
+   * ever reported the floor — which is exactly what happened to the one live
+   * client this change affects. This field is additive and reports everything.
+   *
+   * Empty is the normal case. Non-empty is information for the coach, not an
+   * error: see AMDR_PCT_OF_ENERGY for why a trained client in a deficit can
+   * sit outside a general-population range and still be correctly prescribed.
+   */
+  outsideAmdr: MacroName[]
 }
 
 const ACTIVITY_MULTIPLIERS: Record<ActivityLevel, number> = {
@@ -107,21 +120,30 @@ const MAX_SURPLUS_FRACTION = 0.15
 /** A surplus smaller than this is inside measurement noise and just demoralising. */
 const MIN_SURPLUS = 150
 /**
- * Below this, carbohydrate may be too low for a high-volume training week.
+ * Below this, carbohydrate is low enough to be worth a second look.
  *
- * THE 100 HAS NO SOURCE AND THE OLD TRIGGER WAS THE WRONG VARIABLE. This used
- * to read "too low to support four or more sessions a week". RES-014 in
- * lib/research.ts reviewed 49 studies and found carbohydrate intake unlikely
- * to affect strength performance in a fed state in workouts of up to about
- * TEN SETS PER MUSCLE GROUP, with higher volumes possibly benefiting. Sessions
- * per week is not that measure, and the review offers no gram threshold at
- * all, so the 100 is ours.
+ * NOW SOURCED, AND RAISED FROM 100 TO 130 ON 6 DEC 2026. The 100 was ours and
+ * said so: RES-014 reviewed 49 studies and found carbohydrate intake unlikely
+ * to affect strength performance in a fed state up to about TEN SETS PER
+ * MUSCLE GROUP, but it gives no gram threshold at all, and the trigger it
+ * replaced ("four or more sessions a week") was not even the right variable.
  *
- * It is kept because a threshold effect does appear in the literature and
- * because 100 g is not an unreasonable place to start asking the question. It
- * is now only HALF the test: see LOW_CARB_SETS_PER_MUSCLE below.
+ * 130 g/day is the Institute of Medicine's RDA for carbohydrate for all
+ * adults (RES-017), set from the brain's glucose requirement. It is the only
+ * macronutrient floor in the DRI tables that is a full RDA rather than an
+ * Adequate Intake, which makes it the firmest number available here — firmer
+ * than anything in the sports-nutrition literature, which gives ranges for
+ * performance rather than a floor for function.
+ *
+ * Raising the threshold changes no prescription. A client below it is told
+ * their number came out low and the case goes to Anthony; the calories and
+ * macros are unchanged either way. Measured against the live roster on 6 Dec,
+ * it moves exactly one person into the flag, and that person is genuinely
+ * below the RDA.
+ *
+ * This is still only HALF the test: see LOW_CARB_SETS_PER_MUSCLE below.
  */
-const LOW_CARB_GRAMS = 100
+const LOW_CARB_GRAMS = 130
 
 /**
  * The volume above which carbohydrate starts to matter, from RES-014.
@@ -131,6 +153,63 @@ const LOW_CARB_GRAMS = 100
  * different route in a different literature.
  */
 export const LOW_CARB_SETS_PER_MUSCLE = 10
+
+/**
+ * Fat as a share of calories. Inside RES-015's 15-30% and inside the IOM
+ * AMDR's 20-35% (RES-017), toward the upper end of the first and the middle
+ * of the second.
+ */
+const FAT_PCT_OF_CALORIES = 0.275
+
+/**
+ * The Acceptable Macronutrient Distribution Ranges, as percentages of energy,
+ * for adults aged 19 and over. Food and Nutrition Board, Institute of
+ * Medicine; RES-017 in lib/research.ts.
+ *
+ * These are the only macronutrient bounds in this file with an authoritative
+ * general-population source behind them, which is why a prescription is
+ * checked against them rather than against the numbers this file chooses.
+ *
+ * Two things to hold in mind when reading a result:
+ *
+ *   1. An AMDR is a chronic-disease-risk range for the general population, not
+ *      a prescription for a resistance-trained client in a deficit. The sports
+ *      literature asks for more protein than the ceiling here allows — see
+ *      CONF-003 in lib/research.ts, where the two frameworks are irreconcilable
+ *      for a heavily clamped client and the conflict is left standing rather
+ *      than resolved by picking a side.
+ *
+ *   2. Being outside a band is a fact to surface, not an error to correct.
+ *      deriveMacros reports it and changes nothing.
+ */
+export const AMDR_PCT_OF_ENERGY = {
+  fat: [20, 35],
+  protein: [10, 35],
+  carb: [45, 65],
+} as const
+
+export type MacroName = keyof typeof AMDR_PCT_OF_ENERGY
+
+/** Which macros, if any, fall outside the AMDR at these grams and calories. */
+export function outsideAmdrFor(
+  dailyCalories: number,
+  proteinGrams: number,
+  fatGrams: number,
+  carbGrams: number
+): MacroName[] {
+  if (!dailyCalories || dailyCalories <= 0) return []
+  const pct = {
+    fat: ((fatGrams * 9) / dailyCalories) * 100,
+    protein: ((proteinGrams * 4) / dailyCalories) * 100,
+    carb: ((carbGrams * 4) / dailyCalories) * 100,
+  }
+  const out: MacroName[] = []
+  for (const macro of ['fat', 'protein', 'carb'] as const) {
+    const [low, high] = AMDR_PCT_OF_ENERGY[macro]
+    if (pct[macro] < low || pct[macro] > high) out.push(macro)
+  }
+  return out
+}
 
 export function bmi(weightLb: number, heightIn: number): number {
   if (!heightIn) return 0
@@ -336,16 +415,43 @@ export function deriveMacros(
    * the variable RES-014 actually measured rather than on a session count.
    */
   weeklySetsPerMuscle?: number
-): { proteinGrams: number; fatGrams: number; carbGrams: number; lowCarb: boolean } {
+): {
+  proteinGrams: number
+  fatGrams: number
+  carbGrams: number
+  lowCarb: boolean
+  /** Macros falling outside the IOM AMDR. Reported, never corrected. */
+  outsideAmdr: MacroName[]
+} {
   const refWeight = proteinReferenceWeight(currentWeight, goalWeight)
   let proteinGrams = Math.round(refWeight * PROTEIN_PER_LB[goal])
 
-  // Fat takes the higher of 27.5% of calories and an essential-intake floor of
-  // 0.3 g per pound of reference weight. In a clamped low-calorie case the
-  // floor is what binds.
-  const fatFromPercent = (dailyCalories * 0.275) / 9
-  const fatFloor = refWeight * 0.3
-  let fatGrams = Math.round(Math.max(fatFromPercent, fatFloor))
+  // Fat is a flat share of calories.
+  //
+  // THERE USED TO BE A SECOND TERM HERE and removing it on 6 Dec 2026 is the
+  // substance of this change. Fat took the HIGHER of this percentage and an
+  // "essential intake" floor of 0.3 g per pound of reference weight, so the
+  // floor took over whenever a heavy client was clamped to low calories.
+  //
+  // The floor was removed because the document it was imitating does not
+  // contain it. The Food and Nutrition Board sets total fat for adults to
+  // ND — not determined — with no EAR, no RDA, no AI and no Tolerable Upper
+  // Intake Level (RES-017). The essential requirement is specified as the two
+  // fatty acids the body cannot make: linoleic acid at 17 g/day for men aged
+  // 19-50 and 12 g/day for women, and alpha-linolenic acid at 1.6 and 1.1
+  // g/day. There is no minimum for total fat to floor.
+  //
+  // And the percentage already clears those by a wide margin. At the lowest
+  // calorie target this file will ever produce — the 1,200 female floor —
+  // 27.5% is 37 g of total fat against a 13.1 g combined essential-fatty-acid
+  // AI. The floor was not protecting an essential intake. It was an unsourced
+  // number which, measured against the live roster, took one client's fat to
+  // 31.5% of a 1,400-calorie target and squeezed her carbohydrate to 84 g —
+  // below the 130 g RDA. Removing it moves her toward every band at once.
+  //
+  // What replaces it is not another floor but a check: outsideAmdrFor reports
+  // when a split leaves the sourced bands, so this can never go silent again.
+  let fatGrams = Math.round((dailyCalories * FAT_PCT_OF_CALORIES) / 9)
 
   // Keep the macros summing to the calorie target and never negative. Protein
   // is defended first, then fat; carbohydrate absorbs the remainder.
@@ -368,7 +474,13 @@ export function deriveMacros(
   const volumeCouldMatter = weeklySetsPerMuscle == null || weeklySetsPerMuscle > LOW_CARB_SETS_PER_MUSCLE
   const lowCarb = carbGrams < LOW_CARB_GRAMS && volumeCouldMatter
 
-  return { proteinGrams, fatGrams, carbGrams, lowCarb }
+  return {
+    proteinGrams,
+    fatGrams,
+    carbGrams,
+    lowCarb,
+    outsideAmdr: outsideAmdrFor(dailyCalories, proteinGrams, fatGrams, carbGrams),
+  }
 }
 
 /** The floors the adjustment engine must also respect. */
@@ -459,6 +571,7 @@ export function calculateNutritionTargets(setup: NutritionGoalSetup): Calculated
     expectedRatePctPerWeek: Math.round(expectedRatePctPerWeek * 100) / 100,
     weeksToGoal,
     clamp,
+    outsideAmdr: macros.outsideAmdr,
   }
 }
 

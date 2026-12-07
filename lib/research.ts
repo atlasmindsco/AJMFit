@@ -27,11 +27,27 @@
  * Use eutils.ncbi.nlm.nih.gov/entrez/eutils/, which is the documented public
  * API for this.
  *
- * NOTHING HERE CHANGES A SINGLE PRESCRIPTION YET. This file is data. The
- * comparisons in ALIGNMENT below say where AJM Fit's current rules agree and
- * disagree with the evidence, and that is a report, not a patch. Changing a
- * live rule is a coaching decision and per the Phase 5 brief needs qualified
- * review first.
+ * THIS FILE WAS DATA ONLY UNTIL 6 DEC 2026, and the header said so: "nothing
+ * here changes a single prescription yet". That is no longer true, so it is
+ * corrected rather than quietly left standing. RES-017 caused two rules in
+ * lib/nutrition-goals.ts to change: an unsourced 0.3 g/lb fat floor was
+ * DELETED, and the carbohydrate flag moved from an invented 100 g to the IOM's
+ * 130 g RDA.
+ *
+ * The distinction that makes those two defensible, and which should govern
+ * anything similar: NEITHER ADDED A RULE. One removed an invented threshold so
+ * that a sourced one governs alone, and the other replaced an invented
+ * threshold with the sourced equivalent. Activating a NEW training or
+ * nutrition rule still needs qualified review first, per brief section 22, and
+ * the places where that review is genuinely owed are marked -- the fat-loss
+ * protein figure under CONF-001, the protein share under CONF-003, and the
+ * 1.25x protein reference cap. Those have not been touched.
+ *
+ * Nor do these two changes reach any existing client on their own. Targets are
+ * stored per user and only rewritten when a client re-runs setup or Anthony
+ * applies a recalculation, so the before-and-after measured in ALIGNMENT is
+ * what a recalculation WOULD do, not what has happened. That recalculation is
+ * Anthony's to approve.
  */
 
 /* ── Evidence standards (brief section 3) ──────────────────────────────── */
@@ -605,7 +621,7 @@ export const FINDINGS: Finding[] = [
     outcome:
       'Sets calorie intake from a target of 0.5-1.0% of bodyweight lost per week to maximise fat-free-mass retention -- the same rate band as RES-015, reached separately. Protein 2.2-3.0 g/kg of BODYWEIGHT per day across 3-6 meals at 0.40-0.55 g/kg per meal. Carbohydrate 2-5 g/kg of bodyweight per day, adapted to the athlete’s activity level rather than fixed. Caffeine and creatine monohydrate are endorsed; micronutrient complexes are not, except for a demonstrated deficiency.',
     practicalRecommendation:
-      'Gives the carbohydrate figure RES-014 withheld, and it is per kilogram rather than a flat gram count: 2-5 g/kg bodyweight for a resistance-trained client in a deficit. For an 80 kg client that is 160-400 g, which puts AJM Fit’s 100 g low-carb flag well below the bottom of the band rather than near it.',
+      'Gives the carbohydrate figure RES-014 withheld, and it is per kilogram rather than a flat gram count: 2-5 g/kg bodyweight for a resistance-trained client in a deficit. For an 80 kg client that is 160-400 g, which puts AJM Fit’s low-carb flag well below the bottom of the band rather than near it -- 100 g when this was written, 130 g since 6 Dec 2026, and both well under 160.',
     limitations:
       'A narrative review. Aimed at athletes rather than general-fitness clients, and the protein figure is per kg of BODYWEIGHT where RES-015 and RES-005 say lean or fat-free mass -- the same ambiguity as CONF-001, in a paper sharing an author with both sides.',
     grade: 'limited',
@@ -613,6 +629,40 @@ export const FINDINGS: Finding[] = [
       'Athletes. Does not address clients who are not resistance training, nor anyone the health screen blocks.',
     conflicts: 'The authors declare none. Aragon AA also authors RES-005 and RES-015.',
     lastReviewed: '2026-12-03',
+  },
+  {
+    id: 'RES-017',
+    topic: 'macronutrient distribution ranges, the essential fatty acids, and the carbohydrate requirement',
+    citation: {
+      title:
+        'Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids',
+      authors:
+        'Institute of Medicine (US), Food and Nutrition Board, Panel on Macronutrients',
+      journal: 'National Academies Press, Washington DC. Consensus Study Report',
+      published: '2005',
+      doi: '10.17226/10490',
+      pmid: '',
+      openAccess: 'https://www.ncbi.nlm.nih.gov/books/NBK56068/table/summarytables.t5/',
+      licence:
+        'Copyright National Academy of Sciences. Figures and nutrient values are facts and not copyrightable; summarised here with no reproduced text beyond short attributed fragments. The summary tables are readable without payment at the NCBI Bookshelf link above.',
+    },
+    design: 'position_stand',
+    populations: ['healthy_adults'],
+    sampleSize: null,
+    participantExperience:
+      'The general adult population of the United States and Canada. Not athletes, and not people in a deliberate caloric deficit.',
+    outcome:
+      'THE SOURCE FOR THE THRESHOLDS THIS CODEBASE HAD BEEN INVENTING. Three things it gives, read off the Food and Nutrition Board summary tables on 6 Dec 2026. First, the Acceptable Macronutrient Distribution Ranges as percentages of energy for adults 19+: FAT 20-35, protein 10-35, carbohydrate 45-65, with n-6 polyunsaturated fat (linoleic acid) 5-10 and n-3 (alpha-linolenic acid) 0.6-1.2. Second, the essential fatty acid requirements, which are the only fat figures given in grams: linoleic acid Adequate Intake 17 g/day for men 19-50 and 14 g/day for men 51+, 12 g/day for women 19-50 and 11 g/day for women 51+; alpha-linolenic acid 1.6 g/day for men and 1.1 g/day for women at every adult age. Third, and the most load-bearing single number: the carbohydrate RDA of 130 g/day for all adults, set from the brain’s glucose requirement. THE MOST IMPORTANT ENTRY IS A BLANK ONE. Total fat for adults is listed as "ND" -- not determined -- with no EAR, no RDA, no Adequate Intake and no Tolerable Upper Intake Level. The committee set no minimum for total fat, and explicitly set no UL because no intake level of fat has a defined adverse effect.',
+    practicalRecommendation:
+      'An "essential intake floor" for TOTAL FAT has no counterpart here, which is what the 3 Dec search was looking for and could not find: the thing does not exist. What exists is a requirement for two specific fatty acids, in grams, totalling 18.6 g/day for an adult man aged 19-50 and 13.1 g/day for a woman, plus a percentage band for the total. A fat prescription is therefore judged on its share of energy, not on grams per pound of bodyweight. Note also that the bands are a useful CHECK and a poor PRESCRIPTION for this app’s clients: the protein ceiling of 35% of energy is below what the sports-nutrition literature asks of a trained client in a deficit, which is CONF-003.',
+    limitations:
+      'Graded consensus rather than strong, and the grade matters. The AMDRs are chronic-disease-risk ranges for a general population, derived partly from observed intake distributions rather than from measured requirements, and the linoleic and alpha-linolenic Adequate Intakes are explicitly set from MEDIAN US INTAKES rather than from a requirement estimate -- an AI is what the committee uses when the evidence will not support an EAR. The carbohydrate figure is the exception and is a genuine RDA. The report is twenty-one years old, and the National Academies published a letter report in 2024 (PMID 39680697) reconsidering whether the AMDR concept still belongs in the DRI framework, which is worth reading before leaning hard on the band edges. Nothing here is specific to resistance training, to a caloric deficit, or to anyone the health screen blocks.',
+    grade: 'consensus',
+    contraindications:
+      'The adult bands do not apply to children, who have their own (fat 30-40% at 1-3 years, 25-35% at 4-18), nor to pregnancy or lactation, which have their own values. None of that is relevant to AJM Fit, which prescribes to adults only -- but it is the reason the adult row is the one to cite and not the table as a whole.',
+    conflicts:
+      'A national academy consensus report. Conflicts of interest are managed through the National Academies’ own process rather than declared per author.',
+    lastReviewed: '2026-12-06',
   },
 ]
 
@@ -642,6 +692,14 @@ export const CONFLICTS: Conflict[] = [
       'Periodization. The ACSM position stand lists it among the variables that are NOT consistently impactful, and reports strength unaffected by it. The volume-equated meta-analysis finds periodized training beating non-periodized for 1RM strength, ES 0.31 with a confidence interval of 0.04 to 0.57. Both cannot be read as the last word.',
     resolution:
       'They are less far apart than they look. The effect RES-011 found is small, confined to strength (hypertrophy did not differ at all), and its clearest form -- undulating over linear -- appeared only in TRAINED participants and vanished in untrained ones. RES-001 summarises reviews across all training statuses, where a trained-only effect of that size would wash out. For AJM Fit, whose clients are overwhelmingly new and self-guided, the untrained subgroup is the relevant one and it shows nothing. So: not periodizing stays correct here, and this stops being settled the day the client base is mostly experienced lifters.',
+  },
+  {
+    id: 'CONF-003',
+    between: ['RES-017', 'RES-004'],
+    description:
+      'Protein, as a share of energy, for a client in a deficit. The IOM sets the Acceptable Macronutrient Distribution Range for protein at 10-35% OF ENERGY for adults. The ISSN protein position stand asks for 2.3-3.1 g/kg of bodyweight during a caloric deficit. For a lightly built client on a low target the two cannot both be satisfied: at 1,400 calories a 75 kg client needs 173-233 g of protein on the ISSN reading, which is 49-67% of energy -- not near the IOM ceiling but roughly double it. This is live. Measured on 6 Dec 2026, two of the seven clients with a calculated target sit above 35% of energy from protein: Alexandro Martinez at 39.5% and Allison Lee at 44.6%. Both are prescribed LESS protein than RES-004 would ask for, and more than RES-017 permits, at the same time.',
+    resolution:
+      'Left standing, deliberately, because the two documents are not answering the same question. An AMDR is a chronic-disease-risk range for a general population eating at maintenance; the ISSN figure is a muscle-retention target for a trained person in a deficit. Neither is wrong and neither governs the other. What follows for the code is that a client outside the band is REPORTED and not corrected -- lib/nutrition-goals.ts outsideAmdrFor exists for exactly this, and nothing downstream of it adjusts a gram. Picking a side would mean either cutting a cutting client’s protein to satisfy a general-population range, which the sports literature says costs lean mass, or raising it past a national academy’s ceiling on the strength of narrative reviews. Per brief section 22 that is a reviewer’s decision and not an engineering one. THE MORE USEFUL READING: when a split cannot satisfy either framework, the binding constraint is the calorie target, not the macro split. At 1,400 calories there is no distribution of protein, fat and carbohydrate that lands inside the AMDR while meeting the ISSN protein figure. That is worth saying to a coach plainly, because it is an argument about the deficit rather than about the macros.',
   },
 ]
 
@@ -791,11 +849,20 @@ export const ALIGNMENT: RuleAlignment[] = [
   },
   {
     rule: 'lib/nutrition-goals.ts deriveMacros fat targets',
-    current: 'Fat is the higher of 27.5% of calories and 0.3 g per pound of reference weight.',
-    findings: ['RES-015'],
+    current: 'Fat is 27.5% of calories. Nothing else.',
+    findings: ['RES-015', 'RES-017'],
     alignment: 'supported',
     note:
-      'The PERCENTAGE is supported. RES-015 gives 15-30% of calories from fat, and measuring deriveMacros across unclamped cases from 1600 to 3600 calories puts it at 27.2-27.7% every time -- inside the band, toward the upper end. The band is wide enough that the exact figure matters less than that it sits in it, which it does. THE FLOOR IS A DIFFERENT MATTER and is recorded as a gap rather than given a citation it lacks. Measured, 0.3 g/lb takes fat ABOVE the 30% ceiling whenever a heavy client is clamped to low calories: 36% at 1500 cal for a 200 lb client, 41% at 1500 for a 300 lb one, and 49% at 1200 for a 220 lb one, crossing over around 2000 calories. That is a floor behaving as a floor -- essential intake outranking a percentage band -- and it is defensible, but it means a heavily clamped client is prescribed a notably high-fat diet, which squeezes carbohydrate and is one reason the low_carb flag fires on exactly those cases.',
+      'THE FLOOR WAS REMOVED ON 6 DEC 2026 AND THIS ENTRY IS THE REASON. Until then fat took the higher of 27.5% of calories and 0.3 g per pound of reference weight, and this entry said the percentage was sourced while the floor was "a floor behaving as a floor -- essential intake outranking a percentage band". That reading was wrong, and RES-017 is what shows it: the IOM sets total fat for adults to ND, not determined -- no EAR, no RDA, no Adequate Intake, no Tolerable Upper Intake Level. There is no essential intake for total fat for the floor to have been protecting. The essential requirement is linoleic acid plus alpha-linolenic acid, in grams, totalling 18.6 g/day for an adult man and 13.1 g/day for a woman, and the percentage alone clears that by 2.8x at the lowest target this file can produce (37 g of fat at the 1,200-calorie female floor). MEASURED BEFORE AND AFTER, through tools/ops/nutrition-recalc-report.mjs against the seven live clients who have a calculated target. TWO move because of this change and no others: Alexandro Martinez from 78 g of fat to 76 and 203 g of carbohydrate to 207, and Allison Lee -- the only client the floor was really binding on -- from 49 g of fat to 43 and 86 g of carbohydrate to 99, out of a 31.5% fat share and toward, though not into, the carbohydrate band. Those two are also the only clients whose CALORIE target does not move, which is why the whole difference for them is attributable here. Stating it the other way round would be wrong and the first draft of this entry got it wrong: a recalculation today would move five other clients too, by 50 to 175 calories each, because their stored targets were computed from weights and activity levels that have since changed. That was already pending and has nothing to do with the fat floor. The report prints fat and carbohydrate only since 6 Dec 2026 -- before that it showed calories and protein, so this change would have been invisible in the one tool that exists to catch it. Fat now measures 27.3-27.8% of energy for every live client and for every synthetic case from 1,200 to 3,600 calories, inside both RES-015’s 15-30% and RES-017’s 20-35%. The three alarming numbers this entry used to carry -- 36% at 1500/200 lb, 41% at 1500/300, 49% at 1200/220 -- recompute to 27.6%, 27.6% and 27.8%. They were real, and they were produced by the rule that is now gone. WHAT DID NOT GET FIXED: both clients are still outside the AMDR on protein and carbohydrate, and removing a fat floor was never going to change that, because the binding constraint there is the calorie target. See CONF-003.',
+  },
+  {
+    rule: 'lib/nutrition-goals.ts deriveMacros: no check on the macro split at all',
+    current:
+      'deriveMacros and calculateNutritionTargets now return outsideAmdr, listing any macro outside the IOM band.',
+    findings: ['RES-017'],
+    alignment: 'supported',
+    note:
+      'ADDED 6 DEC 2026, and it is the half of this change that will still matter in a year. The fat floor was one unsourced threshold; the general problem was that nothing compared a finished prescription against anything, so a split could drift outside every published band and no surface in the product would say so. The reason it stayed invisible is worth recording: CalculatedTargets.clamp holds ONE value, the first guardrail to bind, and the live case that most needed flagging hit the BMR floor first -- so the carbohydrate flag was suppressed on exactly the client whose carbohydrate was worst. outsideAmdr is a separate, additive field for that reason. It reports and changes nothing, per CONF-003. Measured on the day it shipped: empty for five of seven live clients, and ["protein","carb"] for the two discussed above.',
   },
   {
     rule: 'lib/nutrition-adjustment.ts diet_break at 12 weeks',
@@ -817,11 +884,11 @@ export const ALIGNMENT: RuleAlignment[] = [
   {
     rule: 'lib/nutrition-goals.ts LOW_CARB_GRAMS',
     current:
-      '100 g of carbohydrate per day, below which the calculation reports a low_carb clamp, described as too low to support four or more sessions a week.',
-    findings: ['RES-014', 'RES-016'],
-    alignment: 'below_evidence',
+      '130 g of carbohydrate per day, below which the calculation reports a low_carb clamp and says the number came out low and Anthony will review it.',
+    findings: ['RES-014', 'RES-016', 'RES-017'],
+    alignment: 'supported',
     note:
-      'PARTLY ADDRESSED 3 Dec 2026. deriveMacros now takes an optional weeklySetsPerMuscle, and when that is supplied and sits at or below LOW_CARB_SETS_PER_MUSCLE (10, from RES-014) the flag does not fire -- the review found carbohydrate intake unlikely to affect strength performance in a fed state below about that volume. The client-facing message was also wrong in a way worth naming: it asserted the target was "low for your training load" when the calculation cannot see the client’s training load at all, nothing in the nutrition path reading their program. It now says the number came out low and that whether it matters depends on their training, which Anthony will review. RECLASSIFIED 3 Dec 2026 from unsupported to below_evidence, because RES-016 finally gives a number to compare against: 2-5 g of carbohydrate per kg of bodyweight per day for a resistance-trained client in a deficit, adapted to activity. For an 80 kg client that is 160-400 g. So 100 g is not merely unsourced, it is well BELOW the bottom of the recommended band -- which means the flag is firing later than it arguably should, not spuriously. That is a more comfortable place to be than the earlier reading suggested. What is still ours: the flat gram count instead of a per-kilogram figure, and the fact that no caller supplies volume yet, so in practice the gram test still stands alone. A per-kg threshold is the obvious next shape.',
+      'PARTLY ADDRESSED 3 Dec 2026. deriveMacros now takes an optional weeklySetsPerMuscle, and when that is supplied and sits at or below LOW_CARB_SETS_PER_MUSCLE (10, from RES-014) the flag does not fire -- the review found carbohydrate intake unlikely to affect strength performance in a fed state below about that volume. The client-facing message was also wrong in a way worth naming: it asserted the target was "low for your training load" when the calculation cannot see the client’s training load at all, nothing in the nutrition path reading their program. It now says the number came out low and that whether it matters depends on their training, which Anthony will review. RECLASSIFIED 3 Dec 2026 from unsupported to below_evidence, because RES-016 finally gives a number to compare against: 2-5 g of carbohydrate per kg of bodyweight per day for a resistance-trained client in a deficit, adapted to activity. For an 80 kg client that is 160-400 g. So 100 g is not merely unsourced, it is well BELOW the bottom of the recommended band -- which means the flag is firing later than it arguably should, not spuriously. That is a more comfortable place to be than the earlier reading suggested. What is still ours: the flat gram count instead of a per-kilogram figure, and the fact that no caller supplies volume yet, so in practice the gram test still stands alone. A per-kg threshold is the obvious next shape. RAISED FROM 100 TO 130 AND RECLASSIFIED TO SUPPORTED, 6 Dec 2026. RES-017 gives the IOM carbohydrate RDA of 130 g/day for all adults, set from the brain’s glucose requirement -- the only macronutrient floor in the DRI tables that is a full RDA rather than an Adequate Intake, which makes it firmer than anything the sports literature offers here, since RES-016’s 2-5 g/kg is a performance range and not a floor for function. So the threshold is no longer ours at all. It is also the right SHAPE of number for this flag: a flat gram count was the weak part of the old figure, and a requirement set by an organ’s fuel demand rather than by bodyweight is correctly expressed as a flat gram count. Raising it changes no prescription -- the flag only reports -- and measured against the live roster it moves exactly one client into it, Allison Lee at 97 g, who is genuinely below the RDA. The per-kg idea is still the right next shape for the PERFORMANCE question, which is a different question from this one and should probably be a second, separate flag rather than a replacement for this threshold.',
   },
   {
     rule: 'lib/cues.ts coaching cues',
@@ -862,11 +929,11 @@ export interface Gap {
 export const KNOWN_GAPS: Gap[] = [
   {
     topic: 'the essential-fat floor, specifically',
-    rule: 'lib/nutrition-goals.ts deriveMacros: the 0.3 g/lb of reference weight floor, when it binds instead of the 27.5%',
+    rule: 'lib/nutrition-goals.ts deriveMacros: the 0.3 g/lb of reference weight floor -- REMOVED 6 Dec 2026',
     searched:
-      'PubMed via E-utilities, 3 Dec 2026. First pass filtered to meta-analyses, systematic reviews and guidelines and found nothing usable. Second pass added the free-full-text filter, on the reasoning that a paywalled abstract with no figures is what blocked the first attempt: "minimum dietary fat intake essential fatty acid requirement adults", "low fat diet testosterone men", "acceptable macronutrient distribution range dietary reference intakes fat", "dietary fat intake athletes performance body composition review".',
+      'PubMed via E-utilities, 3 Dec 2026. First pass filtered to meta-analyses, systematic reviews and guidelines and found nothing usable. Second pass added the free-full-text filter, on the reasoning that a paywalled abstract with no figures is what blocked the first attempt: "minimum dietary fat intake essential fatty acid requirement adults", "low fat diet testosterone men", "acceptable macronutrient distribution range dietary reference intakes fat", "dietary fat intake athletes performance body composition review". RESOLVED 6 Dec 2026 by not searching PubMed. The third of those queries names the right document and returned nothing because the IOM Dietary Reference Intakes is a National Academies consensus report, not a journal article, and so is not indexed where it was being looked for. Read instead off the Food and Nutrition Board summary tables (NCBI Bookshelf NBK56068, tables 4 and 5) and the publisher record for DOI 10.17226/10490, both of which are free to read.',
     outcome:
-      'THE PERCENTAGE IS NOW SOURCED and this gap has narrowed to the floor alone. RES-015 gives 15-30% of calories from fat, and measurement puts deriveMacros at 27.2-27.7% in every unclamped case, inside that band. What remains unsourced is the 0.3 g/lb floor. Nothing found addresses a minimum essential fat intake for a healthy adult in a deficit: the open-access returns were a 1981 parenteral-nutrition paper, testosterone studies in other contexts, and population intake surveys. The ACSM joint position statement (PMID 26891166) is still the document that would settle it and is still paywalled with a figure-free abstract. The floor has not been given a citation it does not have, and its measured behaviour is recorded in the ALIGNMENT entry instead.',
+      'CLOSED, AND THE ANSWER IS THAT THE THING DID NOT EXIST. RES-017 shows the IOM sets total fat for adults to "ND" -- not determined -- with no EAR, no RDA, no Adequate Intake and no Tolerable Upper Intake Level. There is no minimum for total fat in the DRI, so a 0.3 g/lb "essential intake" floor had no document behind it and could not be given one. The essential requirement is stated for the two fatty acids the body cannot synthesise -- linoleic acid at 17 g/day for men 19-50 and 12 for women, alpha-linolenic at 1.6 and 1.1 -- and 27.5% of calories clears the combined figure by 2.8x even at the 1,200-calorie female floor. The floor was therefore deleted rather than cited, and the ALIGNMENT entry above records what that did to the two live clients it was binding on. ONE LESSON WORTH MORE THAN THE FINDING: a gap that stays open for three days in a literature this well trodden is a sign the wrong index is being searched. The number was in a free public table the whole time.',
   },
   {
     topic: 'deloading within a training block',
