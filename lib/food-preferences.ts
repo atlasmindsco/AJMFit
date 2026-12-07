@@ -62,6 +62,14 @@ export interface FoodPreferences {
   setAt: string | null
 }
 
+/**
+ * What an unanswered form looks like. setAt null is the marker: it is the only
+ * thing that distinguishes "has told us nothing" from "has told us there are
+ * no restrictions", which look identical in every other field.
+ *
+ * This value is for a client with nothing on record. It is NOT a fallback for
+ * a failed read — see fetchPreferences.
+ */
 export const DEFAULT_PREFERENCES: FoodPreferences = {
   eatingPattern: 'none',
   allergens: [],
@@ -70,6 +78,28 @@ export const DEFAULT_PREFERENCES: FoodPreferences = {
   setAt: null,
 }
 
+/**
+ * Read a client's recorded preferences.
+ *
+ * THROWS ON A FAILED READ, deliberately, and that is the point of this
+ * function's shape. It used to end `if (error || !data) return
+ * DEFAULT_PREFERENCES`, which turned a database error into a value that is
+ * indistinguishable from "never asked" — and the caller acts on exactly that
+ * distinction. A client with a peanut allergy on record whose read failed
+ * would have been shown the whole 44-meal library unfiltered, with no
+ * allergy note, under the first-time heading "First, what do you eat?", and
+ * pressing Save on that blank form would have written allergens: [] and
+ * allergen_notes: null over their real answers. Silently, through the normal
+ * UI, with the erased record being the one that keeps them safe.
+ *
+ * Nobody can be hurt by it today: on 6 Dec 2026 one client has
+ * food_prefs_set_at and none has a single allergen recorded, so there is
+ * nothing to erase and nothing to mis-filter. It is fixed now because the
+ * cost of it appearing arrives with the first client who answers the form.
+ *
+ * A missing row still returns DEFAULT_PREFERENCES: that is a genuine "nothing
+ * recorded", not a failure to find out.
+ */
 export async function fetchPreferences(userId: string): Promise<FoodPreferences> {
   const db = await client()
   const { data, error } = await db
@@ -77,7 +107,8 @@ export async function fetchPreferences(userId: string): Promise<FoodPreferences>
     .select('eating_pattern, allergens, allergen_notes, food_dislikes, food_prefs_set_at')
     .eq('id', userId)
     .maybeSingle()
-  if (error || !data) return DEFAULT_PREFERENCES
+  if (error) throw error
+  if (!data) return DEFAULT_PREFERENCES
   return {
     eatingPattern: (data.eating_pattern as EatingPattern) ?? 'none',
     allergens: (data.allergens as Allergen[]) ?? [],

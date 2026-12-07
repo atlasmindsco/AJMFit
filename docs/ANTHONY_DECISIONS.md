@@ -1,9 +1,9 @@
-# Things waiting on Anthony — 6 December 2026
+# Things waiting on Anthony — 7 December 2026
 
-Eight items. None of them is a bug and none can be fixed by writing more code —
+Nine items. None of them is a bug and none can be fixed by writing more code —
 each one needs a decision, a message to a client, or someone filling in a form.
 
-Every number below was read out of the live database on 6 December, not
+Every number below was read out of the live database on 6 or 7 December, not
 remembered. Where something is uncertain it says so.
 
 Ordered by what I would do first.
@@ -236,6 +236,41 @@ fat and carbs that satisfies both. The real issue there is that the calorie
 target is very low, not that the macros are wrong, and that is a coaching
 conversation rather than something I should quietly adjust. The app now flags
 cases like these instead of staying silent about them.
+
+---
+
+## 9. Nobody has told the app what they can and cannot eat
+
+**Where it stands.** Read on 7 December. There is a food preferences form in
+the Meals tab — how you eat, allergies from a list of nine, anything else you
+cannot eat, foods you would rather not eat — and the meal library filters all
+44 meals on the answers. Of 18 clients, **one** has ever filled it in: Luis, on
+27 September, who set vegetarian and "Tofu" under dislikes. **Nobody has
+recorded a single allergy.** Not one allergen ticked, not one free-text note,
+across the whole roster.
+
+I do not think that means nobody has an allergy. It means nobody has been asked
+outside the app.
+
+**What the app does about it meanwhile.** It does not guess. A client who has
+never answered gets the form opened for them rather than a library quietly
+filtered on "no restrictions", and a free-text note says plainly that we cannot
+check the meals against it and they should read the ingredients themselves.
+I fixed one thing here today that was not safe: if the read of a client's
+preferences failed, the screen became indistinguishable from a first-time
+client's — unfiltered meal list, no allergy note, and a Save button that would
+have written their real answers away. Nobody could have been hurt by it yet,
+because there is nothing on file to erase. That is the only reason it was not
+urgent.
+
+**What I need.** Two things, and the first is quick. Does the onboarding
+conversation or your intake form already capture allergies somewhere I cannot
+see — a DM, a spreadsheet, your own notes? If so, those answers should be in
+here, and I would rather you or I typed them in than have the meal library keep
+assuming there are none. Second: is this form worth prompting clients about,
+or would you rather ask them yourself and have me put the answers in? Either
+is fine. What is not fine is leaving 44 meals filtering on nine allergy fields
+that no one has ever filled in.
 
 ---
 

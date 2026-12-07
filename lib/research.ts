@@ -93,12 +93,38 @@ export type Population =
   | 'women'
   | 'mixed'
 
+/**
+ * What kind of thing is being cited, because the identifiers differ and a
+ * schema that assumes a journal article makes the others untraceable.
+ *
+ * This was added on 7 Dec 2026 after RES-017 and RES-018 were recorded. The
+ * traceability checks required a DOI and a PMID of every entry, which is right
+ * for a paper and impossible for the other two: a National Academies consensus
+ * report has a DOI and no PMID, and a federal regulation has neither. Both were
+ * entered with empty strings, which collided in the "every PMID is unique"
+ * check and made formatCitation emit "PMID ." -- and the broken exit code in
+ * tools/verify-research.ts meant the four resulting failures went unreported.
+ */
+export type SourceType = 'journal' | 'report' | 'regulation'
+
 export interface Citation {
   title: string
   authors: string
+  /** Journal, publisher, or the code a regulation sits in. */
   journal: string
-  /** As printed by the publisher. */
+  /**
+   * The date the cited text was published or last amended, as the publisher
+   * gives it. For a continuously revised source such as the eCFR this is the
+   * amendment date of the version read, NOT the day it was read -- see
+   * `accessed` for that. A year alone is acceptable where that is all there is.
+   */
   published: string
+  /**
+   * When a continuously revised source was read. Null for a fixed publication,
+   * whose `published` date already identifies the text.
+   */
+  accessed?: string
+  sourceType: SourceType
   doi: string
   pmid: string
   /** Where the full text can be read without payment, when it can. */
@@ -156,6 +182,7 @@ export const FINDINGS: Finding[] = [
       journal: 'Medicine & Science in Sports & Exercise 58(4):851-872',
       published: '2026-04',
       doi: '10.1249/MSS.0000000000003897',
+      sourceType: 'journal',
       pmid: '41843416',
       openAccess: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/',
       licence: 'CC BY-NC-ND 4.0',
@@ -188,6 +215,7 @@ export const FINDINGS: Finding[] = [
       journal: 'British Journal of Sports Medicine 57(18):1211-1220',
       published: '2023-09',
       doi: '10.1136/bjsports-2023-106807',
+      sourceType: 'journal',
       pmid: '37414459',
       openAccess: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10579494/',
       licence: 'CC BY-NC',
@@ -220,6 +248,7 @@ export const FINDINGS: Finding[] = [
       journal: 'Journal of Strength and Conditioning Research 38(7):1330-1340',
       published: '2024-07',
       doi: '10.1519/JSC.0000000000004774',
+      sourceType: 'journal',
       pmid: '38595233',
       openAccess: null,
       licence: 'Copyright NSCA. Abstract read via NCBI E-utilities.',
@@ -249,6 +278,7 @@ export const FINDINGS: Finding[] = [
       journal: 'Journal of the International Society of Sports Nutrition 14:20',
       published: '2017-06-20',
       doi: '10.1186/s12970-017-0177-8',
+      sourceType: 'journal',
       pmid: '28642676',
       openAccess: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5477153/',
       licence: 'Open access, BMC',
@@ -280,6 +310,7 @@ export const FINDINGS: Finding[] = [
       journal: 'Journal of the International Society of Sports Nutrition 14:16',
       published: '2017-06-14',
       doi: '10.1186/s12970-017-0174-y',
+      sourceType: 'journal',
       pmid: '28630601',
       openAccess: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5470183/',
       licence: 'Open access, BMC',
@@ -310,6 +341,7 @@ export const FINDINGS: Finding[] = [
       journal: 'Sports Medicine 56(8):1955-1977',
       published: '2026-08',
       doi: '10.1007/s40279-026-02428-1',
+      sourceType: 'journal',
       pmid: '41951916',
       openAccess: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC13457283/',
       licence: 'Open access, Springer',
@@ -341,6 +373,7 @@ export const FINDINGS: Finding[] = [
       journal: 'Sports Medicine 54(9):2209-2231',
       published: '2024-09',
       doi: '10.1007/s40279-024-02069-2',
+      sourceType: 'journal',
       pmid: '38970765',
       openAccess: null,
       licence: 'Springer, subscription. Abstract read via NCBI E-utilities.',
@@ -371,6 +404,7 @@ export const FINDINGS: Finding[] = [
       journal: 'European Journal of Sport Science 17(8):983-993',
       published: '2017-09',
       doi: '10.1080/17461391.2017.1340524',
+      sourceType: 'journal',
       pmid: '28641044',
       openAccess: null,
       licence: 'Taylor & Francis, subscription. Abstract read via NCBI E-utilities.',
@@ -400,6 +434,7 @@ export const FINDINGS: Finding[] = [
       journal: 'Sports Medicine 56(6):1489-1512',
       published: '2026-06',
       doi: '10.1007/s40279-026-02401-y',
+      sourceType: 'journal',
       pmid: '41762427',
       openAccess: null,
       licence: 'Springer, subscription. Abstract read via NCBI E-utilities.',
@@ -430,6 +465,7 @@ export const FINDINGS: Finding[] = [
       journal: 'Scandinavian Journal of Medicine & Science in Sports 31(10):1866-1881',
       published: '2021-10',
       doi: '10.1111/sms.14006',
+      sourceType: 'journal',
       pmid: '34170576',
       openAccess: null,
       licence: 'Wiley. Abstract read via NCBI E-utilities.',
@@ -460,6 +496,7 @@ export const FINDINGS: Finding[] = [
       journal: 'Sports Medicine 52(7):1647-1666',
       published: '2022-07',
       doi: '10.1007/s40279-021-01636-1',
+      sourceType: 'journal',
       pmid: '35044672',
       openAccess: null,
       licence: 'Springer, subscription. Abstract read via NCBI E-utilities.',
@@ -489,6 +526,7 @@ export const FINDINGS: Finding[] = [
       journal: 'Nutrition Reviews 83(1):59-71',
       published: '2025-01',
       doi: '10.1093/nutrit/nuad168',
+      sourceType: 'journal',
       pmid: '38193357',
       openAccess: null,
       licence: 'Oxford University Press, subscription. Abstract read via NCBI E-utilities.',
@@ -521,6 +559,7 @@ export const FINDINGS: Finding[] = [
       journal: 'International Journal of Environmental Research and Public Health 19(21):14048',
       published: '2022-10',
       doi: '10.3390/ijerph192114048',
+      sourceType: 'journal',
       pmid: '36360927',
       openAccess: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9657634/',
       licence: 'Open access, MDPI',
@@ -551,6 +590,7 @@ export const FINDINGS: Finding[] = [
       journal: 'Nutrients 14(4):856',
       published: '2022-02',
       doi: '10.3390/nu14040856',
+      sourceType: 'journal',
       pmid: '35215506',
       openAccess: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8878406/',
       licence: 'Open access, MDPI',
@@ -581,6 +621,7 @@ export const FINDINGS: Finding[] = [
       journal: 'Journal of the International Society of Sports Nutrition 11:20',
       published: '2014-05-12',
       doi: '10.1186/1550-2783-11-20',
+      sourceType: 'journal',
       pmid: '24864135',
       openAccess: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4033492/',
       licence: 'Open access, BMC',
@@ -610,6 +651,7 @@ export const FINDINGS: Finding[] = [
       journal: 'Nutrients 13(9):3255',
       published: '2021-09-18',
       doi: '10.3390/nu13093255',
+      sourceType: 'journal',
       pmid: '34579132',
       openAccess: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8471721/',
       licence: 'Open access, MDPI',
@@ -640,7 +682,11 @@ export const FINDINGS: Finding[] = [
         'Institute of Medicine (US), Food and Nutrition Board, Panel on Macronutrients',
       journal: 'National Academies Press, Washington DC. Consensus Study Report',
       published: '2005',
+      sourceType: 'report',
       doi: '10.17226/10490',
+      // A National Academies consensus report is not indexed in PubMed as an
+      // article. Its stable identifiers are the DOI above and the NCBI
+      // Bookshelf id NBK56068, which the openAccess link resolves to.
       pmid: '',
       openAccess: 'https://www.ncbi.nlm.nih.gov/books/NBK56068/table/summarytables.t5/',
       licence:
@@ -652,11 +698,11 @@ export const FINDINGS: Finding[] = [
     participantExperience:
       'The general adult population of the United States and Canada. Not athletes, and not people in a deliberate caloric deficit.',
     outcome:
-      'THE SOURCE FOR THE THRESHOLDS THIS CODEBASE HAD BEEN INVENTING. Three things it gives, read off the Food and Nutrition Board summary tables on 6 Dec 2026. First, the Acceptable Macronutrient Distribution Ranges as percentages of energy for adults 19+: FAT 20-35, protein 10-35, carbohydrate 45-65, with n-6 polyunsaturated fat (linoleic acid) 5-10 and n-3 (alpha-linolenic acid) 0.6-1.2. Second, the essential fatty acid requirements, which are the only fat figures given in grams: linoleic acid Adequate Intake 17 g/day for men 19-50 and 14 g/day for men 51+, 12 g/day for women 19-50 and 11 g/day for women 51+; alpha-linolenic acid 1.6 g/day for men and 1.1 g/day for women at every adult age. Third, and the most load-bearing single number: the carbohydrate RDA of 130 g/day for all adults, set from the brain’s glucose requirement. THE MOST IMPORTANT ENTRY IS A BLANK ONE. Total fat for adults is listed as "ND" -- not determined -- with no EAR, no RDA, no Adequate Intake and no Tolerable Upper Intake Level. The committee set no minimum for total fat, and explicitly set no UL because no intake level of fat has a defined adverse effect.',
+      'THE SOURCE FOR THE THRESHOLDS THIS CODEBASE HAD BEEN INVENTING. Read off the Food and Nutrition Board summary tables on 6 Dec 2026. The Acceptable Macronutrient Distribution Ranges, as percentages of energy for adults 19+: FAT 20-35, protein 10-35, carbohydrate 45-65, with n-6 polyunsaturated fat (linoleic acid) 5-10 and n-3 (alpha-linolenic acid) 0.6-1.2. The essential fatty acid requirements, the only fat figures given in grams: linoleic acid Adequate Intake 17 g/day for men 19-50 and 14 g/day for men 51+, 12 g/day for women 19-50 and 11 g/day for women 51+; alpha-linolenic acid 1.6 g/day for men and 1.1 g/day for women at every adult age. And the most load-bearing single number: the carbohydrate RDA of 130 g/day for all adults, set from the brain’s glucose requirement. THE MOST IMPORTANT ENTRY IS A BLANK ONE. Total fat for adults is listed as "ND" -- not determined -- with no EAR, no RDA, no Adequate Intake and no Tolerable Upper Intake Level. The committee set no minimum for total fat, and explicitly set no UL because no intake level of fat has a defined adverse effect.',
     practicalRecommendation:
       'An "essential intake floor" for TOTAL FAT has no counterpart here, which is what the 3 Dec search was looking for and could not find: the thing does not exist. What exists is a requirement for two specific fatty acids, in grams, totalling 18.6 g/day for an adult man aged 19-50 and 13.1 g/day for a woman, plus a percentage band for the total. A fat prescription is therefore judged on its share of energy, not on grams per pound of bodyweight. Note also that the bands are a useful CHECK and a poor PRESCRIPTION for this app’s clients: the protein ceiling of 35% of energy is below what the sports-nutrition literature asks of a trained client in a deficit, which is CONF-003.',
     limitations:
-      'Graded consensus rather than strong, and the grade matters. The AMDRs are chronic-disease-risk ranges for a general population, derived partly from observed intake distributions rather than from measured requirements, and the linoleic and alpha-linolenic Adequate Intakes are explicitly set from MEDIAN US INTAKES rather than from a requirement estimate -- an AI is what the committee uses when the evidence will not support an EAR. The carbohydrate figure is the exception and is a genuine RDA. The report is twenty-one years old, and the National Academies published a letter report in 2024 (PMID 39680697) reconsidering whether the AMDR concept still belongs in the DRI framework, which is worth reading before leaning hard on the band edges. Nothing here is specific to resistance training, to a caloric deficit, or to anyone the health screen blocks.',
+      'Graded consensus rather than strong, and the grade matters. The AMDRs are chronic-disease-risk ranges for a general population, derived partly from observed intake distributions rather than from measured requirements, and the linoleic and alpha-linolenic Adequate Intakes are explicitly set from MEDIAN US INTAKES rather than from a requirement estimate -- an AI is what the committee uses when the evidence will not support an EAR. The carbohydrate figure is the exception and is a genuine RDA. The report is twenty-one years old, and the National Academies published a letter report in 2024 (PMID 39680697) reconsidering whether the AMDR concept still belongs in the DRI framework -- worth reading before leaning on the band edges. Nothing here is specific to resistance training or to a deficit.',
     grade: 'consensus',
     contraindications:
       'The adult bands do not apply to children, who have their own (fat 30-40% at 1-3 years, 25-35% at 4-18), nor to pregnancy or lactation, which have their own values. None of that is relevant to AJM Fit, which prescribes to adults only -- but it is the reason the adult row is the one to cite and not the table as a whole.',
@@ -671,8 +717,19 @@ export const FINDINGS: Finding[] = [
       title:
         '21 CFR 101.9(g) — Nutrition labeling of food: compliance. Paragraphs (g)(4)(ii) and (g)(5)',
       authors: 'US Food and Drug Administration, Code of Federal Regulations, Title 21',
-      journal: 'Electronic Code of Federal Regulations (current edition)',
-      published: 'current as read 2026-12-06',
+      journal: 'Electronic Code of Federal Regulations, Title 21',
+      // The date section 101.9 was last AMENDED, which is what identifies the
+      // text that was read. Verified on 7 Dec 2026 against the eCFR versioner
+      // API (/api/versioner/v1/versions/title-21?part=101&section=101.9),
+      // whose newest content version for 101.9 carries amendment_date
+      // 2023-05-24, issued through 2026-10-27. The first draft of this entry
+      // put "current as read 2026-12-06" here, which conflates the text with
+      // the day somebody looked at it: had the section been amended since,
+      // nothing in the record would have said which version the 25% threshold
+      // was reasoned from.
+      published: '2023-05-24',
+      accessed: '2026-12-06',
+      sourceType: 'regulation',
       doi: '',
       pmid: '',
       openAccess: 'https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101/subpart-A/section-101.9',
@@ -937,6 +994,15 @@ export const ALIGNMENT: RuleAlignment[] = [
     note:
       'RES-010 is the clearest single result in this whole knowledge base: full range beat partial for strength (ES 0.56, p=0.004) and lower-limb hypertrophy (ES 0.88, p=0.027), and RES-001 independently asks for a complete range of motion. The cues already coach it. The qualifier in "depth you can control" is the right one rather than a hedge: the finding is about range a client owns, and nothing here supports pushing someone deeper than they can control.',
   },
+  {
+    rule: 'lib/nutrition-adjustment.ts, the whole engine: whether it has ever been applied to anybody',
+    current:
+      'The weekly review reads body_metrics, requires two weigh-ins in each of two fortnight windows, and proposes a calorie change. It is scheduled and it runs.',
+    findings: ['RES-012', 'RES-016'],
+    alignment: 'supported',
+    note:
+      'ADDED 7 DEC 2026, AND IT IS NOT A CLAIM ABOUT EVIDENCE. Every threshold in this engine is sourced and tools/verify-adjustment.ts covers all seven verdicts and all seven escalation codes; that suite has passed throughout. This entry records that none of it had reached a single client. The engine ran for real on Monday 30 November 2026 and wrote "8 reviewed, 0 proposed, 0 applied, 0 escalated" to cron_runs -- which reads as a clean pass over the roster and was in fact eight clients it could not evaluate. A dry run on 6 December gave the same reason for all eight: seven had no weigh-ins at all and the eighth had one per window where two are needed. The cause was in neither the engine nor the evidence. /api/nutrition/setup and /api/nutrition/update wrote the weight a client typed to users.current_weight and never to body_metrics, the table lib/body-metrics.ts says in its own header exists BECAUSE that scalar is overwritten on every update. Six of the seven clients with a weight on file had updated it, Anthony as recently as 5 December, and the engine could see none of it. Fixed by lib/weigh-ins.ts, called from both routes, with tools/verify-weigh-in-path.ts as the tripwire -- a source-level one, because a pure-function suite cannot tell you a route stopped calling it, which is exactly how this survived. NO BACKFILL IS POSSIBLE and that is the part to carry forward: one current_weight per client is a point, not a history, and dating it to manufacture two windows would be fabricating the measurements the engine reasons from. The engine therefore still proposes nothing until clients weigh in afresh, and the Monday run on 7 December will report "0 proposed" again for the same reason it did on 30 November. THE GENERAL LESSON, recorded because it is the third time this phase: a rule being correct, sourced and covered by a green suite says nothing about whether it is connected to anything.',
+  },
 ]
 
 /* ── What we looked for and did not find ───────────────────────────────── */
@@ -1007,8 +1073,32 @@ export function alignmentsNeedingReview(): RuleAlignment[] {
 }
 
 /** A citation a client or coach could actually look up. */
+/**
+ * The one identifier that must be unique across the whole knowledge base.
+ *
+ * Two findings pointing at the same source is a real error -- it double-counts
+ * one paper as two pieces of agreement -- and this is what makes it detectable
+ * for every kind of source rather than only for papers. It used to be checked
+ * by requiring every PMID to be distinct, which meant the two entries without
+ * a PMID collided with each other on the empty string.
+ */
+export function citationKey(c: Citation): string {
+  if (c.sourceType === 'journal') return `pmid:${c.pmid}`
+  if (c.sourceType === 'report') return `doi:${c.doi}`
+  // A regulation has neither, so the citation itself is the identifier.
+  return `cfr:${c.title}`
+}
+
 export function formatCitation(c: Citation): string {
-  return `${c.authors.split(',')[0]} et al. ${c.title}. ${c.journal}, ${c.published}. doi:${c.doi}. PMID ${c.pmid}.`
+  const head = `${c.authors.split(',')[0]} et al. ${c.title}. ${c.journal}, ${c.published}.`
+  // Only print an identifier that exists. Appending "doi:. PMID ." to a
+  // regulation produced a citation that looked broken and, worse, passed a
+  // check that asked whether the string contained the (empty) pmid.
+  const bits: string[] = []
+  if (c.doi) bits.push(`doi:${c.doi}`)
+  if (c.pmid) bits.push(`PMID ${c.pmid}`)
+  if (!c.doi && !c.pmid && c.accessed) bits.push(`read ${c.accessed}`)
+  return bits.length ? `${head} ${bits.join('. ')}.` : head
 }
 
 /**

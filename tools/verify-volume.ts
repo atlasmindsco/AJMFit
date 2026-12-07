@@ -291,3 +291,7 @@ ok_('  every divergence names both sides and a ratio',
   `${found.length} checked`)
 
 console.log('\n' + (fail === 0 ? 'ALL VOLUME CHECKS PASSED' : `*** ${fail} FAILURES ***`))
+// The sweep that runs these suites decides pass or fail from the exit code,
+// so a suite that counts a failure and then exits 0 is a suite whose failures
+// nobody sees. This file had no exit at all.
+process.exit(fail === 0 ? 0 : 1)

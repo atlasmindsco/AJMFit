@@ -392,3 +392,7 @@ ok_('absolute_floor quotes the right number for him',
   clampExplanation('absolute_floor', 'male').slice(0, 62))
 
 console.log('\n' + (fail === 0 ? 'ALL NUTRITION GOAL CHECKS PASSED' : `*** ${fail} FAILURES ***`))
+// The sweep that runs these suites decides pass or fail from the exit code,
+// so a suite that counts a failure and then exits 0 is a suite whose failures
+// nobody sees. This file had no exit at all.
+process.exit(fail === 0 ? 0 : 1)
