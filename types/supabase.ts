@@ -87,6 +87,7 @@ export interface Database {
           fats: number
           serving_size: string | null
           source: string | null
+          confidence: string | null
           created_at: string
         }
         Insert: {
@@ -101,6 +102,7 @@ export interface Database {
           fats?: number
           serving_size?: string | null
           source?: string | null
+          confidence?: string | null
           created_at?: string
         }
         Update: {
@@ -115,6 +117,7 @@ export interface Database {
           fats?: number
           serving_size?: string | null
           source?: string | null
+          confidence?: string | null
         }
       }
       daily_logs: {
