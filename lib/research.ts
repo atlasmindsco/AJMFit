@@ -664,6 +664,36 @@ export const FINDINGS: Finding[] = [
       'A national academy consensus report. Conflicts of interest are managed through the National Academies’ own process rather than declared per author.',
     lastReviewed: '2026-12-06',
   },
+  {
+    id: 'RES-018',
+    topic: 'how far a food label may legally be from the food, which bounds how far two numbers on one label may be from each other',
+    citation: {
+      title:
+        '21 CFR 101.9(g) — Nutrition labeling of food: compliance. Paragraphs (g)(4)(ii) and (g)(5)',
+      authors: 'US Food and Drug Administration, Code of Federal Regulations, Title 21',
+      journal: 'Electronic Code of Federal Regulations (current edition)',
+      published: 'current as read 2026-12-06',
+      doi: '',
+      pmid: '',
+      openAccess: 'https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101/subpart-A/section-101.9',
+      licence: 'US federal regulation. Public domain as a work of the US government.',
+    },
+    design: 'position_stand',
+    populations: ['healthy_adults'],
+    sampleSize: null,
+    participantExperience: 'Not a study. A regulatory compliance standard for packaged food sold in the United States.',
+    outcome:
+      'The regulation bounds a label’s accuracy ASYMMETRICALLY, by nutrient, and the two halves are read off the text directly. (g)(5): a food declaring calories, total sugars, total fat, saturated fat, trans fat, cholesterol or sodium is misbranded if the measured content is "greater than 20 percent in excess of the value for that nutrient declared on the label" -- so those may not be UNDERSTATED by more than a fifth. (g)(4)(ii): a naturally occurring (Class II) vitamin, mineral, protein, total carbohydrate, dietary fibre or mono/polyunsaturated fat "must be at least equal to 80 percent of the value for that nutrient declared on the label" -- so those may not be OVERSTATED by more than a fifth. Class I nutrients, meaning those added to a fortified or fabricated food, are held to 100% of the declared value. (g)(6) then allows "reasonable excesses" of protein and carbohydrate and "reasonable deficiencies" of calories and fat within good manufacturing practice, which is to say the permitted error runs the other way without a numeric bound at all.',
+    practicalRecommendation:
+      'Used here for ONE narrow purpose: to say what size of internal disagreement in a logged food is explainable and what size is not. BE CLEAR ABOUT WHAT THIS DOES NOT COVER. The regulation bounds a label against the food in the packet; it says nothing about a label’s calorie figure against that same label’s own macronutrients, which is what lib/food-log-quality.ts reconcile() compares. The inference is only this: if calories may legitimately sit 20% below the truth while protein and carbohydrate may legitimately sit 20% above it, then two figures printed on one label can disagree with each other by around a fifth without anything being wrong, and a disagreement much past that is not explained by labelling allowance. That is why the warning threshold is 25% and not 10%. It is a bound on the explanation, not a finding about nutrition.',
+    limitations:
+      'A legal tolerance, not evidence about anything physiological, and the grade reflects that rather than the authority of the source. It applies to packaged food sold in the US, so it says nothing about a restaurant meal, a home-cooked dish, or a model’s estimate of either -- which between them are most of what AJM Fit’s clients log. It also does not license the 10% note threshold, which remains ours: nothing in the regulation suggests 10% is where a figure becomes worth a second look. And it bounds the DECLARED value, so a food whose label is itself wrong in the permitted direction is compliant and still wrong.',
+    grade: 'consensus',
+    contraindications:
+      'Must not be read as saying a 24% internal disagreement is fine. It says such a row cannot be called a labelling error with confidence, which is a different and much weaker claim.',
+    conflicts: 'None. A federal regulation.',
+    lastReviewed: '2026-12-06',
+  },
 ]
 
 /* ── Where the sources disagree (brief section 3) ──────────────────────── */
@@ -880,6 +910,15 @@ export const ALIGNMENT: RuleAlignment[] = [
     alignment: 'above_evidence',
     note:
       'More cautious than the detraining evidence requires, and defensibly so. RES-013 found no significant loss of muscle SIZE even after 12-24 weeks away, which is six to twelve times longer than our 14-day trigger. But it measures size, in older adults, and nothing else. What a deload on a comeback session protects against is not atrophy: it is a client loading their old weight with weeks-stale technique and unprepared connective tissue. The paper cannot speak to that, so it does not license relaxing these numbers. It does say something useful for the client-facing copy: their muscle has not gone, and "it will come back faster than you think" is well founded.',
+  },
+  {
+    rule: 'lib/food-log-quality.ts reconcile(): the 10% note and 25% warning thresholds',
+    current:
+      'A logged food whose stated calories differ from its own macros at 4/4/9 by more than 10% is noted, and by more than 25% is warned about. Neither number is corrected.',
+    findings: ['RES-018'],
+    alignment: 'supported',
+    note:
+      'ADDED 6 DEC 2026, along with the module. THE WARNING IS SOURCED AND THE NOTE IS NOT, and the distinction is the whole content of this entry. RES-018 bounds a US label asymmetrically: calories and fat may not be understated by more than 20% of the declared value, while naturally occurring protein and carbohydrate may not be overstated by more than 20%. Two figures on one label can therefore disagree with each other by around a fifth with nothing wrong, and past that labelling allowance stops explaining it — which is where the 25% comes from. WHAT THE CITATION DOES NOT COVER, stated because the inference is a step longer than it looks: the regulation bounds a label against the food in the packet, not a label’s calories against its own macros, and it covers packaged US food rather than a restaurant meal, a home-cooked dish or a model’s estimate of either — which between them are most of what AJM Fit’s clients log. It bounds the explanation, not the threshold. The 10% note is ours and nothing suggests it; it is set from the live distribution, where the median disagreement across 205 rows is 3.5% and p90 is 17.8%. MEASURED: 31 rows note, 14 warn. The worst states 450 calories against macros summing to 924. Splitting those 205 rows by whether the food name looks model-composed, the dish-style names average 26.1% off and everything else averages 6.9% — 3.8x — which is the measurement that justified recording provenance on the row at all.',
   },
   {
     rule: 'lib/nutrition-goals.ts LOW_CARB_GRAMS',

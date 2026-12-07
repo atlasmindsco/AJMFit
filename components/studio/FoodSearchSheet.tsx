@@ -227,6 +227,11 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
         carbs: preview.carbs,
         fats: preview.fats,
         servingSize: servingLabel,
+        // /api/food-search queries USDA FoodData Central directly — no model
+        // in the path at all — and preview scales those macros to the serving
+        // the client picked. Arithmetic on a database figure is still a
+        // database figure.
+        source: 'usda',
       })
       onAdded(log)
       setJustAdded(selected.name)

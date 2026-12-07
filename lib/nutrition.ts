@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import { localDate, localDateDaysAgo } from '@/lib/dates'
+import type { FoodLogSource } from '@/lib/food-log-quality'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any
@@ -27,7 +28,18 @@ export interface FoodLogRow {
   carbs: number
   fats: number
   serving_size: string | null
+  /**
+   * Null on the 214 rows written before 6 Dec 2026, and on nothing written
+   * since. Carried on the row rather than looked up separately so that any
+   * surface showing a logged food can say where its numbers came from.
+   */
+  source: string | null
+  confidence: string | null
 }
+
+/** Every food_logs read uses this, so provenance can never be dropped by one caller. */
+const FOOD_LOG_COLUMNS =
+  'id, meal_id, food_name, calories, protein, carbs, fats, serving_size, source, confidence'
 
 export interface NutritionTotals {
   calories: number
@@ -173,7 +185,7 @@ export async function fetchTodaysLogs(userId: string): Promise<FoodLogRow[]> {
   const today = localDate()
   const { data, error } = await db
     .from('food_logs')
-    .select('id, meal_id, food_name, calories, protein, carbs, fats, serving_size')
+    .select(FOOD_LOG_COLUMNS)
     .eq('user_id', userId)
     .eq('date', today)
     .order('created_at', { ascending: true })
@@ -190,6 +202,21 @@ export interface AddFoodInput {
   carbs: number
   fats: number
   servingSize?: string
+  /**
+   * Where these numbers came from. REQUIRED, and required on purpose.
+   *
+   * The recognition pipeline has always returned this and the add form has
+   * always shown it to the client as a badge, but addFoodLog did not accept
+   * it, so all 214 rows written before 6 Dec 2026 are null. Making it a
+   * required field rather than an optional one is the whole fix: an optional
+   * parameter is one a new logging path forgets, and forgetting is exactly
+   * what happened for the first 214 rows.
+   *
+   * Vocabulary and meaning: lib/food-log-quality.ts FOOD_LOG_SOURCES.
+   */
+  source: FoodLogSource
+  /** high / medium / low from the pipeline. Null for a lookup or a typed entry. */
+  confidence?: 'high' | 'medium' | 'low' | null
 }
 
 export async function addFoodLog(input: AddFoodInput): Promise<FoodLogRow> {
@@ -204,13 +231,17 @@ export async function addFoodLog(input: AddFoodInput): Promise<FoodLogRow> {
       carbs: input.carbs,
       fats: input.fats,
       serving_size: input.servingSize ?? null,
+      source: input.source,
+      // Only meaningful for an estimate. A USDA row has no confidence to
+      // report and storing 'high' for one would imply the pipeline said so.
+      confidence: input.confidence ?? null,
       // Must be stamped explicitly. Left out, the column falls back to the
       // database default current_date, which is UTC on Supabase — so an
       // evening entry was filed under tomorrow and vanished from today the
       // moment it was saved.
       date: localDate(),
     })
-    .select('id, meal_id, food_name, calories, protein, carbs, fats, serving_size')
+    .select(FOOD_LOG_COLUMNS)
     .single()
   if (error || !data) throw error ?? new Error('Failed to add food')
   return data as FoodLogRow
@@ -239,9 +270,17 @@ export async function updateFoodLog(input: UpdateFoodInput): Promise<FoodLogRow>
       carbs: input.carbs,
       fats: input.fats,
       serving_size: input.servingSize ?? null,
+      // A hand edit IS a change of provenance, and the most common reason for
+      // one is that the looked-up numbers were wrong for what was actually
+      // eaten. Leaving the row claiming 'usda' after a client has overwritten
+      // the figures would make the provenance a lie, which is worse than the
+      // null it replaced. Confidence goes with it: the pipeline's confidence
+      // in its own estimate says nothing about a number a person typed.
+      source: 'edited' satisfies FoodLogSource,
+      confidence: null,
     })
     .eq('id', input.id)
-    .select('id, meal_id, food_name, calories, protein, carbs, fats, serving_size')
+    .select(FOOD_LOG_COLUMNS)
     .single()
   if (error || !data) throw error ?? new Error('Failed to update food')
   return data as FoodLogRow

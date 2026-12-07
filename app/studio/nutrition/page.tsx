@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { getCurrentUserId } from '@/lib/current-user'
+import { needsEstimateMark, sourceLabel, type FoodLogSource } from '@/lib/food-log-quality'
 import ResumeSession from '@/components/studio/ResumeSession'
 import MacroRing from '@/components/ui/MacroRing'
 import { remaining, eatenLine } from '@/lib/remaining'
@@ -135,6 +136,7 @@ export default function NutritionPage() {
   const [analysisError, setAnalysisError] = useState<string | null>(null)
   const [analysisSource, setAnalysisSource] = useState<'usda' | 'mixed' | 'gpt' | 'off' | null>(null)
   const [analysisComponents, setAnalysisComponents] = useState<Array<{ name: string; grams: number; source: 'usda' | 'gpt' | 'off' }>>([])
+  const [analysisConfidence, setAnalysisConfidence] = useState<'high' | 'medium' | 'low' | null>(null)
   const [typedLookupActive, setTypedLookupActive] = useState(false)
   /** Amount and unit are chosen separately; the stored serving string is built from them. */
   const [servingAmount, setServingAmount] = useState('1')
@@ -242,6 +244,7 @@ export default function NutritionPage() {
     setAddForm({ name: '', calories: '', protein: '', carbs: '', fats: '', serving: '', quantity: '1' })
     setAddingToMeal(null)
     setAnalysisSource(null)
+    setAnalysisConfidence(null)
     setAnalysisError(null)
     setAnalysisComponents([])
     macroFieldsTouchedRef.current = false
@@ -270,20 +273,49 @@ export default function NutritionPage() {
     }
   }
 
+  /**
+   * What to record as the provenance of a hand-submitted row.
+   *
+   * Three cases, and the middle one is the one worth having. If a lookup
+   * filled the fields and the client then changed them, the row's numbers are
+   * no longer the lookup's, so recording 'usda' would be false. The ref that
+   * tells us this already exists — runTypedLookup refuses to overwrite
+   * hand-edited fields — so the distinction costs nothing to capture.
+   */
+  const resolveAddSource = (): FoodLogSource => {
+    if (!analysisSource) return 'manual'
+    return macroFieldsTouchedRef.current ? 'edited' : analysisSource
+  }
+
   const handleAddFood = async (mealId: string) => {
     if (!userId) return
     if (!addForm.name.trim()) return
+
+    // A BLANK CALORIE FIELD IS NOT ZERO CALORIES. This used to read
+    // `parseInt(addForm.calories) || 0`, so submitting the form with the
+    // macro fields empty wrote a row of four zeros that is indistinguishable
+    // from a genuine zero-calorie food. Nine live rows look like that, and at
+    // least one of them — a vanilla syrup at 0 calories — certainly is not.
+    // A real zero-calorie food still logs fine: type 0.
+    const calories = addForm.calories.trim() === '' ? NaN : Number(addForm.calories)
+    if (!Number.isFinite(calories) || calories < 0) {
+      setAnalysisError('Add a calorie number for this food, or 0 if it really has none.')
+      return
+    }
+
     setSubmitting(true)
     try {
       const newLog = await addFoodLog({
         userId,
         mealId,
         foodName: addForm.name.trim(),
-        calories: parseInt(addForm.calories) || 0,
+        calories: Math.round(calories),
         protein: parseFloat(addForm.protein) || 0,
         carbs: parseFloat(addForm.carbs) || 0,
         fats: parseFloat(addForm.fats) || 0,
         servingSize: addForm.serving.trim() || undefined,
+        source: resolveAddSource(),
+        confidence: analysisConfidence,
       })
       setLogs((prev) => [...prev, newLog])
       resetAddState()
@@ -316,6 +348,10 @@ export default function NutritionPage() {
         carbs: Number(food.carbs),
         fats: Number(food.fats),
         servingSize: food.serving_size ?? undefined,
+        // Copied from the client's own earlier logging of this food, so the
+        // numbers were not looked up again. The earlier row carries whatever
+        // provenance it had; this one records how it got here.
+        source: 'repeat',
       })
       setLogs((prev) => [...prev, newLog])
       fetchRecentFoods(userId, 10).then(setUsualFoods).catch(() => {})
@@ -398,6 +434,7 @@ export default function NutritionPage() {
         fats: String(data.fats),
       }))
       setAnalysisSource(data.source)
+      setAnalysisConfidence(data.confidence ?? null)
       setAnalysisComponents(data.components ?? [])
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Could not analyze photo'
@@ -452,6 +489,7 @@ export default function NutritionPage() {
           setServingUnit(parsed.unit)
         }
         setAnalysisSource(data.source)
+        setAnalysisConfidence(data.confidence ?? null)
         setAnalysisComponents(data.components ?? [])
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return
@@ -513,6 +551,7 @@ export default function NutritionPage() {
         fats: String(data.fats),
       }))
       setAnalysisSource(data.source)
+      setAnalysisConfidence(data.confidence ?? null)
       setAnalysisComponents(data.components ?? [])
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Could not look up barcode'
@@ -926,6 +965,24 @@ export default function NutritionPage() {
                                               {item.food_name}
                                               {item.serving_size && (
                                                 <span className="text-brand-slate text-caption ml-1">({item.serving_size})</span>
+                                              )}
+                                              {/*
+                                                Say so when a number is an estimate.
+                                                The add form has always shown a badge
+                                                at the moment of entry; once the row
+                                                was saved it looked exactly like a
+                                                looked-up one. A single dot, titled,
+                                                not a second badge — a logged day
+                                                should stay readable at a glance.
+                                              */}
+                                              {needsEstimateMark(item.source) && (
+                                                <span
+                                                  className="text-brand-slate text-caption ml-1 cursor-help"
+                                                  title={sourceLabel(item.source)}
+                                                  aria-label={sourceLabel(item.source)}
+                                                >
+                                                  ·&nbsp;est.
+                                                </span>
                                               )}
                                             </>
                                           )}
