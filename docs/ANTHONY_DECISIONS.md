@@ -1,6 +1,6 @@
 # Things waiting on Anthony — 6 December 2026
 
-Seven items. None of them is a bug and none can be fixed by writing more code —
+Eight items. None of them is a bug and none can be fixed by writing more code —
 each one needs a decision, a message to a client, or someone filling in a form.
 
 Every number below was read out of the live database on 6 December, not
@@ -178,6 +178,64 @@ tidy-up.
 
 **What I need.** The answer on the licence, the answer on visibility, and then
 a go-ahead on the force-push if it is needed.
+
+---
+
+## 8. Two clients' macros would change if you recalculate, and I would like a yes first
+
+**What happened.** The app worked out fat by taking the higher of two numbers:
+27.5% of your calories, or 0.3 grams per pound of bodyweight. The second one
+was meant to guarantee a minimum of "essential" fat. It was written by us and
+had no source, and three days of searching for one came up empty.
+
+It turns out there is nothing to find. The Institute of Medicine, which sets
+the official US nutrient reference values, lists a minimum for total fat as
+**"not determined"** — there is no official minimum, because the body's actual
+requirement is for two specific fats (linoleic and alpha-linolenic acid), and
+those are needed in much smaller amounts. About 13 grams a day for a woman. The
+old rule was prescribing up to 60.
+
+So the rule was deleted. Fat is now simply 27.5% of calories, which still
+leaves nearly three times the real requirement even at the very lowest calorie
+target the app will ever set.
+
+**What it changes.** Nothing, until you run a recalculation. Everyone's stored
+numbers stay exactly as they are. Two clients' macros move because of this
+change specifically — these are the two whose calorie target would not move at
+all, so the whole difference is the deleted rule:
+
+| Client | Fat | Carbs |
+|---|---|---|
+| Allison Lee | 49 g → 43 g | 86 g → 99 g |
+| Alexandro Martinez | 78 g → 76 g | 203 g → 207 g |
+
+Both move in the direction the research points. Allison's old fat target was
+31.5% of her calories, higher than her share should be, and it was crowding out
+carbohydrate she had too little of.
+
+**Be aware that a recalculation would move more than those two.** Five other
+clients' calories would also change — Anthony Martin 2575 → 2675, Demo 2600 →
+2775, John Luis Espada 2500 → 2450, luisrobleslopez256 3200 → 3275, Rich Homie
+Twan 2600 → 2450 — and that has nothing to do with this change. Their stored
+targets are simply old: they were calculated from weights and activity levels
+that have since been updated. Demo's protein also drops 190 g → 139 g for the
+same reason. Those were already waiting for a recalculation before today.
+
+**What I need.** A yes before I run the recalculation, because it changes real
+people's numbers. The dry run is read-only and writes nothing:
+`node "tools/ops/nutrition-recalc-report.mjs"`. I extended it today to show fat
+and carbohydrate, which it did not print before — so this change would have
+been invisible in the report that exists to catch exactly this.
+
+**One thing I found and did not change.** Allison's protein is 44% of her
+calories and Alexandro's is 40%. The official range stops at 35%, but the
+sports-nutrition research asks for *more* protein than that for someone losing
+fat, not less — the two sets of guidance genuinely disagree, and they are
+written for different people. At 1,400 calories there is no split of protein,
+fat and carbs that satisfies both. The real issue there is that the calorie
+target is very low, not that the macros are wrong, and that is a coaching
+conversation rather than something I should quietly adjust. The app now flags
+cases like these instead of staying silent about them.
 
 ---
 

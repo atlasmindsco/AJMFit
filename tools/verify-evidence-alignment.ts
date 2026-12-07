@@ -23,7 +23,12 @@
  * Nothing here asserts the evidence is right. It asserts we have not lost
  * track of where we stand against it.
  */
-import { deriveMacros, calculateNutritionTargets, type NutritionGoalSetup } from '../lib/nutrition-goals.ts'
+import {
+  deriveMacros,
+  calculateNutritionTargets,
+  AMDR_PCT_OF_ENERGY,
+  type NutritionGoalSetup,
+} from '../lib/nutrition-goals.ts'
 import { SHIPPED_FLOOR } from '../lib/program-health.ts'
 import { SPLIT_OPTIONS, splitsFor } from '../lib/splits.ts'
 import { nextTarget, type TargetContext } from '../lib/progression.ts'
@@ -282,17 +287,24 @@ for (let cals = 1200; cals <= 3600; cals += 25) {
   const m = deriveMacros(cals, 180, 175, 'lose_fat')
   if (!m.lowCarb) { flipAt = m.carbGrams; break }
 }
-ok_('the flag flips at 100 g of carbohydrate', flipAt !== null && flipAt >= 100 && flipAt < 125,
+ok_('the flag flips at the 130 g carbohydrate RDA', flipAt !== null && flipAt >= 130 && flipAt < 155,
   `first non-flagged week carries ${flipAt} g`)
 ok_('RES-014 gives a SETS threshold, not a gram one',
   /10 sets per muscle group/i.test(findingById('RES-014')?.outcome ?? ''),
   'the review found carbohydrate irrelevant up to ~10 sets per muscle group in a fed state')
-ok_('recorded as below_evidence, not unsupported',
-  ALIGNMENT.find((a) => a.rule.includes('LOW_CARB_GRAMS'))?.alignment === 'below_evidence',
-  'RES-016 gives 2-5 g/kg bodyweight, so 100 g is below the band rather than unsourced -- the flag fires late, not spuriously')
-ok_('  and 100 g really is below the band for a typical client',
-  100 < 2 * 80,
-  '2 g/kg for an 80 kg client is 160 g; the flag triggers at 100')
+ok_('RES-017 is where the 130 comes from, and it is an RDA not an AI',
+  /130 g\/day for all adults/i.test(findingById('RES-017')?.outcome ?? '') &&
+    /carbohydrate RDA/i.test(findingById('RES-017')?.outcome ?? ''),
+  'the only macronutrient floor in the DRI tables that is a full RDA')
+ok_('recorded as supported now the threshold is sourced',
+  ALIGNMENT.find((a) => a.rule.includes('LOW_CARB_GRAMS'))?.alignment === 'supported',
+  'raised from an invented 100 to the IOM 130 g RDA on 6 Dec 2026')
+ok_('  and the entry says it was raised rather than quietly replaced',
+  /RAISED FROM 100 TO 130/.test(ALIGNMENT.find((a) => a.rule.includes('LOW_CARB_GRAMS'))?.note ?? ''),
+  'the history of a threshold matters as much as its value')
+ok_('  and 130 g is still below the performance band for a typical client',
+  130 < 2 * 80,
+  '2 g/kg for an 80 kg client is 160 g; the flag triggers at 130, so it still fires late rather than spuriously')
 ok_('and the better trigger is already computable',
   HYPERTROPHY_SETS_PER_WEEK === 10,
   'RES-014 and RES-001 land on the same 10 sets per muscle group, independently')
@@ -315,14 +327,104 @@ for (const [label, cals, cw, gw] of [
 ok_('recorded as supported', ALIGNMENT.find((a) => a.rule.includes('deriveMacros fat'))?.alignment === 'supported',
   'the 27.5% lands in RES-015’s band in every unclamped case')
 
-// The floor is the half that has no source, and it exceeds the band on
-// purpose. Asserted so the behaviour is documented rather than discovered.
-const clamped = fatPct(1500, 200, 180)
-ok_('the 0.3 g/lb floor exceeds 30% when it binds', clamped.pct > 30,
-  `${clamped.grams}g = ${clamped.pct.toFixed(1)}% at 1500 cal for a 200lb client -- essential intake outranking a percentage band`)
-ok_('and the floor is still recorded as a gap',
-  KNOWN_GAPS.some((g) => /essential-fat floor/i.test(g.topic)),
-  'the percentage is sourced; the 0.3 g/lb is not')
+/* ── The fat floor, removed 6 Dec 2026 ─────────────────────────────────── *
+ * This block used to assert the OPPOSITE: that the 0.3 g/lb floor pushed fat
+ * past 30% when it bound, "essential intake outranking a percentage band".
+ * RES-017 showed there was no essential intake for total fat to outrank -- the
+ * IOM lists it as ND -- so the floor was deleted and these assertions are
+ * inverted. Kept rather than removed, because a check that pins the new
+ * behaviour at the exact case that used to fail is the cheapest guard against
+ * the floor being reintroduced by someone who reads only the old comment.
+ * ----------------------------------------------------------------------- */
+console.log('\nTHE REMOVED FAT FLOOR vs RES-017\n')
+ok_('total fat has no RDA, AI or UL for adults',
+  /\bND\b/.test(findingById('RES-017')?.outcome ?? '') &&
+    /not determined/i.test(findingById('RES-017')?.outcome ?? ''),
+  'which is why a grams-per-pound floor for TOTAL fat had nothing behind it')
+
+// The exact case that used to produce 36%.
+const wasClamped = fatPct(1500, 200, 180)
+ok_('1500 cal / 200 lb is now inside the band, not at 36%', wasClamped.pct <= 30,
+  `${wasClamped.grams}g = ${wasClamped.pct.toFixed(1)}% (the old floor gave 60g = 36.0%)`)
+// And the two more extreme cases the old ALIGNMENT note cited.
+for (const [label, cals, cw, old] of [
+  ['1500 cal / 300 lb', 1500, 300, '41%'],
+  ['1200 cal / 220 lb', 1200, 220, '49%'],
+] as const) {
+  const f = fatPct(cals, cw, Math.round(cw * 0.85))
+  ok_(`${label} is inside the band too`, f.pct <= 30,
+    `${f.grams}g = ${f.pct.toFixed(1)}% (the old floor gave ${old})`)
+}
+
+// Nothing is below the band either, which is the failure mode of removing a
+// floor and the reason this is checked in both directions.
+const amdrFatLow = AMDR_PCT_OF_ENERGY.fat[0]
+for (const [cals, cw] of [[1200, 150], [1400, 166], [1500, 300], [2000, 200], [3600, 200]] as const) {
+  const f = fatPct(cals, cw, Math.round(cw * 0.9))
+  ok_(`${cals} cal / ${cw} lb clears the ${amdrFatLow}% AMDR floor`, f.pct >= amdrFatLow,
+    `${f.grams}g = ${f.pct.toFixed(1)}%`)
+}
+
+// What the percentage alone has to cover: the two fatty acids the body cannot
+// make. Worst case is the lowest target this file can produce for a woman.
+const atFloor = deriveMacros(1200, 150, 130, 'lose_fat')
+const femaleEfaAi = 12 + 1.1 // linoleic + alpha-linolenic, women 19-50, RES-017
+ok_('fat at the 1200 cal floor still clears the essential fatty acid AI',
+  atFloor.fatGrams > femaleEfaAi * 2,
+  `${atFloor.fatGrams}g of total fat vs a ${femaleEfaAi.toFixed(1)}g combined AI = ${(atFloor.fatGrams / femaleEfaAi).toFixed(1)}x`)
+ok_('  and RES-017 carries those AI figures',
+  /17 g\/day for men aged 19-50 and 12 for women/i.test(findingById('RES-017')?.practicalRecommendation ?? '') ||
+    /linoleic acid Adequate Intake 17 g\/day/i.test(findingById('RES-017')?.outcome ?? ''),
+  'read off the Food and Nutrition Board summary table, not recalled')
+
+ok_('the gap is recorded as closed, not still open',
+  KNOWN_GAPS.some((g) => /essential-fat floor/i.test(g.topic) && /REMOVED 6 Dec 2026/.test(g.rule)),
+  'closed by finding that the thing searched for does not exist')
+ok_('  and the alignment entry records what it did to live clients',
+  /Allison Lee/.test(ALIGNMENT.find((a) => a.rule.includes('deriveMacros fat'))?.note ?? '') &&
+    /49 g of fat to 43/.test(ALIGNMENT.find((a) => a.rule.includes('deriveMacros fat'))?.note ?? ''),
+  'a rule change with no measured before-and-after is an assertion, not a finding')
+
+/* ── The band check that replaced the floor ────────────────────────────── */
+console.log('\nAMDR BAND CHECK (RES-017)\n')
+eq('fat band', AMDR_PCT_OF_ENERGY.fat.join('-'), '20-35')
+eq('protein band', AMDR_PCT_OF_ENERGY.protein.join('-'), '10-35')
+eq('carbohydrate band', AMDR_PCT_OF_ENERGY.carb.join('-'), '45-65')
+
+ok_('a comfortable prescription is inside every band',
+  deriveMacros(2600, 185, 185, 'maintain').outsideAmdr.length === 0,
+  `2600 cal / 185 lb maintain -> ${JSON.stringify(deriveMacros(2600, 185, 185, 'maintain').outsideAmdr)}`)
+
+// The squeezed case: reported, and reported on the right macros. Fat is NOT
+// among them, which is the point -- the old reading blamed fat.
+const squeezedBands = deriveMacros(1400, 166, 131, 'lose_fat')
+ok_('a heavily clamped cut is reported as outside the band',
+  squeezedBands.outsideAmdr.length > 0,
+  `1400 cal / 166 lb -> ${JSON.stringify(squeezedBands.outsideAmdr)}`)
+ok_('  and it is protein and carbohydrate, not fat',
+  squeezedBands.outsideAmdr.includes('protein') &&
+    squeezedBands.outsideAmdr.includes('carb') &&
+    !squeezedBands.outsideAmdr.includes('fat'),
+  'removing the fat floor did not fix this case, and was never going to')
+ok_('CONF-003 records why that is reported rather than corrected',
+  CONFLICTS.some((c) => c.id === 'CONF-003' && c.between.includes('RES-017') && c.between.includes('RES-004')),
+  'the IOM protein ceiling and the ISSN deficit figure cannot both be met at 1400 calories')
+ok_('  and it names the calorie target as the binding constraint',
+  /binding constraint is the calorie target/i.test(CONFLICTS.find((c) => c.id === 'CONF-003')?.resolution ?? ''),
+  'the honest conclusion is about the deficit, not about the macros')
+
+// The reason outsideAmdr is a separate field: clamp holds one value, and on
+// the live case that most needed flagging the carbohydrate flag was suppressed.
+const allisonFull = calculateNutritionTargets({
+  currentWeight: 166, goalWeight: 131, height: 65, age: 34, sex: 'female',
+  activityLevel: 'light', goal: 'lose_fat',
+})
+ok_('the live clamped case reports one clamp and several band exits',
+  allisonFull.clamp !== null && allisonFull.outsideAmdr.length >= 2,
+  `clamp=${allisonFull.clamp}, outsideAmdr=${JSON.stringify(allisonFull.outsideAmdr)}`)
+ok_('  so a band exit cannot be hidden by a clamp that bound first',
+  allisonFull.outsideAmdr.includes('carb'),
+  'clamp is a single value and reported bmr_floor; the carbohydrate problem was invisible')
 
 /* ── Rate bands, now corroborated twice ────────────────────────────────── */
 console.log('\nRATE BANDS vs RES-015 and RES-016  (0.5-1.0 %bw/week)\n')
