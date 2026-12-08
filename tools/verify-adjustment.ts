@@ -71,17 +71,27 @@ g('adherence gate beats slow rate', { adherence: 3, currentAvgWeight: 201.9, pri
   r => r.verdict === 'adherence_first' && r.newCalories === null, r => `${r.verdict} new=${r.newCalories}`)
 g('every result has a client reason', {}, r => r.reason.length > 20, r => `${r.reason.length} chars`)
 
-console.log('\n' + (fail === 0 ? 'ALL ADJUSTMENT CHECKS PASSED' : `*** ${fail} FAILURES ***`))
+// The summary and the exit used to sit HERE, above the two regressions below,
+// which were therefore reported after the verdict had already been announced
+// and counted towards nothing. Both are now folded into `fail` and the summary
+// moved to the end of the file.
 
 // Regression: a bulking client gaining too fast must have calories REMOVED.
 // The first version derived the calorie direction from the "too fast" label,
 // which is sign-flipped for a bulk, and handed them more food.
 const bulkFast = decideAdjustment({ ...BASE, goal: 'build_muscle', targetRatePctPerWeek: 0.12,
   currentAvgWeight: 202.5, priorAvgWeight: 200, currentCalories: 3000 })
+const bulkOk = bulkFast.newCalories !== null && bulkFast.newCalories < 3000
+if (!bulkOk) fail++
 console.log('\nREGRESSION: bulking too fast')
 console.log(`  verdict=${bulkFast.verdict} cals 3000 -> ${bulkFast.newCalories}`,
-  bulkFast.newCalories !== null && bulkFast.newCalories < 3000 ? ' ok' : '  *** FAIL: should go DOWN ***')
+  bulkOk ? ' ok' : '  *** FAIL: should go DOWN ***')
 const cutFast = decideAdjustment({ ...BASE, currentAvgWeight: 197.5, priorAvgWeight: 202 })
+const cutOk = cutFast.newCalories !== null && cutFast.newCalories > 2300
+if (!cutOk) fail++
 console.log('REGRESSION: cutting too fast')
 console.log(`  verdict=${cutFast.verdict} cals 2300 -> ${cutFast.newCalories}`,
-  cutFast.newCalories !== null && cutFast.newCalories > 2300 ? ' ok' : '  *** FAIL: should go UP ***')
+  cutOk ? ' ok' : '  *** FAIL: should go UP ***')
+
+console.log('\n' + (fail === 0 ? 'ALL ADJUSTMENT CHECKS PASSED' : `*** ${fail} FAILURES ***`))
+process.exit(fail === 0 ? 0 : 1)

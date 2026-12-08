@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { MEALS, filterMeals, fitsPattern, swapsFor } from '../lib/meal-library.ts'
 import { DEFAULT_PREFERENCES, ALLERGENS, EATING_PATTERNS, type Allergen } from '../lib/food-preferences.ts'
 
@@ -67,4 +68,64 @@ for (const m of MEALS) {
   if (drift > 12) { console.log(`   *** ${m.name}: macros sum to ${sum}, states ${m.calories} (${drift.toFixed(0)}% off) ***`); fail++ }
 }
 console.log(fail === 0 ? '   all within 12%' : '')
+
+console.log('\n=== a failed read must never look like "no allergies" ===')
+// Every filter above is driven by an answer the client gave. The dangerous
+// case is not a wrong answer, it is NO answer being treated as one.
+//
+// fetchPreferences used to end `if (error || !data) return
+// DEFAULT_PREFERENCES`, so a database error produced a value identical to
+// "never asked": allergens empty, setAt null. The component reads setAt null
+// as a first-time client, opens the editor pre-filled with blanks under the
+// heading "First, what do you eat?", and renders the whole library below it
+// unfiltered with no allergy note. Pressing Save on that form writes
+// allergens: [] and allergen_notes: null over whatever was on the row.
+//
+// On 7 Dec 2026 nobody can be hurt by it -- one client has answered the form
+// and none has recorded an allergen, so there is nothing to erase. It is
+// checked here because that stops being true with the first client who
+// answers, and because an unfiltered library is indistinguishable from a
+// filtered one if you do not already know your answer went missing.
+const prefsSrc = readFileSync('lib/food-preferences.ts', 'utf8')
+const guideSrc = readFileSync('components/studio/nutrition/FoodGuide.tsx', 'utf8')
+const pcheck = (label: string, cond: boolean, detail: string) => {
+  if (!cond) fail++
+  console.log(W(cond ? '   ok  ' : '   FAIL', 7), W(label, 50), detail)
+}
+pcheck(
+  'a read error is raised, not masked',
+  /if \(error\) throw error/.test(prefsSrc) && !/if \(error \|\| !data\) return DEFAULT_PREFERENCES/.test(prefsSrc),
+  'throws on error'
+)
+pcheck(
+  'a missing row is still "nothing recorded"',
+  /if \(!data\) return DEFAULT_PREFERENCES/.test(prefsSrc),
+  'defaults only when there is no row'
+)
+pcheck('never-asked is marked', DEFAULT_PREFERENCES.setAt === null, `setAt ${DEFAULT_PREFERENCES.setAt}`)
+pcheck(
+  'the screen has a failed-read branch',
+  /loadFailed/.test(guideSrc) && /prefsRead\.status === 'rejected'/.test(guideSrc),
+  'loadFailed set from the preferences read'
+)
+pcheck(
+  '  and it suppresses the meal list',
+  /tab === 'meals' && !loadFailed/.test(guideSrc),
+  'list gated on the read succeeding'
+)
+pcheck(
+  '  without taking down the other tabs',
+  /tab === 'portions' &&/.test(guideSrc) && !/tab === 'portions' && !loadFailed/.test(guideSrc),
+  'portions and situations read no preferences'
+)
+pcheck(
+  'one failed read cannot be a failed photo listing',
+  /Promise\.allSettled/.test(guideSrc),
+  'the three reads are settled separately'
+)
+
 console.log(fail === 0 ? '\nALL MEAL LIBRARY CHECKS PASSED' : `\n*** ${fail} FAILURES ***`)
+// The sweep that runs these suites decides pass or fail from the exit code,
+// so a suite that counts a failure and then exits 0 is a suite whose failures
+// nobody sees. This file had no exit at all.
+process.exit(fail === 0 ? 0 : 1)

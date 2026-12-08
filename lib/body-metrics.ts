@@ -111,6 +111,18 @@ export async function latestBodyWeight(userId: string): Promise<number | null> {
   return Number.isFinite(w) && w > 0 ? w : null
 }
 
+/**
+ * Recording a weigh-in FROM THE SERVER lives in lib/weigh-ins.ts, not here.
+ *
+ * This module opens with a browser Supabase client built at import time,
+ * because everything else in it is called from a React component. An API
+ * route reaching one function here would pull that client into the server
+ * bundle, so the server-side path has its own module with no client import.
+ * That file also carries the reason it exists: the nutrition routes wrote
+ * users.current_weight and never a body_metrics row, so the adjustment engine
+ * could not see a single weight any client had entered.
+ */
+
 export async function saveBodyMetric(userId: string, input: BodyMetricInput): Promise<BodyMetric> {
   const recorded_on = input.recorded_on ?? localDate()
   const { data, error } = await db

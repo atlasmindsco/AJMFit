@@ -29,5 +29,11 @@ console.log(`  dropdown path : maintenance ${oldR.maintenanceCalories}, target $
 console.log(`  two-factor    : maintenance ${newR.maintenanceCalories}, target ${newR.dailyCalories}, protein ${newR.proteinGrams}g`)
 console.log(`  BMR ${calculateBMR(200,70,35,'male')}`)
 
+// Most of this file is a comparison table for a human to read: the drift
+// figures are not pass/fail, they are the reason the two-factor multiplier
+// exists. This is the one genuine assertion in it, and it was printed as
+// "yes"/"NO" with no exit code, so the sweep called the file a pass either way.
+const fallbackOk = calculateNutritionTargets(base).dailyCalories === oldR.dailyCalories
 console.log('\nFallback still works when the new fields are absent:')
-console.log('  ', calculateNutritionTargets(base).dailyCalories === oldR.dailyCalories ? 'yes' : 'NO')
+console.log('  ', fallbackOk ? 'yes' : 'NO')
+process.exit(fallbackOk ? 0 : 1)

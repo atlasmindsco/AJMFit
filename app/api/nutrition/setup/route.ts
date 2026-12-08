@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { recordTargetChange } from '@/lib/nutrition-history'
+import { recordWeighIn } from '@/lib/weigh-ins'
 import {
   EMPTY_HEALTH_SCREEN,
   HealthScreen,
@@ -195,6 +196,11 @@ export async function POST(request: Request) {
     }
 
     console.log('[nutrition/setup] update successful:', { updated: updated[0] })
+
+    // Their starting weight is the first point in the trend the adjustment
+    // engine reads. Recording it here means a client who sets up today has one
+    // weigh-in on file from the start rather than none.
+    await recordWeighIn(admin, userId, setup.currentWeight)
 
     await recordTargetChange(admin, {
       userId,

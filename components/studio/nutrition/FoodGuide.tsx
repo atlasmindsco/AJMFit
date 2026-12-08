@@ -55,6 +55,10 @@ export default function FoodGuide({ tab, onTab }: { tab: FoodGuideTab; onTab: (t
   const [draft, setDraft] = useState<FoodPreferences>(DEFAULT_PREFERENCES)
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
+  // Set only when the preferences read itself failed. Everything below the
+  // preferences card is filtered on an allergy answer, so a read we could not
+  // complete must not render as an answer — see the branch that uses this.
+  const [loadFailed, setLoadFailed] = useState(false)
   const [sex, setSex] = useState<Sex>('male')
   const [slot, setSlot] = useState<MealSlot>('breakfast')
   const [quickOnly, setQuickOnly] = useState(false)
@@ -71,22 +75,41 @@ export default function FoodGuide({ tab, onTab }: { tab: FoodGuideTab; onTab: (t
         return
       }
       try {
-        const [p, setup, pics] = await Promise.all([
+        // allSettled, not all, because the three reads are not equally
+        // important. Preferences decide what is safe to show; the photographs
+        // and the sex used for hand portions are decoration by comparison. One
+        // Promise.all meant a failed image listing took the allergy answer down
+        // with it and left prefs sitting at DEFAULT_PREFERENCES.
+        const [prefsRead, setupRead, imagesRead] = await Promise.allSettled([
           fetchPreferences(id),
           fetchNutritionSetup(id),
           // One listing for all 44 rather than a probe per card.
           fetchMealImages(),
         ])
         if (!active) return
-        setMealImages(pics)
+
+        if (prefsRead.status === 'rejected') {
+          console.error('[Food] preferences load failed', prefsRead.reason)
+          setLoadFailed(true)
+          setLoading(false)
+          return
+        }
+        const p = prefsRead.value
         setPrefs(p)
         setDraft(p)
-        if (setup.sex) setSex(setup.sex as Sex)
         // Never asked is different from "no restrictions", so open the editor
         // rather than quietly filtering on defaults and calling it personalised.
         if (!p.setAt) setEditing(true)
+
+        if (imagesRead.status === 'fulfilled') setMealImages(imagesRead.value)
+        if (setupRead.status === 'fulfilled' && setupRead.value.sex) {
+          setSex(setupRead.value.sex as Sex)
+        }
       } catch (e) {
+        // getCurrentUserId or an import threw. We do not know whose
+        // preferences these would be, so the same rule applies.
         console.error('[Food] load failed', e)
+        if (active) setLoadFailed(true)
       } finally {
         if (active) setLoading(false)
       }
@@ -133,7 +156,34 @@ export default function FoodGuide({ tab, onTab }: { tab: FoodGuideTab; onTab: (t
 
   return (
     <>
-      {tab === 'meals' && (
+      {/* A read we could not complete is not an answer.
+          Everything in the meals tab hangs off the allergy answer: the library
+          is filtered on it, and the editor writes over it. Rendering the tab on
+          DEFAULT_PREFERENCES after a failed read would show an unfiltered
+          44-meal library with no allergy note, under a first-time heading, with
+          a Save button that erases the real record. So the tab says what
+          happened instead. Portions and situations do not read preferences and
+          still work below. */}
+      {tab === 'meals' && loadFailed && (
+        <div className={`${card} p-5`}>
+          <p className="font-display font-bold text-brand-navy text-label">
+            We could not load your food preferences
+          </p>
+          <p className="text-brand-slate text-label font-body mt-1.5 leading-relaxed">
+            The meal list is filtered on your allergies, so we are not showing it rather than showing
+            you something we have not checked. Please reload the page. If it keeps happening, message
+            Anthony.
+          </p>
+          <button
+            onClick={() => window.location.reload()}
+            className="mt-4 px-5 py-2.5 bg-brand-navy text-white font-display font-bold text-label uppercase tracking-[0.12em] rounded-control hover:bg-brand-navy/90 transition-all"
+          >
+            Reload
+          </button>
+        </div>
+      )}
+
+      {tab === 'meals' && !loadFailed && (
         <>
           {/* Preferences */}
           <motion.div custom={0} variants={fadeIn} initial="hidden" animate="visible" className={`${card} p-5 mb-4`}>

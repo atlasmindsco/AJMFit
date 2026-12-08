@@ -60,3 +60,7 @@ check('one-off today does not top the list', order[0] !== 'Birthday cake')
 check('changed portion returns the NEW calories', out.find(g => g.newest.food_name === 'Oats')!.newest.calories === 450)
 check('times counted correctly', out.find(g => g.newest.food_name === 'Greek yoghurt')!.times === 40)
 console.log('\n' + (fail === 0 ? 'ALL RANKING CHECKS PASSED' : `*** ${fail} FAILURES ***`))
+// The sweep that runs these suites decides pass or fail from the exit code,
+// so a suite that counts a failure and then exits 0 is a suite whose failures
+// nobody sees. This file had no exit at all.
+process.exit(fail === 0 ? 0 : 1)

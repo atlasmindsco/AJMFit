@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { recordTargetChange } from '@/lib/nutrition-history'
+import { recordWeighIn } from '@/lib/weigh-ins'
 import {
   EMPTY_HEALTH_SCREEN,
   HealthScreen,
@@ -126,6 +127,12 @@ export async function POST(request: Request) {
       row.custom_protein_target !== null ||
       row.custom_carb_target !== null ||
       row.custom_fat_target !== null
+
+    // The weight they just typed is a dated measurement, not only a column.
+    // Without this it reached users.current_weight and nowhere else, so the
+    // adjustment engine — which reads body_metrics — never saw it. See
+    // recordWeighIn for what that cost.
+    await recordWeighIn(admin, row.id, setup.currentWeight)
 
     await recordTargetChange(admin, {
       userId: row.id,

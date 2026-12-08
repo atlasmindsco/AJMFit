@@ -74,11 +74,13 @@ const weekly = await evaluateClient(weeklyOnly as any, user, { dryRun: true, tod
 console.log('WEEKLY-CHECK-IN-ONLY CLIENT\n')
 console.log('  weigh-ins recent/prior:', weekly.result.evidence.weighInsInWindow, '/', weekly.result.evidence.priorWeighInsInWindow)
 console.log('  verdict               :', weekly.result.verdict)
+// This check used to be printed and then dropped: the file's verdict at the
+// bottom was built only from the end-to-end case, so a weekly-check-in client
+// going unevaluated again would have printed FAIL under a PASSED summary.
+const weeklyOk = weekly.result.verdict !== 'insufficient_data'
 console.log(
   '  ',
-  weekly.result.verdict !== 'insufficient_data'
-    ? 'ok - a weekly client gets a decision'
-    : '*** FAIL: weekly client never evaluated ***'
+  weeklyOk ? 'ok - a weekly client gets a decision' : '*** FAIL: weekly client never evaluated ***'
 )
 console.log()
 
@@ -98,8 +100,11 @@ console.log('  needs approval:', out.result.requiresApproval, '(accelerator, so 
 console.log('  client reads  :', out.result.reason)
 
 const ok =
+  weeklyOk &&
   out.result.verdict === 'decrease' &&
   out.result.newCalories !== null && out.result.newCalories < 2300 &&
   out.result.requiresApproval === true &&
   e.weighInsInWindow === 4
 console.log('\n' + (ok ? 'END-TO-END GATHERING PASSED' : '*** FAILED ***'))
+// The sweep reads the exit code, not this line.
+process.exit(ok ? 0 : 1)

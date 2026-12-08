@@ -24,10 +24,17 @@ import {
   alignmentsNeedingReview,
   formatCitation,
   findingsDueReview,
+  citationKey,
   KNOWN_GAPS,
   type EvidenceGrade,
   type Alignment,
+  type SourceType,
 } from '../lib/research.ts'
+
+// Relative to now, not to a date baked in when this file was written: a
+// hardcoded ceiling fails the day somebody adds a finding reviewed today.
+// Declared up here because the traceability loop below needs it too.
+const TODAY = new Date().toISOString().slice(0, 10)
 
 const W = (s: any, n: number) => String(s).padEnd(n)
 let fail = 0
@@ -44,12 +51,21 @@ const ok_ = (label: string, cond: boolean, detail: string) => {
 
 const GRADES: EvidenceGrade[] = ['strong', 'moderate', 'limited', 'consensus', 'practice', 'hypothesis']
 const ALIGNMENTS: Alignment[] = ['supported', 'below_evidence', 'above_evidence', 'unsupported', 'contradicted']
+const SOURCE_TYPES: SourceType[] = ['journal', 'report', 'regulation']
 
 console.log('INVENTORY\n')
 ok_('there are findings at all', FINDINGS.length > 0, `${FINDINGS.length} findings`)
 eq('every finding id is unique', new Set(FINDINGS.map((f) => f.id)).size, FINDINGS.length)
-eq('every DOI is unique', new Set(FINDINGS.map((f) => f.citation.doi)).size, FINDINGS.length)
-eq('every PMID is unique', new Set(FINDINGS.map((f) => f.citation.pmid)).size, FINDINGS.length)
+// Uniqueness is checked on the identifier each KIND of source actually has.
+// This used to be "every DOI is unique" and "every PMID is unique", which a
+// regulation (no DOI, no PMID) and a consensus report (no PMID) both failed by
+// colliding on the empty string -- while two papers sharing a DOI with
+// different PMIDs would have slipped through both.
+eq('every source is cited once', new Set(FINDINGS.map((f) => citationKey(f.citation))).size, FINDINGS.length)
+for (const t of ['journal', 'report'] as const) {
+  const withDoi = FINDINGS.filter((f) => f.citation.sourceType === t).map((f) => f.citation.doi)
+  eq(`every ${t} DOI is unique`, new Set(withDoi).size, withDoi.length)
+}
 
 console.log('\nEVERY FINDING IS TRACEABLE\n')
 for (const f of FINDINGS) {
@@ -60,10 +76,26 @@ for (const f of FINDINGS) {
   if (!c.authors || !c.authors.includes(' ')) problems.push('authors')
   if (!c.journal) problems.push('journal')
   if (!/^\d{4}(-\d{2}){0,2}$/.test(c.published)) problems.push(`published "${c.published}"`)
-  // A DOI is the one identifier that must always be there. PubMed indexes
-  // most but not all of what we would cite; a DOI is assigned on publication.
-  if (!/^10\.\d{4,}\//.test(c.doi)) problems.push(`doi "${c.doi}"`)
-  if (!/^\d{7,8}$/.test(c.pmid)) problems.push(`pmid "${c.pmid}"`)
+  // Identifiers by kind of source, because requiring a DOI and a PMID of
+  // everything made a consensus report and a federal regulation impossible to
+  // record honestly -- the first attempt put empty strings in both and the
+  // checks here caught it, which is the point.
+  if (SOURCE_TYPES.indexOf(c.sourceType) === -1) problems.push(`sourceType "${c.sourceType}"`)
+  if (c.sourceType === 'journal') {
+    // A DOI is assigned on publication; PubMed indexes most of what we cite.
+    if (!/^10\.\d{4,}\//.test(c.doi)) problems.push(`doi "${c.doi}"`)
+    if (!/^\d{7,8}$/.test(c.pmid)) problems.push(`pmid "${c.pmid}"`)
+  } else if (c.sourceType === 'report') {
+    if (!/^10\.\d{4,}\//.test(c.doi)) problems.push(`report needs a doi, has "${c.doi}"`)
+    if (c.pmid) problems.push('report should not carry a pmid')
+  } else if (c.sourceType === 'regulation') {
+    // No DOI and no PMID exist, so the public text and the date it was read
+    // are what make the claim checkable by someone else.
+    if (c.doi || c.pmid) problems.push('regulation should carry neither doi nor pmid')
+    if (!c.openAccess) problems.push('regulation needs a public link to its text')
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(c.accessed ?? '')) problems.push(`accessed "${c.accessed}"`)
+  }
+  if (c.accessed && c.accessed > TODAY) problems.push(`accessed in the future "${c.accessed}"`)
   if (GRADES.indexOf(f.grade) === -1) problems.push(`grade "${f.grade}"`)
   if (!f.populations.length) problems.push('no population')
   if (!f.outcome || f.outcome.length < 80) problems.push('outcome too thin')
@@ -173,18 +205,33 @@ ok_(
   findingsDueReview('2028-01-01', 12).length >= 2,
   `${findingsDueReview('2028-01-01', 12).length} due by Jan 2028`
 )
-// Relative to now, not to a date baked in when this file was written: a
-// hardcoded ceiling fails the day somebody adds a finding reviewed today.
-const TODAY = new Date().toISOString().slice(0, 10)
 for (const f of FINDINGS) {
   ok_(`${f.id} not reviewed in the future`, f.lastReviewed <= TODAY, f.lastReviewed)
 }
 
 console.log('\nCITATIONS ARE USABLE\n')
+// This check used to be `s.includes('doi:') && s.includes('PMID') &&
+// s.includes(f.citation.pmid)`, and the last clause is vacuous for an entry
+// with no PMID: every string contains the empty string. So the two entries
+// whose citations formatted as "... doi:. PMID ." passed it. Each kind of
+// source is now asked for the identifiers it actually has, and asked NOT to
+// print the ones it does not.
 for (const f of FINDINGS) {
-  const s = formatCitation(f.citation)
-  const good = s.includes('doi:') && s.includes('PMID') && s.includes(f.citation.pmid) && s.length > 80
-  ok_(`${f.id} formats`, good, s.slice(0, 72) + '...')
+  const c = f.citation
+  const s = formatCitation(c)
+  const problems: string[] = []
+  if (s.length < 80) problems.push('too short to be a citation')
+  if (!s.includes(c.title.slice(0, 20))) problems.push('does not name the work')
+  if (c.doi && !s.includes(`doi:${c.doi}`)) problems.push('drops the doi')
+  if (c.pmid && !s.includes(`PMID ${c.pmid}`)) problems.push('drops the pmid')
+  if (!c.doi && s.includes('doi:')) problems.push('prints an empty doi')
+  if (!c.pmid && s.includes('PMID')) problems.push('prints an empty pmid')
+  if (!c.doi && !c.pmid && !s.includes(c.accessed ?? '\u0000')) problems.push('no identifier at all')
+  ok_(`${f.id} formats`, problems.length === 0, problems.length ? problems.join(', ') : s.slice(0, 64) + '...')
 }
 
 console.log('\n' + (fail === 0 ? 'ALL RESEARCH CHECKS PASSED' : `*** ${fail} FAILURES ***`))
+// The sweep that runs these suites decides pass or fail from the exit code,
+// so a suite that counts a failure and then exits 0 is a suite whose failures
+// nobody sees. This file had no exit at all.
+process.exit(fail === 0 ? 0 : 1)

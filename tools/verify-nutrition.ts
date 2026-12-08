@@ -56,3 +56,7 @@ for (const k of ['kidneyDisease','pregnantOrBreastfeeding','eatingDisorderHistor
 const clean = screenHealth(EMPTY_HEALTH_SCREEN)
 console.log(W('nothing declared',28), clean.blocked ? 'BLOCKED' : 'allowed', '| flagCoach:', clean.flagCoach)
 console.log(bad === 0 ? '\nALL SAFETY CHECKS PASSED' : `\n*** ${bad} FAILURES ***`)
+// The sweep that runs these suites decides pass or fail from the exit code,
+// so a suite that counts a failure and then exits 0 is a suite whose failures
+// nobody sees. This file had no exit at all.
+process.exit(bad === 0 ? 0 : 1)
