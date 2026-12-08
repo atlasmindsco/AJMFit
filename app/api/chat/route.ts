@@ -5,7 +5,9 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { buildContext } from '@/lib/chea'
 import { clientAppMapPrompt } from '@/lib/app-map'
 import { buildSystemMessage } from '@/lib/assistant-prompt'
-import { renderEvidence } from '@/lib/assistant-evidence'
+import { renderEvidence, searchFindings } from '@/lib/assistant-evidence'
+import { BLOCKED_REPLY, validateAnswer } from '@/lib/assistant-validate'
+import { recordExchange } from '@/lib/assistant-log'
 import {
   buildClientFacts,
   findIdentifiers,
@@ -41,6 +43,9 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 })
 
+/** Named once so the recorded row and the request cannot disagree. */
+const MODEL = 'gpt-4o-mini'
+
 export const runtime = 'nodejs'
 
 export async function POST(req: NextRequest) {
@@ -69,6 +74,9 @@ export async function POST(req: NextRequest) {
     const question = lastUserMessage?.content ?? ''
     const context = question ? buildContext(question) : ''
     const evidence = question ? renderEvidence(question) : ''
+    // The ids separately from the rendered block, so the recorded row says
+    // which findings this answer was allowed to draw on.
+    const findingsRetrieved = question ? searchFindings(question).map((s) => s.finding.id) : []
 
     /*
      * The client's own data, per brief section 17.
@@ -85,31 +93,42 @@ export async function POST(req: NextRequest) {
      * answering from a half-built picture.
      */
     let clientFacts = ''
-    if (!isTrainer) {
-      try {
-        const admin = createAdminClient() as any
-        const { data: row } = await admin
-          .from('users')
-          .select('id')
-          .eq('auth_id', user.id)
-          .maybeSingle()
-        if (row?.id) {
-          const raw = await gatherClientFacts(admin, row.id, localDate())
-          const rendered = renderClientFacts(buildClientFacts(raw))
-          // The privacy floor, checked rather than trusted. Nothing here
-          // should ever contain an email, a uuid or a phone number; if it
-          // does, something upstream started pasting rows in whole, and the
-          // right response is to send no data at all and shout in the log.
-          const leaks = findIdentifiers(rendered)
-          if (leaks.length) {
-            console.error('[chat] context withheld, identifiers present:', leaks.join(', '))
-          } else {
-            clientFacts = rendered
-          }
+    let missingCategories: string[] = []
+    // Resolved for the coach too, so a coach exchange can be recorded against
+    // Anthony's own users row rather than going unlogged.
+    let usersRowId: string | null = null
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let adminClient: any = null
+    try {
+      adminClient = createAdminClient() as any
+      const { data: row } = await adminClient
+        .from('users')
+        .select('id')
+        .eq('auth_id', user.id)
+        .maybeSingle()
+      usersRowId = row?.id ?? null
+
+      if (!isTrainer && usersRowId) {
+        const raw = await gatherClientFacts(adminClient, usersRowId, localDate())
+        const facts = buildClientFacts(raw)
+        const rendered = renderClientFacts(facts)
+        // The privacy floor, checked rather than trusted. Nothing here should
+        // ever contain an email, a uuid or a phone number; if it does,
+        // something upstream started pasting rows in whole, and the right
+        // response is to send no data at all and shout in the log.
+        const leaks = findIdentifiers(rendered)
+        if (leaks.length) {
+          console.error('[chat] context withheld, identifiers present:', leaks.join(', '))
+        } else {
+          clientFacts = rendered
         }
-      } catch (e) {
-        console.error('[chat] could not gather client context', e)
+        // Recorded whether or not the block was sent: how often the assistant
+        // has nothing to work with is the measurement that says which of
+        // section 17's eleven categories are worth chasing.
+        missingCategories = facts.missing
       }
+    } catch (e) {
+      console.error('[chat] could not gather client context', e)
     }
 
     const systemMessage = buildSystemMessage({
@@ -120,27 +139,65 @@ export async function POST(req: NextRequest) {
       referenceMaterial: context,
     })
 
-    const response = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
+    /*
+     * NOT STREAMED ANY MORE, and this is the one real cost of section 17.
+     *
+     * The workflow it specifies runs "generate a structured recommendation,
+     * run safety and quality validation, present the recommendation". A gate
+     * that runs while the client is already reading the answer is not a gate:
+     * it can record a bad answer but it cannot withhold one. So the completion
+     * is buffered, checked, and then sent.
+     *
+     * What that costs is the typing effect, on a reply capped at 400 output
+     * tokens of two to four sentences. What it buys is the ability to replace
+     * an answer that cites a study it was never given, or states a calorie
+     * figure for a client whose data never reached the prompt. The response
+     * still goes back as the same SSE shape, in one content event, so
+     * components/chat/CheaChat.tsx needs no change.
+     */
+    const completion = await openai.chat.completions.create({
+      model: MODEL,
       messages: [
         { role: 'system', content: systemMessage },
         ...messages.slice(-10), // Last 10 messages for context
       ],
       max_tokens: 400,
       temperature: 0.7,
-      stream: true,
     })
 
-    // Stream the response
+    const modelAnswer = completion.choices[0]?.message?.content ?? ''
+    const validation = validateAnswer(modelAnswer, { clientFacts, evidence })
+    const blocked = validation.verdict === 'block'
+    const answer = blocked ? BLOCKED_REPLY : modelAnswer
+
+    if (validation.verdict !== 'ok') {
+      console.warn(
+        `[chat] gate ${validation.verdict}: ${validation.codes.join(', ')} | ${validation.notes.join(' ')}`
+      )
+    }
+
+    // Section 17's last step. After the answer is settled and before it is
+    // returned, so a client who closes the panel immediately is still
+    // recorded. Never throws: see recordExchange.
+    if (usersRowId) {
+      await recordExchange(adminClient ?? (createAdminClient() as any), {
+        userId: usersRowId,
+        role: isTrainer ? 'coach' : 'client',
+        question,
+        answer,
+        modelAnswer: blocked ? modelAnswer : null,
+        validation,
+        factsSupplied: clientFacts !== '',
+        missingCategories,
+        findingsRetrieved,
+        model: MODEL,
+      })
+    }
+
     const encoder = new TextEncoder()
     const stream = new ReadableStream({
-      async start(controller) {
-        for await (const chunk of response) {
-          const content = chunk.choices[0]?.delta?.content || ''
-          if (content) {
-            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ content })}\n\n`))
-          }
-        }
+      start(controller) {
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ content: answer })}\n\n`))
         controller.enqueue(encoder.encode('data: [DONE]\n\n'))
         controller.close()
       },

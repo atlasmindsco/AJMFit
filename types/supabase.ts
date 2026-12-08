@@ -120,6 +120,42 @@ export interface Database {
           confidence?: string | null
         }
       }
+      assistant_exchanges: {
+        Row: {
+          id: string
+          user_id: string
+          asked_by_role: 'client' | 'coach'
+          question: string
+          answer: string
+          model_answer: string | null
+          verdict: 'ok' | 'flag' | 'block'
+          validation_codes: string[]
+          validation_notes: string[]
+          facts_supplied: boolean
+          missing_categories: string[]
+          findings_retrieved: string[]
+          model: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          asked_by_role?: 'client' | 'coach'
+          question: string
+          answer: string
+          model_answer?: string | null
+          verdict?: 'ok' | 'flag' | 'block'
+          validation_codes?: string[]
+          validation_notes?: string[]
+          facts_supplied?: boolean
+          missing_categories?: string[]
+          findings_retrieved?: string[]
+          model?: string | null
+          created_at?: string
+        }
+        // Nothing updates an audit row. No Update shape on purpose.
+        Update: Record<string, never>
+      }
       daily_logs: {
         Row: {
           id: string

@@ -268,7 +268,17 @@ console.log('\nTHE ROUTE STILL WIRES IT UP\n')
   // open to the internet until 2 December and took its role from the body.
   ok_('the client id comes from the session', /\.eq\('auth_id', user\.id\)/.test(src), 'auth_id from session')
   ok_('  the request body cannot name a client', !/body.*userId|userId.*req\.json|messages.*userId/.test(src), 'no id in body')
-  ok_('  and the coach branch gathers nothing', /if \(!isTrainer\) \{/.test(src), 'client only')
+  // Tied to the CALL rather than to the text of the guard, which changed shape
+  // on 8 Dec when the users-row lookup was hoisted out so a coach exchange
+  // could be recorded too. The property is what matters: gathering a client's
+  // records must sit behind a !isTrainer check, because nothing in a chat
+  // message says which client a coach means and guessing is a cross-customer
+  // leak.
+  ok_(
+    '  and the coach branch gathers nothing',
+    /if \(!isTrainer[^)]*\) \{[\s\S]{0,400}?gatherClientFacts\(/.test(src),
+    'gathering sits behind !isTrainer'
+  )
   // The CALL, not the import at the top of the file, which is what the first
   // version of this check found and compared against.
   const gatherAt = src.indexOf('gatherClientFacts(admin')
@@ -276,23 +286,36 @@ console.log('\nTHE ROUTE STILL WIRES IT UP\n')
   ok_('  gathering happens after the auth check', authAt !== -1 && gatherAt > authAt, `auth@${authAt} call@${gatherAt}`)
 }
 
-console.log('\nWHAT IS NOT DONE, STATED RATHER THAN IMPLIED\n')
+console.log('\nTHE REST OF THE SECTION 17 WORKFLOW IS PRESENT\n')
 {
-  // Section 17 asks for a seven-step workflow. Four of the steps are in place
-  // after this change: retrieve authorized customer information, retrieve
-  // validated rules, present the recommendation with its explanation, and
-  // communicate uncertainty. Three are not, and a suite that stayed silent
-  // about that would imply the section was finished.
+  /*
+   * These two checks were inverted until 8 Dec 2026, asserting that the
+   * recording table and the validation step did NOT exist -- deliberately, so
+   * that a suite passing could not be mistaken for the section being
+   * finished. Both now exist, so the assertions flip rather than disappearing.
+   * tools/verify-assistant-gate.ts covers their behaviour; what is checked
+   * here is only that they are wired into this path at all.
+   */
   const tables = readFileSync('types/supabase.ts', 'utf8')
+  const route = readFileSync('app/api/chat/route.ts', 'utf8')
+  ok_('exchanges are recorded', /assistant_exchanges/.test(tables) && /recordExchange\(/.test(route), 'section 17 "record the decision"')
+  ok_('  so usage is measurable at all', /assistant_exchanges/.test(readFileSync('lib/assistant-log.ts', 'utf8')), 'one row per question')
   ok_(
-    'there is still no table recording assistant exchanges',
-    !/assistant_(messages|exchanges|log)/.test(tables),
-    'section 17 "record the decision" is NOT implemented, and usage cannot be measured'
+    'the answer passes a safety gate before the client sees it',
+    /assistant-validate/.test(route) && /validateAnswer\(/.test(route),
+    'section 17 "run safety and quality validation"'
   )
+
+  // What section 17 still does not have, and this is the honest remainder:
+  // "obtain confirmation where appropriate". Nothing in the chat path asks the
+  // client to confirm anything, because nothing it produces is applied -- the
+  // assistant explains and refers, and every actual change still goes through
+  // the app's own screens or through Anthony. A confirmation step belongs with
+  // the first recommendation the assistant can itself apply, and there is none.
   ok_(
-    'there is still no structured-recommendation validation step',
-    !/validateRecommendation|assistant-validate/.test(readFileSync('app/api/chat/route.ts', 'utf8')),
-    'section 17 "run safety and quality validation" is NOT implemented'
+    'no confirmation step, because nothing the assistant says is applied',
+    !/requiresApproval|confirmRecommendation/.test(route),
+    'section 17 "obtain confirmation where appropriate" is N/A while it only explains'
   )
 }
 
