@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import { localDate, localDateDaysAgo } from '@/lib/dates'
-import type { FoodLogSource } from '@/lib/food-log-quality'
+import { trustOf, type FoodLogSource } from '@/lib/food-log-quality'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any
@@ -219,6 +219,23 @@ export interface AddFoodInput {
   confidence?: 'high' | 'medium' | 'low' | null
 }
 
+/**
+ * Confidence is a report from whatever estimated the numbers.
+ *
+ * A database or barcode lookup did not estimate anything, so it has nothing to
+ * be confident about and the column stays null. Only a source whose trust is
+ * 'estimated' or 'partial' -- a model composing a dish, or a half-looked-up
+ * entry -- can carry one.
+ */
+function confidenceFor(
+  source: FoodLogSource,
+  confidence: AddFoodInput['confidence']
+): 'high' | 'medium' | 'low' | null {
+  if (!confidence) return null
+  const trust = trustOf(source)
+  return trust === 'estimated' || trust === 'partial' ? confidence : null
+}
+
 export async function addFoodLog(input: AddFoodInput): Promise<FoodLogRow> {
   const { data, error } = await db
     .from('food_logs')
@@ -232,9 +249,21 @@ export async function addFoodLog(input: AddFoodInput): Promise<FoodLogRow> {
       fats: input.fats,
       serving_size: input.servingSize ?? null,
       source: input.source,
-      // Only meaningful for an estimate. A USDA row has no confidence to
-      // report and storing 'high' for one would imply the pipeline said so.
-      confidence: input.confidence ?? null,
+      // Only meaningful for an estimate, and now ENFORCED rather than merely
+      // asserted in a comment.
+      //
+      // This read `input.confidence ?? null` with the sentence below sitting
+      // above it as a claim about behaviour that nothing checked. On 7 Dec a
+      // client scanned a barcode and the row landed as source 'off' with
+      // confidence 'high': the barcode handler captures the analyser's
+      // confidence alongside every lookup, and a product label has no model
+      // confidence to report. 'high' there means nothing and reads as though
+      // the pipeline had judged it.
+      //
+      // Decided here rather than at the three call sites so no future caller
+      // can reintroduce it. tools/verify-food-log-quality.ts asserts the
+      // invariant against the live table, which is how this was found.
+      confidence: confidenceFor(input.source, input.confidence),
       // Must be stamped explicitly. Left out, the column falls back to the
       // database default current_date, which is UTC on Supabase — so an
       // evening entry was filed under tomorrow and vanished from today the

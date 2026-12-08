@@ -231,7 +231,17 @@ console.log('\nEVERY WRITE PATH RECORDS WHERE THE NUMBERS CAME FROM\n')
   g('addFoodLog writes it',
     /source: input\.source/.test(nutritionLib), '')
   g('addFoodLog writes confidence too',
-    /confidence: input\.confidence \?\? null/.test(nutritionLib), '')
+    /confidence: confidenceFor\(input\.source, input\.confidence\)/.test(nutritionLib),
+    'through the guard, not straight through')
+  // This used to pin the literal `confidence: input.confidence ?? null`, which
+  // was the line the comment above it contradicted: the comment said a lookup
+  // has no confidence to report and the code wrote whatever it was handed. A
+  // barcode scan on 7 Dec landed as source 'off' with confidence 'high' and
+  // the live half of this suite caught it. Now the rule is a function.
+  g('  and a lookup cannot carry one',
+    /function confidenceFor\(/.test(nutritionLib) &&
+      /trust === 'estimated' \|\| trust === 'partial' \? confidence : null/.test(nutritionLib),
+    'enforced in code, not asserted in a comment')
   g('a hand edit re-stamps the row as edited',
     /source: 'edited' satisfies FoodLogSource/.test(nutritionLib),
     'leaving it claiming usda after an overwrite would make the provenance a lie')
