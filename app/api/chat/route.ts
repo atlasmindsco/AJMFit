@@ -1,8 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
 import OpenAI from 'openai'
 import { createClient } from '@/lib/supabase/server'
-import { buildContext, CHAEDYN_SYSTEM_PROMPT } from '@/lib/chea'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { buildContext } from '@/lib/chea'
 import { clientAppMapPrompt } from '@/lib/app-map'
+import { buildSystemMessage } from '@/lib/assistant-prompt'
+import { renderEvidence } from '@/lib/assistant-evidence'
+import {
+  buildClientFacts,
+  findIdentifiers,
+  gatherClientFacts,
+  renderClientFacts,
+} from '@/lib/assistant-context'
+import { localDate } from '@/lib/dates'
 
 /**
  * Chea, the in-app assistant.
@@ -56,19 +66,59 @@ export async function POST(req: NextRequest) {
 
     // Get the latest user message for context retrieval
     const lastUserMessage = [...messages].reverse().find((m) => m.role === 'user')
-    const context = lastUserMessage ? buildContext(lastUserMessage.content) : ''
+    const question = lastUserMessage?.content ?? ''
+    const context = question ? buildContext(question) : ''
+    const evidence = question ? renderEvidence(question) : ''
 
-    const systemMessage = `${CHAEDYN_SYSTEM_PROMPT}
+    /*
+     * The client's own data, per brief section 17.
+     *
+     * Only for a client, and only ever their own: the id comes from the
+     * verified session via public.users.auth_id, never from the request body,
+     * which is the hole this route had until 2 December. The coach gets no
+     * individual client's records here because nothing in a chat message says
+     * which client is meant, and guessing would be a cross-customer leak.
+     *
+     * A failure to gather is not a failure to answer. The prompt has a branch
+     * for "no data this turn" that forbids stating any figure, which is the
+     * safe direction: the assistant goes quiet about their numbers rather than
+     * answering from a half-built picture.
+     */
+    let clientFacts = ''
+    if (!isTrainer) {
+      try {
+        const admin = createAdminClient() as any
+        const { data: row } = await admin
+          .from('users')
+          .select('id')
+          .eq('auth_id', user.id)
+          .maybeSingle()
+        if (row?.id) {
+          const raw = await gatherClientFacts(admin, row.id, localDate())
+          const rendered = renderClientFacts(buildClientFacts(raw))
+          // The privacy floor, checked rather than trusted. Nothing here
+          // should ever contain an email, a uuid or a phone number; if it
+          // does, something upstream started pasting rows in whole, and the
+          // right response is to send no data at all and shout in the log.
+          const leaks = findIdentifiers(rendered)
+          if (leaks.length) {
+            console.error('[chat] context withheld, identifiers present:', leaks.join(', '))
+          } else {
+            clientFacts = rendered
+          }
+        }
+      } catch (e) {
+        console.error('[chat] could not gather client context', e)
+      }
+    }
 
-${
-  isTrainer
-    ? `You are also helping Coach Anthony (the admin) with client management and program design. Be more technical and detailed in your responses since you're talking to the coach.`
-    : clientAppMapPrompt()
-}
-
-Reference material for this question, if any was found:
-
-${context}`
+    const systemMessage = buildSystemMessage({
+      isTrainer,
+      appMap: isTrainer ? '' : clientAppMapPrompt(),
+      clientFacts,
+      evidence,
+      referenceMaterial: context,
+    })
 
     const response = await openai.chat.completions.create({
       model: 'gpt-4o-mini',

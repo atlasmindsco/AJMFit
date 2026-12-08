@@ -1,6 +1,6 @@
-# Things waiting on Anthony — 7 December 2026
+# Things waiting on Anthony — 8 December 2026
 
-Nine items. None of them is a bug and none can be fixed by writing more code —
+Ten items. None of them is a bug and none can be fixed by writing more code —
 each one needs a decision, a message to a client, or someone filling in a form.
 
 Every number below was read out of the live database on 6 or 7 December, not
@@ -271,6 +271,46 @@ assuming there are none. Second: is this form worth prompting clients about,
 or would you rather ask them yourself and have me put the answers in? Either
 is fine. What is not fine is leaving 44 meals filtering on nine allergy fields
 that no one has ever filled in.
+
+---
+
+## 10. Kid Striker can now see client data, which means it leaves the app
+
+**You should know this before clients notice it.** Kid Striker could not
+previously see anything about the person talking to it. It was told so
+outright, in its instructions: *"You cannot see this client's program,
+workouts, records or nutrition targets."* Your brief asks for the opposite, so
+it now receives, for whoever is asking: their calorie and macro targets, their
+goal, how many of the last 14 days they logged food, their programme and which
+week of the block they are in, their training experience, how many times they
+trained in the last 28 days, their personal records and their last 20 completed
+sets.
+
+**That information is sent to OpenAI**, which is who runs the model behind Kid
+Striker. It did not leave the app before this change. What I have deliberately
+kept out: names, email addresses, phone numbers, internal ids, body
+measurements, progress photos, your coach notes, and your message history with
+them. The app also checks every block before sending it and refuses to send
+anything containing an email, an id or a phone number. About 420 words of data
+per question, derived figures only, never raw records.
+
+**What I need.** Two things.
+
+First, a yes or a no on that being acceptable. If you would rather it did not
+leave the app, say so and I will take it back out; the honest trade is that
+Kid Striker then goes back to being unable to answer "am I getting stronger on
+bench" or "what is my protein target", which is most of what a client would
+ask it.
+
+Second, your clients have not been told. If this stays, your terms or privacy
+notice should say that an AI assistant receives their training and nutrition
+data, and I would rather you decided the wording than me.
+
+**One thing I will not let it do.** It cannot write a programme, pick anyone's
+weights, or set a calorie target. Those come from the app's own calculators,
+which have been checked against the research; a number a chatbot invents has
+been through none of that. It explains what the app already decided and sends
+changes back to you.
 
 ---
 
