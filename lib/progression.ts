@@ -533,6 +533,42 @@ export function nextTarget(
 
   if (atTop >= needed) {
     const target = roundLoad(last.topWeight + jump, loadStep)
+
+    /*
+     * THE SAME ADVICE, FOR THE FOURTH TIME, IS NOT ADVICE.
+     *
+     * Everything below this is correct and has been correct every week for
+     * three months on one client's ten exercises, which is how it was found:
+     * replaying the engine over real history for brief section 24 showed 143
+     * named load increases and 27 taken. The sentence was right. Repeating it
+     * unchanged while the client worked further and further outside the
+     * prescription was not.
+     *
+     * Note what this does NOT assume. It makes no claim about why the weight
+     * is not moving -- not equipment, not effort, not strength. All it knows
+     * is that the app has said this three times and nothing changed, which is
+     * the point at which a coach would stop saying it too and ask a question
+     * instead.
+     *
+     * `change_exercise` rather than a verdict of its own, because that is
+     * genuinely the decision in front of them and because the coach surface in
+     * lib/coach-signals.ts already routes that verdict to a human, which this
+     * needs. The reps are reported back to the client as the evidence, since
+     * "you are doing 35 of a prescribed 15" is the part they can see is true.
+     */
+    if (timesIncreaseDeclined(sessions, range.max, needed) >= REPEATS_BEFORE_ACCEPTING_DECLINED) {
+      return {
+        verdict: 'change_exercise',
+        addLoad: false,
+        attention: true,
+        // Their current load, not the target they have not been taking: the
+        // box should prefill with something true.
+        suggestedWeight: last.topWeight,
+        suggestedReps: range.max,
+        text: `You've been at ${last.topWeight} lbs here for a while and you're well past ${range.max} reps, so adding more reps isn't doing much now. This one needs a change rather than another rep — message Anthony and he'll sort it.`,
+      }
+    }
+
     return {
       verdict: 'add_load',
       addLoad: true,
@@ -674,6 +710,65 @@ function sessionsAtTopOfRange(sessions: ExerciseSession[], max: number): number 
   }
   return n
 }
+
+/**
+ * How many times this client has been told to add weight here and has not.
+ *
+ * The count above is deliberately blind to the load, which is right for
+ * deciding whether an increase has been EARNED. It is useless for noticing
+ * that the increase is not HAPPENING: it keeps counting while the weight sits
+ * still, so the engine reads a client who has ignored twelve suggestions as a
+ * client who has earned a thirteenth.
+ *
+ * This one is weight-aware. Sessions from the newest back, while the client is
+ * both at the top of the range AND at the same load, are sessions where the
+ * add-load advice was already on screen. Subtract the ones that earned the
+ * first suggestion and what is left is the number of times it was declined.
+ *
+ * MEASURED, not guessed. Replaying this engine over every logged session for
+ * brief section 24 found one client with ten exercises in this state. His
+ * tricep extension reads 20 lb for thirty reps, then forty, then thirty-five,
+ * against a prescription of twelve to fifteen, with this engine naming 25 lb
+ * twelve sessions running.
+ *
+ * THE THING I FIRST GOT WRONG, recorded because the wrong version is the
+ * tempting one: I assumed he could not make the jump, and started building an
+ * equipment ceiling from onboarding so the engine would stop asking. His own
+ * history refutes it. He has logged 110 lb on a stiff-legged dumbbell
+ * deadlift, 80 lb on a dumbbell bench press, and 25 lb on three other lifts,
+ * so a 25 lb pair is plainly within reach -- and a man doing thirty-five reps
+ * at 20 lb is not failing at twelve reps at 25. He is not short of equipment.
+ * On small isolation lifts he adds reps instead of weight, every week, and the
+ * engine has never noticed it is being ignored.
+ *
+ * So this counts what can actually be observed -- the advice was given, the
+ * weight did not move -- and makes no claim about why.
+ */
+function timesIncreaseDeclined(
+  sessions: ExerciseSession[],
+  max: number,
+  earned: number
+): number {
+  const load = sessions[0]?.topWeight
+  if (load == null) return 0
+  let n = 0
+  for (const s of sessions) {
+    if (s.lowestReps >= max && s.topWeight === load) n++
+    else break
+  }
+  return Math.max(0, n - earned)
+}
+
+/**
+ * How many times the same suggestion is repeated before the engine accepts it
+ * is not being taken.
+ *
+ * Three, not one: a client can miss a step-up twice for ordinary reasons -- a
+ * rushed session, a shared rack, simply not reading the line. By the third
+ * time it has stopped being an oversight and the engine is just repeating
+ * itself. The client who prompted this was on twelve.
+ */
+const REPEATS_BEFORE_ACCEPTING_DECLINED = 3
 
 /* -------------------------------------------------------------------------- */
 

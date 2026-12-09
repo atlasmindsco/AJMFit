@@ -106,6 +106,98 @@ for (const [ex, want] of [['Inverted Row',true],['Floor Glute-Ham Raise',true],[
   console.log(W(got===want?'  ok':'  FAIL',7), W(ex,30), got ? 'bodyweight' : 'loaded')
 }
 
+console.log('\nADVICE THE CLIENT KEEPS DECLINING\n')
+/*
+ * From brief section 24: replaying this engine over every logged session found
+ * 143 named load increases and 27 taken. One client had ten exercises where
+ * the weight had not moved for four or more sessions while his reps ran far
+ * past the prescription -- a tricep extension at 20 lb for thirty, forty,
+ * thirty-five reps against twelve to fifteen, with the engine saying "go up to
+ * 25 lbs" twelve sessions running.
+ *
+ * I first assumed he could not make the jump and began building an equipment
+ * ceiling. His history refutes it: 110 lb on a stiff-legged dumbbell deadlift,
+ * 80 lb on a bench press, 25 lb on three other lifts. These assertions are
+ * written so that the engine's response rests only on what is observable --
+ * the advice was given, the weight did not move -- and never on why.
+ */
+{
+  const ctx2 = { goal: 'muscle' as ProgressionGoal, level: 'beginner' as ExperienceLevel, daysSinceLast: 4 }
+
+  /*
+   * Ragged reps, not identical ones, and this is the whole point of the
+   * fixture. The first version of these assertions used a constant 35 reps,
+   * which makes the run a plain STALL -- flat weight and flat reps -- so the
+   * pre-existing change_exercise branch answered and these checks passed
+   * while testing nothing. Two of them only failed because the old branch's
+   * sentence reads differently, which is the only reason I noticed.
+   *
+   * A stall breaks the moment reps improve at the same weight, and his really
+   * do: 35, 30, 40, 20, 40, 40, 40, 30. That is exactly why the existing
+   * verdict cannot see him, so the fixture has to reproduce it -- newest
+   * session above the one before, every set still past the top of the range.
+   */
+  const ragged = (n: number) =>
+    Array.from({ length: n }, (_, i) => {
+      const reps = [35, 30, 40, 25][i % 4]
+      return S(20, reps, { lowestReps: reps })
+    })
+  g('the fixture is not a plain stall',
+    nextTarget('Lying Dumbbell Tricep Extension', '12-15', ctx2, ragged(8))?.text?.includes('sessions stuck') !== true,
+    'otherwise the old branch is under test')
+
+  // Eight sessions at 20 lb, every set past the top of a 12-15 range.
+  const ignored = nextTarget('Lying Dumbbell Tricep Extension', '12-15', ctx2, ragged(8))
+  g('the engine stops repeating itself', ignored?.verdict === 'change_exercise',
+    `${ignored?.verdict} -> ${ignored?.suggestedWeight}`)
+  g('  and no longer names a weight they are not using',
+    ignored?.suggestedWeight === 20, String(ignored?.suggestedWeight))
+  g('  prefilling what is actually true', ignored?.addLoad === false, String(ignored?.addLoad))
+  g('  flagged for a human', ignored?.attention === true, String(ignored?.attention))
+  g('  and the sentence cites the reps, which they can check',
+    /35|15 reps|past/.test(ignored?.text ?? ''), (ignored?.text ?? '').slice(0, 56))
+
+  /*
+   * THE OVER-FIRING THIS MUST NEVER DO. A client who has just earned an
+   * increase has to be told to take it -- that is the engine working. If this
+   * branch crept earlier it would replace correct coaching with "ask Anthony"
+   * for the entire roster, which is far worse than the bug it fixes.
+   */
+  const earned = nextTarget('Lying Dumbbell Tricep Extension', '12-15', ctx2, ragged(3))
+  g('a freshly earned increase is still advised', earned?.verdict === 'add_load',
+    `${earned?.verdict} -> ${earned?.suggestedWeight}`)
+  const twice = nextTarget('Lying Dumbbell Tricep Extension', '12-15', ctx2, ragged(5))
+  g('and a second or third nudge still goes out', twice?.verdict === 'add_load',
+    `${twice?.verdict} -> ${twice?.suggestedWeight}`)
+
+  /*
+   * And taking the advice resets it. The newest session is at a heavier load,
+   * so the same-weight run is one session long and nothing has been declined.
+   * This is what separates "ignored for months" from "went up last week and
+   * has earned another".
+   */
+  const took = nextTarget('Lying Dumbbell Tricep Extension', '12-15', ctx2,
+    [S(25, 15), S(20, 35), S(20, 35), S(20, 35), S(20, 35), S(20, 35), S(20, 35)])
+  g('taking the increase resets the count', took?.verdict === 'add_load',
+    `${took?.verdict} -> ${took?.suggestedWeight}`)
+
+  // A client inside their range is untouched by any of this.
+  const inRange = nextTarget('Lying Dumbbell Tricep Extension', '12-15', ctx2,
+    [S(20, 13), S(20, 13), S(20, 12), S(20, 13), S(20, 12), S(20, 13), S(20, 13), S(20, 12)])
+  g('working inside the range is never this verdict', inRange?.verdict !== 'change_exercise',
+    `${inRange?.verdict}`)
+
+  // The real shape of his log, with the ragged rep counts rather than a
+  // constant: lowestReps varies but never drops back into the range.
+  const real = nextTarget('Lying Dumbbell Tricep Extension', '12-15', ctx2, [
+    S(20, 35, { lowestReps: 35 }), S(20, 30, { lowestReps: 30 }), S(20, 40, { lowestReps: 30 }),
+    S(20, 20, { lowestReps: 20 }), S(20, 40, { lowestReps: 25 }), S(20, 40, { lowestReps: 25 }),
+    S(20, 40, { lowestReps: 25 }), S(20, 30, { lowestReps: 20 }),
+  ])
+  g('his actual log reaches the same verdict', real?.verdict === 'change_exercise',
+    `${real?.verdict} -> ${real?.suggestedWeight}`)
+}
+
 console.log('\nBODYWEIGHT IN THE LOAD FIELD\n')
 // luis has an Inverted Row recorded at 160 lb, which is his own bodyweight.
 // Without a guard the engine reads it as load and says "go up to 165 lbs".
