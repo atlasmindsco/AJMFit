@@ -440,12 +440,26 @@ drifted far enough from the 158 on his profile the app stopped recognising it
 and started treating it as real weight on a bar. It told him to add load up to
 200 lb on a glute bridge. That is fixed and tested.
 
-**What I need from you.** Ask him what dumbbells he actually owns. Everything
-else follows from the answer: if 20 lb is his ceiling, he needs exercises that
-work at 20 lb, not a weekly instruction to find 25. I can make the app ask
-about equipment, or make it notice when someone works miles outside their rep
-range, but which of those is worth building depends on what he says, and this
-is one client rather than a pattern yet.
+**The app now notices.** Your dashboard will flag a client whose weight has not
+moved for four or more sessions while every set runs past the top of their
+prescribed range — it names the lift, the weight they are stuck at, and the
+instruction they were given and did not follow. It only fires where the real
+prescription is known, so it cannot accuse someone of ignoring a range they
+were never set.
+
+Two things were quietly broken underneath it, both now fixed. The dashboard's
+existing stall detection was reading at most 1,000 set rows out of the 1,973
+that exist, so it was drawing confident verdicts from a partial slice of
+history. And it had never loaded anyone's real rep ranges — it assumed 8–10
+for every exercise in the gym, which decides what "finished the range" means
+for a client prescribed 12–15.
+
+**What I still need from you.** Ask him what dumbbells he actually owns. The
+flag tells you something is wrong; it cannot tell you the fix. If 20 lb is his
+ceiling he needs exercises that work at 20 lb, not a weekly instruction to find
+25 — and I am not going to guess between a smaller increment, different
+exercises, or asking every client what equipment they have, on one client's
+data, when one question to him settles it.
 
 ---
 

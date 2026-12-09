@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase'
-import { stalledLifts, historyFromSets, type StalledLift } from '@/lib/coach-signals'
+import { stalledLifts, runawayLifts, historyFromSets, signalRank, type StalledLift } from '@/lib/coach-signals'
 import { buildSessions, type CoachSession } from '@/lib/coach-training'
 import type { BriefSession } from '@/lib/client-brief'
 
@@ -221,16 +221,107 @@ export async function fetchStalledLifts(): Promise<Map<string, StalledLift[]>> {
   const dateOfWorkout: Record<string, string> = {}
   for (const w of rows) dateOfWorkout[w.id] = w.date || w.started_at.slice(0, 10)
 
-  const { data: sets } = await db
-    .from('workout_sets')
-    .select('user_id, exercise_name, weight, reps, rir, workout_id, is_intensity_set')
-    .in('workout_id', Object.keys(dateOfWorkout))
+  /*
+   * PAGED, BECAUSE THIS WAS SILENTLY READING AT MOST A THOUSAND SETS.
+   *
+   * PostgREST caps a select at 1,000 rows and reports nothing: no error, no
+   * flag, just a short array that looks exactly like a smaller gym. Ninety
+   * days currently holds more than that, so this query has been returning a
+   * truncated slice of history and the progression engine has been drawing
+   * stall verdicts from whichever clients happened to land inside the cap.
+   * Partial history does not produce a cautious verdict, it produces a
+   * confident wrong one -- a client whose last four sessions were cut off
+   * reads as flat.
+   *
+   * Found while measuring outcomes for brief section 24, where the same cap
+   * printed "1000 of 1000 sets completed (100%)" against a real 1,970 of
+   * 1,973. The count check below is the part worth keeping: a truncated read
+   * is indistinguishable from a small dataset unless something asserts the
+   * total independently.
+   */
+  const workoutIds = Object.keys(dateOfWorkout)
+  const PAGE = 1000
+  const setRows: unknown[] = []
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await db
+      .from('workout_sets')
+      .select('user_id, exercise_name, weight, reps, rir, workout_id, is_intensity_set')
+      .in('workout_id', workoutIds)
+      .range(from, from + PAGE - 1)
+    if (error) break
+    setRows.push(...(data ?? []))
+    if (!data || data.length < PAGE) break
+  }
 
-  const byUser = historyFromSets((sets ?? []) as never, dateOfWorkout)
+  const prescriptions = await fetchPrescriptions()
+  const byUser = historyFromSets(setRows as never, dateOfWorkout)
   const out = new Map<string, StalledLift[]>()
   for (const [userId, history] of Object.entries(byUser)) {
-    const lifts = stalledLifts({ history })
+    const perClient = prescriptions.get(userId) ?? {}
+    const lifts = [
+      ...stalledLifts({ history, prescriptions: perClient }),
+      ...runawayLifts({ history, prescriptions: perClient }),
+    ].sort((a, b) => signalRank(a.verdict) - signalRank(b.verdict) || a.daysSince - b.daysSince)
     if (lifts.length > 0) out.set(userId, lifts)
+  }
+  return out
+}
+
+/**
+ * The rep range each client is actually prescribed, per exercise.
+ *
+ * Until now nothing loaded this and stalledLifts fell back to '8-10' for
+ * every exercise in the gym, which quietly decides what "topped the range"
+ * means for a client prescribed 12-15. The runaway signal cannot run on a
+ * guess at all, so this exists for its sake and improves the two older
+ * verdicts on the way.
+ *
+ * Three reads rather than a join, because program_exercises keys on
+ * program_day_id and only program_days knows the program_id -- there is no
+ * program_id on the exercise row, which cost an afternoon to discover once.
+ */
+async function fetchPrescriptions(): Promise<Map<string, Record<string, string>>> {
+  const out = new Map<string, Record<string, string>>()
+
+  const { data: assignments } = await db
+    .from('program_assignments')
+    .select('user_id, program_id, assigned_at')
+    .is('ended_at', null)
+    .order('assigned_at', { ascending: false })
+  const live = (assignments ?? []) as Array<{ user_id: string; program_id: string }>
+  if (live.length === 0) return out
+
+  // Newest first above, so the first one seen per client is their current one.
+  const programOfUser = new Map<string, string>()
+  for (const a of live) if (!programOfUser.has(a.user_id)) programOfUser.set(a.user_id, a.program_id)
+
+  const programIds = Array.from(new Set(programOfUser.values()))
+  const { data: days } = await db.from('program_days').select('id, program_id').in('program_id', programIds)
+  const dayRows = (days ?? []) as Array<{ id: string; program_id: string }>
+  if (dayRows.length === 0) return out
+
+  const { data: exs } = await db
+    .from('program_exercises')
+    .select('program_day_id, exercise_name, reps')
+    .in('program_day_id', dayRows.map((d) => d.id))
+  const exRows = (exs ?? []) as Array<{ program_day_id: string; exercise_name: string; reps: string | null }>
+
+  const programOfDay = new Map(dayRows.map((d) => [d.id, d.program_id]))
+  const byProgram = new Map<string, Record<string, string>>()
+  for (const e of exRows) {
+    const programId = programOfDay.get(e.program_day_id)
+    if (!programId || !e.reps) continue
+    const rec = byProgram.get(programId) ?? {}
+    // First prescription wins where an exercise appears on two days with
+    // different ranges; a disagreement is a programming question, not
+    // something to average into a figure nobody prescribed.
+    if (!rec[e.exercise_name]) rec[e.exercise_name] = e.reps
+    byProgram.set(programId, rec)
+  }
+
+  for (const [userId, programId] of Array.from(programOfUser)) {
+    const rec = byProgram.get(programId)
+    if (rec) out.set(userId, rec)
   }
   return out
 }

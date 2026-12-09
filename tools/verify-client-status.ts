@@ -219,5 +219,61 @@ console.log('\nTHE TIER PROMISE IS CHECKED\n')
   g('Blueprint is never "late"', !bp.reason.includes('promised'), bp.reason)
   g('but still shows as review needed', bp.status === 'review_needed')
 }
+console.log('\nADVICE THAT CANNOT BE TAKEN REACHES THE LINE\n')
+{
+  /*
+   * The signal from brief section 24: load flat for four or more sessions
+   * while every set runs past the prescribed range. It is worthless if it
+   * stops inside lib/coach-signals.ts, so this checks the sentence a coach
+   * actually reads on the dashboard.
+   */
+  // `base` is the file’s own healthy client: an answered check-in this week.
+  // Built fresh with an empty checkIns list first time round, which fired
+  // "Missed the last two check-ins" and correctly outranked every lift signal,
+  // so all six assertions were reading a different branch.
+  const healthy = { ...base, lastWorkoutAt: day(1) }
+
+  const one = clientStatus({
+    ...healthy,
+    stalledLifts: [{ exerciseName: 'Lying Dumbbell Tricep Extension', verdict: 'rep_runaway', lastWeight: 20 }],
+  } as never)
+  g('a runaway needs attention', one.status === 'needs_attention', one.status)
+  g('  the line names the lift', one.reason.includes('Tricep'), one.reason)
+  g('  and the load that never moved', one.reason.includes('20 lb'), one.reason)
+
+  const many = clientStatus({
+    ...healthy,
+    stalledLifts: [
+      { exerciseName: 'Tricep', verdict: 'rep_runaway', lastWeight: 20 },
+      { exerciseName: 'Shoulder Press', verdict: 'rep_runaway', lastWeight: 20 },
+    ],
+  } as never)
+  g('two of them are counted, not listed', many.reason.includes('2 lifts'), many.reason)
+
+  // Ordering: a lift going backwards is worse than one going sideways at the
+  // wrong weight, and a client's own words outrank any inference.
+  const both = clientStatus({
+    ...healthy,
+    stalledLifts: [
+      { exerciseName: 'Tricep', verdict: 'rep_runaway', lastWeight: 20 },
+      { exerciseName: 'Bench', verdict: 'cut_back' },
+    ],
+  } as never)
+  g('backwards still wins the line', both.reason.includes('backwards'), both.reason)
+
+  const alsoStalled = clientStatus({
+    ...healthy,
+    stalledLifts: [
+      { exerciseName: 'Squat', verdict: 'change_exercise' },
+      { exerciseName: 'Tricep', verdict: 'rep_runaway', lastWeight: 20 },
+    ],
+  } as never)
+  g('a runaway outranks a plain stall', alsoStalled.reason.includes('over target'), alsoStalled.reason)
+
+  // And the thing this must not do: invent a status for a client with none.
+  g('no runaway leaves the line alone',
+    clientStatus({ ...healthy, stalledLifts: [] } as never).status !== 'needs_attention')
+}
+
 console.log('\n' + (fail === 0 ? 'ALL CLIENT STATUS CHECKS PASSED' : `*** ${fail} FAILURES ***`))
 if (fail > 0) process.exitCode = 1

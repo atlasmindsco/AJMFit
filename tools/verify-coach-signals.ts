@@ -1,5 +1,6 @@
-import { stalledLifts, stallSummary } from '../lib/coach-signals.ts'
+import { stalledLifts, runawayLifts, signalRank, stallSummary, REP_RUNAWAY } from '../lib/coach-signals.ts'
 import type { ExerciseSession } from '../lib/workout.ts'
+import { readFileSync } from 'node:fs'
 
 const W = (s: any, n: number) => String(s).padEnd(n)
 let fail = 0
@@ -87,6 +88,84 @@ console.log('\nTIMED AND BODYWEIGHT WORK\n')
   // A run has no rep range, so the engine returns null and nothing is flagged.
   const run = [s(0, 0, 3), s(0, 0, 10)]
   g('timed work cannot stall-flag', stalledLifts({ history: { 'Treadmill Run': run }, prescriptions: { 'Treadmill Run': '20 min' } }).length === 0)
+}
+
+console.log('\nADVICE THAT CANNOT BE TAKEN\n')
+{
+  /*
+   * The client from brief section 24: load flat, reps climbing past the range,
+   * the engine naming a heavier weight every session and nobody taking it.
+   * Neither older verdict can see him, which is the whole reason this exists:
+   * a stall needs flat weight AND flat reps, and his reps climb.
+   */
+  const r = (w: number, reps: number, daysAgo: number): ExerciseSession =>
+    ({ date: ago(daysAgo), topWeight: w, topReps: reps, lowestReps: reps, sets: 3, rir: null }) as ExerciseSession
+
+  const TRI = 'Lying Dumbbell Tricep Extension'
+  const runaway = [r(20, 35, 1), r(20, 30, 5), r(20, 40, 9), r(20, 40, 12)]
+
+  const old = stalledLifts({ history: { [TRI]: runaway }, prescriptions: { [TRI]: '12-15' } })
+  g('the two older verdicts cannot see him', old.length === 0, `${old.length} found`)
+
+  const r1 = runawayLifts({ history: { [TRI]: runaway }, prescriptions: { [TRI]: '12-15' } })
+  g('the runaway signal does', r1.length === 1, `${r1.length} found`)
+  g('  named as rep_runaway', r1[0]?.verdict === REP_RUNAWAY, r1[0]?.verdict ?? 'none')
+  g('  carrying the load that never moved', r1[0]?.lastWeight === 20, String(r1[0]?.lastWeight))
+  g('  and the prescription it overran', r1[0]?.prescribed === '12-15', r1[0]?.prescribed ?? 'none')
+  g('  and how far over they went', r1[0]?.worstLowestReps === 40, String(r1[0]?.worstLowestReps))
+  g('  and the instruction they were given', /\d/.test(r1[0]?.text ?? ''), (r1[0]?.text ?? '').slice(0, 44))
+
+  /*
+   * THE FALSE POSITIVE THIS MUST NEVER PRODUCE, and the reason the signal
+   * refuses to guess a prescription. Against stalledLifts' 8-10 fallback, a
+   * client correctly working a prescribed 12-15 looks like they are running
+   * seven reps over. Flagging a compliant client is worse than missing one,
+   * because a coach who is told good news is bad news stops reading.
+   */
+  const compliant = [r(20, 15, 1), r(20, 14, 5), r(20, 15, 9), r(20, 15, 12)]
+  g('a client doing exactly 12-15 is silent',
+    runawayLifts({ history: { [TRI]: compliant }, prescriptions: { [TRI]: '12-15' } }).length === 0)
+  g('and with no prescription known, nothing is guessed',
+    runawayLifts({ history: { [TRI]: runaway } }).length === 0, 'skipped, not defaulted')
+  g('an unparseable prescription is skipped too',
+    runawayLifts({ history: { [TRI]: runaway }, prescriptions: { [TRI]: 'AMRAP' } }).length === 0)
+
+  // Someone who IS adding load is progressing, however high the reps.
+  const progressing = [r(35, 30, 1), r(30, 30, 5), r(25, 30, 9), r(20, 30, 12)]
+  g('a client adding load is silent',
+    runawayLifts({ history: { [TRI]: progressing }, prescriptions: { [TRI]: '12-15' } }).length === 0)
+
+  // Three sessions is not yet a pattern, and a stale lift is a quiet client.
+  g('three flat sessions is not enough',
+    runawayLifts({ history: { [TRI]: runaway.slice(0, 3) }, prescriptions: { [TRI]: '12-15' } }).length === 0)
+  const stale = [r(20, 40, 30), r(20, 40, 34), r(20, 40, 38), r(20, 40, 42)]
+  g('a lift nobody has touched in a month is not this signal',
+    runawayLifts({ history: { [TRI]: stale }, prescriptions: { [TRI]: '12-15' } }).length === 0)
+
+  // Ranking across all three, and the summary line.
+  g('backwards outranks a runaway', signalRank('cut_back') < signalRank(REP_RUNAWAY))
+  g('a runaway outranks a plain stall', signalRank(REP_RUNAWAY) < signalRank('change_exercise'))
+  g('the summary line does not call it a plain stall',
+    (stallSummary(r1) ?? '').includes('over target'), stallSummary(r1) ?? 'null')
+}
+
+/*
+ * The sentence the coach actually reads is asserted in
+ * tools/verify-client-status.ts, not here: client-status pulls in the browser
+ * Supabase client at module load, and that verifier already carries the
+ * throwaway env values needed to import it.
+ */
+
+console.log('\nTHE READ THAT WAS SILENTLY TRUNCATED\n')
+{
+  // A source-level tripwire, because this one cannot be caught by behaviour:
+  // an unpaged read returns a short array that looks exactly like a small gym.
+  const src = readFileSync('lib/admin.ts', 'utf8')
+  const fn = src.slice(src.indexOf('export async function fetchStalledLifts'), src.indexOf('async function fetchPrescriptions'))
+  g('the sets read is paged', /\.range\(from, from \+ PAGE - 1\)/.test(fn), 'range()')
+  g('and loops until a short page', /data\.length < PAGE/.test(fn), 'break condition')
+  g('real prescriptions are loaded, not defaulted', /prescriptions: perClient/.test(fn), 'passed through')
+  g('both signals run over the same history', /runawayLifts\(\{ history, prescriptions: perClient \}\)/.test(fn))
 }
 
 console.log('\n' + (fail === 0 ? 'ALL COACH SIGNAL CHECKS PASSED' : `*** ${fail} FAILURES ***`))
