@@ -373,13 +373,36 @@ function loadIsActuallyBodyweight(
    * to check against is two guesses stacked on each other. */
   if (bodyWeightLb == null || bodyWeightLb <= 0) return confirmed
 
-  /* WHAT THIS STILL MISSES, and why it is not widened here. A client at 185
-   * lb has Dips, Hanging Leg Raise and Pullups all logged at exactly 120 —
-   * one habit of entering a partial bodyweight figure, three exercises, and
-   * 65 lb outside this window. Catching it needs a share-of-bodyweight
-   * threshold, and every threshold I could measure also suppresses a genuine
-   * 100 lb weighted dip. Left alone rather than guessed at. */
-  return Math.abs(weight - bodyWeightLb) <= 12
+  if (Math.abs(weight - bodyWeightLb) <= 12) return true
+
+  /* AND A FLOOR, WHEN THE LIBRARY CONFIRMS THERE IS NO BAR, because the
+   * window above is defeated by its own tolerance the moment the junk figure
+   * drifts.
+   *
+   * Found by replaying this engine over real history for brief section 24.
+   * luis has `Butt Lift (Bridge)` and `Single Leg Glute Bridge`, both marked
+   * `body only` in the library, logged with his own bodyweight in the load
+   * field — and the figure CLIMBS, because he retypes a rounder number each
+   * month: 158, 160, 165, 170, 195, 210, against the 158 on his profile. The
+   * window held until 195, where the gap reached 37 lb, and then the engine
+   * read it as a genuine load and advised "add_load -> 200 lb" on a glute
+   * bridge. The guard did not fail because the rule was wrong; it failed
+   * because a stale bodyweight plus a drifting typo walks straight out of a
+   * fixed window.
+   *
+   * So on a movement the library CONFIRMS has no bar, a figure at or above
+   * the client's own bodyweight is their bodyweight. Nobody adds their entire
+   * bodyweight again to a bridge. This cannot touch the weighted-dip case the
+   * tolerance was protecting: added load is 25, 45, 90 lb, all far below the
+   * floor, and the two cases in tools/verify-progression.ts pin exactly that.
+   *
+   * The 120-lb-on-a-185-lb-client case below the floor is still missed, and
+   * is still left alone for the reason given when it was written: every
+   * share-of-bodyweight threshold that catches it also suppresses a real
+   * 100 lb weighted dip. */
+  if (confirmed && weight >= bodyWeightLb - 12) return true
+
+  return false
 }
 
 /**

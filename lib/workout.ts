@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { summariseSessions } from '@/lib/exercise-sessions'
 import { localDate, localWeekStart } from '@/lib/dates'
 import type { TrainedDay } from '@/lib/rotation'
 import type { SessionPoint } from '@/lib/progress-lines'
@@ -635,26 +636,25 @@ export async function fetchExerciseHistory(
 
   const out: Record<string, ExerciseSession[]> = {}
   for (const [name, sessions] of Array.from(byExercise.entries())) {
-    const summarised = Array.from(sessions.values())
-      .map(({ date, rows }) => {
-        const top = rows.reduce((a, b) => (Number(b.weight) > Number(a.weight) ? b : a))
-        const reps = rows.map((r) => Number(r.reps) || 0)
-        const rirs = rows.map((r) => r.rir).filter((r): r is number => r != null)
-        return {
-          date,
-          topWeight: Number(top.weight) || 0,
-          topReps: Number(top.reps) || 0,
-          lowestReps: reps.length ? Math.min(...reps) : 0,
-          sets: rows.length,
-          rir: rirs.length ? Math.min(...rirs) : null,
-        }
-      })
-      .sort((a, b) => b.date.localeCompare(a.date))
-      .slice(0, sessionsPerExercise)
-    out[name] = summarised
+    out[name] = summariseSessions(Array.from(sessions.values()), sessionsPerExercise)
   }
   return out
 }
+
+/*
+ * summariseSessions now lives in lib/exercise-sessions.ts, which imports
+ * nothing and so can be read by a verifier. This module opens a Supabase
+ * client at load, so anything importing from here needs credentials; the
+ * outcome measurement needs the grouping and not the client. Re-exported
+ * because callers already reach for it here.
+ *
+ * Imported and then re-exported, NOT `export { x } from 'y'`. A bare
+ * re-export does not create a local binding, so fetchExerciseHistory above
+ * called a name that did not exist in this module: a ReferenceError on the
+ * live exercise-history path, invisible to the verifiers because they import
+ * the function from its own module, and caught only by tsc.
+ */
+export { summariseSessions }
 
 /**
  * The sets this client logged the last time they trained each exercise, keyed

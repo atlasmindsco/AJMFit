@@ -1,6 +1,7 @@
 import { nextTarget, sessionFatigue, experienceFrom, experienceKnown, isBodyweightMovement,
   type ExperienceLevel, type ProgressionGoal } from '../lib/progression.ts'
 import type { ExerciseSession } from '../lib/workout.ts'
+import { readFileSync } from 'node:fs'
 
 const S = (topWeight: number, topReps: number, opts: Partial<ExerciseSession> = {}): ExerciseSession => ({
   date: '2026-01-01', topWeight, topReps, lowestReps: opts.lowestReps ?? topReps,
@@ -130,6 +131,68 @@ g('a real 160 lb squat still adds load', realLoad?.verdict === 'add_load',
 const weighted = nextTarget('Pull-Up', '8-12', bwCtx, [S(25, 12), S(25, 12), S(25, 12)])
 g('a genuinely weighted pull-up still adds load', weighted?.verdict === 'add_load',
   `${weighted?.verdict} -> ${weighted?.suggestedWeight}`)
+/*
+ * THE DRIFTING BODYWEIGHT, found by replaying this engine over real history
+ * for brief section 24 rather than by reasoning about it.
+ *
+ * luis logs his own bodyweight in the load field on two library-confirmed
+ * `body only` bridges, and the number CLIMBS as he retypes a rounder figure:
+ * 158, 160, 165, 170, 195, 210, against the 158 on his profile. The +/-12 lb
+ * window held until 195, where the gap reached 37 lb, and the engine then
+ * read it as real load and told him to add_load to 200 lb on a glute bridge.
+ * It had advised it twice before this was noticed.
+ *
+ * These need the library, because the floor only applies where the library
+ * CONFIRMS there is no bar. Without a lookup the guard falls back to the name
+ * regex and must not use the floor: a regex match plus a stale bodyweight is
+ * two guesses stacked, which is what the original comment refused to do.
+ */
+{
+  const LIB: Array<{ name: string; equipment: string }> = JSON.parse(
+    readFileSync('public/exercises/exercises.json', 'utf8')
+  )
+  const byName = new Map(LIB.map((e) => [e.name, e]))
+  const look = (n: string) => (byName.get(n) ?? null) as any
+  g('the library confirms the bridge has no bar', look('Butt Lift (Bridge)')?.equipment === 'body only',
+    String(look('Butt Lift (Bridge)')?.equipment))
+
+  const drifted = nextTarget('Butt Lift (Bridge)', '12-15',
+    { ...bwCtx, bodyWeightLb: 158, lookup: look },
+    [S(195, 100), S(195, 100), S(170, 100)])
+  g('a drifted bodyweight figure is not a load', drifted?.verdict !== 'add_load',
+    `${drifted?.verdict} -> ${drifted?.suggestedWeight}`)
+  g('and nothing suggests adding to it', drifted?.suggestedWeight === null || (drifted?.suggestedWeight ?? 0) < 195,
+    String(drifted?.suggestedWeight))
+
+  // The regression in one line: this is the exact call that produced the
+  // 200 lb advice in production.
+  const live = nextTarget('Butt Lift (Bridge)', '12-15',
+    { ...bwCtx, bodyWeightLb: 158, lookup: look },
+    [S(195, 90), S(195, 100), S(195, 100)])
+  g('the live 200 lb glute-bridge advice is gone', (live?.suggestedWeight ?? 0) < 200,
+    `${live?.verdict} -> ${live?.suggestedWeight}`)
+
+  // Without the library the floor must NOT apply: the fallback stays the
+  // window alone, so an unconfirmed name with a drifted figure is left as a
+  // load rather than guessed at.
+  const unconfirmed = nextTarget('Butt Lift (Bridge)', '12-15',
+    { ...bwCtx, bodyWeightLb: 158, lookup: null },
+    // At the TOP of the 12-15 range on every set, which is what earns load.
+    // Written as 14 first time round, which is not the top, so this came back
+    // push_reps for a reason that had nothing to do with the guard.
+    [S(195, 15), S(195, 15), S(195, 15)])
+  g('with no library the floor does not fire', unconfirmed?.verdict === 'add_load',
+    `${unconfirmed?.verdict} -> ${unconfirmed?.suggestedWeight}`)
+
+  // And the thing the floor must never break: real added load on a body-only
+  // movement, well below bodyweight, still progresses.
+  const belt = nextTarget('Pull-Up', '8-12',
+    { ...bwCtx, bodyWeightLb: 158, lookup: look },
+    [S(45, 12), S(45, 12), S(45, 12)])
+  g('a 45 lb weighted pull-up still adds load', belt?.verdict === 'add_load',
+    `${belt?.verdict} -> ${belt?.suggestedWeight}`)
+}
+
 // A heavier belt, where +5 is a small enough share to move after two sessions.
 // This is what separates the two causes: if the guard ever starts over-firing
 // on real added load, this fails while the case above still passes.
