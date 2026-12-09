@@ -62,7 +62,7 @@ export interface StatusInput {
    * turns up reliably and gets nowhere — every other number about them looks
    * fine, which is exactly why they quit without warning.
    */
-  stalledLifts?: Array<{ exerciseName: string; verdict: string }>
+  stalledLifts?: Array<{ exerciseName: string; verdict: string; lastWeight?: number }>
   /**
    * Hours this client's tier promised a reply within, from TIER_EXPERIENCE.
    * Null for Blueprint, which promises best effort.
@@ -322,6 +322,30 @@ export function clientStatus({
           : `${declining.length} lifts going backwards`,
     }
   }
+  /*
+   * Working hard, outside the programme, on advice that cannot be taken.
+   *
+   * Above the plain stall below it because the app is actively issuing an
+   * instruction every session and it is not being followed -- the lift is not
+   * merely stuck, the coaching is being ignored, and nobody has been told.
+   * Below `cut_back` because a lift going backwards is worse than one going
+   * sideways at the wrong weight.
+   *
+   * The reason names the load rather than the reps, because the load is the
+   * decision: the reps are a symptom of it.
+   */
+  const runaway = (stalledLifts ?? []).filter((l) => l.verdict === 'rep_runaway')
+  if (runaway.length > 0) {
+    const first = runaway[0] as { exerciseName: string; lastWeight?: number }
+    return {
+      status: 'needs_attention',
+      reason:
+        runaway.length === 1
+          ? `${first.exerciseName} stuck at ${first.lastWeight ?? '?'} lb, reps way over target`
+          : `${runaway.length} lifts stuck at the same weight, reps way over target`,
+    }
+  }
+
   const stuck = (stalledLifts ?? []).filter((l) => l.verdict === 'change_exercise')
   if (stuck.length > 0) {
     return {

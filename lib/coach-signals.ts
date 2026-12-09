@@ -19,7 +19,8 @@
  * can be ranked on the coach dashboard.
  */
 
-import { nextTarget, type ExperienceLevel, type ProgressionGoal } from '@/lib/progression'
+import { nextTarget, parseRepRange, type ExperienceLevel, type ProgressionGoal } from '@/lib/progression'
+import { repRunaway } from '@/lib/outcomes'
 import type { ExerciseSession } from '@/lib/workout'
 
 export interface StalledLift {
@@ -106,6 +107,120 @@ export function stalledLifts(input: StallInput): StalledLift[] {
   return out.sort((a, b) => rank(a.verdict) - rank(b.verdict) || a.daysSince - b.daysSince)
 }
 
+/* ── The third signal: advice that cannot be taken ───────────────────────── */
+
+/**
+ * A lift whose load has not moved for several sessions while every set runs
+ * far past the prescribed range.
+ *
+ * WHY THIS NEEDED A THIRD SIGNAL AT ALL. The two verdicts above cannot see
+ * this client, for a precise reason: the engine calls a lift stuck when the
+ * weight is flat AND the reps are flat. These reps are not flat. They climb
+ * every week, past the top of the range and then well past it, so the client
+ * reads as progressing while the load never moves.
+ *
+ * Found by replaying the engine over every logged session for brief section
+ * 24. One client had ten exercises in this state. His tricep extension:
+ * 20 lb for thirty reps, then forty, then thirty-five, against a prescription
+ * of twelve to fifteen, with the engine naming 25 lb twelve sessions running.
+ * He never took it once. The likeliest reason is that he trains at home and
+ * 20 lb is the heaviest pair he owns, which no amount of repeating the
+ * instruction will change.
+ *
+ * Forty reps of a twelve-to-fifteen prescription is not the programme being
+ * followed, and it is not a rep-range problem either -- it is a load problem
+ * wearing a rep-range costume. What to do about it is a coaching decision
+ * (smaller jumps, a different exercise, or asking what equipment they own),
+ * which is why this reports and does not act.
+ */
+export const REP_RUNAWAY = 'rep_runaway'
+
+export interface RunawayLift extends StalledLift {
+  /** The range they were actually prescribed, e.g. "12-15". */
+  prescribed: string
+  /** Worst lowest-rep count across the flat sessions: how far over they went. */
+  worstLowestReps: number
+  /** How many consecutive recent sessions sat at this load. */
+  flatSessions: number
+}
+
+export function runawayLifts(input: StallInput): RunawayLift[] {
+  const { history, prescriptions = {}, level = 'beginner', goal = 'muscle', bodyWeightLb = null } = input
+  const out: RunawayLift[] = []
+
+  for (const [exerciseName, sessions] of Object.entries(history)) {
+    const latest = sessions[0]
+    if (!latest) continue
+
+    const daysSince = Math.max(
+      0,
+      Math.round((Date.now() - Date.parse(latest.date + 'T00:00:00')) / 86400000)
+    )
+    if (daysSince > STALE_AFTER_DAYS) continue
+
+    /*
+     * THE REAL PRESCRIPTION OR NOTHING, with no default.
+     *
+     * stalledLifts above falls back to '8-10' when it does not know, which is
+     * defensible there: the fallback makes the engine's verdict approximate.
+     * Here it would manufacture the signal outright. This whole measurement is
+     * "reps running past the range", so guessing the range guesses the answer
+     * -- against a default of 8-10, anyone correctly working a prescribed
+     * 12-15 would be flagged for doing exactly as they were told. A lift whose
+     * prescription is unknown is skipped and stays invisible, which is the
+     * right failure: a missed warning costs less than a false one, because a
+     * coach who gets told a compliant client is non-compliant stops reading
+     * the warnings.
+     */
+    const reps = prescriptions[exerciseName]
+    if (!reps) continue
+    const range = parseRepRange(reps)
+    if (!range) continue
+
+    const run = repRunaway(sessions, range.max)
+    if (!run) continue
+
+    // What the client was actually told, so the coach reads the instruction
+    // that was not followed rather than a description of it.
+    const t = nextTarget(
+      exerciseName,
+      reps,
+      { goal, level, daysSinceLast: daysSince, bodyWeightLb },
+      sessions
+    )
+
+    out.push({
+      exerciseName,
+      verdict: REP_RUNAWAY,
+      text: t?.text ?? '',
+      lastWeight: latest.topWeight,
+      lastReps: latest.topReps,
+      daysSince,
+      prescribed: reps,
+      worstLowestReps: run.worstLowestReps,
+      flatSessions: run.sessions,
+    })
+  }
+
+  // Furthest past the prescription first: that is the one least likely to be
+  // doing the programme at all.
+  return out.sort((a, b) => b.worstLowestReps - a.worstLowestReps || a.daysSince - b.daysSince)
+}
+
+/**
+ * Rank across all three signals, for a coach list that mixes them.
+ *
+ * A lift going backwards outranks everything. A runaway outranks a plain
+ * stall because the app is actively issuing an instruction that is not being
+ * followed, so every week it goes unnoticed is a week of advice wasted; a
+ * stall is at least honestly stuck.
+ */
+export function signalRank(verdict: string): number {
+  if (verdict === 'cut_back') return 0
+  if (verdict === REP_RUNAWAY) return 1
+  return 2
+}
+
 /**
  * Group raw set rows into per-client, per-exercise session histories.
  *
@@ -166,7 +281,12 @@ export function historyFromSets(
 export function stallSummary(lifts: StalledLift[]): string | null {
   if (lifts.length === 0) return null
   const first = lifts[0]
-  const what = first.verdict === 'cut_back' ? 'going backwards' : 'stuck'
+  // Three verdicts now, so the two-way conditional this used to be would have
+  // called a runaway a plain stall -- the one thing it is not.
+  const what =
+    first.verdict === 'cut_back' ? 'going backwards'
+    : first.verdict === REP_RUNAWAY ? 'stuck, reps over target'
+    : 'stuck'
   if (lifts.length === 1) return `${first.exerciseName} ${what} at ${first.lastWeight} lb`
   return `${first.exerciseName} ${what}, +${lifts.length - 1} more`
 }
