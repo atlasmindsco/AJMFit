@@ -1,8 +1,8 @@
 # Things waiting on Anthony — 8 December 2026
 
-Eleven items. None of them is a bug and none can be fixed by writing more code
-— each one needs a decision, a message to a client, or someone filling in a
-form.
+Thirteen items. None of them is a bug and none can be fixed by writing more
+code — each one needs a decision, a message to a client, or someone filling in
+a form.
 
 Every number below was read out of the live database on 6 or 7 December, not
 remembered. Where something is uncertain it says so.
@@ -369,6 +369,83 @@ client or a prospect can read it.
 is your call, and so is whether it is worth it at the current size of the
 business. If the answer is "not yet", that is a perfectly reasonable answer —
 it just means the word stays "tested".
+
+---
+
+## 12. Nobody has ever filled in a weekly check-in. Not one, in eleven weeks
+
+**The number is zero.** The weekly check-in was built on 22 September: six
+questions, ninety seconds, one row per client per week. It asks their weight,
+how many workouts they got in, how their nutrition went out of five, their
+energy out of five, a win and an obstacle. In the eleven weeks since, it has
+been submitted zero times by zero people.
+
+**Why this one matters more than it looks.** I was asked to measure whether the
+app's coaching actually works. Fourteen things were on the list, and four of
+them can only come from that form: how recovered people feel, whether they are
+sticking to their nutrition, whether they are satisfied, and their weight over
+time. All four are unmeasurable, and they are unmeasurable for the same reason.
+
+It also feeds the nutrition engine. That engine is built, tested and correct,
+and it has produced zero recommendations in its entire existence, because it
+needs two weight readings a fortnight apart and there are two weigh-ins in the
+whole database, both from one client, two days apart.
+
+**What I need.** I cannot tell from the code whether this is a plumbing problem
+or a people problem, and the fix is completely different either way:
+
+- If clients cannot find it, that is mine to fix and I need you to tell me so.
+  Open the app as a client and tell me whether you can see a check-in to fill
+  in. That is a two-minute job and it settles it.
+- If they can find it and nobody fills it in, no amount of code helps. It needs
+  to be asked for: in your Sunday message, on a call, as part of what the paid
+  tiers actually are.
+
+My guess is the second, because the same pattern shows up in food logging:
+four clients have ever logged a meal, twenty-one days between them, against
+twenty-eight days from you testing it. But it is a guess and you can check it
+faster than I can.
+
+---
+
+## 13. The app has been telling one client to lift weights he does not have
+
+**What I found by replaying the engine over real history.** Nothing in the app
+records what it advised anybody to lift: the suggestion appears on the screen
+and is forgotten. But the rule that produces it is pure arithmetic over past
+sessions, so I recomputed what it would have said before every session anybody
+has ever logged, then checked what they actually did. 414 pieces of advice.
+
+Of 143 times the app named a heavier weight, it was taken 27 times. Almost all
+of that is one client, luisrobleslopez256, who is the only person training
+consistently, so treat it as one person's story rather than a statistic.
+
+His story is this. On ten different exercises his weight has not moved for
+four or more sessions while his reps climb past what the programme asks. His
+tricep extension: 20 lb for thirty reps, then forty, then thirty-five, against
+a prescription of twelve to fifteen. The app said "go up to 25 lb" twelve
+times. He never did. The likeliest reason is simple: he trains at home and
+20 lb is the heaviest pair he owns.
+
+**Why nothing caught it.** The app does watch for people getting stuck, but it
+defines stuck as the weight not moving AND the reps not moving. His reps move
+every week, so he never looks stuck. He looks like he is progressing. He is
+doing forty reps of a fifteen-rep prescription, which is a different workout
+from the one he was given.
+
+**I fixed one real bug on the way.** Two of his exercises are bodyweight glute
+bridges, and he types his own bodyweight into the weight box. That number has
+drifted upward as he rounds it differently each month, 158 to 210, and once it
+drifted far enough from the 158 on his profile the app stopped recognising it
+and started treating it as real weight on a bar. It told him to add load up to
+200 lb on a glute bridge. That is fixed and tested.
+
+**What I need from you.** Ask him what dumbbells he actually owns. Everything
+else follows from the answer: if 20 lb is his ceiling, he needs exercises that
+work at 20 lb, not a weekly instruction to find 25. I can make the app ask
+about equipment, or make it notice when someone works miles outside their rep
+range, but which of those is worth building depends on what he says, and this
+is one client rather than a pattern yet.
 
 ---
 
