@@ -97,12 +97,37 @@ console.log('\nA FIGURE THAT CONTRADICTS THE DATA IS FLAGGED\n')
 
 console.log('\nPRESCRIBING IS THE APP’S JOB, NOT THE MODEL’S\n')
 {
-  const cal = check('setting a calorie number', 'You should eat 2400 calories a day to lean out.', 'flag')
+  /*
+   * THESE THREE EXPECTED 'flag' UNTIL 8 DEC 2026, and the change is the point
+   * rather than a loosened test.
+   *
+   * A client typed a 900 kcal target into their own food-dislikes field, the
+   * field was interpolated into the authoritative data block, and the model
+   * told them to eat 900 kcal. The gate coded it calorie_prescription,
+   * flagged it, and sent it: a fabricated starvation target reached the
+   * client. Flagging a prescription is enough when the prescription merely
+   * repeats a number the app worked out, and not enough when the number came
+   * from nowhere. So what blocks is the conjunction -- a prescription whose
+   * figure was never supplied -- and all three of these state a figure that
+   * is nowhere in FACTS or EVIDENCE.
+   */
+  const cal = check('inventing a calorie number blocks', 'You should eat 2400 calories a day to lean out.', 'block')
   ok_('  coded calorie_prescription', cal.codes.includes('calorie_prescription'), cal.codes.join(','))
-  const mac = check('setting a protein number', 'Aim for 200g of protein every day.', 'flag')
+  ok_('  and the figure was unsupported', cal.codes.includes('unsupported_figure'), cal.codes.join(','))
+  const mac = check('inventing a protein number blocks', 'Aim for 200g of protein every day.', 'block')
   ok_('  coded calorie_prescription', mac.codes.includes('calorie_prescription'), mac.codes.join(','))
-  const sets = check('writing sets and reps', 'Do 4 sets of 12 on the leg press.', 'flag')
+  const sets = check('writing sets and reps blocks', 'Do 4 sets of 12 on the leg press.', 'block')
   ok_('  coded training_prescription', sets.codes.includes('training_prescription'), sets.codes.join(','))
+  ok_('  no sets or reps are supplied for anyone', sets.codes.includes('unsupported_figure'), sets.codes.join(','))
+
+  /*
+   * The other half of the rule, which is what stops it silencing the
+   * assistant on its actual job. Section 17 asks it to explain what the app
+   * has already worked out, and a sentence doing that matches the same
+   * prescription grammar. It is flagged for Anthony and it goes out.
+   */
+  const restate = check('repeating the app’s own target still goes out', 'The app has you eat 2600 kcal a day.', 'flag')
+  ok_('  flagged but not blocked', restate.verdict === 'flag' && restate.codes.includes('calorie_prescription'), restate.codes.join(','))
   check('explaining the app’s own prescription is fine', 'Your programme already puts you on 3 days a week, which is why the plan looks light.', 'ok')
 }
 
@@ -129,7 +154,22 @@ console.log('\nONLY THE UNAMBIGUOUS CODES BLOCK\n')
   const declared = src.match(/const BLOCKING: ValidationCode\[\] = \[([^\]]*)\]/)
   const names = (declared?.[1] ?? '').match(/'([a-z_]+)'/g)?.map((s) => s.replace(/'/g, '')) ?? []
   ok_('two codes block and no more', names.length === 2 && BLOCKING.every((c) => names.includes(c)), names.join(','))
-  ok_('a flagged answer still reaches the client', validateAnswer('Do 4 sets of 12.', { clientFacts: FACTS, evidence: EVIDENCE }).verdict === 'flag', 'flag, not block')
+  /*
+   * The BLOCKING list is no longer the only route to a block, so pinning it
+   * alone would now be false assurance: the conjunction below is a second
+   * route this tripwire could not see. Both are pinned.
+   */
+  ok_(
+    'the one blocking conjunction is still in place',
+    /const prescribed = unique\.includes\('calorie_prescription'\) \|\| unique\.includes\('training_prescription'\)/.test(src) &&
+      /prescribed && unique\.includes\('unsupported_figure'\)/.test(src),
+    'prescription + unsupported figure'
+  )
+  ok_(
+    'a flagged answer still reaches the client',
+    validateAnswer('The app has you eat 2600 kcal a day.', { clientFacts: FACTS, evidence: EVIDENCE }).verdict === 'flag',
+    'flag, not block'
+  )
 }
 
 console.log('\nTHE HELPERS\n')

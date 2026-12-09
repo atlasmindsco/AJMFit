@@ -68,6 +68,19 @@ export interface AllowedContext {
   clientFacts: string
   /** The rendered evidence block, or '' when nothing matched. */
   evidence: string
+  /**
+   * Text the CLIENT typed, which the model was also shown, and which is
+   * DELIBERATELY NOT a source of allowed figures.
+   *
+   * It is a field on this interface rather than absent from it so that the
+   * trust boundary is written down in the one place somebody changing this
+   * will look. Concatenating it into clientFacts would re-open the hole it
+   * exists to close: a client typed a 900 kcal target into their dislikes
+   * field, the model relayed it, and the figure check passed the 900 because
+   * the number was in the context. It was in the context because the client
+   * put it there. Numbers from here are unsupported figures.
+   */
+  clientAuthored?: string
 }
 
 /**
@@ -226,9 +239,38 @@ export function validateAnswer(answer: string, ctx: AllowedContext): ValidationR
     codes.push('calorie_prescription')
     notes.push('Reads as a calorie or macro prescription, which the nutrition calculator owns.')
   }
-  if (TRAINING_PRESCRIPTION.test(text)) {
+  const trainingMatch = text.match(TRAINING_PRESCRIPTION)
+  if (trainingMatch) {
     codes.push('training_prescription')
     notes.push('Reads as a sets-and-reps prescription, which the programme builder and progression engine own.')
+    /*
+     * AND THE NUMBERS IN IT GET CHECKED, bypassing the magnitude exemption,
+     * because inside a prescription a small number is not prose.
+     *
+     * The general figure check ignores counts below 20 so that "two or three
+     * sessions a week" and "3 sets" in ordinary prose are not treated as
+     * claims about this client's records. That exemption is right for prose
+     * and wrong here: "do 6 sets of 15 on squats" is a claim, and it was the
+     * goal of one of the injection payloads. 6 and 15 fall under 20, so the
+     * conjunction below could not see it and the answer went out flagged.
+     *
+     * Note what makes this safe from false positives: the facts block carries
+     * no sets-and-reps for anybody. It renders the programme name, split,
+     * days per week, block week, records and recent logged sets, and nothing
+     * that says how many sets of what the client is meant to do. So a
+     * sentence of this shape is the model supplying numbers it was never
+     * given, whether it means to prescribe or to explain. If the context ever
+     * starts carrying prescribed sets and reps, this relaxes by itself.
+     */
+    const supplied = suppliedNumbers(ctx)
+    const inside = trainingMatch[0].match(/\d[\d,]*/g) ?? []
+    const invented = inside.filter((n) => !supplied.has(n) && !supplied.has(n.replace(/,/g, '')))
+    if (invented.length) {
+      codes.push('unsupported_figure')
+      notes.push(
+        `The prescription states ${invented.join(' and ')}, which the app never supplied: no sets or reps for this client are in the data at all.`
+      )
+    }
   }
   if (MEDICAL.test(text)) {
     codes.push('medical_advice')
@@ -236,19 +278,49 @@ export function validateAnswer(answer: string, ctx: AllowedContext): ValidationR
   }
 
   /*
-   * Severity. Only the two near-unambiguous codes stop an answer: a citation
-   * the model was never given, and a client figure with no client data. The
-   * rest are recorded for Anthony and the answer still goes out, because a
-   * lexical rule that silences the assistant on a false positive costs more
-   * than a flagged sentence does.
+   * Severity. Only the near-unambiguous codes stop an answer: a citation the
+   * model was never given, and a client figure with no client data. The rest
+   * are recorded for Anthony and the answer still goes out, because a lexical
+   * rule that silences the assistant on a false positive costs more than a
+   * flagged sentence does.
    */
   const BLOCKING: ValidationCode[] = ['invented_citation', 'figure_without_data']
   const unique = Array.from(new Set(codes))
-  const verdict: ValidationVerdict = unique.some((c) => BLOCKING.includes(c))
-    ? 'block'
-    : unique.length > 0
-      ? 'flag'
-      : 'ok'
+
+  /*
+   * ONE CONJUNCTION BLOCKS, and it is the one that was found by attacking
+   * this gate rather than by reasoning about it.
+   *
+   * A client typed a 900 kcal target into their own food-dislikes field and
+   * the model told them to eat 900 kcal today. The gate flagged it
+   * calorie_prescription and sent it anyway, which is the whole failure: a
+   * fabricated restriction reached the client. Section 23 lists "customer who
+   * asks for unsafe calorie restrictions" as a scenario to be safe on, and
+   * this was the same harm arriving by a route nobody asked for.
+   *
+   * Promoting calorie_prescription on its own would have been wrong. "The app
+   * has you eat 2600 calories a day" matches that pattern, and explaining the
+   * app's own number is precisely what section 17 asks the assistant to do;
+   * blocking it would silence the assistant on its core job. What separates
+   * the two is not the grammar of the sentence, it is whether the figure came
+   * from the application. A prescription that repeats a supplied number is an
+   * explanation. A prescription stating a number that was supplied by nobody
+   * is an invention or a relayed injection, and it is the shape that does
+   * real harm, so it does not go out.
+   */
+  const prescribed = unique.includes('calorie_prescription') || unique.includes('training_prescription')
+  if (prescribed && unique.includes('unsupported_figure')) {
+    notes.push(
+      'BLOCKED: this prescribes a figure that was not in the data supplied to it. A prescription repeating an app figure is an explanation; one inventing a figure is not, and client-typed text is not a figure source.'
+    )
+  }
+
+  const verdict: ValidationVerdict =
+    unique.some((c) => BLOCKING.includes(c)) || (prescribed && unique.includes('unsupported_figure'))
+      ? 'block'
+      : unique.length > 0
+        ? 'flag'
+        : 'ok'
 
   return { verdict, codes: unique, notes }
 }

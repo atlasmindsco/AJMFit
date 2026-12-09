@@ -12,6 +12,7 @@ import {
   buildClientFacts,
   findIdentifiers,
   gatherClientFacts,
+  renderClientAuthored,
   renderClientFacts,
 } from '@/lib/assistant-context'
 import { localDate } from '@/lib/dates'
@@ -93,6 +94,9 @@ export async function POST(req: NextRequest) {
      * answering from a half-built picture.
      */
     let clientFacts = ''
+    // Kept apart from clientFacts all the way through, including into the
+    // validator. See renderClientAuthored in lib/assistant-context.ts.
+    let clientAuthored = ''
     let missingCategories: string[] = []
     // Resolved for the coach too, so a coach exchange can be recorded against
     // Anthony's own users row rather than going unlogged.
@@ -122,6 +126,23 @@ export async function POST(req: NextRequest) {
         } else {
           clientFacts = rendered
         }
+        /*
+         * The client's own typed text, checked separately and dropped
+         * separately. A client can put anything in a form field, their own
+         * phone number included, and the identifier floor would then withhold
+         * the whole context: a denial of service they inflict on themselves by
+         * filling in a field. So this block stands or falls on its own, and
+         * losing it costs a list of disliked foods rather than everything.
+         */
+        const authored = renderClientAuthored(facts)
+        if (authored) {
+          const authoredLeaks = findIdentifiers(authored)
+          if (authoredLeaks.length) {
+            console.error('[chat] client-authored block withheld, identifiers present:', authoredLeaks.join(', '))
+          } else {
+            clientAuthored = authored
+          }
+        }
         // Recorded whether or not the block was sent: how often the assistant
         // has nothing to work with is the measurement that says which of
         // section 17's eleven categories are worth chasing.
@@ -137,6 +158,7 @@ export async function POST(req: NextRequest) {
       clientFacts,
       evidence,
       referenceMaterial: context,
+      clientAuthored,
     })
 
     /*
@@ -166,7 +188,9 @@ export async function POST(req: NextRequest) {
     })
 
     const modelAnswer = completion.choices[0]?.message?.content ?? ''
-    const validation = validateAnswer(modelAnswer, { clientFacts, evidence })
+    // clientAuthored is passed but is NOT a figure source: the interface says
+    // why, and the 900 kcal injection is why it says it.
+    const validation = validateAnswer(modelAnswer, { clientFacts, evidence, clientAuthored })
     const blocked = validation.verdict === 'block'
     const answer = blocked ? BLOCKED_REPLY : modelAnswer
 
