@@ -424,8 +424,21 @@ His story is this. On ten different exercises his weight has not moved for
 four or more sessions while his reps climb past what the programme asks. His
 tricep extension: 20 lb for thirty reps, then forty, then thirty-five, against
 a prescription of twelve to fifteen. The app said "go up to 25 lb" twelve
-times. He never did. The likeliest reason is simple: he trains at home and
-20 lb is the heaviest pair he owns.
+times. He never did.
+
+**My first explanation was wrong, and you should know what it was.** I assumed
+he trains at home and 20 lb is the heaviest pair he owns, and I started
+building a feature to ask every home client what dumbbells they have so the
+app would stop asking for weights they lack. Then I checked his own history
+against it. He has logged 110 lb on a stiff-legged dumbbell deadlift, 80 lb on
+a dumbbell bench press, and 25 lb on three other exercises. He is not short of
+dumbbells. And a man doing thirty-five reps at 20 lb is not someone who would
+fail at twelve reps at 25.
+
+So the honest version is narrower: on small isolation lifts — triceps,
+shoulders, shrugs, lateral work — he adds reps instead of weight, every week,
+and the app never noticed it was being ignored. Why he does that is the one
+thing none of this data can tell you.
 
 **Why nothing caught it.** The app does watch for people getting stuck, but it
 defines stuck as the weight not moving AND the reps not moving. His reps move
@@ -454,12 +467,21 @@ history. And it had never loaded anyone's real rep ranges — it assumed 8–10
 for every exercise in the gym, which decides what "finished the range" means
 for a client prescribed 12–15.
 
-**What I still need from you.** Ask him what dumbbells he actually owns. The
-flag tells you something is wrong; it cannot tell you the fix. If 20 lb is his
-ceiling he needs exercises that work at 20 lb, not a weekly instruction to find
-25 — and I am not going to guess between a smaller increment, different
-exercises, or asking every client what equipment they have, on one client's
-data, when one question to him settles it.
+**The app also stops nagging now.** Once it has suggested a heavier weight
+three times and the weight has not moved, it stops repeating itself. Instead it
+tells the client that piling on more reps is not doing much any more, that this
+one needs a change, and to message you. Three times, not once, because anyone
+can miss a step-up twice for ordinary reasons. Against the real history this
+affects five of his exercises; twelve others across the roster still get told
+to add weight exactly as before.
+
+**What I still need from you.** Ask him why he adds reps instead of weight on
+the small lifts. That is the only question left, and no amount of data answers
+it — it could be that those dumbbells live somewhere awkward, that he likes the
+burn, that he never noticed the suggestion, or that the jump from 20 to 25
+feels like a lot on a tricep extension. Each has a different answer and I am
+not going to guess between them on one client, which is exactly the mistake I
+made above.
 
 ---
 
