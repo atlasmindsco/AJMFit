@@ -839,8 +839,8 @@ export default function NutritionPage() {
         className="w-full text-left flex items-center justify-between gap-4 mb-6 p-4 rounded-card bg-brand-blue/[0.05] border border-brand-blue/20 hover:bg-brand-blue/[0.08] transition-colors"
       >
         <div className="min-w-0">
-          <p className="font-display font-bold text-brand-navy text-label">Not sure what to eat?</p>
-          <p className="text-brand-slate text-label font-body mt-0.5">
+          <p className="font-display font-bold text-ink text-label">Not sure what to eat?</p>
+          <p className="text-ink-2 text-label font-body mt-0.5">
             Meal ideas that fit your targets, portion sizes you can judge by eye, and what to order when you
             are out.
           </p>

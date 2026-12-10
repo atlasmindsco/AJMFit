@@ -4,6 +4,7 @@ import Link from 'next/link'
 import TravelSwitch from '@/components/studio/TravelSwitch'
 import { useSessionChrome } from '@/components/studio/SessionChrome'
 import { pickDay } from '@/lib/active-workout'
+import { todayShape } from '@/lib/today'
 import Image from 'next/image'
 import { sessionTotals, exerciseLines, prHeadline, recordDetail, encouragement, type ExerciseLine } from '@/lib/session-summary'
 import { timeCut, paceFor, cutHeadline } from '@/lib/time-cut'
@@ -642,6 +643,16 @@ export default function ProgramsPage() {
      still right after a reload, and on a second visit later the same
      evening. */
   const trainedToday = history.some((w) => w.date === localDate() && w.ended_at)
+  /* Today is not necessarily a training day, and this banner used to assume
+     it was. The homepage already knows better — it reads the same block and
+     says "Rest day / Nothing scheduled / Next session tomorrow" — so on a
+     rest day the two screens disagreed about what day it was: one offered
+     START PUSH under the word TODAY while the other said Push was tomorrow.
+     Same helper, same answer, and the button stays exactly where it was,
+     because training anyway is still a choice they are allowed to make.
+     Null training days means they never told us, and then nothing is a rest
+     day — which is how this banner has always behaved for everybody else. */
+  const restShape = todayShape(block?.training_days ?? null)
   /* Is the next-up card showing its exercise list? Collapsed by default. */
   const [peek, setPeek] = useState(false)
   const [prCelebration, setPrCelebration] = useState<{ name: string; weight: number } | null>(null)
@@ -2614,7 +2625,7 @@ export default function ProgramsPage() {
                       banner is the NEXT one — so it says so, and the button
                       below it stops reading as a second helping. */}
                   <p className="text-brand-blueink text-caption font-display font-bold uppercase tracking-[0.18em]">
-                    {trainedToday ? 'Next up' : 'Today'}
+                    {trainedToday ? 'Next up' : restShape.rest ? 'Next session' : 'Today'}
                   </p>
                   <p className="font-display font-extrabold text-2xl text-white mt-1.5 leading-tight">
                     {weeklyPlan[todayIndex].name}

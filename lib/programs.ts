@@ -23,8 +23,10 @@ export interface Assignment {
   /**
    * Which weekdays this client trains, 0 = Sunday.
    *
-   * Null on every open assignment in production, because the question is
-   * optional in the picker and everyone skips it — and until now the only
+   * Was null on every open assignment in production, because the question is
+   * optional in the picker and nearly everyone skips it. Measured again on
+   * 9 December 2026: 3 of 13 open assignments now carry days, so code that
+   * reads this must handle both — and until now the only
    * other place that asked, the dashboard's "which days do you train?" card,
    * sent clients to a page that could not answer it. /studio/schedule now
    * carries the picker, so a null here is a choice rather than a dead end.

@@ -181,7 +181,16 @@ export function tierLabel(tier: Tier | null | undefined): string {
 }
 
 export function relativeTime(iso: string | null): string {
-  if (!iso) return ', '
+  /* "Never", not a punctuation mark. This read `', '` for five months — a
+     bare comma in the Last Active column of the coach's dashboard, on every
+     client who had not trained yet. It was not written that way: commit
+     716fac2 on 10 July 2026, "strip em/en dashes site-wide", was a cosmetic
+     find-and-replace that reached into a string literal and turned the `'—'`
+     placeholder into a comma. Nothing failed, because nothing tested this
+     function at all — see tools/verify-admin-format.ts, which now does.
+     "Never" is also simply the right answer: the column asks when they were
+     last active, and for these clients the answer is a word, not a dash. */
+  if (!iso) return 'Never'
   const diffMs = Date.now() - new Date(iso).getTime()
   const mins = Math.floor(diffMs / 60000)
   if (mins < 1) return 'Just now'
@@ -494,14 +503,16 @@ export async function fetchAllSubscriptions(): Promise<
  * October", and nothing more. See lib/cron-health.ts.
  */
 export async function fetchCronRuns(): Promise<Array<{ job: string; ran_at: string; ok: boolean | null }>> {
-  const since = new Date(Date.now() - 14 * 86400000).toISOString()
-  const { data, error } = await db
-    .from('cron_runs')
-    .select('job, ran_at, ok')
-    .gte('ran_at', since)
-    .order('ran_at', { ascending: false })
-  if (error) throw error
-  return (data ?? []) as Array<{ job: string; ran_at: string; ok: boolean | null }>
+  /* Through the server, not straight at the table. `cron_runs` has RLS on
+     with no policy, so this client reads zero rows no matter who is signed
+     in — and zero rows is not 'no data' to cronHealth(), it is 'nothing has
+     ever run'. The dashboard showed that red banner continuously while all
+     three jobs ran on schedule. /api/admin/cron-runs does the read with the
+     service key behind a trainer check; the RLS policy stays as it is. */
+  const res = await fetch('/api/admin/cron-runs')
+  if (!res.ok) throw new Error(`cron-runs: ${res.status}`)
+  const body = (await res.json()) as { runs?: Array<{ job: string; ran_at: string; ok: boolean | null }> }
+  return body.runs ?? []
 }
 
 /**
