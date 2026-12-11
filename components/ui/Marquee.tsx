@@ -22,7 +22,7 @@ export default function Marquee() {
   ))
 
   return (
-    <div className="bg-brand-orange overflow-hidden py-4 relative text-white">
+    <div className="bg-brand-orangefill overflow-hidden py-4 relative text-white">
       <div className="flex animate-marquee gap-6">
         <div className="flex gap-6 shrink-0">{content}</div>
         <div className="flex gap-6 shrink-0" aria-hidden>{content}</div>

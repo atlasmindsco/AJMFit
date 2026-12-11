@@ -85,8 +85,8 @@ export async function endWorkout(workoutId: string, durationSeconds: number) {
  * too young to close.
  *
  * NOTE ON WHO CALLS THIS. It runs when the client opens their programs page,
- * which means it never runs for the clients it was written for. Arun's only
- * session has been open since 8 November and Alexandro's since 10 October,
+ * which means it never runs for the clients it was written for. Omar's only
+ * session has been open since 8 November and Ramon's since 10 October,
  * because neither of them came back — and coming back is the trigger. The
  * server-side sweep in /api/cron/close-workouts is what actually reaches
  * them; this stays because closing a client's own stale session the moment
@@ -106,7 +106,7 @@ export async function autoCloseStaleWorkouts(userId: string): Promise<void> {
       // Duration stays NULL rather than being invented.
       //
       // This used to stamp 45 * 60 on every session it closed, so a workout
-      // nobody timed came back as a confident "45 min". Jamel's two sessions
+      // nobody timed came back as a confident "45 min". Marcus's two sessions
       // on 17 Sep 2026 both read exactly 45 minutes for that reason: neither
       // number was measured. The history row already renders the duration only
       // when there is one, so null simply shows no time, which is the truth.

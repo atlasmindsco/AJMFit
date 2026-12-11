@@ -154,7 +154,7 @@ for (const a of assignments ?? []) {
   clientsOn[a.program_id] = (clientsOn[a.program_id] ?? 0) + 1
   // Named, not counted. AGENTS.md: list the affected clients before a write
   // that touches more than one, because "3 clients" is not something anybody
-  // can sanity-check and "Ruth Fleurime twice" is.
+  // can sanity-check and "Dana Whitfield twice" is.
   ;(namesOn[a.program_id] ??= []).push(a.users?.name ?? '(unnamed)')
 }
 const blueprintAssignments = Object.values(clientsOn).reduce((x, y) => x + y, 0)

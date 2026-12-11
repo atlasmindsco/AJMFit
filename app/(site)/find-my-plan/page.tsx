@@ -77,7 +77,7 @@ export default function FindMyPlan() {
               )}
               {/* Skipping is a real option, not a dark pattern to hide. Some
                   people would rather read the table and decide themselves. */}
-              <Link href="/work-with-me" className="text-brand-slate hover:text-brand-navy transition-colors duration-150">
+              <Link href="/work-with-me" className="text-brand-slate hover:text-brand-navy transition-colors duration-150 inline-block py-1">
                 Skip and compare plans
               </Link>
             </div>
@@ -97,7 +97,7 @@ function Result({ answers, onRestart }: { answers: Answers; onRestart: () => voi
 
   return (
     <div>
-      <p className="font-display font-semibold text-xs uppercase tracking-[0.3em] text-brand-blue">
+      <p className="font-display font-semibold text-xs uppercase tracking-[0.3em] text-brand-bluefill">
         Your plan
       </p>
       <h1 className="font-display font-extrabold text-4xl md:text-5xl tracking-[-0.02em] mt-3 text-brand-navy">

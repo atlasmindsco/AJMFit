@@ -160,7 +160,7 @@ export default function CoachingAssessmentPage() {
         <div className="flex flex-col sm:flex-row gap-3 justify-center mt-8">
           <button
             onClick={() => router.push('/studio')}
-            className="px-6 py-3 bg-brand-orange text-white text-label font-display font-bold uppercase tracking-[0.1em] rounded-control hover:bg-brand-orangedark active:scale-[0.98] transition"
+            className="px-6 py-3 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.1em] rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] transition"
           >
             Go to dashboard
           </button>
@@ -315,7 +315,7 @@ export default function CoachingAssessmentPage() {
           <button
             type="submit"
             disabled={saving || !canSubmit}
-            className="w-full py-4 bg-brand-orange text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-card hover:bg-brand-orangedark active:scale-[0.99] transition disabled:opacity-40"
+            className="w-full py-4 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-card hover:bg-brand-orangefillhover active:scale-[0.99] transition disabled:opacity-40"
           >
             {saving ? 'Sending…' : alreadyFilled ? 'Save changes' : 'Send to Anthony'}
           </button>

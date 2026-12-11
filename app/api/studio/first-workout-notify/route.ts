@@ -63,8 +63,8 @@ export async function POST() {
   /* And did they actually lift anything?
      A workout row exists the moment somebody opens a session, and three of
      the 104 rows in production were opened and abandoned without a single
-     set. Arun's only session is one of them: started 8 November, zero sets,
-     never closed. Emailing "Arun finished his first workout" about that would
+     set. Omar's only session is one of them: started 8 November, zero sets,
+     never closed. Emailing "Omar finished his first workout" about that would
      send the coach to congratulate somebody who opened a screen.
      The ledger row is claimed below only once this passes, so an empty
      session leaves the real first one still to come. */

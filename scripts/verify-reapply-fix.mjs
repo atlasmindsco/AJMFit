@@ -7,7 +7,7 @@ for (const line of readFileSync(new URL('../.env.local', import.meta.url), 'utf8
 }
 const sb = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
 
-const { data: u } = await sb.from('users').select('id,status,is_beta').eq('email', 'shanmarric@gmail.com').single()
+const { data: u } = await sb.from('users').select('id,status,is_beta').eq('email', (process.env.TEST_ACCOUNT_EMAIL ?? (() => { throw new Error('Set TEST_ACCOUNT_EMAIL') })())).single()
 console.log(`user status after re-apply: ${u.status} (expect: active)`)
 
 const { data: apps } = await sb.from('applications').select('id,goals,created_at').eq('user_id', u.id).order('created_at', { ascending: false })

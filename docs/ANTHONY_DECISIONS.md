@@ -1,13 +1,15 @@
-# Things waiting on Anthony — 8 December 2026
+# Things waiting on Anthony — updated 9 December 2026
 
-Thirteen items. None of them is a bug and none can be fixed by writing more
-code — each one needs a decision, a message to a client, or someone filling in
-a form.
+Fourteen items. Thirteen of them need a decision, a message to a client, or
+someone filling in a form, rather than more code. **Item 14 is the exception and
+it is the one to do first** — it takes thirty seconds and it may turn out to be
+a bug I can fix, which is exactly why I need you to look at it before I guess.
 
-Every number below was read out of the live database on 6 or 7 December, not
+Every number below was read out of the live database on 6, 7 or 9 December, not
 remembered. Where something is uncertain it says so.
 
-Ordered by what I would do first.
+Ordered by what I would do first, except item 14, which was found last and
+belongs at the top.
 
 ---
 
@@ -23,8 +25,8 @@ messaging works — clients have no concept of anyone else being involved.
 
 | Client | Opening line |
 |---|---|
-| Rich Homie Twan | "Quick heads up. I've added some volume to your Full Body pro…" |
-| Jamel Vivenzio | "Quick heads up. I've added some volume to your Upper/Lower p…" |
+| Jay Okonkwo | "Quick heads up. I've added some volume to your Full Body pro…" |
+| Marcus Webb | "Quick heads up. I've added some volume to your Upper/Lower p…" |
 
 **Why it matters.** If either of them replies, you will be answering about a
 change you did not make, in a conversation you did not start. That is a bad
@@ -116,9 +118,9 @@ other 11 should be left alone and labelled rather than changed.
 
 ---
 
-## 5. Ruth Fleurime has two accounts, both on the same programme
+## 5. Dana Whitfield has two accounts, both on the same programme
 
-**Where it stands.** `rumafle07@gmail.com` and `rfleurm07@gmail.com`, both
+**Where it stands.** `dwhitf07@example.com` and `dawhit07@example.com`, both
 assigned *Blueprint · Lean Out · Upper / Lower (4-day) · Gym*, both 17–18 weeks
 into an 8-week block.
 
@@ -131,15 +133,15 @@ and deleting the wrong one loses her history.
 ## 6. Five programme blocks have run well past their end date
 
 **Where it stands.** Blocks are 8 weeks. Five open assignments are past that,
-covering four people (Ruth appears twice, see item 5):
+covering four people (Dana appears twice, see item 5):
 
 | Client | Weeks in | Block |
 |---|---|---|
-| Ruth Fleurime | 18 | 8 |
+| Dana Whitfield | 18 | 8 |
 | Leonard W. Underwood | 18 | 8 |
-| Ruth Fleurime | 17 | 8 |
-| Chance London | 15 | 8 |
-| Ellena Martin | 12 | 8 |
+| Dana Whitfield | 17 | 8 |
+| Devin Carter | 15 | 8 |
+| Nadia Kovac | 12 | 8 |
 
 **Why it matters.** Running the same programme for 18 weeks is not dangerous,
 but it is not what the product promises, and after a certain point a client
@@ -207,17 +209,17 @@ all, so the whole difference is the deleted rule:
 
 | Client | Fat | Carbs |
 |---|---|---|
-| Allison Lee | 49 g → 43 g | 86 g → 99 g |
-| Alexandro Martinez | 78 g → 76 g | 203 g → 207 g |
+| Priya Raman | 49 g → 43 g | 86 g → 99 g |
+| Ramon Castillo | 78 g → 76 g | 203 g → 207 g |
 
-Both move in the direction the research points. Allison's old fat target was
+Both move in the direction the research points. Priya's old fat target was
 31.5% of her calories, higher than her share should be, and it was crowding out
 carbohydrate she had too little of.
 
 **Be aware that a recalculation would move more than those two.** Five other
 clients' calories would also change — Anthony Martin 2575 → 2675, Demo 2600 →
-2775, John Luis Espada 2500 → 2450, luisrobleslopez256 3200 → 3275, Rich Homie
-Twan 2600 → 2450 — and that has nothing to do with this change. Their stored
+2775, Hugo Delgado 2500 → 2450, hdelgado256 3200 → 3275, Rich Homie
+Jay 2600 → 2450 — and that has nothing to do with this change. Their stored
 targets are simply old: they were calculated from weights and activity levels
 that have since been updated. Demo's protein also drops 190 g → 139 g for the
 same reason. Those were already waiting for a recalculation before today.
@@ -228,8 +230,8 @@ people's numbers. The dry run is read-only and writes nothing:
 and carbohydrate, which it did not print before — so this change would have
 been invisible in the report that exists to catch exactly this.
 
-**One thing I found and did not change.** Allison's protein is 44% of her
-calories and Alexandro's is 40%. The official range stops at 35%, but the
+**One thing I found and did not change.** Priya's protein is 44% of her
+calories and Ramon's is 40%. The official range stops at 35%, but the
 sports-nutrition research asks for *more* protein than that for someone losing
 fat, not less — the two sets of guidance genuinely disagree, and they are
 written for different people. At 1,400 calories there is no split of protein,
@@ -391,8 +393,22 @@ and it has produced zero recommendations in its entire existence, because it
 needs two weight readings a fortnight apart and there are two weigh-ins in the
 whole database, both from one client, two days apart.
 
-**What I need.** I cannot tell from the code whether this is a plumbing problem
-or a people problem, and the fix is completely different either way:
+**DIAGNOSED 9 December — and the answer is that this one is not your problem.**
+The check-in is working exactly as designed. It is only ever shown to clients on
+a coached tier, and **16 of your 18 clients are on Blueprint**, which
+deliberately never asks for one. Only two are on Accelerator, one of them on a
+trial and one with no subscription row at all. So zero check-ins is close to
+expected, and nothing needs fixing here.
+
+**The thing that does need fixing is the weigh-in, which is a different form.**
+The nutrition engine needs weights, not check-ins. Since the weight box shipped
+on 16 November, 50 workouts have been finished by 6 clients — and not one weight
+has been recorded. **You finished 15 of those 50 sessions yourself.**
+
+So the one question is now much narrower, and it is in item 14 below.
+
+~~**What I need.** I cannot tell from the code whether this is a plumbing problem
+or a people problem, and the fix is completely different either way:~~
 
 - If clients cannot find it, that is mine to fix and I need you to tell me so.
   Open the app as a client and tell me whether you can see a check-in to fill
@@ -417,7 +433,7 @@ sessions, so I recomputed what it would have said before every session anybody
 has ever logged, then checked what they actually did. 414 pieces of advice.
 
 Of 143 times the app named a heavier weight, it was taken 27 times. Almost all
-of that is one client, luisrobleslopez256, who is the only person training
+of that is one client, hdelgado256, who is the only person training
 consistently, so treat it as one person's story rather than a statistic.
 
 His story is this. On ten different exercises his weight has not moved for
@@ -482,6 +498,44 @@ burn, that he never noticed the suggestion, or that the jump from 20 to 25
 feels like a lot on a tricep extension. Each has a different answer and I am
 not going to guess between them on one client, which is exactly the mistake I
 made above.
+
+---
+
+## 14. Finish a workout and tell me if you see a weight box
+
+**This is a thirty-second job and it is the highest-value thing on this list.**
+
+The congratulations screen you get after finishing a session is supposed to show
+a single box asking your weight. One field, no extra button, type it or ignore
+it. It shipped on 16 November.
+
+Since then **50 sessions have been finished by 6 different clients, and not one
+weight has been recorded. You finished 15 of them.**
+
+I have checked the plumbing and it is correct: the box is wired to the right
+place, the save function works, and there is an automated test guarding it. But
+I cannot tell from code alone whether the box is actually appearing on your
+phone. There is one path where it would silently hide itself — if the check for
+"have you already weighed in today?" fails, the app assumes yes and hides the
+field.
+
+**So: finish a session, and tell me one of two things.**
+
+- *"No box appeared."* Then it is a bug, I know roughly where it is, and it is
+  a small fix.
+- *"The box was there."* Then it is not a bug, and 0 out of 50 means an optional
+  field at the end of a workout is not enough. The weight has to be asked for
+  rather than offered, and that is a product decision rather than a code one.
+
+**Why it matters more than it sounds.** The nutrition engine cannot adjust
+anybody's calories without two weights a fortnight apart. It has never run, for
+anyone, because there are two weights in the entire database and they are two
+days apart. Every clever thing the app could do with nutrition is behind this
+one box.
+
+And unlike the check-in in item 12, **this one applies to every client
+regardless of what they pay.** It is the only feedback the self-guided clients
+can give us.
 
 ---
 

@@ -12,14 +12,14 @@ export const dynamic = 'force-dynamic'
  * WHY IT HAS TO BE A CRON. `autoCloseStaleWorkouts` has existed for a while
  * and does the same job client-side — but it runs when the client opens their
  * programs page, which means it never runs for the clients it was written
- * for. Arun's only session has been open since 8 November and Alexandro's
+ * for. Omar's only session has been open since 8 November and Ramon's
  * since 10 October. Neither of them came back, and coming back is the
  * trigger. The sweep fires for everybody except the people who need it.
  *
  * What those open rows cost, concretely:
  *
  *   - they are the most recent workout, so every "last trained" read sees a
- *     session that never happened. Arun looked like he had trained 14 days
+ *     session that never happened. Omar looked like he had trained 14 days
  *     ago; his one session had zero sets and was never closed.
  *   - `fetchInProgressWorkout` would offer them back for resume, so the new
  *     resume bar would sit on a stranger's screen advertising a workout from
@@ -29,7 +29,7 @@ export const dynamic = 'force-dynamic'
  *
  * NOT A DELETE. The sets stay — they are things the client actually did. What
  * ends is the session. Duration is left null rather than invented: this used
- * to stamp 45 minutes on everything it closed, which is why Jamel's two
+ * to stamp 45 minutes on everything it closed, which is why Marcus's two
  * sessions on 17 September both read exactly 45 minutes. Neither number was
  * measured. A workout nobody timed should show no time.
  */

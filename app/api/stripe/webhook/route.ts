@@ -205,7 +205,7 @@ export async function POST(request: Request) {
                    The Blueprint checkout is a guest GET link with no signed-in
                    user and no check for an existing subscription, so clicking
                    it twice produces two Stripe customers and two live
-                   subscriptions. Ruth checked out three times across four
+                   subscriptions. Dana checked out three times across four
                    days — which is what somebody does when they are not sure
                    the first payment worked, and Blueprint signup is "pay,
                    then wait for an email to set a password".

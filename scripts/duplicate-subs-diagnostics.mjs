@@ -1,4 +1,9 @@
-/** Runs Shane's three diagnostic queries for rumafle07@gmail.com. Read-only. */
+/** Three read-only diagnostic queries for one account, by email.
+ *
+ *   node scripts/duplicate-subs-diagnostics.mjs someone@example.com
+ *
+ * The address is an argument rather than a constant because this repository
+ * is public and the account belongs to a real person. */
 import { readFileSync } from 'node:fs'
 import pg from 'pg'
 
@@ -9,7 +14,11 @@ for (const line of readFileSync(new URL('../.env.local', import.meta.url), 'utf8
 const c = new pg.Client({ connectionString: env.DATABASE_URL, ssl: { rejectUnauthorized: false } })
 await c.connect()
 
-const EMAIL = 'rumafle07@gmail.com'
+const EMAIL = process.argv[2]
+if (!EMAIL) {
+  console.error('Usage: node scripts/duplicate-subs-diagnostics.mjs <email>')
+  process.exit(1)
+}
 
 console.log('===== 1) public user + application =====')
 const q1 = await c.query(

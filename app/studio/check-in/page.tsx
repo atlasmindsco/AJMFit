@@ -212,7 +212,7 @@ export default function CheckInPage() {
         </p>
         <Link
           href="/studio"
-          className="inline-block mt-6 px-5 py-3 rounded-control bg-brand-orange text-white text-label font-display font-bold uppercase tracking-[0.12em] hover:bg-brand-orangedark transition-colors duration-200"
+          className="inline-block mt-6 px-5 py-3 rounded-control bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] hover:bg-brand-orangefillhover transition-colors duration-200"
         >
           Back to dashboard
         </Link>
@@ -363,7 +363,7 @@ export default function CheckInPage() {
         <button
           onClick={submit}
           disabled={!canSubmit || saving}
-          className="w-full py-4 bg-brand-orange text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-control hover:bg-brand-orangedark active:scale-[0.98] transition-all duration-200 disabled:opacity-40"
+          className="w-full py-4 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-40"
         >
           {saving ? 'Sending…' : existing ? 'Update check-in' : 'Send check-in'}
         </button>

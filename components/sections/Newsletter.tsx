@@ -45,7 +45,7 @@ export default function Newsletter() {
         transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
         className="relative z-10 max-w-2xl mx-auto px-6 lg:px-8 text-center"
       >
-        <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-blue">
+        <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-bluefill">
           Newsletter
         </span>
         <h2 className="font-display font-extrabold text-4xl md:text-5xl uppercase tracking-[-0.02em] mt-4 text-brand-navy">
@@ -80,7 +80,7 @@ export default function Newsletter() {
                 placeholder="First name"
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
-                className="flex-1 px-5 py-4 bg-white border border-brand-navy/10 rounded-control text-brand-navy font-body text-sm placeholder:text-brand-slate/50 focus:border-brand-blue/50 focus:outline-none transition-colors duration-200"
+                className="flex-1 px-5 py-4 bg-white border border-brand-navy/10 rounded-control text-brand-navy font-body text-sm placeholder:text-brand-slate focus:border-brand-blue/50 focus:outline-none transition-colors duration-200"
               />
               <input
                 type="email"
@@ -88,7 +88,7 @@ export default function Newsletter() {
                 placeholder="your@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="flex-1 px-5 py-4 bg-white border border-brand-navy/10 rounded-control text-brand-navy font-body text-sm placeholder:text-brand-slate/50 focus:border-brand-blue/50 focus:outline-none transition-colors duration-200"
+                className="flex-1 px-5 py-4 bg-white border border-brand-navy/10 rounded-control text-brand-navy font-body text-sm placeholder:text-brand-slate focus:border-brand-blue/50 focus:outline-none transition-colors duration-200"
               />
             </div>
             <Button type="submit" variant="primary" fullWidth disabled={loading}>

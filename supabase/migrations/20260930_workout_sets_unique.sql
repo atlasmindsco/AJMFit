@@ -8,7 +8,7 @@
 --
 -- Before this migration: 952 rows for 340 real sets. 64% of the table was
 -- keystroke debris, and every client's training volume read about three times
--- what they had actually lifted. Chance London's 19 Aug session alone was 98
+-- what they had actually lifted. Devin Carter's 19 Aug session alone was 98
 -- rows for 17 sets, 45,831 lbs of volume against a true 13,490.
 --
 -- The duplicates were removed by tools/ops/dedupe-workout-sets.mjs, with full

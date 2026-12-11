@@ -11,6 +11,7 @@
  * 8 gone quiet". It was correct. Nobody saw it.
  */
 import { cronHealth, cronWarning, STALE_AFTER_HOURS, type CronRun } from '@/lib/cron-health'
+import { readFileSync } from 'node:fs'
 
 let failed = 0
 const ok = (cond: boolean, label: string, extra = '') => {
@@ -96,6 +97,39 @@ for (const [label, runs] of [
     got = `THREW: ${(e as Error).message}`
   }
   ok(!got.startsWith('THREW'), label, got.slice(0, 60))
+}
+
+/* THE READ PATH, WHICH IS WHERE THIS ACTUALLY BROKE.
+ *
+ * Everything above is about the arithmetic, and the arithmetic was never
+ * wrong. For months the dashboard showed "digest has never run - reminders
+ * has never run" in red, continuously, while all three jobs ran on schedule,
+ * because cron_runs has row level security enabled with no policy on it. The
+ * browser client read zero rows, and cronHealth() faithfully reported what
+ * zero rows mean.
+ *
+ * The distinction that matters: an empty list is a real answer here. It means
+ * nothing ran. A failed or forbidden read must never be able to look like it.
+ * So the read goes through /api/admin/cron-runs, which holds the service key
+ * behind a trainer check and answers with an error, not an empty list, when
+ * it cannot read.
+ *
+ * A pure function cannot tell you that a caller went back to the table, so
+ * this is a source-level tripwire, in the manner of verify-weigh-in-path.ts. */
+{
+  const admin = readFileSync(new URL('../lib/admin.ts', import.meta.url), 'utf8')
+  const start = admin.indexOf('export async function fetchCronRuns')
+  const fn = admin.slice(start, start + 1200)
+
+  ok(start >= 0, 'fetchCronRuns still exists')
+  ok(fn.includes('/api/admin/cron-runs'), 'fetchCronRuns reads through the server route')
+  ok(!/\.from\(['"]cron_runs['"]\)/.test(fn), 'and does not query the RLS-protected table from the browser')
+  ok(/if \(!res\.ok\)[\s\S]{0,80}throw/.test(fn), 'a non-OK response throws rather than returning an empty list')
+
+  const route = readFileSync(new URL('../app/api/admin/cron-runs/route.ts', import.meta.url), 'utf8')
+  ok(route.includes("role !== 'trainer'") && route.includes('403'), 'the route is gated to trainers')
+  ok(route.includes('createAdminClient'), 'and reads with the service key, which RLS lets through')
+  ok(route.includes('status: 500'), 'a failed read answers 500, never an empty list')
 }
 
 console.log(failed === 0 ? '\nAll cron-health checks passed.' : `\n${failed} CHECK${failed === 1 ? '' : 'S'} FAILED`)

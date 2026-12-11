@@ -381,7 +381,7 @@ ok_('the gap is recorded as closed, not still open',
   KNOWN_GAPS.some((g) => /essential-fat floor/i.test(g.topic) && /REMOVED 6 Dec 2026/.test(g.rule)),
   'closed by finding that the thing searched for does not exist')
 ok_('  and the alignment entry records what it did to live clients',
-  /Allison Lee/.test(ALIGNMENT.find((a) => a.rule.includes('deriveMacros fat'))?.note ?? '') &&
+  /Priya Raman/.test(ALIGNMENT.find((a) => a.rule.includes('deriveMacros fat'))?.note ?? '') &&
     /49 g of fat to 43/.test(ALIGNMENT.find((a) => a.rule.includes('deriveMacros fat'))?.note ?? ''),
   'a rule change with no measured before-and-after is an assertion, not a finding')
 

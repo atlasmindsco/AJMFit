@@ -169,7 +169,7 @@ g('a USDA row is never marked as an estimate',
 /* ── Findings on a day ─────────────────────────────────────────────────── */
 console.log('\nDAY FINDINGS\n')
 {
-  // Allison Lee's real average: 390 calories across a logged day.
+  // Priya Raman's real average: 390 calories across a logged day.
   const day = reviewDay([
     row({ foodName: 'iced coffee', calories: 8, protein: 0, carbs: 2, fats: 0 }),
     row({ foodName: 'protein bar', calories: 190, protein: 20, carbs: 18, fats: 6 }),

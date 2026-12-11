@@ -73,7 +73,7 @@ export async function GET(request: Request) {
   /* WHICH PLAN IS BEING BOUGHT.
      This route was Blueprint-only and is now the door for every self-serve
      plan, because everything that makes it safe — the bot filter, the
-     already-paying guard that exists because Ruth ended up with three
+     already-paying guard that exists because Dana ended up with three
      subscriptions, the click logging — would otherwise have to be copied per
      tier, and a copy is a thing that drifts.
      Anything not on the self-serve list is REFUSED rather than defaulted, so
@@ -90,7 +90,7 @@ export async function GET(request: Request) {
    *
    * This route creates a GUEST Stripe session — no customer, no signed-in
    * user, no check — so clicking it twice produced two Stripe customers and
-   * two live subscriptions, and nothing noticed. Ruth Fleurime ended up with
+   * two live subscriptions, and nothing noticed. Dana Whitfield ended up with
    * three across two accounts and Luis with two.
    *
    * A visitor with no session falls straight through, because the common case
@@ -161,7 +161,7 @@ export async function GET(request: Request) {
     // A signed-in buyer without a live subscription — somebody whose payment
     // lapsed, say — is attached to the account they already have. Without
     // this the webhook matches on the checkout email alone, and a different
-    // address becomes a second person: that is how Ruth ended up with two.
+    // address becomes a second person: that is how Dana ended up with two.
     ...(signedIn
       ? {
           client_reference_id: signedIn.id,

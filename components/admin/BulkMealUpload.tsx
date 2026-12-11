@@ -206,7 +206,7 @@ export default function BulkMealUpload({
               <button
                 onClick={() => void uploadAll()}
                 disabled={running || pending === 0}
-                className="px-4 py-2 rounded-control bg-brand-orange text-white text-caption font-display font-bold uppercase tracking-wide disabled:opacity-40 hover:bg-brand-orangedark transition-colors"
+                className="px-4 py-2 rounded-control bg-brand-orangefill text-white text-caption font-display font-bold uppercase tracking-wide disabled:opacity-40 hover:bg-brand-orangefillhover transition-colors"
               >
                 {running ? 'Uploading…' : `Upload ${pending}`}
               </button>

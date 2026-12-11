@@ -273,7 +273,7 @@ export async function GET(request: Request) {
   })
 
   /* Somebody paying twice.
-     Found on 21 November, four months after Ruth's started: three active
+     Found on 21 November, four months after Dana's started: three active
      subscriptions across two accounts, and nothing in the product able to
      notice. It goes FIRST in the headline because it is the only item here
      that is costing a client money every month it goes unnoticed.

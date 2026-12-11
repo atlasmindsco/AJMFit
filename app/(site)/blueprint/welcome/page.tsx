@@ -64,7 +64,7 @@ export default async function BlueprintWelcome({
             <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
           </svg>
         </div>
-        <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-blue">
+        <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-bluefill">
           {planName}
         </span>
         <h1 className="font-display font-extrabold text-4xl md:text-5xl uppercase tracking-[-0.02em] mt-3 text-brand-navy">
@@ -85,7 +85,7 @@ export default async function BlueprintWelcome({
                 set here before the webhook runs, the webhook sees a linked
                 account and skips the invite, so no email ever goes out. The
                 resend button below is the honest offer. */}
-            <p className="mt-6 text-brand-slate/70 text-sm font-body">
+            <p className="mt-6 text-brand-slate text-sm font-body">
               Rather use email? You can have a sign-in link sent to{' '}
               {email ? <strong>{email}</strong> : 'your inbox'} instead.
             </p>
@@ -125,7 +125,7 @@ export default async function BlueprintWelcome({
             <div className="mt-8">
               <Link
                 href="/members"
-                className="inline-flex items-center justify-center px-8 py-4 bg-brand-orange text-white font-display font-bold text-sm uppercase tracking-[0.15em] rounded-control shadow-[0_4px_24px_rgba(247,107,22,0.3)] hover:bg-orange-600 transition-colors"
+                className="inline-flex items-center justify-center px-8 py-4 bg-brand-orangefill text-white font-display font-bold text-sm uppercase tracking-[0.15em] rounded-control shadow-[0_4px_24px_rgba(194,65,12,0.3)] hover:bg-brand-orangefillhover transition-colors"
               >
                 Go to sign in
               </Link>
@@ -135,9 +135,9 @@ export default async function BlueprintWelcome({
 
         <div className="mt-6 space-y-2">
           {sessionId && paid && <ResendInviteButton sessionId={sessionId} />}
-          <p className="text-brand-slate/70 text-sm font-body">
+          <p className="text-brand-slate text-sm font-body">
             Still stuck? Write{' '}
-            <a href="mailto:anthony@ajmfit.com" className="text-brand-blue">anthony@ajmfit.com</a> and
+            <a href="mailto:anthony@ajmfit.com" className="text-brand-bluefill">anthony@ajmfit.com</a> and
             we&rsquo;ll sort it out.
           </p>
         </div>

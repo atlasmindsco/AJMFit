@@ -1,8 +1,8 @@
 /**
  * Two personal records that cannot be displayed truthfully.
  *
- *   Chance London   Plank   45 x 150
- *   Alexandro       Barbell Bench Press   100 x 51
+ *   Devin Carter   Plank   45 x 150
+ *   Ramon       Barbell Bench Press   100 x 51
  *
  * The first is a plank. Planks are held, not repeated — the 150 is seconds,
  * logged before the hold fix converted 45 library slots from reps to time.

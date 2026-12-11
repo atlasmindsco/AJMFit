@@ -10,7 +10,8 @@
 import { readFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 
-const EMAIL = 'shanmarric@gmail.com'
+const EMAIL = process.env.TEST_ACCOUNT_EMAIL
+if (!EMAIL) throw new Error('Set TEST_ACCOUNT_EMAIL. It is a real address and is deliberately not committed.')
 
 const env = {}
 for (const line of readFileSync(new URL('../.env.local', import.meta.url), 'utf8').split('\n')) {

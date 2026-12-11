@@ -20,7 +20,7 @@ export default function AboutPage() {
           transition={{ duration: 0.6 }}
           className="text-center"
         >
-          <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-blue">
+          <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-bluefill">
             The Story
           </span>
           <h1 className="font-display font-extrabold text-5xl md:text-7xl uppercase tracking-[-0.03em] mt-4 text-brand-navy">
@@ -59,7 +59,7 @@ export default function AboutPage() {
             viewport={{ once: true }}
           >
             <h2 className="font-display font-extrabold text-3xl md:text-4xl uppercase tracking-tight mb-8 text-brand-navy">
-              Built On <span className="text-brand-orange">Accountability</span>
+              Built On <span className="text-brand-orangefill">Accountability</span>
             </h2>
 
             <div className="space-y-8 text-brand-slate font-body leading-[1.8]">
@@ -143,7 +143,7 @@ export default function AboutPage() {
           className="text-center"
         >
           <h2 className="font-display font-extrabold text-4xl md:text-6xl uppercase tracking-[-0.02em] text-brand-navy">
-            The <span className="text-brand-orange">40%</span> Gap
+            The <span className="text-brand-orangefill">40%</span> Gap
           </h2>
           <p className="mt-8 text-brand-slate font-body text-lg max-w-3xl mx-auto leading-relaxed">
             Most people train at about 60% of their actual capacity, not because they&rsquo;re lazy, but because they don&rsquo;t know what they&rsquo;re leaving on the table. That gap between where you are and where you could be? That&rsquo;s your unfair advantage. My job is to close it.
@@ -162,7 +162,7 @@ export default function AboutPage() {
         >
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_50%,rgba(46,106,176,0.04),transparent)]" />
           <div className="relative z-10">
-            <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-blue mb-6 block">
+            <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-bluefill mb-6 block">
               The Belief Behind Everything
             </span>
             <blockquote className="font-display font-extrabold italic text-2xl md:text-4xl uppercase leading-[1.1] tracking-[-0.01em] text-brand-navy">
@@ -186,7 +186,7 @@ export default function AboutPage() {
           transition={{ duration: 0.6 }}
         >
           <h2 className="font-display font-extrabold text-3xl md:text-4xl uppercase tracking-tight text-brand-navy">
-            Let&rsquo;s <span className="text-brand-orange">Work</span>
+            Let&rsquo;s <span className="text-brand-orangefill">Work</span>
           </h2>
           <p className="mt-4 text-brand-slate font-body">
             Apply for coaching and let&rsquo;s build something that lasts.

@@ -51,9 +51,51 @@ const config: Config = {
              round. lib/contrast.ts does the arithmetic and
              tools/verify-contrast.ts fails the build if either drifts. */
           blueink: '#4D9AFF',
+          /* Brand orange, the accent. Excellent as TEXT and strokes on the
+             studio's dark surfaces: 6.36:1 on #111111, 6.66:1 on #0A0A0B.
+             Keep it for eyebrows, active nav, progress strips, tints and
+             borders. */
           orange: '#F76B16',
+          /* Retired as a fill under white text, kept for its tint and border
+             usages. White on #D8590C is 3.92:1 — which clears the 3:1 WCAG
+             allows LARGE text and misses the 4.5:1 everything else owes. So
+             this token was a half-step: it made the big buttons legal and
+             left every small one failing, which is the same trap `bluefill`
+             was created to escape. Use `orangefill`. */
           orangedark: '#D8590C',
-          slate: '#64748B',
+          /* THE ORANGE BUTTON'S FILL, which is not the brand orange.
+             White on #F76B16 measures 2.97:1 — the worst pairing in the
+             product, and it was on the marketing site's primary call to
+             action, where 58% of rendered text failed AA on 9 December 2026.
+             One orange cannot do both jobs. Measured on #111111:
+                #F76B16  as text 6.36:1 PASS   under white 2.97:1 FAIL
+                #D8590C  as text 4.81:1 PASS   under white 3.92:1 large-only
+                #C2410C  as text 3.65:1        under white 5.18:1 PASS
+             A fill dark enough to carry white text is too dark to be text on
+             dark, and the reverse. They are two colours doing two jobs, which
+             is exactly the split `bluefill` and `blueink` already make for
+             blue — the lesson was learned for one hue and never applied to
+             the other.
+             #C2410C takes white to 5.18:1 and #A8370B to 6.53:1, same hue,
+             one step deeper. Graphics and tints stay on `orange`: a dot or an
+             icon circle owes 3:1, not 4.5:1, and passes. */
+          orangefill: '#C2410C',
+          orangefillhover: '#A8370B',
+          /* Supporting text on the light surfaces. Was #64748B until
+             10 Dec 2026, which is 4.76:1 on white and PASSES — and 4.40:1 on
+             the off-white #F4F6F9 band, which FAILS, by one tenth of a point.
+             Same token, same size, two surfaces, and only one of them legal.
+
+             That near-miss was 30 of the 47 genuine contrast failures on the
+             marketing homepage: nearly two thirds of the site's readability
+             problem was one colour being 0.10 short on one background. Nobody
+             finds that by eye, and a pair test that only checks slate on white
+             reports it as fine.
+
+             #5E6B7D is 5.42:1 on white and 5.01:1 on the off-white, so both
+             clear with room. It is six points darker and reads as the same
+             grey. */
+          slate: '#5E6B7D',
           /* Achievement gold. Its own token rather than reusing `warning`,
              which is the colour of "something needs your attention" — a
              personal record is the opposite of that, and a trophy drawn in
@@ -90,6 +132,22 @@ const config: Config = {
           success: '#22C55E',
           warning: '#F59E0B',
           danger: '#EF4444',
+          /* Danger as TEXT on a light surface, which `danger` itself cannot
+             do. #EF4444 was chosen to be a fill or an icon and is fine at
+             that; as 14-15px text on white it measures 3.76:1, which clears
+             the 3:1 a graphic owes and misses the 4.5:1 text owes.
+
+             It was being used for the error message on the members sign-in
+             page, the password reset page and the newsletter form — the three
+             places where a person has already got something wrong and the
+             sentence telling them so is the one thing they need to read. All
+             three were reaching for Tailwind's stock `text-red-500` rather
+             than even this token.
+
+             #D32424 is the same hue one step deeper: 5.19:1 on white and
+             4.79:1 on the off-white band. Same relationship as
+             bluefill/blueink and orange/orangefill. */
+          dangerink: '#D32424',
           // Achievement gold is NOT here. It is `brand.gold` — see the note
           // on it. A personal record is not a state the app is reporting.
         },

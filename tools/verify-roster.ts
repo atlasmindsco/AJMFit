@@ -53,11 +53,11 @@ const empty = {
 /* The real roster, as it stood on 21 Nov 2026. */
 const roster: ClientRow[] = [
   client('Luis', { last_workout_at: ago(1) }),
-  client('Jamel', { last_workout_at: ago(4) }),
-  client('Arun', { last_workout_at: ago(14) }),
-  client('Alexandro', { last_workout_at: ago(41) }),
-  client('Ruth', { last_workout_at: ago(48) }),
-  client('Ellena', { last_workout_at: ago(76) }),
+  client('Marcus', { last_workout_at: ago(4) }),
+  client('Omar', { last_workout_at: ago(14) }),
+  client('Ramon', { last_workout_at: ago(41) }),
+  client('Dana', { last_workout_at: ago(48) }),
+  client('Nadia', { last_workout_at: ago(76) }),
   client('Chance', { last_workout_at: ago(95) }),
   client('Shane', { last_workout_at: null }),
   client('Aleesha', { last_workout_at: null }),

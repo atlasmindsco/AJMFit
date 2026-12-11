@@ -99,7 +99,7 @@ export default function WorkWithMePage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >
-          <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-blue">
+          <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-bluefill">
             Programs
           </span>
           <h1 className="font-display font-extrabold text-5xl md:text-7xl uppercase tracking-[-0.03em] mt-4 text-brand-navy">
@@ -134,7 +134,7 @@ export default function WorkWithMePage() {
                 }`}
               >
                 {tier.featured && (
-                  <span className="self-start bg-brand-orange text-white text-xs font-display font-bold uppercase tracking-[0.2em] px-4 py-1.5 rounded-control mb-6">
+                  <span className="self-start bg-brand-orangefill text-white text-xs font-display font-bold uppercase tracking-[0.2em] px-4 py-1.5 rounded-control mb-6">
                     Most Popular
                   </span>
                 )}
@@ -235,7 +235,7 @@ export default function WorkWithMePage() {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-blue">
+          <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-bluefill">
             FAQ
           </span>
           <h2 className="font-display font-extrabold text-3xl md:text-5xl uppercase tracking-[-0.02em] mt-4 text-brand-navy">
@@ -273,7 +273,7 @@ export default function WorkWithMePage() {
           transition={{ duration: 0.6 }}
         >
           <h2 className="font-display font-extrabold text-3xl md:text-4xl uppercase tracking-tight text-brand-navy">
-            Ready to <span className="text-brand-orange">Start?</span>
+            Ready to <span className="text-brand-orangefill">Start?</span>
           </h2>
           <p className="mt-4 text-brand-slate font-body">
             Fill out the intake form and we&rsquo;ll be in touch within 24 hours.

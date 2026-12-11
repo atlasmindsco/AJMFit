@@ -36,16 +36,16 @@ export default function FinalCTA() {
             <Button href="/apply" variant="primary">
               Apply for Coaching
             </Button>
-            <Button href="/work-with-me" variant="secondary">
+            <Button href="/work-with-me" variant="secondaryOnDark">
               See Programs
             </Button>
           </div>
 
-          <p className="mt-8 text-white/30 font-body text-sm">
+          <p className="mt-8 text-white/60 font-body text-sm">
             Not ready yet?{' '}
             <a
               href="/blog"
-              className="text-brand-orange/70 hover:text-brand-orange transition-colors duration-200 underline underline-offset-4"
+              className="text-brand-orange hover:text-white transition-colors duration-200 underline underline-offset-4"
             >
               Read the blog &amp; join the newsletter
             </a>{' '}

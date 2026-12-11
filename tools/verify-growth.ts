@@ -202,11 +202,11 @@ ok_('no subscriptions is zeroes, not NaN',
 console.log('\nPEOPLE (rows are not customers)\n')
 const people = peopleSummary([
   // One person, three live subscriptions -- somebody's actual money.
-  sub({ id: 'r1', personKey: 'ruth@example.com', personName: 'Ruth',
+  sub({ id: 'r1', personKey: 'ruth@example.com', personName: 'Dana',
         listMonthlyCents: 1997, effectiveMonthlyCents: 0, discount: { ...ZEROOUT } }),
-  sub({ id: 'r2', personKey: 'ruth@example.com', personName: 'Ruth',
+  sub({ id: 'r2', personKey: 'ruth@example.com', personName: 'Dana',
         listMonthlyCents: 1997, effectiveMonthlyCents: 0, discount: { ...ZEROOUT } }),
-  sub({ id: 'r3', personKey: 'ruth@example.com', personName: 'Ruth',
+  sub({ id: 'r3', personKey: 'ruth@example.com', personName: 'Dana',
         listMonthlyCents: 1997, effectiveMonthlyCents: 0, discount: { ...ZEROOUT } }),
   sub({ id: 'b1', personKey: 'bob@example.com', personName: 'Bob' }),
   // A seeded account with two subscriptions is not a double-billed customer.
@@ -220,7 +220,7 @@ eq('distinct people behind them', people.distinctPeople, 3)
 eq('test accounts', people.testAccounts, 1)
 eq('real people', people.realPeople, 2)
 eq('double-billed people', people.doubleBilled.length, 1)
-eq('and it is the right one', people.doubleBilled[0].name, 'Ruth')
+eq('and it is the right one', people.doubleBilled[0].name, 'Dana')
 eq('her subscription count', people.doubleBilled[0].subscriptions, 3)
 
 // The distinction that matters while ZEROOUT is on them: the extra copies cost

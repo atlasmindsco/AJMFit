@@ -4,6 +4,7 @@ import Link from 'next/link'
 import TravelSwitch from '@/components/studio/TravelSwitch'
 import { useSessionChrome } from '@/components/studio/SessionChrome'
 import { pickDay } from '@/lib/active-workout'
+import { todayShape } from '@/lib/today'
 import Image from 'next/image'
 import { sessionTotals, exerciseLines, prHeadline, recordDetail, encouragement, type ExerciseLine } from '@/lib/session-summary'
 import { timeCut, paceFor, cutHeadline } from '@/lib/time-cut'
@@ -642,6 +643,16 @@ export default function ProgramsPage() {
      still right after a reload, and on a second visit later the same
      evening. */
   const trainedToday = history.some((w) => w.date === localDate() && w.ended_at)
+  /* Today is not necessarily a training day, and this banner used to assume
+     it was. The homepage already knows better — it reads the same block and
+     says "Rest day / Nothing scheduled / Next session tomorrow" — so on a
+     rest day the two screens disagreed about what day it was: one offered
+     START PUSH under the word TODAY while the other said Push was tomorrow.
+     Same helper, same answer, and the button stays exactly where it was,
+     because training anyway is still a choice they are allowed to make.
+     Null training days means they never told us, and then nothing is a rest
+     day — which is how this banner has always behaved for everybody else. */
+  const restShape = todayShape(block?.training_days ?? null)
   /* Is the next-up card showing its exercise list? Collapsed by default. */
   const [peek, setPeek] = useState(false)
   const [prCelebration, setPrCelebration] = useState<{ name: string; weight: number } | null>(null)
@@ -2152,7 +2163,7 @@ export default function ProgramsPage() {
         </p>
         <button
           onClick={() => setLeaveGuard(null)}
-          className="w-full mt-5 py-3.5 rounded-control bg-brand-orange text-white text-label font-display font-bold uppercase tracking-[0.12em] hover:bg-brand-orangedark active:scale-[0.98] transition-all duration-200"
+          className="w-full mt-5 py-3.5 rounded-control bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200"
         >
           Keep editing
         </button>
@@ -2614,7 +2625,7 @@ export default function ProgramsPage() {
                       banner is the NEXT one — so it says so, and the button
                       below it stops reading as a second helping. */}
                   <p className="text-brand-blueink text-caption font-display font-bold uppercase tracking-[0.18em]">
-                    {trainedToday ? 'Next up' : 'Today'}
+                    {trainedToday ? 'Next up' : restShape.rest ? 'Next session' : 'Today'}
                   </p>
                   <p className="font-display font-extrabold text-2xl text-white mt-1.5 leading-tight">
                     {weeklyPlan[todayIndex].name}
@@ -4634,7 +4645,7 @@ export default function ProgramsPage() {
                                                     value={iLog.weight}
                                                     onFocus={selectAllOnFocus}
                                                     onChange={(e) => handleIntensityChange('weight', e.target.value)}
-                                                    className="w-full px-3 py-2 bg-white/[0.04] border border-white/[0.08] rounded-control text-white text-body font-body text-center placeholder:text-white/15 focus:outline-none focus:border-brand-blueink transition-colors duration-200 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                                    className="w-full px-3 py-2 bg-white/[0.04] border border-white/[0.08] rounded-control text-white text-body font-body text-center placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink transition-colors duration-200 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                                     style={{ borderColor: iLog.done ? `${meta.color}55` : undefined }}
                                                   />
                                                   <div className="flex items-center justify-center">
@@ -4733,7 +4744,7 @@ export default function ProgramsPage() {
                       ) : (
                         <button
                           onClick={() => setConfirmEnd(tallySession())}
-                          className="flex-1 px-card h-taplg rounded-control bg-brand-orange text-white text-label font-display font-bold uppercase tracking-wide hover:bg-brand-orangedark active:scale-[0.98] transition-all duration-200"
+                          className="flex-1 px-card h-taplg rounded-control bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-wide hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200"
                         >
                           Finish Workout
                         </button>
@@ -5482,7 +5493,7 @@ function BlockComplete({
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.96, opacity: 0 }}
         transition={{ type: 'spring', stiffness: 300, damping: 26 }}
-        className="w-full max-w-md px-7 py-8 rounded-card bg-surface-raised border border-brand-orange/40 shadow-[0_10px_60px_rgba(247,107,22,0.25)]"
+        className="w-full max-w-md px-7 py-8 rounded-card bg-surface-raised border border-brand-orange/40 shadow-[0_10px_60px_rgba(194,65,12,0.25)]"
       >
         <p className="text-brand-orange text-caption font-display font-bold uppercase tracking-[0.2em]">
           Plan complete
@@ -5540,7 +5551,7 @@ function BlockComplete({
         <div className="flex gap-2.5">
           <button
             onClick={onPickNew}
-            className="flex-1 py-3.5 bg-brand-orange text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-control hover:bg-brand-orangedark active:scale-[0.98] transition-all duration-200"
+            className="flex-1 py-3.5 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200"
           >
             Choose next
           </button>
@@ -6037,7 +6048,7 @@ function ConfirmEnd({
           </button>
           <button
             onClick={onConfirm}
-            className="flex-1 py-3 rounded-control bg-brand-orange text-white text-label font-display font-bold uppercase tracking-wide hover:bg-brand-orangedark active:scale-[0.98] transition-all duration-200"
+            className="flex-1 py-3 rounded-control bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-wide hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200"
           >
             End
           </button>

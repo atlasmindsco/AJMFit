@@ -65,7 +65,7 @@ Gym, Dumbbells, Calisthenics, Resistance Bands, Kettlebells, Landmine, Full Home
 
 ## Session Log
 ### Jul 28, 2026 - Auth-link outage fixed, ZEROOUT made private, Anthony fully enabled
-- ROOT CAUSE of "site can't be reached" password links: Supabase Site URL was still localhost:3000 AND ?next= query strings failed the redirect allow-list (fallback -> localhost). Fixed in code (bare /auth/callback everywhere) + Shane fixed dashboard (Site URL + wildcard). Verified empirically. Ruth subscribed within hours.
+- ROOT CAUSE of "site can't be reached" password links: Supabase Site URL was still localhost:3000 AND ?next= query strings failed the redirect allow-list (fallback -> localhost). Fixed in code (bare /auth/callback everywhere) + Shane fixed dashboard (Site URL + wildcard). Verified empirically. Dana subscribed within hours.
 - ZEROOUT ruling: private code only, entered at Stripe checkout (allow_promotion_codes on); public pricing-card hint REMOVED. All 3 current subs comped (intentional beta, $0 revenue).
 - Restored features accidentally reverted by the emergency-cleanup commit: promo box, apply-form blueprint->checkout redirect, welcome-page resend button.
 - Anthony enabled: repo Write (pushing + auto-deploying fine), live DB keys, .env.example committed for self-audit, invited to Supabase org (must accept email). Newsletter verified sending again (Jul 23 drip delivered); list growing.
@@ -76,7 +76,7 @@ Gym, Dumbbells, Calisthenics, Resistance Bands, Kettlebells, Landmine, Full Home
 - Built **content automation pipeline** (tools/): topic miner (513 ISSA seeds), gpt-4o-mini drafter, branded HTML template (banner+mascot), queue/interleaver. Drafted 51 varied drips (~1 yr), reviewed via review.html.
 - Switched broadcasts → **evergreen sequence** (welcome + 51 weekly Thursday drips) so new subscribers start at issue 1. Welcome sequence live.
 - Deliverability: sender name "Coach Anthony"; added Kit DKIM/SPF CNAMEs to ajmfit.com DNS via Hostinger API (resolving). Pending: user clicks Validate in Kit.
-- Sent branded test emails to shanmarric@gmail.com (landed in Gmail Promotions pre-auth; retest post-auth).
+- Sent branded test emails to the test account (TEST_ACCOUNT_EMAIL) (landed in Gmail Promotions pre-auth; retest post-auth).
 - **Pending**: validate domain in Kit; consider DMARC p=quarantine after sending history; prune weak AI drips; import ~5 legacy Beehiiv subs; cancel ExerciseDB RapidAPI Pro.
 
 ### Jun 19, 2026 — Newsletter kickoff (Brains & Gains)

@@ -50,7 +50,7 @@ export default function AdminDashboard() {
    * Clients whose last message has no reply, oldest wait first.
    *
    * The ranking read training signals and never this, so Shane's message sat
-   * 154 days and Jamel's 105 without surfacing anywhere. Somebody waiting on
+   * 154 days and Marcus's 105 without surfacing anywhere. Somebody waiting on
    * an answer outranks every training signal there is.
    */
   const [waiting, setWaiting] = useState<Map<string, number>>(new Map())
@@ -266,7 +266,7 @@ export default function AdminDashboard() {
           <div className="px-6 py-5 border-b border-white/[0.06] flex items-center justify-between">
             <h2 className="font-display font-bold text-heading uppercase tracking-[0.15em] text-white">Pending Applications</h2>
             {pending.length > 0 && (
-              <span className="w-5 h-5 rounded-full bg-brand-orange flex items-center justify-center text-white text-caption font-display font-bold">{pending.length}</span>
+              <span className="w-5 h-5 rounded-full bg-brand-orangefill flex items-center justify-center text-white text-caption font-display font-bold">{pending.length}</span>
             )}
           </div>
           <div className="p-4 space-y-2">

@@ -56,13 +56,13 @@ export default function PainSection() {
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           className="text-center mb-20"
         >
-          <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-orange">
+          <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-orangefill">
             Sound Familiar?
           </span>
           <h2 className="font-display font-extrabold text-4xl md:text-6xl uppercase tracking-[-0.02em] mt-4 text-brand-navy">
             The Problem Isn&rsquo;t
             <br />
-            <span className="text-brand-orange">Your Effort</span>
+            <span className="text-brand-orangefill">Your Effort</span>
           </h2>
         </motion.div>
 
@@ -102,7 +102,7 @@ export default function PainSection() {
         >
           <p className="font-display font-bold text-lg md:text-xl uppercase tracking-wide text-brand-navy">
             It&rsquo;s not about working harder, {' '}
-            <span className="text-brand-orange">it&rsquo;s about working right.</span>
+            <span className="text-brand-orangefill">it&rsquo;s about working right.</span>
           </p>
         </motion.div>
       </div>

@@ -96,7 +96,7 @@ export function formatMsgTime(iso: string): string {
  * Clients whose last message has no reply from the coach, oldest wait first.
  *
  * The dashboard ranked on training and never on this, so Shane's message sat
- * 154 days and Jamel's 105 without either appearing anywhere. A person
+ * 154 days and Marcus's 105 without either appearing anywhere. A person
  * waiting on an answer outranks every training signal in the app: a missed
  * workout is a pattern, an unanswered question is a broken promise.
  */

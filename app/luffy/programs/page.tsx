@@ -105,7 +105,7 @@ export default function ProgramsPage() {
           <button
             onClick={() => setActiveTab('programs')}
             className={`px-4 py-2 rounded-control text-label font-display font-bold uppercase tracking-wide transition-all duration-200 ${
-              activeTab === 'programs' ? 'bg-brand-orange text-white' : 'bg-white/[0.04] text-ink-3 hover:text-ink-2'
+              activeTab === 'programs' ? 'bg-brand-orangefill text-white' : 'bg-white/[0.04] text-ink-3 hover:text-ink-2'
             }`}
           >
             Programs
@@ -113,7 +113,7 @@ export default function ProgramsPage() {
           <button
             onClick={() => setActiveTab('library')}
             className={`px-4 py-2 rounded-control text-label font-display font-bold uppercase tracking-wide transition-all duration-200 ${
-              activeTab === 'library' ? 'bg-brand-orange text-white' : 'bg-white/[0.04] text-ink-3 hover:text-ink-2'
+              activeTab === 'library' ? 'bg-brand-orangefill text-white' : 'bg-white/[0.04] text-ink-3 hover:text-ink-2'
             }`}
           >
             Exercise Library
@@ -152,7 +152,7 @@ export default function ProgramsPage() {
                     onClick={() => setLibMuscle(m)}
                     className={`px-2.5 py-1 rounded-control text-caption font-display font-semibold uppercase tracking-wide transition-all duration-150 capitalize ${
                       libMuscle === m
-                        ? 'bg-brand-orange text-white'
+                        ? 'bg-brand-orangefill text-white'
                         : 'bg-white/[0.04] text-ink-4 hover:text-ink-2'
                     }`}
                   >

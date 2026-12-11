@@ -450,7 +450,7 @@ export default function ProgramBuilder({
         <button
           onClick={attemptSave}
           disabled={!block.ok || saving}
-          className="flex-1 py-3.5 rounded-control bg-brand-orange text-white text-label font-display font-bold uppercase tracking-wide hover:bg-brand-orangedark active:scale-[0.98] transition-all duration-200 disabled:opacity-40"
+          className="flex-1 py-3.5 rounded-control bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-wide hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-40"
         >
           {saving ? 'Saving…' : saveLabel}
         </button>

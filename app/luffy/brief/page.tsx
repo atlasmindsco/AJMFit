@@ -203,7 +203,7 @@ export default function BriefPage() {
                     }`}
                   >
                     {tier.popular && (
-                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-brand-orange text-white text-label font-bold tracking-wider uppercase px-4 py-1 rounded-full">
+                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-brand-orangefill text-white text-label font-bold tracking-wider uppercase px-4 py-1 rounded-full">
                         Most Popular
                       </span>
                     )}

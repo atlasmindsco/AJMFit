@@ -1,7 +1,7 @@
 /**
  * People paying for AJM Fit more than once.
  *
- * Found on 21 November 2026, four months after it started: Ruth Fleurime had
+ * Found on 21 November 2026, four months after it started: Dana Whitfield had
  * three active subscriptions across two accounts, and Luis had two. Nothing in
  * the product was capable of noticing — not a screen, not the digest, not a
  * check anywhere.
@@ -9,7 +9,7 @@
  * HOW IT HAPPENS. /api/stripe/checkout-blueprint is a plain GET link that
  * creates a GUEST checkout session: no Stripe customer passed, no signed-in
  * user, and no check for an existing subscription. Click it twice and you get
- * two Stripe customers and two live subscriptions. Ruth checked out three
+ * two Stripe customers and two live subscriptions. Dana checked out three
  * times across four days — 25 July, then twice on the 28th — which is what
  * somebody does when they are not sure the first payment worked. Blueprint
  * signup is "pay, then wait for an email to set a password", so a slow or
@@ -72,7 +72,7 @@ function billable(s: SubLike): boolean {
  *
  * Two passes, because the two failure shapes are different. One account with
  * two subscriptions is arithmetic. Two accounts belonging to the same person
- * is a judgement — Ruth's addresses are `rumafle07@` and `rfleurm07@`, which
+ * is a judgement — Dana's addresses are `rumafle07@` and `rfleurm07@`, which
  * no email normalisation would ever join, so the only signal is the name she
  * typed into Stripe both times.
  */

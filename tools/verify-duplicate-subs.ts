@@ -1,8 +1,8 @@
 /**
  * Who is paying twice, and — more importantly — who is not.
  *
- * Found four months late: Ruth had three active subscriptions across two
- * accounts, Luis had two, and nothing in the product could notice.
+ * Found four months late: Dana had three active subscriptions across two
+ * accounts, Hugo had two, and nothing in the product could notice.
  *
  * The checks that matter most are the NEGATIVE ones. A comped client on a
  * 100% promo code holds a real subscription at zero and is indistinguishable
@@ -25,23 +25,23 @@ const sub = (user_id: string, stripe_subscription_id: string, status = 'active')
 })
 
 console.log('THE REAL CASE, AS IT STOOD ON 21 NOVEMBER\n')
-/* Ruth signed up twice, three days apart, on two near-identical Gmail
+/* Dana signed up twice, three days apart, on two near-identical Gmail
    addresses, and checked out three times in total. */
 const users = [
-  user('ruth-a', 'Ruth Fleurime', 'rumafle07@gmail.com'),
-  user('ruth-b', 'Ruth Fleurime', 'rfleurm07@gmail.com'),
-  user('luis', 'luisrobleslopez256', 'luisrobleslopez256@gmail.com'),
-  user('jamel', 'Jamel Vivenzio', 'jvivenzio435@gmail.com'),
-  user('arun', 'Arun Mathur', 'arun.mathur@gmail.com'),
+  user('ruth-a', 'Dana Whitfield', 'dwhitf07@example.com'),
+  user('ruth-b', 'Dana Whitfield', 'dawhit07@example.com'),
+  user('hugo', 'hdelgado256', 'hdelgado256@example.com'),
+  user('jamel', 'Marcus Webb', 'mwebb435@example.com'),
+  user('omar', 'Omar Haddad', 'o.haddad@example.com'),
 ]
 const subs = [
   sub('ruth-a', 'sub_Tx51F'),
   sub('ruth-a', 'sub_TyB8F'),
   sub('ruth-b', 'sub_TyG3F'),
-  sub('luis', 'sub_U9b6f'),
-  sub('luis', 'sub_UMub0'),
+  sub('hugo', 'sub_U9b6f'),
+  sub('hugo', 'sub_UMub0'),
   sub('jamel', 'sub_jamel'),
-  sub('arun', 'sub_arun'),
+  sub('omar', 'sub_omar'),
 ]
 const found = findDuplicates(users, subs)
 found.forEach((d) =>
@@ -49,15 +49,15 @@ found.forEach((d) =>
 )
 ok(found.length === 2, 'two people, not seven', String(found.length))
 
-const ruth = found.find((d) => d.name === 'Ruth Fleurime')
-ok(ruth != null, 'Ruth is found')
+const ruth = found.find((d) => d.name === 'Dana Whitfield')
+ok(ruth != null, 'Dana is found')
 ok(ruth?.subscriptionIds.length === 3, 'with all three subscriptions', String(ruth?.subscriptionIds.length))
 ok(ruth?.userIds.length === 2, 'and both accounts joined into one row', String(ruth?.userIds.length))
 ok(ruth?.emails.length === 2, 'with both emails, so the coach can find them', ruth?.emails.join(' '))
 
-const luis = found.find((d) => d.name.startsWith('luis'))
-ok(luis?.subscriptionIds.length === 2, 'Luis has two', String(luis?.subscriptionIds.length))
-ok(luis?.confidence === 'same_account', 'and it is certain, not a guess', String(luis?.confidence))
+const hugo = found.find((d) => d.name.startsWith('hdelgado'))
+ok(hugo?.subscriptionIds.length === 2, 'Hugo has two', String(hugo?.subscriptionIds.length))
+ok(hugo?.confidence === 'same_account', 'and it is certain, not a guess', String(hugo?.confidence))
 
 console.log('\nNOBODY WITH ONE SUBSCRIPTION IS EVER REPORTED\n')
 /* The check that protects comped clients. A free account on a 100% code is a
@@ -115,7 +115,7 @@ ok(
 console.log('\nTHE HEADLINE COUNTS THE EXTRA ONES, NOT THE PEOPLE\n')
 console.log(`        -> ${duplicateHeadline(found)}`)
 ok(duplicateHeadline([]) === null, 'nothing to say when there is nothing wrong')
-ok(/3 extra/.test(String(duplicateHeadline(found))), 'Ruth 2 extra + Luis 1 extra = 3', String(duplicateHeadline(found)))
+ok(/3 extra/.test(String(duplicateHeadline(found))), 'Dana 2 extra + Hugo 1 extra = 3', String(duplicateHeadline(found)))
 
 console.log('\nAND NOTHING EMPTY BREAKS IT\n')
 for (const [label, u, s] of [

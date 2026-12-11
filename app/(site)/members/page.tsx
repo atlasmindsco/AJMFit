@@ -112,7 +112,7 @@ export default function MembersLogin() {
                 <div>
                   <label
                     htmlFor="email"
-                    className="block font-display font-semibold text-xs uppercase tracking-[0.15em] text-brand-navy/60 mb-2"
+                    className="block font-display font-semibold text-xs uppercase tracking-[0.15em] text-brand-navy/80 mb-2"
                   >
                     Email
                   </label>
@@ -121,7 +121,7 @@ export default function MembersLogin() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-4 py-3 bg-brand-offwhite border border-brand-navy/[0.08] rounded-control font-body text-sm text-brand-navy placeholder:text-brand-navy/30 focus:outline-none focus:border-brand-blue/40 focus:ring-1 focus:ring-brand-blue/20 transition-colors duration-200"
+                    className="w-full px-4 py-3 bg-brand-offwhite border border-brand-navy/[0.08] rounded-control font-body text-sm text-brand-navy placeholder:text-brand-slate focus:outline-none focus:border-brand-blue/40 focus:ring-1 focus:ring-brand-blue/20 transition-colors duration-200"
                     placeholder="your@email.com"
                     autoComplete="email"
                   />
@@ -130,7 +130,7 @@ export default function MembersLogin() {
                 <div>
                   <label
                     htmlFor="password"
-                    className="block font-display font-semibold text-xs uppercase tracking-[0.15em] text-brand-navy/60 mb-2"
+                    className="block font-display font-semibold text-xs uppercase tracking-[0.15em] text-brand-navy/80 mb-2"
                   >
                     Password
                   </label>
@@ -139,14 +139,14 @@ export default function MembersLogin() {
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-4 py-3 bg-brand-offwhite border border-brand-navy/[0.08] rounded-control font-body text-sm text-brand-navy placeholder:text-brand-navy/30 focus:outline-none focus:border-brand-blue/40 focus:ring-1 focus:ring-brand-blue/20 transition-colors duration-200"
+                    className="w-full px-4 py-3 bg-brand-offwhite border border-brand-navy/[0.08] rounded-control font-body text-sm text-brand-navy placeholder:text-brand-slate focus:outline-none focus:border-brand-blue/40 focus:ring-1 focus:ring-brand-blue/20 transition-colors duration-200"
                     placeholder="Enter your password"
                     autoComplete="current-password"
                   />
                 </div>
 
                 {error && (
-                  <p className="text-sm font-body text-red-500">{error}</p>
+                  <p className="text-sm font-body text-state-dangerink">{error}</p>
                 )}
 
                 <button
@@ -164,7 +164,7 @@ export default function MembersLogin() {
                     setShowForgot(true)
                     setError('')
                   }}
-                  className="font-body text-sm text-brand-blue hover:text-brand-blue/80 focus-visible:outline-none focus-visible:underline transition-colors duration-200"
+                  className="font-body text-sm text-brand-bluefill hover:text-brand-bluefill/80 focus-visible:outline-none focus-visible:underline transition-colors duration-200 py-1"
                 >
                   Forgot Password?
                 </button>
@@ -190,7 +190,7 @@ export default function MembersLogin() {
                   <div>
                     <label
                       htmlFor="forgot-email"
-                      className="block font-display font-semibold text-xs uppercase tracking-[0.15em] text-brand-navy/60 mb-2"
+                      className="block font-display font-semibold text-xs uppercase tracking-[0.15em] text-brand-navy/80 mb-2"
                     >
                       Email Address
                     </label>
@@ -199,7 +199,7 @@ export default function MembersLogin() {
                       type="email"
                       value={forgotEmail}
                       onChange={(e) => setForgotEmail(e.target.value)}
-                      className="w-full px-4 py-3 bg-brand-offwhite border border-brand-navy/[0.08] rounded-control font-body text-sm text-brand-navy placeholder:text-brand-navy/30 focus:outline-none focus:border-brand-blue/40 focus:ring-1 focus:ring-brand-blue/20 transition-colors duration-200"
+                      className="w-full px-4 py-3 bg-brand-offwhite border border-brand-navy/[0.08] rounded-control font-body text-sm text-brand-navy placeholder:text-brand-slate focus:outline-none focus:border-brand-blue/40 focus:ring-1 focus:ring-brand-blue/20 transition-colors duration-200"
                       placeholder="your@email.com"
                       autoComplete="email"
                     />
@@ -234,7 +234,7 @@ export default function MembersLogin() {
                     setForgotEmail('')
                     setError('')
                   }}
-                  className="font-body text-sm text-brand-blue hover:text-brand-blue/80 focus-visible:outline-none focus-visible:underline transition-colors duration-200"
+                  className="font-body text-sm text-brand-bluefill hover:text-brand-bluefill/80 focus-visible:outline-none focus-visible:underline transition-colors duration-200 py-1"
                 >
                   Back to Login
                 </button>
@@ -245,7 +245,7 @@ export default function MembersLogin() {
 
         <p className="text-center text-xs font-body text-brand-slate mt-6">
           Not a member?{' '}
-          <Link href="/apply" className="text-brand-orange hover:text-brand-orange/80 font-semibold transition-colors duration-200">
+          <Link href="/apply" className="text-brand-orangefill hover:text-brand-orangefill/80 font-semibold transition-colors duration-200">
             Apply here
           </Link>
         </p>
