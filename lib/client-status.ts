@@ -123,13 +123,13 @@ const PAIN_WINDOW_DAYS = 14
  * "Never started" in red. Checked against every client who has ever trained
  * here, that label would have been wrong about most of them.
  *
- *   same day  Alexandro — then 17 sessions
+ *   same day  Ramon — then 17 sessions
  *   same day  Chance
- *     2 days  Twan
- *     9 days  Ruth
+ *     2 days  Jay
+ *     9 days  Dana
  *    19 days  (test account)
  *    27 days  Luis — then 55 sessions, the most of anyone
- *    53 days  Jamel — then 6
+ *    53 days  Marcus — then 6
  *    59 days  Anthony — then 8
  *
  * Five of the eight people who ever logged a set would have been marked

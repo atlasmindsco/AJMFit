@@ -87,7 +87,7 @@ console.log('\nTHE CHECK-IN IS ONLY OFFERED WHERE SOMEONE WILL REPLY\n')
 }
 
 console.log('\nTHE LAST PR CHANGES VOICE WITH AGE')
-console.log('Chance London\'s most recent is 60 days old and he is flagged at risk.\n')
+console.log('Devin Carter\'s most recent is 60 days old and he is flagged at risk.\n')
 {
   const fresh = attentionCards(calm({ lastPr: { exercise: 'Barbell Squat', weight: 155, reps: 5, daysAgo: 3 } }))[0]
   g('a fresh one celebrates', fresh.title.startsWith('New PR'), fresh.title)

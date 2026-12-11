@@ -146,7 +146,7 @@ const feedback = await grab('feedback', 'user_id,message')
  * figure. He is by far the heaviest user of the app and including him in
  * client adherence overstates it by more than half.
  */
-const COACH_EMAIL = 'ajmfitness21@gmail.com'
+const COACH_EMAIL = process.env.COACH_EMAIL ?? ''
 const coach = users.filter((u) => u.email === COACH_EMAIL || /anthony/i.test(u.name ?? ''))
 const coachIds = coach.map((u) => u.id)
 const clients = users.filter((u) => !coachIds.includes(u.id))

@@ -388,7 +388,7 @@ change reversible.
 ## 8. Trainer portal (`/luffy`) — seen 9 December
 
 Reached with Anthony's approval. Worth noting for anyone reading later: the
-owner has **two accounts**. `antwalker5822@gmail.com` is his client account and
+owner has **two accounts**. His personal address holds a client account that
 cannot open the portal; the trainer role sits on `anthony@ajmfit.com`. The guard
 is in `middleware.ts` and requires `app_metadata.role === 'trainer'`. Exactly
 one account in the system has it.

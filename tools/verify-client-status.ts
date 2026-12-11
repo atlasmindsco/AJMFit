@@ -65,7 +65,7 @@ console.log('NEVER STARTED IS NOT THE SAME AS GONE QUIET\n')
   /* Day 3 used to return never_started, in danger red. Checked against every
      client who has ever trained in this product, that verdict would have
      been wrong about five of the eight — including Luis, who began on day 27
-     and then logged more sessions than anybody, and Jamel, who began on day
+     and then logged more sessions than anybody, and Marcus, who began on day
      53. A status that is wrong about the best client in the product teaches
      the coach to ignore the colour.
      Three days still ends the silence, because somebody should see it; it

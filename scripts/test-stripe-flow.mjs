@@ -18,7 +18,8 @@ const sb = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_
   auth: { persistSession: false },
 })
 
-const EMAIL = 'shanmarric@gmail.com'
+const EMAIL = process.env.TEST_ACCOUNT_EMAIL
+if (!EMAIL) throw new Error('Set TEST_ACCOUNT_EMAIL. It is a real address and is deliberately not committed.')
 
 const { data: user } = await sb
   .from('users')

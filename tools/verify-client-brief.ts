@@ -15,7 +15,7 @@ const lift = (exerciseName: string, topWeight: number, topReps: number, date = '
 })
 
 const input = (over: Partial<BriefInput> = {}): BriefInput => ({
-  clientName: 'Jamel Vivenzio',
+  clientName: 'Marcus Webb',
   windowDays: 7,
   sessionDates: ['2026-09-28', '2026-09-30', '2026-10-02'],
   priorSessionDates: ['2026-09-21', '2026-09-23'],
@@ -105,7 +105,7 @@ console.log('\nWHAT THEY SAID ABOUT THEMSELVES\n')
 console.log('\nTHE DRAFT IS A DRAFT\n')
 {
   const b = buildBrief(input({ lifts: [lift('Bench', 190, 8)], priorLifts: [lift('Bench', 185, 8)] }))
-  g('it opens with the first name', b.draft?.startsWith('Jamel,'), b.draft ?? 'null')
+  g('it opens with the first name', b.draft?.startsWith('Marcus,'), b.draft ?? 'null')
   g('it carries the session count', b.draft?.includes('3 sessions'), b.draft ?? '')
   g('it names the lift that moved', b.draft?.includes('Bench 190'), b.draft ?? '')
 

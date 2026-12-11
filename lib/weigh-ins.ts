@@ -18,7 +18,7 @@
  *
  * So six of the seven clients with a weight on file had updated it — Anthony
  * as recently as 5 December — while body_metrics held two rows, both Rich
- * Homie Twan's, entered from the Progress page. The adjustment engine reads
+ * Okonkwo's, entered from the Progress page. The adjustment engine reads
  * body_metrics and needs two weigh-ins in each of two fortnight windows.
  * When the weekly review ran for real on Monday 30 November it recorded "8
  * reviewed, 0 proposed, 0 applied, 0 escalated", and a dry run on 6 December

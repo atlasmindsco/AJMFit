@@ -17,7 +17,8 @@ const key = env.STRIPE_SECRET_KEY || ''
 if (!key.startsWith('sk_test')) { console.error('Refusing: key is not TEST mode.'); process.exit(1) }
 const stripe = new Stripe(key)
 
-const EMAIL = 'shanmarric@gmail.com'
+const EMAIL = process.env.TEST_ACCOUNT_EMAIL
+if (!EMAIL) throw new Error('Set TEST_ACCOUNT_EMAIL. It is a real address and is deliberately not committed.')
 const customer = (await stripe.customers.list({ email: EMAIL, limit: 1 })).data[0]
   || (await stripe.customers.create({ email: EMAIL }))
 console.log(`customer: ${customer.id}`)

@@ -29,11 +29,40 @@
  *
  * Dry run unless --confirm.
  */
+import { readFileSync } from 'node:fs'
 import { parseArgs, supa, requireConfirm, logAction } from './_lib.mjs'
+
+/* WHO THESE GO TO IS NOT IN THIS FILE, and that is deliberate.
+ *
+ * This repository is public. Until 10 December 2026 it named nine clients
+ * across twenty committed files, several of them beside their macros, their
+ * calorie targets and their subscription state, and two of them here — as
+ * the recipients of a message about their own training.
+ *
+ * A script that writes to production still belongs in version control, for
+ * the reason argued above. The names of the people it writes to do not. So
+ * the recipients are labels, resolved at run time through a file that git
+ * ignores:
+ *
+ *   tools/ops/.recipients.json      {"A": "Real Name", "B": "Real Name"}
+ *
+ * Copy .recipients.example.json, fill in the two names from the users table,
+ * and keep it local. Without it this script refuses to run rather than
+ * guessing, which is the same stance it already takes on an ambiguous name.
+ */
+const RECIPIENTS_FILE = 'tools/ops/.recipients.json'
+let RECIPIENTS: Record<string, string>
+try {
+  RECIPIENTS = JSON.parse(readFileSync(RECIPIENTS_FILE, 'utf8'))
+} catch {
+  console.error(`✗ ${RECIPIENTS_FILE} is missing. Copy tools/ops/.recipients.example.json`)
+  console.error('  and fill in the real names. It is git-ignored on purpose: this repo is public.')
+  process.exit(1)
+}
 
 const NOTES = [
   {
-    client: 'Rich Homie Twan',
+    recipient: 'A',
     program: 'Blueprint · Build Muscle · Full Body (3-day) · Gym',
     // No em dashes. The house style bans them in client-facing copy (see the
     // rule in lib/chea.ts), and short sentences are closer to his voice.
@@ -41,7 +70,7 @@ const NOTES = [
       "Quick heads up. I've added some volume to your Full Body program. Chest, shoulders and arms were lighter than they should be for building muscle, so there's an extra set or two on a few lifts. Your sessions will run about ten minutes longer. If that doesn't fit your week, tell me and I'll pull it back.",
   },
   {
-    client: 'Jamel Vivenzio',
+    recipient: 'B',
     program: 'Blueprint · Lean Out · Upper / Lower (4-day) · Gym',
     body:
       "Quick heads up. I've added some volume to your Upper/Lower program. Chest and shoulders were lighter than they needed to be, so there's an extra set or two on a few lifts. Your sessions will run about eight minutes longer. If that doesn't fit, say so and I'll pull it back.",
@@ -54,20 +83,25 @@ const db = supa()
 /* ── Resolve each client by name, and refuse anything ambiguous ────────── */
 const resolved = []
 for (const n of NOTES) {
-  const { data, error } = await db.from('users').select('id, name, status').eq('name', n.client)
-  if (error) throw new Error(error.message)
-  if (!data || data.length === 0) {
-    console.error(`✗ No user named "${n.client}". Nothing sent.`)
+  const client = RECIPIENTS[n.recipient]
+  if (!client) {
+    console.error(`✗ No name for recipient "${n.recipient}" in ${RECIPIENTS_FILE}. Nothing sent.`)
     process.exit(1)
   }
-  // Ruth Fleurime has two accounts, so a name matching more than one row is a
+  const { data, error } = await db.from('users').select('id, name, status').eq('name', client)
+  if (error) throw new Error(error.message)
+  if (!data || data.length === 0) {
+    console.error(`✗ No user named "${client}". Nothing sent.`)
+    process.exit(1)
+  }
+  // Dana Whitfield has two accounts, so a name matching more than one row is a
   // real possibility here and not a theoretical one. Guessing which person a
   // message goes to is not a thing to do.
   if (data.length > 1) {
-    console.error(`✗ ${data.length} users named "${n.client}". Too ambiguous to message. Nothing sent.`)
+    console.error(`✗ ${data.length} users named "${client}". Too ambiguous to message. Nothing sent.`)
     process.exit(1)
   }
-  resolved.push({ ...n, userId: data[0].id, status: data[0].status })
+  resolved.push({ ...n, client, userId: data[0].id, status: data[0].status })
 }
 
 /* ── Show exactly what will be inserted ────────────────────────────────── */

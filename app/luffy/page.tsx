@@ -50,7 +50,7 @@ export default function AdminDashboard() {
    * Clients whose last message has no reply, oldest wait first.
    *
    * The ranking read training signals and never this, so Shane's message sat
-   * 154 days and Jamel's 105 without surfacing anywhere. Somebody waiting on
+   * 154 days and Marcus's 105 without surfacing anywhere. Somebody waiting on
    * an answer outranks every training signal there is.
    */
   const [waiting, setWaiting] = useState<Map<string, number>>(new Map())

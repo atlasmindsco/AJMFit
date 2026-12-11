@@ -25,8 +25,8 @@ messaging works — clients have no concept of anyone else being involved.
 
 | Client | Opening line |
 |---|---|
-| Rich Homie Twan | "Quick heads up. I've added some volume to your Full Body pro…" |
-| Jamel Vivenzio | "Quick heads up. I've added some volume to your Upper/Lower p…" |
+| Jay Okonkwo | "Quick heads up. I've added some volume to your Full Body pro…" |
+| Marcus Webb | "Quick heads up. I've added some volume to your Upper/Lower p…" |
 
 **Why it matters.** If either of them replies, you will be answering about a
 change you did not make, in a conversation you did not start. That is a bad
@@ -118,9 +118,9 @@ other 11 should be left alone and labelled rather than changed.
 
 ---
 
-## 5. Ruth Fleurime has two accounts, both on the same programme
+## 5. Dana Whitfield has two accounts, both on the same programme
 
-**Where it stands.** `rumafle07@gmail.com` and `rfleurm07@gmail.com`, both
+**Where it stands.** `dwhitf07@example.com` and `dawhit07@example.com`, both
 assigned *Blueprint · Lean Out · Upper / Lower (4-day) · Gym*, both 17–18 weeks
 into an 8-week block.
 
@@ -133,15 +133,15 @@ and deleting the wrong one loses her history.
 ## 6. Five programme blocks have run well past their end date
 
 **Where it stands.** Blocks are 8 weeks. Five open assignments are past that,
-covering four people (Ruth appears twice, see item 5):
+covering four people (Dana appears twice, see item 5):
 
 | Client | Weeks in | Block |
 |---|---|---|
-| Ruth Fleurime | 18 | 8 |
+| Dana Whitfield | 18 | 8 |
 | Leonard W. Underwood | 18 | 8 |
-| Ruth Fleurime | 17 | 8 |
-| Chance London | 15 | 8 |
-| Ellena Martin | 12 | 8 |
+| Dana Whitfield | 17 | 8 |
+| Devin Carter | 15 | 8 |
+| Nadia Kovac | 12 | 8 |
 
 **Why it matters.** Running the same programme for 18 weeks is not dangerous,
 but it is not what the product promises, and after a certain point a client
@@ -209,17 +209,17 @@ all, so the whole difference is the deleted rule:
 
 | Client | Fat | Carbs |
 |---|---|---|
-| Allison Lee | 49 g → 43 g | 86 g → 99 g |
-| Alexandro Martinez | 78 g → 76 g | 203 g → 207 g |
+| Priya Raman | 49 g → 43 g | 86 g → 99 g |
+| Ramon Castillo | 78 g → 76 g | 203 g → 207 g |
 
-Both move in the direction the research points. Allison's old fat target was
+Both move in the direction the research points. Priya's old fat target was
 31.5% of her calories, higher than her share should be, and it was crowding out
 carbohydrate she had too little of.
 
 **Be aware that a recalculation would move more than those two.** Five other
 clients' calories would also change — Anthony Martin 2575 → 2675, Demo 2600 →
-2775, John Luis Espada 2500 → 2450, luisrobleslopez256 3200 → 3275, Rich Homie
-Twan 2600 → 2450 — and that has nothing to do with this change. Their stored
+2775, Hugo Delgado 2500 → 2450, hdelgado256 3200 → 3275, Rich Homie
+Jay 2600 → 2450 — and that has nothing to do with this change. Their stored
 targets are simply old: they were calculated from weights and activity levels
 that have since been updated. Demo's protein also drops 190 g → 139 g for the
 same reason. Those were already waiting for a recalculation before today.
@@ -230,8 +230,8 @@ people's numbers. The dry run is read-only and writes nothing:
 and carbohydrate, which it did not print before — so this change would have
 been invisible in the report that exists to catch exactly this.
 
-**One thing I found and did not change.** Allison's protein is 44% of her
-calories and Alexandro's is 40%. The official range stops at 35%, but the
+**One thing I found and did not change.** Priya's protein is 44% of her
+calories and Ramon's is 40%. The official range stops at 35%, but the
 sports-nutrition research asks for *more* protein than that for someone losing
 fat, not less — the two sets of guidance genuinely disagree, and they are
 written for different people. At 1,400 calories there is no split of protein,
@@ -433,7 +433,7 @@ sessions, so I recomputed what it would have said before every session anybody
 has ever logged, then checked what they actually did. 414 pieces of advice.
 
 Of 143 times the app named a heavier weight, it was taken 27 times. Almost all
-of that is one client, luisrobleslopez256, who is the only person training
+of that is one client, hdelgado256, who is the only person training
 consistently, so treat it as one person's story rather than a statistic.
 
 His story is this. On ten different exercises his weight has not moved for

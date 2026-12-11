@@ -51,3 +51,6 @@ assets/hero_video.mp4
 .tmp/
 __pycache__/
 *.pyc
+
+# Real client names, resolved at run time. This repo is public.
+tools/ops/.recipients.json
