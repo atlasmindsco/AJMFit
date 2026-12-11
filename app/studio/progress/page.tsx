@@ -267,7 +267,7 @@ export default function ProgressPage() {
         <button
           onClick={save}
           disabled={saving || !hasSomething}
-          className="w-full mt-4 py-3.5 bg-brand-orange text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-control hover:bg-brand-orangedark active:scale-[0.98] transition-all duration-200 disabled:opacity-40"
+          className="w-full mt-4 py-3.5 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-40"
         >
           {saving ? 'Saving…' : saved ? 'Saved' : 'Save'}
         </button>

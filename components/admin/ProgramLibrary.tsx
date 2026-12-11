@@ -54,7 +54,7 @@ export default function ProgramLibrary() {
     <div className="space-y-4">
       <div className="flex justify-between items-center">
         <p className="text-ink-3 text-body font-body">{programs.length} program{programs.length === 1 ? '' : 's'} in your library</p>
-        <button onClick={() => setShowNew((v) => !v)} className="px-4 py-2 bg-brand-orange text-white text-label font-display font-bold uppercase tracking-wide rounded-control hover:bg-brand-orangedark">{showNew ? 'Close' : 'New Program'}</button>
+        <button onClick={() => setShowNew((v) => !v)} className="px-4 py-2 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-wide rounded-control hover:bg-brand-orangefillhover">{showNew ? 'Close' : 'New Program'}</button>
       </div>
 
       {showNew && (
@@ -66,7 +66,7 @@ export default function ProgramLibrary() {
             <input type="number" value={draft.days_per_week} onChange={(e) => setDraft({ ...draft, days_per_week: Number(e.target.value) })} placeholder="Days/wk" className="bg-white/[0.04] border border-white/[0.06] rounded-control px-3 py-2.5 text-label text-ink font-body" />
             <input value={draft.split} onChange={(e) => setDraft({ ...draft, split: e.target.value })} placeholder="Split (PPL)" className="bg-white/[0.04] border border-white/[0.06] rounded-control px-3 py-2.5 text-label text-ink font-body" />
           </div>
-          <div className="flex justify-end"><button onClick={add} disabled={busy || !draft.name.trim()} className="px-5 py-2 bg-brand-orange text-white text-label font-display font-bold uppercase rounded-control disabled:opacity-40">{busy ? 'Saving…' : 'Create'}</button></div>
+          <div className="flex justify-end"><button onClick={add} disabled={busy || !draft.name.trim()} className="px-5 py-2 bg-brand-orangefill text-white text-label font-display font-bold uppercase rounded-control disabled:opacity-40">{busy ? 'Saving…' : 'Create'}</button></div>
         </div>
       )}
 

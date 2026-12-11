@@ -122,7 +122,7 @@ export default async function BlogPostPage({ params }: Params) {
             All posts
           </Link>
           <div className="flex items-center gap-3 mb-5">
-            <span className="font-display font-bold text-2xs uppercase tracking-[0.2em] text-white bg-brand-orange px-2.5 py-1 rounded-control">
+            <span className="font-display font-bold text-2xs uppercase tracking-[0.2em] text-white bg-brand-orangefill px-2.5 py-1 rounded-control">
               Brains &amp; Gains
             </span>
             <span className="text-white/50 text-xs">{formatIssueDate(post.date)} · {mins} min read</span>
@@ -160,7 +160,7 @@ export default async function BlogPostPage({ params }: Params) {
             <h3 className="font-display font-extrabold text-3xl uppercase tracking-tight">Ready to Start?</h3>
             <p className="text-white/60 mt-3 mb-7 max-w-md mx-auto">Applications are open. Let&rsquo;s build the plan that actually fits your life.</p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Link href="/apply" className="inline-flex items-center justify-center px-8 py-4 bg-brand-orange text-white font-display font-bold text-sm uppercase tracking-[0.15em] rounded-control shadow-[0_4px_24px_rgba(247,107,22,0.35)] hover:bg-orange-600 active:scale-95 transition">
+              <Link href="/apply" className="inline-flex items-center justify-center px-8 py-4 bg-brand-orangefill text-white font-display font-bold text-sm uppercase tracking-[0.15em] rounded-control shadow-[0_4px_24px_rgba(194,65,12,0.35)] hover:bg-brand-orangefillhover active:scale-95 transition">
                 Apply Now
               </Link>
               <Link href="/work-with-me" className="inline-flex items-center justify-center px-8 py-4 bg-transparent border-2 border-white/25 text-white font-display font-bold text-sm uppercase tracking-[0.15em] rounded-control hover:bg-white/5 active:scale-95 transition">

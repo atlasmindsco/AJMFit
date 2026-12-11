@@ -107,10 +107,10 @@ export default function MessagesPage() {
       </div>
 
       <div className="flex gap-2 mb-6">
-        <button onClick={() => setActiveView('clients')} className={`px-5 py-2.5 rounded-control text-label font-display font-bold uppercase tracking-wide transition-all duration-200 ${activeView === 'clients' ? 'bg-brand-orange text-white' : 'bg-white/[0.04] text-ink-3 hover:text-ink-2'}`}>
+        <button onClick={() => setActiveView('clients')} className={`px-5 py-2.5 rounded-control text-label font-display font-bold uppercase tracking-wide transition-all duration-200 ${activeView === 'clients' ? 'bg-brand-orangefill text-white' : 'bg-white/[0.04] text-ink-3 hover:text-ink-2'}`}>
           Client Messages
         </button>
-        <button onClick={() => setActiveView('chea')} className={`px-5 py-2.5 rounded-control text-label font-display font-bold uppercase tracking-wide transition-all duration-200 flex items-center gap-2 ${activeView === 'chea' ? 'bg-brand-orange text-white' : 'bg-white/[0.04] text-ink-3 hover:text-ink-2'}`}>
+        <button onClick={() => setActiveView('chea')} className={`px-5 py-2.5 rounded-control text-label font-display font-bold uppercase tracking-wide transition-all duration-200 flex items-center gap-2 ${activeView === 'chea' ? 'bg-brand-orangefill text-white' : 'bg-white/[0.04] text-ink-3 hover:text-ink-2'}`}>
           {/* The dot used to hold the letters "CH" at 6px, inside a 16px
               circle, two inches from a button naming the assistant. Nobody
               has ever read it. Removing the text is the fix the audit asks

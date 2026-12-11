@@ -1,13 +1,15 @@
-# Things waiting on Anthony — 8 December 2026
+# Things waiting on Anthony — updated 9 December 2026
 
-Thirteen items. None of them is a bug and none can be fixed by writing more
-code — each one needs a decision, a message to a client, or someone filling in
-a form.
+Fourteen items. Thirteen of them need a decision, a message to a client, or
+someone filling in a form, rather than more code. **Item 14 is the exception and
+it is the one to do first** — it takes thirty seconds and it may turn out to be
+a bug I can fix, which is exactly why I need you to look at it before I guess.
 
-Every number below was read out of the live database on 6 or 7 December, not
+Every number below was read out of the live database on 6, 7 or 9 December, not
 remembered. Where something is uncertain it says so.
 
-Ordered by what I would do first.
+Ordered by what I would do first, except item 14, which was found last and
+belongs at the top.
 
 ---
 
@@ -391,8 +393,22 @@ and it has produced zero recommendations in its entire existence, because it
 needs two weight readings a fortnight apart and there are two weigh-ins in the
 whole database, both from one client, two days apart.
 
-**What I need.** I cannot tell from the code whether this is a plumbing problem
-or a people problem, and the fix is completely different either way:
+**DIAGNOSED 9 December — and the answer is that this one is not your problem.**
+The check-in is working exactly as designed. It is only ever shown to clients on
+a coached tier, and **16 of your 18 clients are on Blueprint**, which
+deliberately never asks for one. Only two are on Accelerator, one of them on a
+trial and one with no subscription row at all. So zero check-ins is close to
+expected, and nothing needs fixing here.
+
+**The thing that does need fixing is the weigh-in, which is a different form.**
+The nutrition engine needs weights, not check-ins. Since the weight box shipped
+on 16 November, 50 workouts have been finished by 6 clients — and not one weight
+has been recorded. **You finished 15 of those 50 sessions yourself.**
+
+So the one question is now much narrower, and it is in item 14 below.
+
+~~**What I need.** I cannot tell from the code whether this is a plumbing problem
+or a people problem, and the fix is completely different either way:~~
 
 - If clients cannot find it, that is mine to fix and I need you to tell me so.
   Open the app as a client and tell me whether you can see a check-in to fill
@@ -482,6 +498,44 @@ burn, that he never noticed the suggestion, or that the jump from 20 to 25
 feels like a lot on a tricep extension. Each has a different answer and I am
 not going to guess between them on one client, which is exactly the mistake I
 made above.
+
+---
+
+## 14. Finish a workout and tell me if you see a weight box
+
+**This is a thirty-second job and it is the highest-value thing on this list.**
+
+The congratulations screen you get after finishing a session is supposed to show
+a single box asking your weight. One field, no extra button, type it or ignore
+it. It shipped on 16 November.
+
+Since then **50 sessions have been finished by 6 different clients, and not one
+weight has been recorded. You finished 15 of them.**
+
+I have checked the plumbing and it is correct: the box is wired to the right
+place, the save function works, and there is an automated test guarding it. But
+I cannot tell from code alone whether the box is actually appearing on your
+phone. There is one path where it would silently hide itself — if the check for
+"have you already weighed in today?" fails, the app assumes yes and hides the
+field.
+
+**So: finish a session, and tell me one of two things.**
+
+- *"No box appeared."* Then it is a bug, I know roughly where it is, and it is
+  a small fix.
+- *"The box was there."* Then it is not a bug, and 0 out of 50 means an optional
+  field at the end of a workout is not enough. The weight has to be asked for
+  rather than offered, and that is a product decision rather than a code one.
+
+**Why it matters more than it sounds.** The nutrition engine cannot adjust
+anybody's calories without two weights a fortnight apart. It has never run, for
+anyone, because there are two weights in the entire database and they are two
+days apart. Every clever thing the app could do with nutrition is behind this
+one box.
+
+And unlike the check-in in item 12, **this one applies to every client
+regardless of what they pay.** It is the only feedback the self-guided clients
+can give us.
 
 ---
 

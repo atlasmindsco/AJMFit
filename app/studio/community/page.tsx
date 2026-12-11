@@ -75,7 +75,7 @@ export default function CommunityPage() {
           <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-white tracking-tight">Community</h1>
           <p className="text-ink-3 text-body font-body mt-1">Share wins, ask questions, stay accountable.</p>
         </div>
-        <button onClick={() => setShowNew((v) => !v)} className="px-5 py-2.5 bg-brand-orange text-white text-label font-display font-bold uppercase tracking-wide rounded-control hover:bg-brand-orangedark active:scale-[0.98] transition-all duration-200">
+        <button onClick={() => setShowNew((v) => !v)} className="px-5 py-2.5 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-wide rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200">
           {showNew ? 'Close' : 'New Post'}
         </button>
       </div>
@@ -87,13 +87,13 @@ export default function CommunityPage() {
             <div className="bg-surface-raised rounded-card border border-white/[0.10] p-5">
               <div className="flex gap-2 mb-3 flex-wrap">
                 {POST_CATEGORIES.map((c) => (
-                  <button key={c} onClick={() => setDraft({ ...draft, category: c })} className={`px-3 py-1.5 rounded-control text-caption font-display font-bold uppercase tracking-wide ${draft.category === c ? 'bg-brand-orange text-white' : 'bg-white/[0.04] text-ink-3'}`}>{c}</button>
+                  <button key={c} onClick={() => setDraft({ ...draft, category: c })} className={`px-3 py-1.5 rounded-control text-caption font-display font-bold uppercase tracking-wide ${draft.category === c ? 'bg-brand-orangefill text-white' : 'bg-white/[0.04] text-ink-3'}`}>{c}</button>
                 ))}
               </div>
               <input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="Title" className="w-full bg-white/[0.04] border border-white/[0.08] rounded-control px-4 py-2.5 text-body text-white font-body mb-2 focus:outline-none focus:border-brand-orange" />
               <textarea value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} rows={3} placeholder="Share something…" className="w-full bg-white/[0.04] border border-white/[0.08] rounded-control px-4 py-2.5 text-body text-white font-body resize-none focus:outline-none focus:border-brand-orange" />
               <div className="flex justify-end mt-3">
-                <button onClick={submitPost} disabled={posting || !draft.title.trim()} className="px-5 py-2 bg-brand-orange text-white text-label font-display font-bold uppercase tracking-wide rounded-control disabled:opacity-40">{posting ? 'Posting…' : 'Post'}</button>
+                <button onClick={submitPost} disabled={posting || !draft.title.trim()} className="px-5 py-2 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-wide rounded-control disabled:opacity-40">{posting ? 'Posting…' : 'Post'}</button>
               </div>
             </div>
           )}

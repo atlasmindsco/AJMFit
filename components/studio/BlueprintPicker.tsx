@@ -247,7 +247,7 @@ export default function BlueprintPicker({
       <button
         onClick={start}
         disabled={disabled || submitting}
-        className="w-full py-4 bg-brand-orange text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-card hover:bg-brand-orangedark active:scale-[0.98] transition-all duration-200 disabled:opacity-50"
+        className="w-full py-4 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-card hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-50"
       >
         {submitting ? 'Setting up…' : 'Start Training'}
       </button>

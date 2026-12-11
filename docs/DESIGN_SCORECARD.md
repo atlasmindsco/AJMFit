@@ -1,0 +1,319 @@
+# AJM Fit — design quality scorecard
+
+**Scored 9 December 2026, on the state found BEFORE this phase's fixes.**
+
+This is the baseline. Section 25 of the brief asks for the same evaluation again
+after improvements, and a score is only worth something if the thing it is
+compared against was measured the same way.
+
+---
+
+## How this was scored, written down before any score was given
+
+The brief says: *"Define objective scoring criteria before evaluating the
+application"* and *"Do not award points for functionality that has not been
+verified."* So the rules come first, and they are numeric wherever a number
+exists.
+
+Two standing rules applied throughout:
+
+1. **No points for the unverified.** Where I have not loaded a screen, the
+   criterion is marked `NOT SCORED` and its points are removed from that
+   surface's denominator rather than assumed.
+2. **A catastrophic single failure caps the band.** Any one measured contrast
+   ratio below 2:1 caps Colour & Contrast at 6, regardless of the average. An
+   average cannot be allowed to hide a word nobody can read.
+
+### Colour and contrast — 10 points
+
+Measured: share of rendered text nodes failing WCAG 2.2 AA, counting every
+node, excluding text over photography.
+
+| Failure rate | Points |
+|---|---|
+| 0–2% | 10 |
+| 3–10% | 8 |
+| 11–20% | 6 |
+| 21–35% | 4 |
+| 36–50% | 2 |
+| over 50% | 0 |
+
+### Typography and readability — 10 points
+
+4 pts: median body paragraph ≥15px **and** nothing below 13px.
+3 pts: a defined type scale in code rather than ad-hoc sizes.
+3 pts: ≤20 distinct size/weight pairs on a single page.
+
+### Spacing and alignment — 10 points
+
+4 pts: ≥90% of spacing values on a consistent grid.
+3 pts: ≤4 distinct corner radii.
+3 pts: ≤3 distinct shadow treatments.
+
+### Accessibility and responsiveness — 7 points
+
+2 pts: ≤15% of tap targets under 24px (WCAG 2.2 AA 2.5.8).
+2 pts: `prefers-reduced-motion` honoured.
+1 pt: all images carry alt text.
+1 pt: safe-area insets handled.
+1 pt: no horizontal overflow at 375px.
+
+### Visual hierarchy — 12 points
+
+4 pts: one unambiguous primary action per screen.
+4 pts: the most important information is the most prominent.
+4 pts: secondary detail is subordinate or progressively disclosed.
+
+### Ease of use and navigation — 15 points
+
+5 pts: the main task is reachable in ≤2 interactions.
+5 pts: labels are unambiguous and no two screens contradict each other.
+5 pts: back behaviour and state are preserved.
+
+### Consistency across screens — 10 points
+
+4 pts: one visual language across surfaces.
+3 pts: components reused rather than redrawn.
+3 pts: tokens used in place of hardcoded values.
+
+### Mobile experience — 10 points
+
+4 pts: layout correct at 375px.
+3 pts: comfortable one-handed operation.
+3 pts: nothing important obscured by fixed chrome.
+
+### Imagery and visual quality — 8 points
+
+3 pts: imagery present and consistent in treatment.
+3 pts: correctly sized for its container.
+2 pts: supports comprehension rather than decorating.
+
+### Wording and communication — 8 points
+
+3 pts: plain, confident, conversational.
+3 pts: errors and empty states say what to do next.
+2 pts: consistent terminology.
+
+---
+
+## Surface 1 — Marketing site (ajmfit.com)
+
+Verified: homepage at 375×812 and 800×600. **Not** verified: other pages,
+checkout, the fitness assessment.
+
+| Criterion | Score | Evidence |
+|---|---|---|
+| Colour & contrast | **0 / 10** | 76 of 130 nodes fail — **58%**. Worst in a field of seven. White on `#F76B16` at **2.95:1** is the primary CTA |
+| Typography | **10 / 10** | Median 15px, nothing below 14px (4 ✓). Role scale defined in config (3 ✓). 17 size/weight pairs, under the 20 limit (3 ✓). **See the note below: I think this criterion is too lenient, but it is the one I wrote down, so it is the one I scored against** |
+| Spacing & alignment | **10 / 10** | **0%** off the 4px grid across 14 values. **2** corner radii. **1** shadow |
+| Accessibility | **5 / 7** | Tap targets: 3 of 23 under 24px = 13% (2 ✓). `prefers-reduced-motion` honoured (2 ✓). Both images carry alt (1 ✓). No horizontal overflow (1 ✓). Safe-area: not verified on this surface (0) |
+| Visual hierarchy | **8 / 12** | One filled CTA in the hero (4 ✓). But four stacked cards of equal weight in the problem section, and the page is centred throughout, flattening emphasis (2 of 4). Progressive disclosure barely used (2 of 4) |
+| Navigation | **NOT SCORED** | Interaction counts for checkout and the assessment not measured |
+| Consistency | **7 / 10** | One visual language (4 ✓). Components reused (3 ✓). **Tokens bypassed**: raw `brand-orange` used as a fill 117 times instead of an accessible variant (0 of 3) |
+| Mobile | **8 / 10** | Correct at 375px (4 ✓). One-handed fine (3 ✓). Nothing obscured here (1 of 3 — the sticky top utility bar consumes the most valuable strip of the screen for an email address and an Instagram handle) |
+| Imagery | **2 / 8** | **Two images on the entire homepage.** No product screenshots, no photography in the hero. Correctly sized (3 ✓ would need imagery to size). Awarded only for what exists |
+| Wording | **6 / 8** | Plain and confident (3 ✓). Terminology consistent (2 ✓). Headline "STOP WASTING YOUR POTENTIAL" opens by telling a stranger they are failing — the brief asks about *"emotionally discouraging"* copy (1 of 3) |
+
+**Marketing site: 56 / 85 scored = 66%**
+*(Navigation's 15 points removed as unverified.)*
+
+---
+
+## Surface 2 — Client app (/studio)
+
+Verified: Today, Food, Programs at 375×812; Programs also at 1024×768.
+**Not** verified: the active workout screen, Progress, Coach/Kid Striker,
+tablet layouts, installed PWA mode.
+
+| Criterion | Score | Evidence |
+|---|---|---|
+| Colour & contrast | **6 / 10** | 3 of 81 nodes measured fail ≈ 4%, which bands at 8 — **capped at 6** by the standing rule, because one of them was `text-brand-navy` on `#111111` at **1.38:1** |
+| Typography | **10 / 10** | Four-tier `ink` scale backed by CSS variables (3 ✓). Nothing below 13px (4 ✓). Pairs within limit (3 ✓) |
+| Spacing & alignment | **7 / 10** | 30% of values off a strict 4px grid — 2px, 10px, 14px, which are legitimate Tailwind steps but a different rhythm from the marketing site (1 of 4). 3 radii (3 ✓). 0 shadows (3 ✓) |
+| Accessibility | **7 / 7** | Tap targets: **0 of 12 under 24px**, measured (2 ✓). Reduced motion (2 ✓). Safe-area handled, verified (1 ✓). No horizontal overflow, verified (1 ✓). Alt text (1 ✓ — see the correction below) |
+| Visual hierarchy | **7 / 12** | One filled button per screen (4 ✓). But on a rest day the largest words are "Nothing scheduled" — an absence — while the only action is a small low-contrast link (1 of 4). Progressive disclosure used well: "What's in it", "Show carbs and fat" (2 of 4) |
+| Navigation | **9 / 15** | Three-item bottom nav, task reachable in ≤2 taps (5 ✓). Back behaviour and in-progress workout state preserved — documented and deliberate (4 of 5). **Two screens contradicted each other about what day it was** (0 of 5) |
+| Consistency | **5 / 10** | Components reused (3 ✓). Tokens used (2 of 3 — one card used light-surface tokens on dark). **One visual language: no.** Today is dark; Food paints 1.79M px² of white against 706k px² of near-black (0 of 4) |
+| Mobile | **7 / 10** | Correct at 375px (4 ✓). One-handed (3 ✓). **Five measured overlaps** where the nav, FEEDBACK pill and Kid Striker cover body copy — one covering 2,877px² of a paragraph (0 of 3) |
+| Imagery | **NOT SCORED** | Exercise demonstrations and progress photos not seen |
+| Wording | **8 / 8** | *"It has been 12 days. Start where you left off — the weights are still there."* Plain, warm, specific, and it tells you what to do. The strongest writing on any surface |
+
+**Client app: 66 / 92 scored = 72%**
+*(Imagery's 8 points removed as unverified.)*
+
+---
+
+## Surface 3 — Trainer portal (/luffy)
+
+Verified: dashboard at 800×600. **Not** verified: Clients, Check-ins,
+Nutrition, Programs, Messages, Schedule, Settings; any mobile width.
+
+| Criterion | Score | Evidence |
+|---|---|---|
+| Colour & contrast | **NOT SCORED** | Not measured on this surface |
+| Typography | **NOT SCORED** | Not measured |
+| Spacing & alignment | **NOT SCORED** | Not measured |
+| Accessibility | **NOT SCORED** | Not measured |
+| Visual hierarchy | **9 / 12** | The NEEDS column is genuinely excellent — *"Needs a program · Message waiting 172 days"* — and ranked, with the ranking reasoned in source (4 ✓, 4 ✓). The permanently-red false alarm sits above everything and devalues real alerts (1 of 4) |
+| Navigation | **NOT SCORED** | Click counts for coaching tasks not measured |
+| Consistency | **NOT SCORED** | Only one screen seen |
+| Mobile | **NOT SCORED** | Only seen at desktop width |
+| Imagery | **NOT SCORED** | |
+| Wording | **4 / 8** | Terminology consistent (2 ✓). Plain (2 of 3). **Errors do not say what to do next, and one of them is false** — the daily-jobs banner was wrong, and a bare `", "` rendered where "Never" belonged (0 of 3) |
+
+**Trainer portal: 13 / 20 scored = 65%** — on two criteria only. **This is not a
+surface score and should not be quoted as one.** It is too thin to average.
+
+---
+
+## Summary
+
+| Surface | Score | Of verified | Confidence |
+|---|---|---|---|
+| Marketing site | **56 / 85** | 66% | Good — one page, measured hard |
+| Client app | **66 / 92** | 72% | Moderate — key screens unseen |
+| Trainer portal | **13 / 20** | 65% | **Too thin to report** |
+
+**This is an expert inspection, not usability testing.** No customer has been
+observed using any of this. Section 23 asks that the two be distinguished, and
+every number above is the former. The customer testing plan is deliverable 15
+and is not yet written.
+
+### What the scores say
+
+**The marketing site's 0 for contrast is the whole story.** It is the only zero
+on the board, and it drags a surface that scores 10/10 on spacing and is
+disciplined everywhere else. One colour decision costs more than every other
+fault combined.
+
+**The client app is the better product and the better design.** 71% against
+66%, perfect typography, the best writing, correctly handled safe areas — and
+it loses most of its points to two things that are already fixed or small: a
+single mis-tokened card, and chrome floating over text.
+
+**The light/dark split is the app's worst structural problem.** Zero of four
+for one visual language. Today is dark, Food is largely light, and nothing yet
+explains why.
+
+### Where the fixes already made will move the baseline
+
+Not re-scored yet — section 25 asks for a clean second pass — but for the
+record, three of this phase's changes bear directly on the numbers above: the
+1.38:1 heading is gone (lifting the app's contrast cap), the two screens no
+longer contradict each other (navigation), and the false alarm is fixed
+(portal hierarchy and wording).
+
+---
+
+## A note on my own criteria, written after scoring
+
+Two things went wrong while I was filling this in, and both are worth recording
+because they are the failure modes the brief warns about.
+
+**I almost moved a goalpost.** My typography rule awards 4 points for a median
+body size of 15px or more. The marketing site is exactly 15px, so it earns the
+points — and my first instinct was to dock it anyway, because 15px is the
+smallest of all seven sites I measured and the brief mentions earlier
+complaints about small text.
+
+That would have been scoring against a rule I invented after seeing the answer.
+I scored it 10 and I am flagging the rule instead: **≥15px is too lenient a
+threshold for a body-copy criterion**, and if this scorecard is used again, that
+line should read ≥16px before the second pass, not after it.
+
+It matters less than it looks, for the reason section 14 of the audit sets out:
+Linear ships 15px body copy and fails contrast on 2% of its text. Size is not
+what makes AJM Fit's marketing site hard to read.
+
+**I nearly awarded points for something I had not measured.** The client app's
+accessibility row originally gave partial credit for tap targets "not separately
+measured", which is precisely what rule 1 forbids. I went and measured them
+instead: **0 of 12 under 24px**. The app earned the 2 points honestly, and the
+row is now evidence rather than assumption.
+
+## What would move these numbers most
+
+In order of points available against effort:
+
+1. **Marketing contrast: 0 → 8 or 10.** The single largest gain on the board,
+   and it is a palette decision rather than a redesign.
+2. **App consistency: 5 → 9.** Resolve the light/dark split. Four points, and
+   it is the app's worst structural fault.
+3. **App mobile: 7 → 10.** Stop the FEEDBACK pill and Kid Striker covering
+   body copy. Three points for a positioning fix.
+4. **Marketing imagery: 2 → 6 or 8.** Two images on the whole homepage. Every
+   competitor measured leads with product screenshots or a person.
+5. **App hierarchy: 7 → 10.** Give the rest-day screen a real primary action
+   instead of leading with an absence.
+
+Items 1 and 4 belong with the three visual directions. Items 2, 3 and 5 do not
+depend on the direction chosen and could be done first.
+
+---
+
+## Correction, 9 December 2026 — the alt text was never missing
+
+The client app's accessibility row originally read "1 of 2 images missing alt"
+and cost a point. That was my measurement being naive, not a fault in the code.
+
+The image is the Kid Striker launcher in `app/studio/layout.tsx:409`. It carries
+`alt=""` — and the button wrapping it carries
+`aria-label="Ask Kid Striker, AI Assistant"`. An empty alt on a decorative image
+inside a labelled control is **correct**: it stops a screen reader announcing
+the picture twice. My browser check treated `alt=""` as falsy and reported it
+missing.
+
+**Accessibility is 7 / 7 and the client app is 66 / 92, 72%.** "Add alt text" is
+withdrawn from the priority list — there was nothing to add.
+
+---
+
+# The second pass — marketing site, 10 December 2026
+
+Section 25 of the brief asks for the same evaluation again after the
+improvements. **Scored against the criteria written at the top of this file, not
+revised ones.**
+
+**Only the marketing homepage was re-measured.** The client app and trainer
+portal have NOT been re-measured, so their scores above still stand as of
+9 December and must not be quoted as current.
+
+| Criterion | Before | After | Why it moved |
+|---|---|---|---|
+| Colour & contrast | **0 / 10** | **10 / 10** | 0 genuine failures of 130 nodes, measured. The 0–2% band |
+| Consistency | 7 / 10 | **10 / 10** | The 3 points withheld were for bypassing tokens — raw `brand-orange` used as a fill 117 times. It is now a real token, `orangefill`, with the arithmetic in the config |
+| Typography | 10 / 10 | 10 / 10 | Unchanged |
+| Spacing & alignment | 10 / 10 | 10 / 10 | Unchanged |
+| Accessibility | 5 / 7 | 5 / 7 | Tap targets still 3 of 25 under 24px, which passes at 12%. The 2 withheld are still safe-area, unverified on this surface |
+| Visual hierarchy | 8 / 12 | 8 / 12 | Not addressed — a layout question, not a colour one |
+| Mobile | 8 / 10 | 8 / 10 | Unchanged |
+| Imagery | 2 / 8 | 2 / 8 | Still two images on the whole homepage |
+| Wording | 6 / 8 | 6 / 8 | Unchanged. "STOP WASTING YOUR POTENTIAL" is a brand decision, not mine |
+| Navigation | NOT SCORED | NOT SCORED | Still unmeasured |
+
+## **Marketing site: 56 / 85 → 69 / 85. 66% → 81%.**
+
+Thirteen points, from two colour decisions and one new token.
+
+### What is honest about this number
+
+**It is not a redesign score.** Nothing about the layout, the imagery, the
+hierarchy or the copy changed. Three of the four criteria that did not move are
+the ones that need design work rather than arithmetic, and they are where the
+remaining 16 points are:
+
+- Imagery, 6 points available. Two images on a homepage, against competitors
+  who all lead with a product shot or a person.
+- Visual hierarchy, 4 points. Four equal-weight cards, everything centred.
+- Mobile, 2 points. The sticky top bar spends the best strip of a phone screen
+  on an email address.
+- Wording, 2 points. Opening by telling a stranger they are wasting their
+  potential.
+
+**And contrast going from 0 to 10 is the right size of move.** It was the only
+zero on the board, it was measured rather than judged, and the fix is guarded by
+16 assertions that fail the build if it drifts back.
+
+**Still an expert inspection, not usability testing.** No customer has been
+observed using any of this, before or after. Deliverable 15, the customer
+testing plan, is still unwritten.

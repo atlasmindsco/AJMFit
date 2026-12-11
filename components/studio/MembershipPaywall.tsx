@@ -92,7 +92,7 @@ export default function MembershipPaywall() {
           <button
             onClick={start}
             disabled={loading}
-            className="mt-7 w-full py-4 rounded-control bg-brand-orange text-white font-display font-bold text-label uppercase tracking-[0.12em] hover:bg-brand-orangedark active:scale-[0.98] transition-all duration-200 disabled:opacity-60"
+            className="mt-7 w-full py-4 rounded-control bg-brand-orangefill text-white font-display font-bold text-label uppercase tracking-[0.12em] hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-60"
           >
             {loading ? 'Starting…' : 'Start 7-day free trial'}
           </button>

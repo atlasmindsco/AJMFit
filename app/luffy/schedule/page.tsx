@@ -128,7 +128,7 @@ export default function SchedulePage() {
               <span className="text-ink-2 text-label font-body">Generate a Zoom link for this session</span>
             </label>
             {error && <p className="text-state-danger/80 text-label font-body">{error}</p>}
-            <button onClick={add} disabled={creating || !form.user_id || !form.date || !form.time} className="w-full py-2.5 bg-brand-orange text-white text-label font-display font-bold uppercase tracking-wide rounded-control hover:bg-brand-orangedark active:scale-[0.98] transition-all duration-200 disabled:opacity-40">
+            <button onClick={add} disabled={creating || !form.user_id || !form.date || !form.time} className="w-full py-2.5 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-wide rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-40">
               {creating ? (form.zoom ? 'Creating Zoom link…' : 'Adding…') : 'Add Session'}
             </button>
           </div>

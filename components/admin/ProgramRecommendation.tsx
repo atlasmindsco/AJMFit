@@ -311,7 +311,7 @@ export default function ProgramRecommendation({
             <button
               onClick={() => void assign()}
               disabled={assigning || !data.programId}
-              className="px-5 py-2.5 rounded-control bg-brand-orange text-white text-label font-display font-bold uppercase tracking-wide hover:bg-brand-orangedark disabled:opacity-40 transition-colors"
+              className="px-5 py-2.5 rounded-control bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-wide hover:bg-brand-orangefillhover disabled:opacity-40 transition-colors"
             >
               {assigning ? 'Assigning…' : 'Assign this program'}
             </button>

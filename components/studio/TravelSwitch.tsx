@@ -72,7 +72,7 @@ export default function TravelSwitch({
           <button
             onClick={() => void go()}
             disabled={busy}
-            className="px-4 py-2 rounded-control bg-brand-orange text-white text-caption font-display font-bold uppercase tracking-wide hover:bg-brand-orangedark disabled:opacity-40 transition-colors"
+            className="px-4 py-2 rounded-control bg-brand-orangefill text-white text-caption font-display font-bold uppercase tracking-wide hover:bg-brand-orangefillhover disabled:opacity-40 transition-colors"
           >
             {busy ? 'Switching…' : `Switch to ${twin.location === 'home' ? 'dumbbells' : 'full gym'}`}
           </button>

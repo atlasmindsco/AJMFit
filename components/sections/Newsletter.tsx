@@ -45,7 +45,7 @@ export default function Newsletter() {
         transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
         className="relative z-10 max-w-2xl mx-auto px-6 lg:px-8 text-center"
       >
-        <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-blue">
+        <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-bluefill">
           Newsletter
         </span>
         <h2 className="font-display font-extrabold text-4xl md:text-5xl uppercase tracking-[-0.02em] mt-4 text-brand-navy">

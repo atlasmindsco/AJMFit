@@ -616,3 +616,368 @@ or security policy altered, every change reversible.
 
 Competitive research, the scorecard, the three visual directions, the orange
 CTA at 2.95:1, and the floating chrome covering body text on the Food screen.
+
+---
+
+## 12. Competitive research — method and first results
+
+The brief asks for competitor observations with sources and dates, and warns
+against inventing functionality. So rather than reading articles about these
+products, I loaded their sites in the same browser, at the same 375×812
+viewport, and ran the **same measurement script** I ran on ajmfit.com. The
+numbers below are therefore directly comparable rather than impressionistic.
+
+**What this method can and cannot see.** It measures public marketing sites. It
+cannot see inside Hevy's or Future's apps, which need accounts. Nothing below
+describes a screen I have not loaded.
+
+### Measured, 9 December 2026
+
+| | **AJM Fit** | **Hevy** | **Future** |
+|---|---|---|---|
+| Source | ajmfit.com | hevyapp.com | future.co |
+| Text nodes measured | 130 | 141 | 196 |
+| **Contrast failures** | **54 (42%)** | **30 (21%)** | not scored¹ |
+| Median body paragraph | **15px** | **18px** | 16px |
+| Distinct size/weight pairs | 17 | 15 | 38 |
+| Tap targets under 44px | 10 of 25 (40%) | 69 of 107 (64%) | 29 of 43 (67%) |
+| Tap targets under 24px | **3 of 25 (12%)** | **50 of 107 (47%)** | 20 of 43 (47%) |
+
+¹ Future sets most of its text over full-bleed photography, which has no single
+background colour to measure against. Scoring it would have produced a number I
+could not defend, so it is left blank rather than guessed.
+
+### What the numbers say
+
+**AJM Fit fails contrast at twice Hevy's rate** — 42% against 21%. That is the
+clearest quantitative gap found so far, and it is on the marketing site rather
+than the app.
+
+**AJM Fit's body text is the smallest of the three.** 15px against Hevy's 18px
+and Future's 16px. Hevy is a workout-logging product read in a gym, and it sets
+body copy 20% larger than AJM Fit does.
+
+**And AJM Fit beats both on touch targets** — 12% under 24px against 47% for
+each of the others. This is worth stating plainly: the market leader is not
+better at everything, and the brief's instruction not to confuse popularity with
+effectiveness cuts both ways. AJM Fit's `min-h-tap` convention is doing real
+work that neither competitor matches.
+
+### Observed, not measured
+
+**Hevy** (hevyapp.com, 9 Dec 2026)
+- *Does well:* opens with a plain sentence saying what the product is — "Hevy
+  is a free workout tracker for iOS and Android." No slogan first. Sentence
+  case throughout. Specific, checkable proof: "18+ million athletes · 4.9 App
+  Store & 4.9 Google Play (675,000+ ratings)." Real screenshots of the actual
+  logging screen, including the rest timer and set rows.
+- *Relevant to AJM Fit?* Yes. AJM Fit's hero is type on a gradient with no
+  product imagery and no numbers.
+
+**Future** (future.co, 9 Dec 2026)
+- *Does well:* a full-bleed photograph of a real person, face to camera, in the
+  hero. Price stated immediately — "From $99/mo · HSA/FSA eligible." Press
+  marks (Forbes, Wirecutter) directly under the fold. Headline in sentence
+  case: "Health is human. Your care should be too."
+- *Does poorly:* text over photography, which is where its contrast becomes
+  unmeasurable and, by eye, marginal in places. 38 distinct size/weight pairs
+  is a loose type system.
+- *Relevant to AJM Fit?* The price point especially. AJM Fit's pricing is
+  several screens down, under "CHOOSE YOUR LEVEL."
+
+### Still to do
+
+Strong, Fitbod, Ladder, Caliber, Trainwell, MacroFactor, WHOOP, Peloton, and
+the non-fitness references (Apple, Linear, Stripe, Notion).
+
+---
+
+## 13. The logo in the top-left — investigated, not reproduced
+
+Reported mid-session: the logo in the app looks "covered in orange" in the
+top-left corner. I could not reproduce it, and here is exactly what I ruled
+out so the next attempt does not repeat the work.
+
+**The three logo files are the same artwork and none is predominantly orange.**
+Sampled pixel by pixel:
+
+| File | Size | Artwork extent | Orange share |
+|---|---|---|---|
+| `/AJMfit-mark.png` | 549×480 | fills the canvas | **12.3%** |
+| `/AJMfit.png` | 1024×1024 | 78% of width, centred | **12.5%** |
+| `/favicon.png` | 1024×1024 | identical to above | **12.5%** |
+
+Dominant colours in all three are dark grey, white and two blues. Orange is
+fourth.
+
+**The header element is clean.** No CSS filter, no blend mode, no background,
+no gradient, aspect ratio preserved (549:480 natural → 46:40 rendered).
+
+**No orange overlay exists in that corner.** A sweep of every element whose box
+intersects the top-left 160×90 of `/studio` returned **zero** elements with an
+orange background, orange text or a gradient.
+
+**One real but unrelated fault found while looking.** `manifest.json` declares
+the *same file* for both `purpose: "any"` and `purpose: "maskable"`:
+
+```json
+{ "purpose": "any",      "src": "/AJMfit.png" },
+{ "purpose": "maskable", "src": "/AJMfit.png" }
+```
+
+A maskable icon is cropped to the platform's shape and should carry an opaque
+background with its content inside the safe circle. This file has transparent
+corners. In practice the crop is survivable — I measured only **0.5%** of the
+artwork outside the safe zone — so this is not the orange, but it does mean the
+installed icon's background is whatever the launcher decides to fill
+transparency with. Worth a proper maskable export at some point.
+
+**Conclusion: I cannot see it, so I am not going to guess at a fix.** It needs a
+screenshot of the actual screen. The likeliest explanations I could not test are
+a different surface (the trainer portal's top-left carries an orange "ADMIN"
+label), or the installed app icon on a home screen.
+
+---
+
+## 14. Competitive measurement, completed — and a correction to section 2
+
+All seven sites below were loaded in the same browser at 375×812 on
+**9 December 2026** and measured with **one identical script**. Text sitting
+over photography is excluded from the contrast score, because it has no single
+background colour to measure against, and the count is reported separately.
+
+### FIRST, A CORRECTION TO MY OWN EARLIER NUMBER
+
+Section 2 reported AJM Fit at **54 of 130, 42%**. That run collapsed repeated
+colour/size/text combinations before counting. The script used for the table
+below counts every rendered text node, with no collapsing, and applies the same
+rule to every site.
+
+**On that consistent basis AJM Fit is 76 of 130 — 58%.** The earlier figure was
+not wrong for what it measured, but it is not comparable to the competitor
+numbers, and the higher one is the honest figure. I am replacing it rather than
+quietly keeping the kinder number.
+
+### The table
+
+| Site | Contrast failures | Median body | Size/weight pairs | Tap targets <24px |
+|---|---|---|---|---|
+| **MacroFactor** | **0%** (0/94) | 16px | 11 | 12/65 — 18% |
+| **Linear** | **2%** (3/146) | **15px** | 21 | 30/88 — 34% |
+| Strong | 17% (15/88) | 19.6px | 11 | 9/20 — 45% |
+| Fitbod | 18% (18/98) | 16px | 17 | 48/80 — 60% |
+| Hevy | 21% (30/141) | 18px | 15 | 50/107 — 47% |
+| Caliber | 26% (20/76) | 16px | 16 | 23/36 — 64% |
+| **AJM Fit** | **58%** (76/130) | 15px | 17 | **3/23 — 13%** |
+
+Sources: macrofactor.com, linear.app, strong.app, fitbod.me, hevyapp.com,
+caliberstrong.com, ajmfit.com. Future is omitted from the contrast column — it
+sets 60 text nodes over full-bleed photography, so no defensible number exists.
+
+### What this actually proves
+
+**1. AJM Fit is last on contrast, by more than double.** 58% against a field
+where the worst competitor is 26% and two are at or near zero. This is the
+single clearest quantitative finding of the audit. It is not a close call and
+it is not a matter of taste.
+
+**2. The problem is colour, not size — and this overturns my earlier advice.**
+
+Section 2 flagged AJM Fit's 15px body copy as being under the brief's 16–17px
+target, and implied raising it would help. **Linear ships 15px body text and
+fails 2%.** Same size, a thirtieth of the failures.
+
+A 15px line at 12:1 is comfortable. A 15px line at 2.95:1 is not, and no amount
+of enlarging repairs it — which is precisely what `tools/verify-contrast.ts`
+already says in its own header about an earlier round of this same mistake:
+
+> *"The first fix raised the font sizes... and it helped and did not finish the
+> job, because half the problem was never the size."*
+
+That lesson was learned inside the client app and never applied to the
+marketing site. **Raising type size is now a secondary refinement, not the
+remedy.** Fix the colours first.
+
+**3. AJM Fit is the best in the field at touch targets.** 13% of controls under
+24px, against 18–64% for everyone else, including both category leaders. The
+`min-h-tap` convention is real work that competitors have not done. The brief
+warns against confusing popularity with effectiveness; this is the other edge of
+that blade, and it should be protected in any redesign.
+
+**4. A tight type system is achievable at this scale.** MacroFactor and Strong
+run 11 size/weight pairs. AJM Fit has 17 on one page. Not a fault in itself, but
+it shows 11 is enough for a product of real complexity.
+
+### Observed, not measured
+
+**MacroFactor** (macrofactor.com, 9 Dec) — *does well:* a flawless contrast
+record on a nutrition product, which is the hardest category for it because of
+macro colour-coding. Eleven type pairs. *Relevant:* directly. It is the
+benchmark for section 14 of the brief.
+
+**Linear** (linear.app, 9 Dec) — *does well:* dark-surface text discipline at
+15px with near-zero failures; proof that AJM Fit's own dark studio aesthetic can
+be both small-texted and comfortably readable. *Relevant:* as a craft reference
+for the studio, not the marketing site.
+
+**Strong** (strong.app, 9 Dec) — *does well:* the largest body text measured
+(19.6px) and the joint-tightest type system. A workout logger read in a gym,
+setting type accordingly. *Relevant:* directly, to the active-workout screen.
+
+**Fitbod** (fitbod.me, 9 Dec) — *does poorly:* 60% of controls under 24px, the
+worst in the field. *Relevant:* as a caution. Fitbod is the closest competitor
+to AJM Fit's algorithmic programming and it is markedly worse at touch.
+
+**Caliber** (caliberstrong.com, 9 Dec) — *does poorly:* worst contrast of the
+competitors at 26%, and 64% of controls under 24px. *Relevant:* it is the
+nearest business model to AJM Fit — science-based coaching — and AJM Fit is
+still more than twice as bad on contrast.
+
+### Still outstanding
+
+Ladder, Trainwell, WHOOP, Oura, Peloton, Garmin, Apple Fitness+, and the
+remaining non-fitness references (Apple, Stripe, Notion, Headspace). The pattern
+is already clear enough to act on, so these are confirmation rather than
+discovery.
+
+---
+
+## 15. Direction B, implemented — 10 December 2026
+
+Anthony chose Direction B. What follows is what was actually changed, what was
+measured before and after, and the one part of Direction B that was **not**
+done, with the reason.
+
+### The result
+
+Marketing homepage, measured at 375×812 on the dev server with the same script
+used on every competitor:
+
+| | Before | After |
+|---|---|---|
+| Text nodes scored | 130 | 130 |
+| **Genuine contrast failures** | **76 (58%)** | **0** |
+| Decorative (≤15% alpha, not content) | 6 | 6 |
+| False positives from my own instrument | 1 | 1 |
+
+**Zero genuine failures.** For comparison, on the same measurement: MacroFactor
+0%, Linear 2%, Strong 17%, Fitbod 18%, Hevy 21%, Caliber 26%.
+
+Typecheck clean. **All 79 verifiers pass**, and the suite gained 16 new
+assertions that fail if any of this regresses.
+
+### The finding that did most of the work
+
+Of the 47 genuine failures left after the button fix, **30 were a single token
+on a single surface**.
+
+`brand-slate #64748B` is **4.76:1 on white — a pass** — and **4.40:1 on the
+off-white #F4F6F9 band — a fail**. By one tenth of a point.
+
+Two thirds of the marketing site's readability problem was one grey being 0.10
+short, on one of the two light grounds it is set on. Nobody finds that by
+looking. And a contrast check of "slate on white" reports it as fine forever,
+which is exactly what had been happening.
+
+`#5E6B7D` is 5.42:1 on white and 5.01:1 on the off-white. Six points darker.
+It reads as the same grey.
+
+### The second finding: an invisible button
+
+The `secondary` button is navy text and a navy border over no fill. On white
+and on the off-white band that is 12.61:1 and correct. On the navy section it
+is navy on navy — **measured at exactly 1.00:1**.
+
+The homepage's final call to action had a "SEE PROGRAMS" button that was
+present, laid out, tappable, and **completely invisible**. It has been there as
+long as that section has.
+
+Nothing caught it because *the pair navy-on-white is sound*. It was the **use**
+that was wrong, and a palette test cannot see a use. A `secondaryOnDark`
+variant now exists and the navy section uses it.
+
+### Everything changed
+
+**Tokens** (`tailwind.config.ts`)
+- `brand.orangefill #C2410C` and `orangefillhover #A8370B` — new. White on them
+  is 5.18:1 and 6.53:1, against 2.97:1 on `brand-orange`
+- `brand.slate` `#64748B` → `#5E6B7D`
+- `brand.orange` and `orangedark` kept, now documented as accent-and-tint only
+
+**The orange split, 53 call sites across 36 files**
+Every solid `bg-brand-orange` under `text-white` became `bg-brand-orangefill`.
+Tints, borders, dots and icon circles were left alone — a graphic owes 3:1, not
+4.5:1, and passes. Five `hover:bg-orange-600` (Tailwind's stock orange,
+off-palette, and *worse* than the colour it replaced on hover) became
+`hover:bg-brand-orangefillhover`. Nine orange glow shadows were retinted from
+`rgba(247,107,22,…)` to `rgba(194,65,12,…)` to match the fill they sit under.
+
+**Surface-keyed text fixes.** Orange as *text* has the mirror problem — 2.97:1
+on white, 4.60:1 on navy — so these were fixed per surface rather than swept:
+
+| File | Was | Now | Measured |
+|---|---|---|---|
+| `PainSection.tsx` ×3 | orange on white | `orangefill` | 2.97 → 5.18 |
+| `Pricing.tsx` "Level" | orange on white | `orangefill` | 2.97 → 5.18 |
+| `Pricing.tsx` ×2 | blue on off-white | `bluefill` | 3.65 → 5.20 |
+| `Hero.tsx` eyebrow | blue on off-white | `bluefill` | 3.65 → 5.20 |
+| `Hero.tsx` "Scroll" | `navy/30` | `navy/70` | 1.81 → 5.10 |
+| `FinalCTA.tsx` | `white/30` | `white/60` | 2.58 → 5.92 |
+| `FinalCTA.tsx` link | `orange/70` on navy | full `orange` | 2.86 → 4.60 |
+| `Testimonial.tsx` | `white/40` | `white/60` | 3.48 → 5.92 |
+| `Scripture.tsx` | blue on off-white | `bluefill` | 3.65 → 5.20 |
+| `Newsletter.tsx` | blue on off-white | `bluefill` | 3.65 → 5.20 |
+
+**New guards in `tools/verify-contrast.ts`** — 16 assertions, in three groups:
+1. The orange fill arithmetic, plus a **source tripwire** that fails if a solid
+   `bg-brand-orange` is ever put back under `text-white`
+2. Every light-surface text token measured against **both** light grounds, so
+   the next 0.10 near-miss is caught on the surface it fails on
+3. The invisible-button case, including a source check that the navy section
+   uses `secondaryOnDark`
+
+The tripwire was proven: reintroducing the bug in `Button.tsx` turns the suite
+red (exit 1), and removing it turns it green again.
+
+### What was NOT done, and why
+
+**Direction B's headline promise was to end the light/dark split by making the
+Food screens dark. That has not been done, and on the evidence it should not be
+done yet.**
+
+`tools/verify-contrast.ts` carries a decision dated **28 November 2026** against
+exactly this, with the numbers behind it: in the preceding ninety days the whole
+product recorded 36 days of food logging and **24 of them were Anthony's own**.
+The four clients who logged anything managed 5, 4, 4 and 2 days, and two of the
+four had stopped in October. Converting five screens is several hours on a
+feature four clients have touched since August, and it would not address why
+they stopped.
+
+I did not have that when I recommended Direction B, and it is a better argument
+than the one I made. The consistency score of 0 out of 4 stands as a *design*
+observation, and it is not worth paying for yet.
+
+One honest caveat on that note's reasoning: it cites "nobody has reported the
+white" as evidence, while also recording that two of four users stopped. People
+rarely report that a screen is unpleasant — they just stop opening it. That does
+not overturn the cost argument, but silence is weaker evidence than the note
+treats it as. The right trigger remains the one it names: nutrition becoming
+something sold rather than something used.
+
+**So what landed is Direction B's palette discipline without its re-theming.**
+The surfaces were left at `#111111`/`#1C1C1C` rather than moved to
+`#0A0A0B`/`#15161A` for the same reason — it is a broad visual change with no
+measured defect behind it, and the audit's own standard is that a change needs
+evidence.
+
+### Still open
+
+- 3 of 25 tap targets under 24px on the marketing site
+- 15px body copy. Section 14 explains why this is now a low priority: Linear
+  ships 15px and fails 2%, so the size was never what made this hard to read
+- Two images on the whole homepage (imagery scored 2 of 8)
+- The FEEDBACK pill and Kid Striker overlapping body copy on the Food screen
+- The rest-day screen leading with "Nothing scheduled" instead of an action
+- The identical blue eyebrow pattern appears on `/about` and other pages whose
+  surfaces I have **not** measured. Blue on navy passes at 4.80:1, so a blanket
+  swap would have broken any that sit on navy. They need measuring, not sweeping

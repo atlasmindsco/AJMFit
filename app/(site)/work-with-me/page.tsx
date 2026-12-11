@@ -134,7 +134,7 @@ export default function WorkWithMePage() {
                 }`}
               >
                 {tier.featured && (
-                  <span className="self-start bg-brand-orange text-white text-xs font-display font-bold uppercase tracking-[0.2em] px-4 py-1.5 rounded-control mb-6">
+                  <span className="self-start bg-brand-orangefill text-white text-xs font-display font-bold uppercase tracking-[0.2em] px-4 py-1.5 rounded-control mb-6">
                     Most Popular
                   </span>
                 )}

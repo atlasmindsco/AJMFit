@@ -18,7 +18,7 @@ export default function Hero() {
       <div className="relative z-20 max-w-6xl mx-auto px-6 lg:px-8 text-center pt-40 sm:pt-32 md:pt-28 pb-20">
         <p
           style={{ animationDelay: '0.05s' }}
-          className="animate-fade-up font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-blue mb-8"
+          className="animate-fade-up font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-bluefill mb-8"
         >
           ISSA Certified Personal Training
         </p>
@@ -70,7 +70,7 @@ export default function Hero() {
         transition={{ delay: 1.5, duration: 0.8 }}
         className="absolute bottom-10 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2"
       >
-        <span className="text-brand-navy/30 text-xs uppercase tracking-[0.2em] font-display">
+        <span className="text-brand-navy/70 text-xs uppercase tracking-[0.2em] font-display">
           Scroll
         </span>
         <motion.div

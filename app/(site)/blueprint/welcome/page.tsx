@@ -125,7 +125,7 @@ export default async function BlueprintWelcome({
             <div className="mt-8">
               <Link
                 href="/members"
-                className="inline-flex items-center justify-center px-8 py-4 bg-brand-orange text-white font-display font-bold text-sm uppercase tracking-[0.15em] rounded-control shadow-[0_4px_24px_rgba(247,107,22,0.3)] hover:bg-orange-600 transition-colors"
+                className="inline-flex items-center justify-center px-8 py-4 bg-brand-orangefill text-white font-display font-bold text-sm uppercase tracking-[0.15em] rounded-control shadow-[0_4px_24px_rgba(194,65,12,0.3)] hover:bg-brand-orangefillhover transition-colors"
               >
                 Go to sign in
               </Link>

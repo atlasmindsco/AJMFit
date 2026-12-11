@@ -113,13 +113,13 @@ export default function Pricing() {
           transition={{ duration: 0.6 }}
           className="text-center mb-20"
         >
-          <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-blue">
+          <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-bluefill">
             Invest In Yourself
           </span>
           <h2 className="font-display font-extrabold text-4xl md:text-6xl uppercase tracking-[-0.02em] mt-4 text-brand-navy">
             Choose Your
             <br />
-            <span className="text-brand-orange">Level</span>
+            <span className="text-brand-orangefill">Level</span>
           </h2>
         </motion.div>
 
@@ -196,7 +196,7 @@ export default function Pricing() {
                 }`}
               >
                 {tier.featured && (
-                  <div className="bg-brand-orange text-white text-center py-2 font-display font-bold text-xs uppercase tracking-[0.2em]">
+                  <div className="bg-brand-orangefill text-white text-center py-2 font-display font-bold text-xs uppercase tracking-[0.2em]">
                     Most Popular
                   </div>
                 )}
@@ -204,7 +204,7 @@ export default function Pricing() {
                 <div className="p-8 md:p-10 flex flex-col flex-1">
                   <h3
                     className={`font-display font-bold text-lg uppercase tracking-wide ${
-                      tier.featured ? 'text-brand-orange' : 'text-brand-blue'
+                      tier.featured ? 'text-brand-orange' : 'text-brand-bluefill'
                     }`}
                   >
                     {tier.name}

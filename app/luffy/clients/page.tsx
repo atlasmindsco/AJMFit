@@ -252,7 +252,7 @@ export default function ClientsPage() {
               key={f}
               onClick={() => setFilter(f)}
               className={`px-4 py-2 rounded-control text-label font-display font-bold uppercase tracking-wide transition-all duration-200 flex items-center gap-2 ${
-                filter === f ? 'bg-brand-orange text-white' : 'bg-white/[0.04] text-ink-3 hover:text-ink-2'
+                filter === f ? 'bg-brand-orangefill text-white' : 'bg-white/[0.04] text-ink-3 hover:text-ink-2'
               }`}
             >
               {STATUS_META[f as ClientStatus]?.label ?? f}
@@ -611,7 +611,7 @@ export default function ClientsPage() {
                           setFilter('pending')
                           setSelectedClient(client.id)
                         }}
-                        className="px-3 py-1.5 bg-brand-orange text-white text-caption font-display font-bold uppercase tracking-wide rounded-control hover:bg-brand-orangedark transition-colors duration-200"
+                        className="px-3 py-1.5 bg-brand-orangefill text-white text-caption font-display font-bold uppercase tracking-wide rounded-control hover:bg-brand-orangefillhover transition-colors duration-200"
                       >
                         Review
                       </button>
@@ -670,7 +670,7 @@ export default function ClientsPage() {
               <button
                 onClick={submitDecline}
                 disabled={processing !== null}
-                className="px-4 py-2 rounded-control bg-brand-orange text-white text-label font-display font-bold uppercase tracking-wide hover:bg-brand-orangedark transition-colors disabled:opacity-50"
+                className="px-4 py-2 rounded-control bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-wide hover:bg-brand-orangefillhover transition-colors disabled:opacity-50"
               >
                 {processing !== null ? 'Sending…' : 'Decline & send email'}
               </button>

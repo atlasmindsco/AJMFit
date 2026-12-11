@@ -100,7 +100,7 @@ export default async function BlogIndex() {
           {/* Featured (latest) */}
           <section className="max-w-5xl mx-auto px-6 lg:px-8 mb-16">
             <Link href={`/blog/${featured.slug}`} className="group block">
-              <div className="grid md:grid-cols-2 gap-0 rounded-control overflow-hidden border border-brand-navy/[0.07] bg-white shadow-[0_10px_40px_rgba(27,45,80,0.06)] hover:shadow-[0_18px_60px_rgba(247,107,22,0.12)] transition-all duration-300">
+              <div className="grid md:grid-cols-2 gap-0 rounded-control overflow-hidden border border-brand-navy/[0.07] bg-white shadow-[0_10px_40px_rgba(27,45,80,0.06)] hover:shadow-[0_18px_60px_rgba(194,65,12,0.12)] transition-all duration-300">
                 <div className="relative bg-brand-navy overflow-hidden min-h-[280px] flex items-center justify-center p-10 grain-overlay">
                   <div className="absolute inset-0 bg-gradient-to-br from-brand-navy via-brand-navy to-[#0f1d38]" />
                   <div className="absolute -bottom-10 -right-6 w-56 h-56 rounded-full bg-brand-orange/20 blur-2xl" />
@@ -170,7 +170,7 @@ export default async function BlogIndex() {
                   <Link
                     key={issue.id}
                     href={`/blog/${issue.slug}`}
-                    className="group bg-white border border-brand-navy/[0.06] rounded-control p-7 hover:border-brand-orange/30 hover:shadow-[0_10px_36px_rgba(247,107,22,0.08)] transition-all duration-300 flex flex-col"
+                    className="group bg-white border border-brand-navy/[0.06] rounded-control p-7 hover:border-brand-orange/30 hover:shadow-[0_10px_36px_rgba(194,65,12,0.08)] transition-all duration-300 flex flex-col"
                   >
                     <span className="text-brand-slate/70 text-xs font-display uppercase tracking-[0.15em]">{formatIssueDate(issue.date)}</span>
                     <h4 className="font-display font-bold text-xl uppercase tracking-tight mt-2 leading-tight text-brand-navy group-hover:text-brand-orange transition-colors">

@@ -113,7 +113,7 @@ export default function ClaimAccount({ sessionId, email }: { sessionId: string; 
       <button
         type="submit"
         disabled={busy}
-        className="mt-4 w-full py-4 bg-brand-orange text-white font-display font-bold text-sm uppercase tracking-[0.15em] rounded-control shadow-[0_4px_24px_rgba(247,107,22,0.3)] hover:bg-orange-600 active:scale-[0.99] transition-all duration-200 disabled:opacity-60"
+        className="mt-4 w-full py-4 bg-brand-orangefill text-white font-display font-bold text-sm uppercase tracking-[0.15em] rounded-control shadow-[0_4px_24px_rgba(194,65,12,0.3)] hover:bg-brand-orangefillhover active:scale-[0.99] transition-all duration-200 disabled:opacity-60"
       >
         {busy ? 'Setting up…' : 'Create account & start'}
       </button>

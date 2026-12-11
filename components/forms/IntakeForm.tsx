@@ -290,7 +290,7 @@ export default function IntakeForm() {
                       onClick={() => toggleEquipment(opt.value)}
                       className={`px-4 py-3 rounded-control text-label font-display font-semibold uppercase tracking-wide border transition-colors duration-200 text-center ${
                         currentEquipment.includes(opt.value)
-                          ? 'bg-brand-orange border-brand-orange text-white'
+                          ? 'bg-brand-orangefill border-brand-orange text-white'
                           : 'bg-transparent border-brand-navy/15 text-brand-slate hover:border-brand-navy/30'
                       }`}
                     >
@@ -391,7 +391,7 @@ export default function IntakeForm() {
                         }`}
                       >
                         {opt.featured && (
-                          <div className="bg-brand-orange text-white text-center py-1.5 font-display font-bold text-caption uppercase tracking-[0.2em]">
+                          <div className="bg-brand-orangefill text-white text-center py-1.5 font-display font-bold text-caption uppercase tracking-[0.2em]">
                             Most Popular
                           </div>
                         )}

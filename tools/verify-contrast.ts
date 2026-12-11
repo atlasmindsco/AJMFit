@@ -260,6 +260,147 @@ for (const root of darkRoots) {
 }
 ok(offenders.length === 0, 'none in the studio, the portal or their components', offenders.slice(0, 12).join('  ') || 'clean')
 
+console.log('\nTHE ORANGE FILL, WHICH IS NOT THE BRAND ORANGE\n')
+/* The blue split above was made in November and the orange one was not, so
+   until 10 Dec 2026 the marketing site's primary call to action was white on
+   #F76B16 — 2.97:1, the worst pairing in the product. Nothing here caught it,
+   because this file checked the pairs it knew about and no pair for orange
+   under white existed to check.
+
+   That is the failure mode worth naming: a palette test that only tests the
+   colours someone thought to list will always pass. So the last assertion in
+   this section is not arithmetic at all — it reads the source and fails if a
+   solid `bg-brand-orange` is ever put back under `text-white`, which is the
+   only way to catch the next person reaching for the brighter hue because it
+   looks better on their laptop. */
+const ORANGEDARK = '#D8590C'
+const ORANGEFILL = '#C2410C'
+const ORANGEFILLHOVER = '#A8370B'
+
+ok(
+  judge(WHITE, ORANGE, 16, true)!.level === 'fail',
+  'white on brand-orange fails AA, which is why orangefill exists',
+  `${judge(WHITE, ORANGE, 16, true)!.ratio}:1 — do not use it as a fill`,
+)
+ok(
+  judge(WHITE, ORANGEDARK, 16, true)!.level === 'fail',
+  'and brand-orangedark was only ever a half-step',
+  `${judge(WHITE, ORANGEDARK, 16, true)!.ratio}:1 — large text only`,
+)
+ok(
+  judge(WHITE, ORANGEFILL, 13, true)!.level !== 'fail',
+  'white on orangefill clears AA at the smallest size the product sets',
+  `${judge(WHITE, ORANGEFILL, 13, true)!.ratio}:1`,
+)
+ok(
+  judge(WHITE, ORANGEFILLHOVER, 13, true)!.level !== 'fail',
+  'and the hover goes deeper rather than lighter',
+  `${judge(WHITE, ORANGEFILLHOVER, 13, true)!.ratio}:1`,
+)
+for (const [name, surface] of [
+  ['#111111', BASE],
+  ['#1C1C1C', RAISED],
+  ['#1A1A1A', OVERLAY],
+] as Array<[string, string]>) {
+  const v = judge(ORANGE, surface, 13, true)!
+  ok(v.level !== 'fail', `brand-orange is still the right TEXT colour on ${name}`, `${v.ratio}:1`)
+}
+
+/* The tripwire. Arithmetic cannot tell you that someone pasted a class. */
+const orangeFills: string[] = []
+for (const root of ['app', 'components']) {
+  for (const file of walk(root)) {
+    const rel = file.replace(/\\/g, '/')
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .forEach((line, i) => {
+        // A solid fill only: bg-brand-orange/10 is a tint and owes 3:1, not 4.5:1.
+        if (/\bbg-brand-orange(?![a-z/[-])/.test(line) && /text-white/.test(line)) {
+          orangeFills.push(`${rel}:${i + 1}`)
+        }
+      })
+  }
+}
+ok(
+  orangeFills.length === 0,
+  'and no solid bg-brand-orange sits under text-white anywhere',
+  orangeFills.slice(0, 12).join('  ') || 'clean',
+)
+
+console.log('\nTHE SAME TOKEN ON TWO LIGHT SURFACES\n')
+/* The marketing site has two light grounds: white and the off-white #F4F6F9
+   band. Until 10 Dec 2026 supporting copy on both was #64748B, which is
+   4.76:1 on white — a pass — and 4.40:1 on the off-white, a fail by one tenth
+   of a point.
+
+   That single near-miss was 30 of the 47 genuine contrast failures on the
+   homepage. Two thirds of the site's readability problem was one colour being
+   0.10 short on one of the two backgrounds it is set on, which is not
+   something anybody finds by looking, and not something a check of "slate on
+   white" would ever report.
+
+   So every light-surface text token is now measured against BOTH grounds. A
+   token that passes on one and fails on the other is the defect this section
+   exists to catch. */
+const SLATE = '#5E6B7D'
+const SLATE_BEFORE = '#64748B'
+
+for (const [name, ground] of [
+  ['white', WHITE],
+  ['the off-white band', OFFWHITE],
+] as Array<[string, string]>) {
+  const v = judge(SLATE, ground, 15, false)!
+  ok(v.level !== 'fail', `brand-slate carries 15px body copy on ${name}`, `${v.ratio}:1`)
+}
+ok(
+  judge(SLATE_BEFORE, OFFWHITE, 15, false)!.level === 'fail',
+  'and the value it replaced did not, which is why it was replaced',
+  `${judge(SLATE_BEFORE, OFFWHITE, 15, false)!.ratio}:1 — needs 4.5`,
+)
+ok(
+  judge(BLUE, OFFWHITE, 15, false)!.level === 'fail',
+  'brand-blue is still not a body-text colour on the off-white either',
+  `${judge(BLUE, OFFWHITE, 15, false)!.ratio}:1 — use bluefill`,
+)
+for (const [name, ground] of [
+  ['white', WHITE],
+  ['the off-white band', OFFWHITE],
+] as Array<[string, string]>) {
+  const v = judge(BLUEFILL, ground, 15, false)!
+  ok(v.level !== 'fail', `and brand-bluefill does carry small text on ${name}`, `${v.ratio}:1`)
+}
+
+console.log('\nAND NO OUTLINE BUTTON LEFT INVISIBLE ON THE NAVY SECTIONS\n')
+/* The `secondary` button is navy text and a navy border over no fill. On the
+   navy section that is navy on navy: measured at exactly 1.00:1 on the
+   homepage's final call to action, where the button was present, tappable and
+   completely invisible.
+
+   The PAIR navy-on-white is sound, so nothing in a palette check could see
+   this. It was the USE that was wrong. `secondaryOnDark` exists for those
+   sections, and the assertion below reads the source rather than the
+   arithmetic, because arithmetic cannot tell you which surface a component
+   was dropped onto. */
+ok(
+  Math.abs(ratio(NAVY, NAVY)! - 1) < 0.001,
+  'navy text on a navy section is 1.00:1, which is not a colour problem but an invisible one',
+  `${ratio(NAVY, NAVY)!.toFixed(2)}:1`,
+)
+const darkSections = ['components/sections/FinalCTA.tsx']
+const plainSecondary: string[] = []
+for (const file of darkSections) {
+  readFileSync(file, 'utf8')
+    .split('\n')
+    .forEach((line, i) => {
+      if (/variant="secondary"/.test(line)) plainSecondary.push(`${file}:${i + 1}`)
+    })
+}
+ok(
+  plainSecondary.length === 0,
+  'and the navy sections use secondaryOnDark, not secondary',
+  plainSecondary.join('  ') || 'clean',
+)
+
 console.log('\nAND NO STOCK TAILWIND STATUS COLOURS ON THE DARK SCREENS\n')
 /* `text-emerald-400` and `text-state-success` look the same on a screen and
    are not the same thing: one is a colour, the other is a meaning. Twenty-eight

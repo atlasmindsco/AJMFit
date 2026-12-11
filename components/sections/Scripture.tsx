@@ -18,7 +18,7 @@ export default function Scripture() {
           {/* Decorative line */}
           <div className="flex items-center justify-center gap-4 mb-10">
             <span className="block w-12 h-px bg-brand-blue/30" />
-            <span className="text-brand-blue text-xs uppercase tracking-[0.3em] font-display font-semibold">
+            <span className="text-brand-bluefill text-xs uppercase tracking-[0.3em] font-display font-semibold">
               The Standard
             </span>
             <span className="block w-12 h-px bg-brand-blue/30" />

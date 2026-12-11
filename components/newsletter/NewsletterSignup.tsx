@@ -73,7 +73,7 @@ export default function NewsletterSignup({ variant = 'card' }: { variant?: Varia
               <button
                 type="submit"
                 disabled={state === 'loading'}
-                className="w-full px-8 py-4 bg-brand-orange text-white font-display font-bold text-sm uppercase tracking-[0.15em] rounded-control shadow-[0_4px_24px_rgba(247,107,22,0.35)] whitespace-nowrap hover:bg-orange-600 active:scale-95 transition disabled:opacity-60"
+                className="w-full px-8 py-4 bg-brand-orangefill text-white font-display font-bold text-sm uppercase tracking-[0.15em] rounded-control shadow-[0_4px_24px_rgba(194,65,12,0.35)] whitespace-nowrap hover:bg-brand-orangefillhover active:scale-95 transition disabled:opacity-60"
               >
                 {state === 'loading' ? 'Subscribing…' : 'Subscribe'}
               </button>
@@ -118,7 +118,7 @@ export default function NewsletterSignup({ variant = 'card' }: { variant?: Varia
             <button
               type="submit"
               disabled={state === 'loading'}
-              className="w-full px-7 py-3.5 bg-brand-orange text-white font-display font-bold text-sm uppercase tracking-[0.15em] rounded-control whitespace-nowrap hover:bg-orange-600 active:scale-95 transition disabled:opacity-60"
+              className="w-full px-7 py-3.5 bg-brand-orangefill text-white font-display font-bold text-sm uppercase tracking-[0.15em] rounded-control whitespace-nowrap hover:bg-brand-orangefillhover active:scale-95 transition disabled:opacity-60"
             >
               {state === 'loading' ? 'Subscribing…' : 'Subscribe'}
             </button>

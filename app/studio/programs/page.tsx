@@ -2163,7 +2163,7 @@ export default function ProgramsPage() {
         </p>
         <button
           onClick={() => setLeaveGuard(null)}
-          className="w-full mt-5 py-3.5 rounded-control bg-brand-orange text-white text-label font-display font-bold uppercase tracking-[0.12em] hover:bg-brand-orangedark active:scale-[0.98] transition-all duration-200"
+          className="w-full mt-5 py-3.5 rounded-control bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200"
         >
           Keep editing
         </button>
@@ -4744,7 +4744,7 @@ export default function ProgramsPage() {
                       ) : (
                         <button
                           onClick={() => setConfirmEnd(tallySession())}
-                          className="flex-1 px-card h-taplg rounded-control bg-brand-orange text-white text-label font-display font-bold uppercase tracking-wide hover:bg-brand-orangedark active:scale-[0.98] transition-all duration-200"
+                          className="flex-1 px-card h-taplg rounded-control bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-wide hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200"
                         >
                           Finish Workout
                         </button>
@@ -5493,7 +5493,7 @@ function BlockComplete({
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.96, opacity: 0 }}
         transition={{ type: 'spring', stiffness: 300, damping: 26 }}
-        className="w-full max-w-md px-7 py-8 rounded-card bg-surface-raised border border-brand-orange/40 shadow-[0_10px_60px_rgba(247,107,22,0.25)]"
+        className="w-full max-w-md px-7 py-8 rounded-card bg-surface-raised border border-brand-orange/40 shadow-[0_10px_60px_rgba(194,65,12,0.25)]"
       >
         <p className="text-brand-orange text-caption font-display font-bold uppercase tracking-[0.2em]">
           Plan complete
@@ -5551,7 +5551,7 @@ function BlockComplete({
         <div className="flex gap-2.5">
           <button
             onClick={onPickNew}
-            className="flex-1 py-3.5 bg-brand-orange text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-control hover:bg-brand-orangedark active:scale-[0.98] transition-all duration-200"
+            className="flex-1 py-3.5 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200"
           >
             Choose next
           </button>
@@ -6048,7 +6048,7 @@ function ConfirmEnd({
           </button>
           <button
             onClick={onConfirm}
-            className="flex-1 py-3 rounded-control bg-brand-orange text-white text-label font-display font-bold uppercase tracking-wide hover:bg-brand-orangedark active:scale-[0.98] transition-all duration-200"
+            className="flex-1 py-3 rounded-control bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-wide hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200"
           >
             End
           </button>

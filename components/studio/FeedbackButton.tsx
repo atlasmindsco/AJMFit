@@ -69,7 +69,7 @@ export default function FeedbackButton() {
               />
               <div className="flex justify-end gap-2 mt-3">
                 <button onClick={() => setOpen(false)} className="px-3 py-1.5 text-ink-3 text-label font-body hover:text-ink-2">Cancel</button>
-                <button onClick={send} disabled={sending || !message.trim()} className="px-4 py-1.5 bg-brand-orange text-white text-label font-display font-bold uppercase rounded-control disabled:opacity-40">{sending ? 'Sending…' : 'Send'}</button>
+                <button onClick={send} disabled={sending || !message.trim()} className="px-4 py-1.5 bg-brand-orangefill text-white text-label font-display font-bold uppercase rounded-control disabled:opacity-40">{sending ? 'Sending…' : 'Send'}</button>
               </div>
             </>
           )}

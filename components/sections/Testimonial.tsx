@@ -35,7 +35,7 @@ export default function Testimonial() {
             <p className="font-display font-semibold text-sm uppercase tracking-[0.15em] text-white">
               Rashad
             </p>
-            <p className="text-white/40 text-xs font-body">
+            <p className="text-white/60 text-xs font-body">
               AJMFit Client
             </p>
           </div>
