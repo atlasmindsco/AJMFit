@@ -247,7 +247,7 @@ cases like these instead of staying silent about them.
 **Where it stands.** Read on 7 December. There is a food preferences form in
 the Meals tab — how you eat, allergies from a list of nine, anything else you
 cannot eat, foods you would rather not eat — and the meal library filters all
-44 meals on the answers. Of 18 clients, **one** has ever filled it in: Luis, on
+44 meals on the answers. Of 18 clients, **one** has ever filled it in: Hugo, on
 27 September, who set vegetarian and "Tofu" under dislikes. **Nobody has
 recorded a single allergy.** Not one allergen ticked, not one free-text note,
 across the whole roster.

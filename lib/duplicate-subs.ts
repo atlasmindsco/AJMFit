@@ -2,7 +2,7 @@
  * People paying for AJM Fit more than once.
  *
  * Found on 21 November 2026, four months after it started: Dana Whitfield had
- * three active subscriptions across two accounts, and Luis had two. Nothing in
+ * three active subscriptions across two accounts, and Hugo had two. Nothing in
  * the product was capable of noticing — not a screen, not the digest, not a
  * check anywhere.
  *
@@ -72,7 +72,7 @@ function billable(s: SubLike): boolean {
  *
  * Two passes, because the two failure shapes are different. One account with
  * two subscriptions is arithmetic. Two accounts belonging to the same person
- * is a judgement — Dana's addresses are `rumafle07@` and `rfleurm07@`, which
+ * is a judgement — Dana's two addresses are unrelated strings, which
  * no email normalisation would ever join, so the only signal is the name she
  * typed into Stripe both times.
  */

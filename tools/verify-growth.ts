@@ -202,11 +202,11 @@ ok_('no subscriptions is zeroes, not NaN',
 console.log('\nPEOPLE (rows are not customers)\n')
 const people = peopleSummary([
   // One person, three live subscriptions -- somebody's actual money.
-  sub({ id: 'r1', personKey: 'ruth@example.com', personName: 'Dana',
+  sub({ id: 'r1', personKey: 'dana@example.com', personName: 'Dana',
         listMonthlyCents: 1997, effectiveMonthlyCents: 0, discount: { ...ZEROOUT } }),
-  sub({ id: 'r2', personKey: 'ruth@example.com', personName: 'Dana',
+  sub({ id: 'r2', personKey: 'dana@example.com', personName: 'Dana',
         listMonthlyCents: 1997, effectiveMonthlyCents: 0, discount: { ...ZEROOUT } }),
-  sub({ id: 'r3', personKey: 'ruth@example.com', personName: 'Dana',
+  sub({ id: 'r3', personKey: 'dana@example.com', personName: 'Dana',
         listMonthlyCents: 1997, effectiveMonthlyCents: 0, discount: { ...ZEROOUT } }),
   sub({ id: 'b1', personKey: 'bob@example.com', personName: 'Bob' }),
   // A seeded account with two subscriptions is not a double-billed customer.

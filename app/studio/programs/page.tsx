@@ -1484,7 +1484,7 @@ export default function ProgramsPage() {
   /**
    * Count what has actually been logged, so End Workout can say so.
    *
-   * Luis tapped Food mid-session, came back, and ended a workout he had not
+   * Hugo tapped Food mid-session, came back, and ended a workout he had not
    * finished. The session resumes correctly now, but ending one is still a
    * single unguarded tap on a full-width button that clears the screen and
    * stamps the end time. Naming the gap is what makes the prompt worth

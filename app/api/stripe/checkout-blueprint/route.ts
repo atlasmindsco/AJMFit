@@ -91,7 +91,7 @@ export async function GET(request: Request) {
    * This route creates a GUEST Stripe session — no customer, no signed-in
    * user, no check — so clicking it twice produced two Stripe customers and
    * two live subscriptions, and nothing noticed. Dana Whitfield ended up with
-   * three across two accounts and Luis with two.
+   * three across two accounts and Hugo with two.
    *
    * A visitor with no session falls straight through, because the common case
    * is somebody buying for the first time and adding friction to that to stop

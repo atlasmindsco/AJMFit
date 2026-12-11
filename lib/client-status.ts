@@ -124,11 +124,11 @@ const PAIN_WINDOW_DAYS = 14
  * here, that label would have been wrong about most of them.
  *
  *   same day  Ramon — then 17 sessions
- *   same day  Chance
+ *   same day  Tobias
  *     2 days  Jay
  *     9 days  Dana
  *    19 days  (test account)
- *    27 days  Luis — then 55 sessions, the most of anyone
+ *    27 days  Hugo — then 55 sessions, the most of anyone
  *    53 days  Marcus — then 6
  *    59 days  Anthony — then 8
  *

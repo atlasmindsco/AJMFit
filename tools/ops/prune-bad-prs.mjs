@@ -16,7 +16,7 @@
  * in July that produced the other unresolvable names the audit found.
  *
  * Deleting rather than hiding, because this data is already on screen: the
- * homepage shows a Recent PRs list, so Chance has been looking at "Plank
+ * homepage shows a Recent PRs list, so Tobias has been looking at "Plank
  * 45 x 150" as an achievement for two months. Leaving it and filtering at
  * every display site means every future screen has to remember to filter.
  *

@@ -28,19 +28,19 @@ console.log('THE REAL CASE, AS IT STOOD ON 21 NOVEMBER\n')
 /* Dana signed up twice, three days apart, on two near-identical Gmail
    addresses, and checked out three times in total. */
 const users = [
-  user('ruth-a', 'Dana Whitfield', 'dwhitf07@example.com'),
-  user('ruth-b', 'Dana Whitfield', 'dawhit07@example.com'),
+  user('dana-a', 'Dana Whitfield', 'dwhitf07@example.com'),
+  user('dana-b', 'Dana Whitfield', 'dawhit07@example.com'),
   user('hugo', 'hdelgado256', 'hdelgado256@example.com'),
-  user('jamel', 'Marcus Webb', 'mwebb435@example.com'),
+  user('marcus', 'Marcus Webb', 'mwebb435@example.com'),
   user('omar', 'Omar Haddad', 'o.haddad@example.com'),
 ]
 const subs = [
-  sub('ruth-a', 'sub_Tx51F'),
-  sub('ruth-a', 'sub_TyB8F'),
-  sub('ruth-b', 'sub_TyG3F'),
+  sub('dana-a', 'sub_Tx51F'),
+  sub('dana-a', 'sub_TyB8F'),
+  sub('dana-b', 'sub_TyG3F'),
   sub('hugo', 'sub_U9b6f'),
   sub('hugo', 'sub_UMub0'),
-  sub('jamel', 'sub_jamel'),
+  sub('marcus', 'sub_marcus'),
   sub('omar', 'sub_omar'),
 ]
 const found = findDuplicates(users, subs)
@@ -49,11 +49,11 @@ found.forEach((d) =>
 )
 ok(found.length === 2, 'two people, not seven', String(found.length))
 
-const ruth = found.find((d) => d.name === 'Dana Whitfield')
-ok(ruth != null, 'Dana is found')
-ok(ruth?.subscriptionIds.length === 3, 'with all three subscriptions', String(ruth?.subscriptionIds.length))
-ok(ruth?.userIds.length === 2, 'and both accounts joined into one row', String(ruth?.userIds.length))
-ok(ruth?.emails.length === 2, 'with both emails, so the coach can find them', ruth?.emails.join(' '))
+const dana = found.find((d) => d.name === 'Dana Whitfield')
+ok(dana != null, 'Dana is found')
+ok(dana?.subscriptionIds.length === 3, 'with all three subscriptions', String(dana?.subscriptionIds.length))
+ok(dana?.userIds.length === 2, 'and both accounts joined into one row', String(dana?.userIds.length))
+ok(dana?.emails.length === 2, 'with both emails, so the coach can find them', dana?.emails.join(' '))
 
 const hugo = found.find((d) => d.name.startsWith('hdelgado'))
 ok(hugo?.subscriptionIds.length === 2, 'Hugo has two', String(hugo?.subscriptionIds.length))
@@ -64,7 +64,7 @@ console.log('\nNOBODY WITH ONE SUBSCRIPTION IS EVER REPORTED\n')
    real subscription at zero and looks exactly like a paying one here. It must
    never show up as something to cancel. */
 for (const [label, rows] of [
-  ['a paying client', [sub('jamel', 'sub_jamel')]],
+  ['a paying client', [sub('marcus', 'sub_marcus')]],
   ['a comped client on a 100% code', [sub('free1', 'sub_free1')]],
   ['somebody mid-trial', [sub('free2', 'sub_free2', 'trialing')]],
   ['a past-due client', [sub('late', 'sub_late', 'past_due')]],

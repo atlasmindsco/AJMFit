@@ -340,7 +340,7 @@ export interface TargetContext {
  * Whether a recorded load on a bodyweight movement is really the client's own
  * weight rather than added plates.
  *
- * Checked when READING history, not only when typing. luis has an Inverted Row
+ * Checked when READING history, not only when typing. hugo has an Inverted Row
  * and a Floor Glute-Ham Raise recorded at roughly his bodyweight, and without
  * this the engine reads those as loads and cheerfully says "go up to 165 lbs"
  * on a movement with no bar. Guarding the input stops new bad rows; this stops
@@ -380,7 +380,7 @@ function loadIsActuallyBodyweight(
    * drifts.
    *
    * Found by replaying this engine over real history for brief section 24.
-   * luis has `Butt Lift (Bridge)` and `Single Leg Glute Bridge`, both marked
+   * hugo has `Butt Lift (Bridge)` and `Single Leg Glute Bridge`, both marked
    * `body only` in the library, logged with his own bodyweight in the load
    * field — and the figure CLIMBS, because he retypes a rounder number each
    * month: 158, 160, 165, 170, 195, 210, against the 158 on his profile. The

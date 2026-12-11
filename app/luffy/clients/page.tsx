@@ -75,7 +75,7 @@ export default function ClientsPage() {
    * Clients paying more than once, keyed by user id.
    *
    * Found four months late: Dana had three active subscriptions across two
-   * accounts and Luis had two, because the Blueprint checkout is a guest GET
+   * accounts and Hugo had two, because the Blueprint checkout is a guest GET
    * link that never checks whether somebody already has one. Shown here
    * because this is the screen where a coach looks a client up.
    */

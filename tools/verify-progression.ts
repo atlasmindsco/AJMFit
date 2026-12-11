@@ -199,7 +199,7 @@ console.log('\nADVICE THE CLIENT KEEPS DECLINING\n')
 }
 
 console.log('\nBODYWEIGHT IN THE LOAD FIELD\n')
-// luis has an Inverted Row recorded at 160 lb, which is his own bodyweight.
+// hugo has an Inverted Row recorded at 160 lb, which is his own bodyweight.
 // Without a guard the engine reads it as load and says "go up to 165 lbs".
 const bwCtx = {
   goal: 'muscle' as ProgressionGoal,
@@ -227,7 +227,7 @@ g('a genuinely weighted pull-up still adds load', weighted?.verdict === 'add_loa
  * THE DRIFTING BODYWEIGHT, found by replaying this engine over real history
  * for brief section 24 rather than by reasoning about it.
  *
- * luis logs his own bodyweight in the load field on two library-confirmed
+ * hugo logs his own bodyweight in the load field on two library-confirmed
  * `body only` bridges, and the number CLIMBS as he retypes a rounder figure:
  * 158, 160, 165, 170, 195, 210, against the 158 on his profile. The +/-12 lb
  * window held until 195, where the gap reached 37 lb, and the engine then

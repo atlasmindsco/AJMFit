@@ -52,13 +52,13 @@ const empty = {
 
 /* The real roster, as it stood on 21 Nov 2026. */
 const roster: ClientRow[] = [
-  client('Luis', { last_workout_at: ago(1) }),
+  client('Hugo', { last_workout_at: ago(1) }),
   client('Marcus', { last_workout_at: ago(4) }),
   client('Omar', { last_workout_at: ago(14) }),
   client('Ramon', { last_workout_at: ago(41) }),
   client('Dana', { last_workout_at: ago(48) }),
   client('Nadia', { last_workout_at: ago(76) }),
-  client('Chance', { last_workout_at: ago(95) }),
+  client('Tobias', { last_workout_at: ago(95) }),
   client('Shane', { last_workout_at: null }),
   client('Aleesha', { last_workout_at: null }),
   client('Leonard', { last_workout_at: null }),
@@ -68,12 +68,12 @@ const rows = rankRoster({ ...empty, clients: roster, everAssigned })
 
 console.log('SOMEBODY WHO NEVER STARTED DOES NOT LOOK LIKE SOMEBODY ON A STREAK\n')
 const shane = rows.find((r) => r.client.name === 'Shane')
-const luis = rows.find((r) => r.client.name === 'Luis')
+const hugo = rows.find((r) => r.client.name === 'Hugo')
 console.log(`        Shane -> ${shane?.status}: ${shane?.reason}`)
-console.log(`        Luis  -> ${luis?.status}: ${luis?.reason}`)
-ok(shane?.status !== luis?.status, 'they are not the same state', `${shane?.status} vs ${luis?.status}`)
+console.log(`        Hugo  -> ${hugo?.status}: ${hugo?.reason}`)
+ok(shane?.status !== hugo?.status, 'they are not the same state', `${shane?.status} vs ${hugo?.status}`)
 ok(shane?.status === 'never_started', 'Shane never started', String(shane?.status))
-ok(luis?.status === 'on_track', 'Luis is on track', String(luis?.status))
+ok(hugo?.status === 'on_track', 'Hugo is on track', String(hugo?.status))
 
 console.log('\nTHE WORST ARE AT THE TOP\n')
 console.log('        ' + rows.map((r) => r.client.name).join(' · '))
