@@ -176,8 +176,8 @@ surface score and should not be quoted as one.** It is too thin to average.
 
 **This is an expert inspection, not usability testing.** No customer has been
 observed using any of this. Section 23 asks that the two be distinguished, and
-every number above is the former. The customer testing plan is deliverable 15
-and is not yet written.
+every number above is the former. The customer testing plan is deliverable 15 and now exists:
+`docs/USABILITY_TESTING_PLAN.md`. It has not been run: it reports no results.
 
 ### What the scores say
 
@@ -317,3 +317,88 @@ zero on the board, it was measured rather than judged, and the fix is guarded by
 **Still an expert inspection, not usability testing.** No customer has been
 observed using any of this, before or after. Deliverable 15, the customer
 testing plan, is still unwritten.
+
+---
+
+## The second pass — 11 December 2026, measured on the live site
+
+Section 25 asked for a clean re-score after the fixes rather than a promise
+that they helped. This is it. Every number below was measured on
+**ajmfit.com after deployment**, not in development, at 375×812, by the same
+instrument that produced the first scores. Nothing here is a projection.
+
+### What was measured
+
+| Page | Text nodes | Failing | Undersized targets |
+|---|---|---|---|
+| `/` | 123 | 0 | 0 (1 exempt inline) |
+| `/work-with-me` | 86 | 0 | 0 |
+| `/about` | 39 | 0 | 0 |
+| `/blog` | 35 | 0 | 0 (3 over photography, unmeasurable) |
+| `/blueprint/welcome` | 34 | 0 | 0 (1 exempt inline) |
+| `/apply` | 27 | 0 | 0 |
+| `/members` | 25 | 0 | 0 (1 exempt inline) |
+| `/find-my-plan` | 25 | 0 | 0 |
+| `/members/reset` | 24 | 0 | 0 |
+| **Total** | **418** | **0** | **0** |
+
+The first pass measured one page and found 76 of 130 failing. This pass
+measured nine and found none. `SEE PROGRAMS`, which was navy on navy at
+**1.00:1** — the number for invisible — now measures **12.61:1**.
+
+### Re-scored
+
+| Criterion | Was | Now | What changed |
+|---|---|---|---|
+| Colour & contrast | **0 / 10** | **10 / 10** | 0% of 418 nodes fail. The band for 10 is 0–2% |
+| Typography | 10 / 10 | 10 / 10 | — |
+| Spacing & alignment | 10 / 10 | 10 / 10 | — |
+| Accessibility | 5 / 7 | **5 / 7** | Tap targets went from 13% to 0%, but 13% already cleared the ≤15% bar, so **no point is earned for it**. Safe-area insets are still absent from this surface: still 0 of 1 |
+| Visual hierarchy | 8 / 12 | 8 / 12 | Nothing done this phase addresses the four equal-weight cards or the centred layout |
+| Navigation | NOT SCORED | **NOT SCORED** | Checkout and the assessment are still unmeasured |
+| Consistency | 7 / 10 | **10 / 10** | Tokens 0 → 3: accessible variants now exist and carry the text, 0 stock Tailwind hues remain, 0 raw hex |
+| Mobile | 8 / 10 | 8 / 10 | The sticky utility bar still takes the top strip |
+| Imagery | 2 / 8 | 2 / 8 | Still two images on the entire homepage |
+| Wording | 6 / 8 | 6 / 8 | — |
+
+**Marketing site: 69 / 85 scored = 81%** — up from 56 / 85 = 66%.
+
+### Three things that must be said about that number
+
+**The whole gain comes from two criteria.** Contrast and consistency. Seven
+of the ten criteria did not move at all, because nothing was done to them.
+A 15-point rise that touches two rows is not a redesign; it is one colour
+decision reversed and a set of tokens tidied.
+
+**I improved one criterion after seeing it scored low.** Consistency went to
+10 partly because I added a `navydeep` token and removed three raw hex
+values *while writing this section*. That is legitimate — fix, then
+re-measure — but it is not the same as a score that rose on its own, and
+the sequence belongs in the record.
+
+**Navigation's 15 points are still missing.** The denominator is 85, not
+100, because checkout and the fitness assessment have never been measured.
+Any percentage quoted from this scorecard is a percentage of what was
+verified, and the single most valuable thing on the site — the path to
+paying — is not in it.
+
+### What would move it next, in order
+
+1. **Imagery, 2 / 8.** The largest single gap left on the board. Two images
+   on a homepage selling physical transformation. This needs photographs
+   that exist, not generated ones: section 8 of the brief forbids inventing
+   demonstrations and section 18 forbids inventing results.
+2. **Visual hierarchy, 8 / 12.** Four cards of equal weight, a page centred
+   from top to bottom. Structural, not cosmetic.
+3. **Navigation, unscored.** Measure checkout. It is the 15 points nobody
+   has looked at.
+
+### A blind spot this pass closed
+
+Nine pages measured clean while two blog headings still turned plain
+`brand-orange` on hover — 2.97:1 where large text owes 3.00. The instrument
+never hovers anything, so it could not see them, exactly as it could not see
+placeholder text in the first pass. Both are now guarded by source
+tripwires in `tools/verify-contrast.ts`, which reads the code rather than
+the pixels. **A state the instrument cannot enter has to be checked by
+reading, and that is now a rule rather than a lesson.**

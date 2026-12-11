@@ -108,7 +108,7 @@ export default async function BlogPostPage({ params }: Params) {
 
       {/* Hero */}
       <div className="relative overflow-hidden bg-brand-navy text-white pt-28 pb-16 grain-overlay">
-        <div className="absolute inset-0 bg-gradient-to-br from-brand-navy via-brand-navy to-[#0e1b34]" />
+        <div className="absolute inset-0 bg-gradient-to-br from-brand-navy via-brand-navy to-brand-navydeep" />
         <div className="absolute -bottom-16 right-10 w-80 h-80 rounded-full bg-brand-orange/15 blur-3xl" />
         <div className="absolute top-10 -left-20 w-72 h-72 rounded-full bg-brand-blue/15 blur-3xl" />
         <div className="max-w-3xl mx-auto px-6 lg:px-8 relative">
@@ -132,7 +132,7 @@ export default async function BlogPostPage({ params }: Params) {
           </h1>
           {post.excerpt && <p className="mt-6 text-white/70 text-xl leading-relaxed max-w-2xl">{post.excerpt}</p>}
           <div className="mt-8 flex items-center gap-3">
-            <div className="w-11 h-11 rounded-full bg-gradient-to-br from-brand-orange to-[#c2530a] flex items-center justify-center font-display font-bold text-white">AM</div>
+            <div className="w-11 h-11 rounded-full bg-gradient-to-br from-brand-orange to-brand-orangedark flex items-center justify-center font-display font-bold text-white">AM</div>
             <div>
               <div className="font-display font-bold text-sm uppercase tracking-[0.1em]">Coach Anthony Martin</div>
               <div className="text-white/40 text-xs">Founder, AJM Fit</div>

@@ -555,5 +555,42 @@ ok(
   faded.slice(0, 10).join('  ') || 'clean',
 )
 
+
+/* AND THE STATE NO MEASUREMENT IN THIS REPOSITORY EVER REACHES
+
+   The placeholder tripwire above exists because a placeholder is an
+   attribute rather than a text node. A hover colour is a harder case: it IS
+   a real text node, but it only wears that colour while a pointer rests on
+   it, and tools/audit/measure.js never hovers anything.
+
+   On 11 December all nine live marketing pages measured zero failures --
+   418 text nodes -- while two blog headings still turned plain
+   `brand-orange` on hover. On white that is 2.97:1 where large text owes
+   3.00. Three hundredths, in a state no screenshot and no probe here can
+   see. Large text is 24px, or 18.66px bold; both headings clear that bar,
+   which is the only reason the gap was ever that small.
+
+   The rule this encodes: a colour that only appears in a state the
+   instrument cannot enter has to be checked by reading the source. */
+const hovers = scan(/(?:group-)?hover:text-brand-orange\b/, siteFiles)
+ok(
+  hovers.length === 0,
+  'no hover state drops onto plain brand-orange, which no measurement here can reach',
+  hovers.slice(0, 10).join('  ') || 'clean',
+)
+
+/* AND NO RAW HEX, BECAUSE DRIFT ARRIVES ONE STOP AT A TIME
+
+   Three arbitrary colours survived the first pass, all gradient end-stops
+   that no token covered. Two of them were the same dark navy written twice,
+   #0f1d38 and #0e1b34, a step or two apart in each channel and identical to
+   any eye. Nobody chose two; the second was typed because the first was not
+   reachable by name. */
+const rawHex = scan(/(?:text|bg|border|from|via|to)-\[#[0-9a-fA-F]{3,8}\]/, siteFiles)
+ok(
+  rawHex.length === 0,
+  'no raw hex in the marketing site, so a colour cannot drift from its own token',
+  rawHex.slice(0, 10).join('  ') || 'clean',
+)
 console.log(failed === 0 ? '\nAll contrast checks passed.' : `\n${failed} CHECK${failed === 1 ? '' : 'S'} FAILED`)
 process.exit(failed === 0 ? 0 : 1)

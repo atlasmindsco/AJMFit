@@ -12,6 +12,11 @@ const config: Config = {
           white: '#FFFFFF',
           offwhite: '#F4F6F9',
           navy: '#1B2D50',
+          /* The far end of the hero gradients. It existed twice as raw hex,
+             as #0f1d38 on /blog and #0e1b34 on a post, one or two steps
+             apart in every channel and indistinguishable on a screen. Two
+             values for one intention is the drift a token prevents. */
+          navydeep: '#0F1D38',
           blue: '#1A7BFF',
           // Pressed/hover states for the brand colours. Previously the button
           // hovered to Tailwind's stock orange-600/blue-700, which are a
