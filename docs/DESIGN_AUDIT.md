@@ -327,8 +327,9 @@ in production,"* which would have made this harmless. I checked instead of
 believing it:
 
 - **13 open assignments**
-- **3 carry training days**: Demo, and two real clients — Rich Homie Twan
-  (Mon/Wed/Fri) and Alexandro Martinez (Sun/Wed/Thu/Fri/Sat)
+- **3 carry training days**: Demo, and two real clients, whose
+  names are deliberately left out of a public repository (Mon/Wed/Fri and
+  Sun/Wed/Thu/Fri/Sat)
 
 So it is live for two real clients on their rest days. Not everybody, not
 nobody. The comment had gone stale and I have corrected it in `lib/programs.ts`
@@ -352,8 +353,8 @@ Verified against the real training days, on the real date (Wednesday 9 December)
 | Client | Trains | Banner before | Banner now |
 |---|---|---|---|
 | Demo | Mon Tue Thu Fri Sat | TODAY | **NEXT SESSION** |
-| Rich Homie Twan | Mon Wed Fri | TODAY | TODAY — unchanged |
-| Alexandro Martinez | Sun Wed Thu Fri Sat | TODAY | TODAY — unchanged |
+| Client A | Mon Wed Fri | TODAY | TODAY — unchanged |
+| Client B | Sun Wed Thu Fri Sat | TODAY | TODAY — unchanged |
 | Everyone else (null) | — | TODAY | TODAY — unchanged |
 
 Surgical: only someone genuinely on a rest day sees any difference.
