@@ -4645,7 +4645,7 @@ export default function ProgramsPage() {
                                                     value={iLog.weight}
                                                     onFocus={selectAllOnFocus}
                                                     onChange={(e) => handleIntensityChange('weight', e.target.value)}
-                                                    className="w-full px-3 py-2 bg-white/[0.04] border border-white/[0.08] rounded-control text-white text-body font-body text-center placeholder:text-white/15 focus:outline-none focus:border-brand-blueink transition-colors duration-200 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                                    className="w-full px-3 py-2 bg-white/[0.04] border border-white/[0.08] rounded-control text-white text-body font-body text-center placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink transition-colors duration-200 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                                     style={{ borderColor: iLog.done ? `${meta.color}55` : undefined }}
                                                   />
                                                   <div className="flex items-center justify-center">

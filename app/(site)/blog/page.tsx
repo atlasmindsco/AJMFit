@@ -61,9 +61,9 @@ export default async function BlogIndex() {
         <div className="absolute -top-24 -right-24 w-[460px] h-[460px] rounded-full bg-brand-blue/[0.06] blur-3xl" />
         <div className="absolute top-32 -left-32 w-[380px] h-[380px] rounded-full bg-brand-orange/[0.05] blur-3xl" />
         <div className="max-w-5xl mx-auto px-6 lg:px-8 relative">
-          <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-blue">The Blog</span>
+          <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-bluefill">The Blog</span>
           <h1 className="font-display font-extrabold text-6xl md:text-8xl uppercase tracking-[-0.03em] mt-4 leading-[0.92] text-brand-navy">
-            Brains &amp;<br /><span className="text-brand-orange">Gains</span>
+            Brains &amp;<br /><span className="text-brand-orangefill">Gains</span>
           </h1>
           <p className="mt-6 text-brand-slate text-lg max-w-2xl leading-relaxed">
             Training insight, mindset, and updates from Coach Anthony, every issue of the newsletter, archived and readable right here.
@@ -117,7 +117,7 @@ export default async function BlogIndex() {
                 </div>
                 <div className="p-9 lg:p-10 flex flex-col justify-center">
                   <div className="flex items-center gap-3 mb-4">
-                    <span className="font-display font-bold text-2xs uppercase tracking-[0.2em] text-brand-orange bg-brand-orange/10 px-2.5 py-1 rounded-control">Latest</span>
+                    <span className="font-display font-bold text-2xs uppercase tracking-[0.2em] text-brand-orangefill bg-brand-orange/10 px-2.5 py-1 rounded-control">Latest</span>
                     <span className="text-brand-slate text-xs">{formatIssueDate(featured.date)}</span>
                   </div>
                   <h2 className="font-display font-extrabold text-4xl uppercase tracking-[-0.02em] leading-[0.95] text-brand-navy group-hover:text-brand-orange transition-colors duration-200">
@@ -125,7 +125,7 @@ export default async function BlogIndex() {
                   </h2>
                   {featured.excerpt && <p className="mt-4 text-brand-slate leading-[1.7]">{featured.excerpt}</p>}
                   <span className="mt-6 inline-flex items-center gap-2 font-display font-bold text-sm uppercase tracking-[0.15em] text-brand-navy group-hover:gap-3 transition-all">
-                    Read the post <span className="text-brand-orange">{ArrowRight}</span>
+                    Read the post <span className="text-brand-orangefill">{ArrowRight}</span>
                   </span>
                 </div>
               </div>
@@ -144,7 +144,7 @@ export default async function BlogIndex() {
               />
               <div>
                 <h2 className="font-display font-extrabold text-3xl md:text-4xl uppercase tracking-tight text-brand-navy">
-                  What You <span className="text-brand-orange">Get</span>
+                  What You <span className="text-brand-orangefill">Get</span>
                 </h2>
                 <ul className="mt-5 grid sm:grid-cols-2 gap-x-6 gap-y-3">
                   {benefits.map((b) => (
@@ -172,13 +172,13 @@ export default async function BlogIndex() {
                     href={`/blog/${issue.slug}`}
                     className="group bg-white border border-brand-navy/[0.06] rounded-control p-7 hover:border-brand-orange/30 hover:shadow-[0_10px_36px_rgba(194,65,12,0.08)] transition-all duration-300 flex flex-col"
                   >
-                    <span className="text-brand-slate/70 text-xs font-display uppercase tracking-[0.15em]">{formatIssueDate(issue.date)}</span>
+                    <span className="text-brand-slate text-xs font-display uppercase tracking-[0.15em]">{formatIssueDate(issue.date)}</span>
                     <h4 className="font-display font-bold text-xl uppercase tracking-tight mt-2 leading-tight text-brand-navy group-hover:text-brand-orange transition-colors">
                       {issue.title}
                     </h4>
                     {issue.excerpt && <p className="text-brand-slate text-sm leading-[1.7] mt-3 flex-1">{issue.excerpt}</p>}
                     <span className="mt-5 inline-flex items-center gap-1.5 font-display font-bold text-xs uppercase tracking-[0.15em] text-brand-navy group-hover:gap-2.5 transition-all">
-                      Read <span className="text-brand-orange">{ArrowRight}</span>
+                      Read <span className="text-brand-orangefill">{ArrowRight}</span>
                     </span>
                   </Link>
                 ))}

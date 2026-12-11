@@ -13,7 +13,7 @@ export default function ApplyPage() {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-blue">
+          <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-bluefill">
             Get Started
           </span>
           <h1 className="font-display font-extrabold text-5xl md:text-7xl uppercase tracking-[-0.03em] mt-4 text-brand-navy">

@@ -94,9 +94,9 @@ const tierOptions = [
 // ---- Styles ----
 
 const inputBase =
-  'w-full px-5 py-4 bg-brand-offwhite border border-brand-navy/10 rounded-control text-brand-navy font-body text-body placeholder:text-brand-slate/50 focus:border-brand-blue/50 focus:outline-none transition-colors duration-200'
+  'w-full px-5 py-4 bg-brand-offwhite border border-brand-navy/10 rounded-control text-brand-navy font-body text-body placeholder:text-brand-slate focus:border-brand-blue/50 focus:outline-none transition-colors duration-200'
 const labelBase = 'block font-display font-semibold text-label uppercase tracking-[0.15em] text-brand-navy/70 mb-2'
-const errorBase = 'text-red-600 text-label font-body mt-1'
+const errorBase = 'text-state-dangerink text-label font-body mt-1'
 
 // ---- Component ----
 
@@ -222,7 +222,7 @@ export default function IntakeForm() {
         <span className="font-display font-semibold text-label uppercase tracking-[0.2em] text-brand-slate">
           Step {step + 1} of 3
         </span>
-        <span className="font-display font-semibold text-label uppercase tracking-[0.2em] text-brand-blue">
+        <span className="font-display font-semibold text-label uppercase tracking-[0.2em] text-brand-bluefill">
           {step === 0 && 'Your Info'}
           {step === 1 && 'Your Goals'}
           {step === 2 && 'Final Details'}
@@ -470,8 +470,8 @@ export default function IntakeForm() {
 
         {/* Submission error */}
         {submitError && (
-          <div className="mt-6 rounded-control bg-red-50 border border-red-200 px-4 py-3">
-            <p className="text-red-700 text-body font-body">{submitError}</p>
+          <div className="mt-6 rounded-control bg-state-danger/5 border border-state-danger/20 px-4 py-3">
+            <p className="text-state-dangerink text-body font-body">{submitError}</p>
           </div>
         )}
 

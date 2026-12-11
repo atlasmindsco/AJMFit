@@ -981,3 +981,229 @@ evidence.
 - The identical blue eyebrow pattern appears on `/about` and other pages whose
   surfaces I have **not** measured. Blue on navy passes at 4.80:1, so a blanket
   swap would have broken any that sit on navy. They need measuring, not sweeping
+
+---
+
+## 16. The other eight pages — 10 December 2026
+
+Section 15 ended with a list of things still open, and the last item on it was
+that the blue eyebrow pattern appeared on pages whose surfaces I had not
+measured, and that they needed measuring rather than sweeping.
+
+That understated it. **I had measured the homepage. Nothing else.** Every
+"the marketing site is fixed" in this document up to section 15 meant one
+ninth of the marketing site was fixed. So the first thing done here was to
+measure the other eight pages, and they carried 26 failures of exactly the
+same kinds already described above.
+
+| Page | Failures found | What they were |
+|---|---|---|
+| `/about` | 5 | orange display accents ×3, blue eyebrows ×2 |
+| `/members` | 4 | navy/60 form labels ×2, blue link, orange link |
+| `/blueprint/welcome` | 4 | blue ×2, slate/70 body copy ×2 |
+| `/members/reset` | 4 | navy/60 labels ×2, stock red error, blue link |
+| `/blog` | 4 | orange ×3, blue eyebrow |
+| `/work-with-me` | 3 | blue eyebrows ×2, orange display accent |
+| `/apply` | 2 | blue eyebrows ×2 |
+| `/find-my-plan` | 0 | — |
+
+None of it was new breakage. It had all been there as long as the pages had.
+
+### Three of them are worth naming
+
+**The error messages.** `/members`, `/members/reset` and the newsletter form
+all wrote their error text in Tailwind's stock `text-red-500` — 3.76:1, below
+the 4.5:1 text owes. Not even the project's own `state.danger` token, which
+would also have failed. These are the three sentences a person reads *only*
+when something has already gone wrong: a rejected password, a broken reset
+link, a form that would not send. A new `state.dangerink` (#D32424, 5.19:1 on
+white, 4.79:1 on the off-white band) now carries danger as text, the same
+split `bluefill`/`blueink` already made for blue.
+
+The existing stock-hue check had been in the suite for days. It walks
+`darkRoots` — `app/studio`, `app/luffy` and their components — so the entire
+marketing site was outside its reach. The rule existed and the rule was
+enforced; it was enforced somewhere else.
+
+**The form labels.** EMAIL and PASSWORD above the sign-in fields, and NEW
+PASSWORD and CONFIRM PASSWORD on the reset page, were navy at 60% — 3.92:1.
+The label telling you what to type into the box. Now navy/80, 7.26:1.
+
+**Orange by three hundredths.** Built On ACCOUNTABILITY, The 40% Gap, Brains
+& GAINS, Ready to START? — one orange span inside a large heading, on white.
+Large text owes 3:1 and brand-orange measures **2.97:1**. My first instinct
+was that three hundredths is not worth a colour change. But section 15 had
+already moved `brand-slate` for missing by a tenth, and `/blog`'s identical
+case was already fixed, so leaving these would have meant applying a stricter
+rule to the page I had measured than to the pages I had not. They are
+`orangefill` now, at 5.18:1.
+
+---
+
+## 17. Five false positives in my own instrument
+
+Everything in sections 12 to 16 rests on one script,
+`tools/audit/measure.js`, which reads a rendered page and reports what fails.
+Over this work it was wrong five times, always in the same direction — it
+invented failures — and always from one assumption: that the background behind
+a piece of text is the first ancestor with an opaque background colour.
+
+1. **A sliding pill.** The homepage billing toggle paints its active state
+   with an absolutely positioned **sibling**, not an ancestor. White on navy
+   at 13.66:1 was reported as white on off-white at 1.08:1.
+2. **`alt=""`.** Correct practice for a decorative image inside an
+   aria-labelled button. Reported as a missing label, and I docked a
+   scorecard point for it before catching myself.
+3. **Text over photography**, which has no single background colour at all.
+4. **`bg-brand-navy/95`.** Alpha of *exactly* 0.95, skipped by an `a > 0.95`
+   test. A navy pricing card was read as the white body nine levels up, and
+   the five feature lists of the paid plans — the things being sold — were
+   reported as invisible white-on-white at 1.00:1. They measure 6.45:1.
+5. **The fix for (1), undone by a stylesheet.** `globals.css` sets
+   `html { scroll-behavior: smooth }`. The sibling check scrolls the text
+   into view and asks the browser what is painted there — but the scroll
+   *animates*, so it was sampling pixels the page had not finished moving to,
+   and confirmed its own error. `behavior: 'instant'`.
+
+(4) is the one worth keeping. I had the result — five invisible feature lists
+on the page where customers choose what to buy — and it was the most alarming
+thing found in this whole phase. Publishing it would have been a lie, and the
+only reason it was not published is that the number was checked before it was
+believed. A tenth of a point of alpha, in a comparison operator, in my own
+script.
+
+The probe now composites every translucent layer from the root down, refuses
+to score text over gradients or photographs, confirms each candidate failure
+against settled pixels, and reports what it excused and why. It is committed
+at `tools/audit/measure.js` with all five written at the top of it.
+
+### And one blind spot that cannot be fixed there
+
+The probe walks the DOM for text **nodes**. A placeholder is an *attribute* on
+an input, painted by the browser. So it cannot see placeholders, and while
+every page measured clean, **23 placeholders sat at 2.06:1**:
+
+- the newsletter form, in two places
+- every field of the intake form a new customer fills in
+- `Message Coach Anthony...` in the client's message box
+- the Kid Striker chat input
+- eleven more at `navy/30` across the members pages and the nutrition setup
+- one at `white/15` — 1.62:1 — against a floor the project states in its own
+  `globals.css`: *"ink-4 0.50 -> 5.3:1 the floor; nothing in the studio goes
+  below it"*
+
+A placeholder **is** the instruction telling somebody what to type, and these
+were close to the same colour as the empty box behind them. All 23 now use
+`brand-slate` on light surfaces and `ink-4` on dark.
+
+This is the general lesson of the phase, and it cost five mistakes to learn:
+**a measuring tool can only be trusted about what it can see.** So the
+placeholder rule is enforced by reading the source instead, in
+`tools/verify-contrast.ts`, which is the only thing that can catch a category
+the instrument is blind to.
+
+---
+
+## 18. Kid Striker was standing on the words
+
+Two numbers, in two files:
+
+- `app/studio/layout.tsx` gave `<main>` a bottom padding of **96px** on a
+  phone and **24px** on a desktop.
+- The Kid Striker launcher is `fixed`, `bottom-88px`, `h-[100px]` — so he
+  occupies everything from 88px to **188px** above the bottom edge.
+
+96 is less than 188. The last 92px of every studio screen scrolled underneath
+an 86-pixel-wide cartoon, and on desktop 100px did. The FEEDBACK pill and the
+active-workout bar both reach 132px, so they covered things too.
+
+This had been written down as a finding twice, in section 7 and again in
+section 15, and fixed neither time — because "the mascot covers some text"
+reads like a matter of taste. It is not a matter of taste. It is two numbers,
+and one of them was smaller than the other.
+
+The padding is now 196px and 132px, clearing the tallest floater by 8px.
+Section 8 of the brief says to preserve the official Kid Striker character, so
+the answer was never to shrink him or move him — it was to leave him room.
+
+`tools/verify-floating-chrome.ts` now reads the padding out of the layout,
+reads every floating element's offset and height out of the source, and fails
+with the arithmetic when the tallest one reaches higher than the padding meant
+to clear it. It distinguishes persistent chrome from panels the customer
+*opened* — the chat window, the feedback form, the confirm bar — which are
+supposed to cover the page. Reverting the padding turns it red on three
+assertions; that was tested rather than assumed.
+
+**I have not seen this screen.** The studio is behind authentication, there is
+no development bypass, and I would not alter the Supabase redirect allow-list
+or use Anthony's credentials to get in. The fix is arithmetic from source and
+the arithmetic is not in doubt, but nobody has looked at the result. Anthony
+opening the Food screen is the only thing that will confirm it.
+
+---
+
+## 19. Tap targets, and a rule read properly
+
+The homepage had 3 of 25 targets under 24px, and the other pages 2 to 4 each.
+The first instinct is to enlarge all of them. That would be wrong, because
+WCAG 2.5.8 explicitly exempts a target **inline in a sentence** — it cannot be
+made taller without breaking the line of text it sits in.
+
+So they were sorted:
+
+- **Genuine, fixed.** The two links in the top contact bar were 20px tall
+  inside a bar that is 36px tall, so filling the bar they already lived in
+  cost no layout at all. `Forgot Password?` (22px), `Back to Login` (18px) and
+  `Skip and compare plans` (22px) are standalone controls, not links in
+  sentences, so the exemption does not cover them. All now clear 24px.
+- **Exempt, left alone.** "Not ready yet? *Read the blog & join the
+  newsletter*", "Not a member? *Apply here*", "Still stuck? Write
+  *anthony@ajmfit.com*". Inline in sentences. The probe now counts these
+  separately as `exemptInline` rather than quietly folding them into the
+  number.
+
+**All nine marketing pages now report zero genuine undersized targets.**
+
+---
+
+## 20. Where the marketing site stands, measured
+
+Nine pages, measured 10 December 2026 at 375×812 after the changes:
+
+| Page | Text nodes scored | Genuine failures | Undersized targets |
+|---|---|---|---|
+| `/` | 123 | 0 | 0 (1 exempt inline) |
+| `/work-with-me` | 86 | 0 | 0 |
+| `/about` | 39 | 0 | 0 |
+| `/blog` | 35 | 0 | 0 (3 unmeasurable over photos) |
+| `/blueprint/welcome` | 34 | 0 | 0 (1 exempt inline) |
+| `/apply` | 27 | 0 | 0 |
+| `/members` | 25 | 0 | 0 (1 exempt inline) |
+| `/find-my-plan` | 25 | 0 | 0 |
+| `/members/reset` | 24 | 0 | 0 |
+
+**418 text nodes, zero genuine contrast failures, zero genuine undersized
+targets.** For comparison, the same script on the same day: MacroFactor 0%,
+Linear 2%, Strong 17%, Fitbod 18%, Hevy 21%, Caliber 26%. The homepage alone
+was 58% on 9 December.
+
+Typecheck clean. **All 80 verifiers pass** (79 before, plus the floating-chrome
+check).
+
+### What is still not true
+
+- **The client app and trainer portal have not been re-measured.** They are
+  behind authentication. Their scores stand as of 9 December. The source-level
+  checks cover them — the dark-surface assertions, the stock-hue rule, the
+  placeholder rule, the floating-chrome arithmetic — but no page of the signed-in
+  product has been looked at since these changes.
+- **Nobody has used any of this.** Section 23 of the brief asks to distinguish
+  expert evaluation from customer usability testing. Everything in this
+  document is the former. Deliverable 15, the usability testing plan, is still
+  unwritten, and no customer has been observed using the product before or
+  after.
+- **Imagery is still 2 of 8.** Two images on the entire homepage. Unchanged.
+- **The rest-day screen still leads with "Nothing scheduled"** rather than an
+  action.
+- **15px body copy** stays, on the evidence from section 14: Linear ships 15px
+  and measures 2% failures, so size was never the problem that colour was.

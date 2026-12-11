@@ -291,7 +291,7 @@ export default function ClientPortalLayout({
 
       {/* Page content. Extra bottom padding on mobile so the last card is not
           hidden behind the tab bar. */}
-      <main className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-6">
+      <main className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-[calc(196px+env(safe-area-inset-bottom))] md:pb-[132px]">
         {children}
       </main>
 

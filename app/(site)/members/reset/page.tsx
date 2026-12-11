@@ -85,7 +85,7 @@ export default function SetPasswordPage() {
 
           <form onSubmit={handleSubmit} className="mt-8 space-y-5">
             <div>
-              <label htmlFor="new-password" className="block font-display font-semibold text-xs uppercase tracking-[0.15em] text-brand-navy/60 mb-2">
+              <label htmlFor="new-password" className="block font-display font-semibold text-xs uppercase tracking-[0.15em] text-brand-navy/80 mb-2">
                 New Password
               </label>
               <input
@@ -93,7 +93,7 @@ export default function SetPasswordPage() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-4 py-3 bg-brand-offwhite border border-brand-navy/[0.08] rounded-control font-body text-sm text-brand-navy placeholder:text-brand-navy/30 focus:outline-none focus:border-brand-blue/40 focus:ring-1 focus:ring-brand-blue/20 transition-colors duration-200"
+                className="w-full px-4 py-3 bg-brand-offwhite border border-brand-navy/[0.08] rounded-control font-body text-sm text-brand-navy placeholder:text-brand-slate focus:outline-none focus:border-brand-blue/40 focus:ring-1 focus:ring-brand-blue/20 transition-colors duration-200"
                 placeholder="At least 8 characters"
                 autoComplete="new-password"
                 disabled={!ready}
@@ -101,7 +101,7 @@ export default function SetPasswordPage() {
             </div>
 
             <div>
-              <label htmlFor="confirm-password" className="block font-display font-semibold text-xs uppercase tracking-[0.15em] text-brand-navy/60 mb-2">
+              <label htmlFor="confirm-password" className="block font-display font-semibold text-xs uppercase tracking-[0.15em] text-brand-navy/80 mb-2">
                 Confirm Password
               </label>
               <input
@@ -109,14 +109,14 @@ export default function SetPasswordPage() {
                 type="password"
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
-                className="w-full px-4 py-3 bg-brand-offwhite border border-brand-navy/[0.08] rounded-control font-body text-sm text-brand-navy placeholder:text-brand-navy/30 focus:outline-none focus:border-brand-blue/40 focus:ring-1 focus:ring-brand-blue/20 transition-colors duration-200"
+                className="w-full px-4 py-3 bg-brand-offwhite border border-brand-navy/[0.08] rounded-control font-body text-sm text-brand-navy placeholder:text-brand-slate focus:outline-none focus:border-brand-blue/40 focus:ring-1 focus:ring-brand-blue/20 transition-colors duration-200"
                 placeholder="Re-enter your password"
                 autoComplete="new-password"
                 disabled={!ready}
               />
             </div>
 
-            {error && <p className="text-sm font-body text-red-500">{error}</p>}
+            {error && <p className="text-sm font-body text-state-dangerink">{error}</p>}
 
             <button
               type="submit"
@@ -128,7 +128,7 @@ export default function SetPasswordPage() {
           </form>
 
           <div className="mt-6 text-center">
-            <Link href="/members" className="font-body text-sm text-brand-blue hover:text-brand-blue/80 transition-colors duration-200">
+            <Link href="/members" className="font-body text-sm text-brand-bluefill hover:text-brand-bluefill/80 transition-colors duration-200 inline-block py-1">
               Back to Login
             </Link>
           </div>

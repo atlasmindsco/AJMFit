@@ -207,7 +207,7 @@ export default function ClientMessagesPage() {
               onKeyDown={handleKeyDown}
               placeholder="Message Coach Anthony..."
               disabled={!userId}
-              className="flex-1 rounded-full px-4 py-2 text-body font-body bg-[#F5F6F8] text-brand-navy placeholder:text-brand-slate/50 focus:outline-none focus:bg-[#ECEEF2] disabled:opacity-50"
+              className="flex-1 rounded-full px-4 py-2 text-body font-body bg-[#F5F6F8] text-brand-navy placeholder:text-brand-slate focus:outline-none focus:bg-[#ECEEF2] disabled:opacity-50"
             />
             <button
               onClick={send}

@@ -275,7 +275,7 @@ export default function CheaChat({ portal, onNavigate }: CheaChatProps) {
             className={`flex-1 rounded-full px-4 py-2 text-body font-body focus:outline-none focus:border focus:border-brand-blueink transition-colors duration-200 ${
               isDark
                 ? 'bg-white/[0.06] text-ink-2 placeholder:text-ink-4 focus:bg-white/[0.08]'
-                : 'bg-[#F5F6F8] text-brand-navy placeholder:text-brand-slate/50 focus:bg-[#ECEEF2]'
+                : 'bg-[#F5F6F8] text-brand-navy placeholder:text-brand-slate focus:bg-[#ECEEF2]'
             }`}
           />
           <button

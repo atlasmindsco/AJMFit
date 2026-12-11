@@ -132,6 +132,22 @@ const config: Config = {
           success: '#22C55E',
           warning: '#F59E0B',
           danger: '#EF4444',
+          /* Danger as TEXT on a light surface, which `danger` itself cannot
+             do. #EF4444 was chosen to be a fill or an icon and is fine at
+             that; as 14-15px text on white it measures 3.76:1, which clears
+             the 3:1 a graphic owes and misses the 4.5:1 text owes.
+
+             It was being used for the error message on the members sign-in
+             page, the password reset page and the newsletter form — the three
+             places where a person has already got something wrong and the
+             sentence telling them so is the one thing they need to read. All
+             three were reaching for Tailwind's stock `text-red-500` rather
+             than even this token.
+
+             #D32424 is the same hue one step deeper: 5.19:1 on white and
+             4.79:1 on the off-white band. Same relationship as
+             bluefill/blueink and orange/orangefill. */
+          dangerink: '#D32424',
           // Achievement gold is NOT here. It is `brand.gold` — see the note
           // on it. A personal record is not a state the app is reporting.
         },

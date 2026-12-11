@@ -449,5 +449,111 @@ for (const root of darkRoots) {
 }
 ok(stock.length === 0, 'success, warning and danger are tokens there, not hues', stock.slice(0, 12).join('  ') || 'clean')
 
+/* ───────────────────────────────────────────────────────────────────────────
+   AND THE SAME FAULTS ON THE EIGHT PAGES NOBODY HAD MEASURED
+
+   Everything above this line was written after measuring the marketing
+   HOMEPAGE. On 10 December 2026 the other eight pages were measured for the
+   first time and carried 26 more failures of exactly the same kinds:
+
+     /about               5    /members         4    /work-with-me   3
+     /blueprint/welcome   4    /members/reset   4    /apply          2
+     /blog                4    /find-my-plan    0
+
+   None of it was new breakage. The homepage was simply the only page anyone
+   had ever looked at, so "the marketing site is fixed" meant "one ninth of
+   the marketing site is fixed". These assertions cover the rest. */
+const SITE = 'app/(site)'
+const DANGERINK = '#D32424'
+const siteFiles = walk(SITE).concat(walk('components/forms'), walk('components/newsletter'))
+const scan = (test: RegExp, files = siteFiles) => {
+  const found: string[] = []
+  for (const file of files) {
+    const rel = file.split(String.fromCharCode(92)).join('/')
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .forEach((line, i) => {
+        if (test.test(line)) found.push(`${rel}:${i + 1}`)
+      })
+  }
+  return found
+}
+
+console.log('\nAND THE SAME FAULTS ON THE PAGES NOBODY HAD MEASURED')
+
+/* The eyebrow. Every marketing page opens a section with a small
+   letter-spaced label — THE STORY, PROGRAMS, THE BLOG — and seven of them
+   were brand-blue on white at 3.95:1, needing 4.5:1. The homepage's had
+   already been moved to bluefill; the other pages' had not, because the
+   homepage was the only page measured. */
+ok(ratio(BLUE, WHITE)! < 4.5, `the eyebrow blue fails on white (${ratio(BLUE, WHITE)!.toFixed(2)}:1)`)
+ok(ratio(BLUEFILL, WHITE)! >= 4.5, `and bluefill clears it (${ratio(BLUEFILL, WHITE)!.toFixed(2)}:1)`)
+const blueEyebrows = scan(/tracking-\[0\.[23]em\][^"'`]*text-brand-blue(?![a-z/[-])/)
+ok(blueEyebrows.length === 0, 'so no section eyebrow is left on plain brand-blue', blueEyebrows.join('  ') || 'clean')
+
+/* Orange as a display accent. Built On ACCOUNTABILITY, The 40% Gap,
+   Brains & GAINS, Ready to START? — all one span of orange inside a large
+   heading, all on white. At 30px and up the bar is 3:1 rather than 4.5:1,
+   and brand-orange measures 2.97:1. It misses by three hundredths, which is
+   still a miss, and it is the same colour and the same reason as the button
+   fill two hundred lines above. */
+ok(ratio(ORANGE, WHITE)! < 3, `orange misses even the large-text bar on white (${ratio(ORANGE, WHITE)!.toFixed(2)}:1)`)
+ok(ratio(ORANGEFILL, WHITE)! >= 4.5, `and orangefill clears the full bar (${ratio(ORANGEFILL, WHITE)!.toFixed(2)}:1)`)
+const orangeHeadings = scan(/<span className="text-brand-orange">(?!\u25C6)/)
+ok(orangeHeadings.length === 0, 'so no heading accent is left on plain brand-orange', orangeHeadings.join('  ') || 'clean')
+
+/* The form labels. EMAIL and PASSWORD above the sign-in fields, and NEW
+   PASSWORD and CONFIRM PASSWORD on the reset page, were navy at 60% — the
+   label telling you what to type into the box, at 3.92:1. */
+const navyAt = (a: number) => ratio(over(NAVY, a, WHITE)!, WHITE)!
+ok(navyAt(0.6) < 4.5, `navy/60 fails as a form label on white (${navyAt(0.6).toFixed(2)}:1)`)
+ok(navyAt(0.8) >= 4.5, `and navy/80 clears it (${navyAt(0.8).toFixed(2)}:1)`)
+const fadedLabels = scan(/className="[^"]*\btext-brand-navy\/(?:50|60|70)\b[^"]*"[^>]*>?\s*$|<label[^>]*text-brand-navy\/(?:50|60|70)\b/)
+ok(fadedLabels.length === 0, 'so no form label is left under navy/80', fadedLabels.join('  ') || 'clean')
+
+/* Slate at 70% on the Blueprint welcome page — the two sentences telling a
+   brand new customer what to do if the link did not work. 2.95:1. */
+ok(ratio(over('#5E6B7D', 0.7, WHITE)!, WHITE)! < 4.5, 'slate/70 fails on white (2.95:1)')
+const fadedSlate = scan(/text-brand-slate\/(?:50|60|70)\b/)
+ok(fadedSlate.length === 0, 'so no body copy is left on faded slate', fadedSlate.join('  ') || 'clean')
+
+/* Danger as TEXT. The existing stock-hue check two sections up walks only
+   darkRoots — app/studio, app/luffy and their components — so the marketing
+   site was never covered by it, and three error messages were sitting on
+   Tailwind's stock text-red-500 at 3.76:1: the members sign-in, the password
+   reset and the newsletter form. Every one of them is a sentence a person
+   reads only after something has already gone wrong. */
+ok(ratio(DANGER, WHITE)! < 4.5, `danger fails as text on white (${ratio(DANGER, WHITE)!.toFixed(2)}:1)`)
+ok(ratio(DANGERINK, WHITE)! >= 4.5, `dangerink clears it on white (${ratio(DANGERINK, WHITE)!.toFixed(2)}:1)`)
+ok(ratio(DANGERINK, OFFWHITE)! >= 4.5, `and on the off-white band too (${ratio(DANGERINK, OFFWHITE)!.toFixed(2)}:1)`)
+const siteStock = scan(/\b(?:text|bg|border|ring|fill|stroke)-(?:emerald|green|lime|amber|yellow|red|rose)-[0-9]{3}\b/)
+ok(siteStock.length === 0, 'and the marketing site uses tokens for state, not stock hues', siteStock.slice(0, 10).join('  ') || 'clean')
+
+/* AND THE TEXT THE BROWSER PROBE CANNOT SEE AT ALL
+
+   tools/audit/measure.js walks the DOM for text NODES. A placeholder is not
+   a text node — it is an attribute on an input, painted by the browser. So
+   every page measured 0 failures while eleven placeholders sat at 2.06:1:
+
+     First name / your@email.com      the newsletter, in two places
+     the whole intake form            every field a new customer fills in
+     Message Coach Anthony...         the client's message box
+     the Kid Striker chat input
+
+   This is the fourth distinct thing the probe could not see, after sibling
+   backgrounds, gradients and photography, and it is the one that matters
+   most: a placeholder IS the instruction telling somebody what to type, and
+   slate/50 made it almost the same colour as the empty box behind it.
+
+   A measurement tool can only report on what it can see. This check reads
+   the source instead, which is the only way to catch a whole category the
+   instrument is blind to. */
+const faded = scan(/placeholder:text-[a-z-]+\/(?:[1-7]?[0-9])\b/, siteFiles.concat(walk('app/studio'), walk('components/chat')))
+ok(
+  faded.length === 0,
+  'no placeholder is left on a faded token, which no browser measurement here can see',
+  faded.slice(0, 10).join('  ') || 'clean',
+)
+
 console.log(failed === 0 ? '\nAll contrast checks passed.' : `\n${failed} CHECK${failed === 1 ? '' : 'S'} FAILED`)
 process.exit(failed === 0 ? 0 : 1)
