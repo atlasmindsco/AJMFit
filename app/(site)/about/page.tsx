@@ -1,7 +1,6 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import Image from 'next/image'
 import Button from '@/components/ui/Button'
 
 const fadeUp = {
@@ -29,28 +28,26 @@ export default function AboutPage() {
         </motion.div>
       </section>
 
-      {/* Story section */}
-      <section className="max-w-6xl mx-auto px-6 lg:px-8 mb-28">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-          {/* Photo placeholder */}
-          <motion.div
-            variants={fadeUp}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            className="relative aspect-[4/5] bg-brand-offwhite border border-brand-navy/[0.08] rounded-control overflow-hidden"
-          >
-            <Image
-              src="/about-photo.jpg"
-              alt="AJMFit founder"
-              fill
-              className="object-cover"
-              sizes="(max-width: 1024px) 100vw, 50vw"
-              priority
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-brand-navy/30 via-transparent to-transparent z-10" />
-          </motion.div>
+      {/* Story section
+          A photograph of Anthony stood to the left of this copy until
+          11 December 2026, in a two-column grid. He asked for it down: it
+          was an old picture taken in a washroom mirror, and he is shooting
+          new ones. Both the markup and public/about-photo.jpg are gone, so
+          it is not served at all rather than merely unlinked.
 
+          The grid went with it. One column of copy in a half-width cell,
+          with the other half empty, would have been a hole where a picture
+          used to be; the section is now a single column at max-w-3xl,
+          which is a readable measure for prose rather than the 1152px the
+          copy would otherwise stretch to.
+
+          To put a new photograph back: restore the two-column grid here
+          (`grid grid-cols-1 lg:grid-cols-2 gap-16 items-center` on an inner
+          div, section back to max-w-6xl) and give the image an `alt` that
+          says what is in it, not "AJMFit founder", which told a screen
+          reader nothing a sighted visitor could not already see. */}
+      <section className="max-w-3xl mx-auto px-6 lg:px-8 mb-28">
+        <div>
           {/* Story copy */}
           <motion.div
             variants={fadeUp}

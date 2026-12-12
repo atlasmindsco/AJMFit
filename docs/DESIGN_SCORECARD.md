@@ -848,3 +848,58 @@ Universal on the web is not the same as good.
 The remaining 11: imagery 6 (waiting on new photographs), hierarchy 2
 (progressive disclosure, refused on purpose), wording 1, safe-area 1
 (Anthony's call, recorded above), one-handed 1.
+
+---
+
+## The photograph is down — 11 December 2026
+
+Anthony's instruction on 11 December was *"I don't want any of those
+pictures to be in the app whatsoever ... these are old photos"*. I read
+that as "stop building new things with them" and left the one already on
+`/about` where it was, recording it in this file. That reading was too
+narrow, and it took seeing the page again — a washroom mirror selfie, still
+the largest element on his About page — to notice the instruction had not
+actually been carried out.
+
+Removed on his confirmation. Both halves:
+
+- the markup in `app/(site)/about/page.tsx`, and the now-unused
+  `next/image` import with it
+- `public/about-photo.jpg` itself, 1.5 MB, deleted rather than merely
+  unlinked — an unlinked file is still served to anyone who knows the
+  address, and the repository is public
+
+The two-column grid went too. One column of copy in a half-width cell,
+with the other half empty, is a hole where a picture used to be. The story
+is now a single column at `max-w-3xl`: measured, the prose sits at 656px,
+a readable line rather than the 1152px it would otherwise have stretched
+to. Both sizes checked, no horizontal overflow, 39 nodes and 0 contrast
+failures.
+
+A comment at that spot says exactly how to put the grid back when the new
+photographs exist, including that the replacement needs an `alt` that
+describes what is in the picture — the old one said "AJMFit founder",
+which tells somebody using a screen reader nothing a sighted visitor could
+not already see.
+
+**The marketing site now contains no photographs at all.** Every remaining
+image is the logo (five references) or the Brains & Gains newsletter
+graphic. Imagery stays **2 / 8**, and the reason is now literal rather than
+nearly so.
+
+### Still in public/, unreferenced
+
+Two more old photographs sit in `public/` with **zero references anywhere
+in the code**, which means nothing displays them but anyone with the
+address can still fetch them from ajmfit.com:
+
+| File | Size |
+|---|---|
+| `chea-avatar.jpg` | 187 KB |
+| `pain-photo.png` | 265 KB |
+
+Not deleted. Anthony confirmed the About photograph specifically, and one
+of these appears to be a picture of somebody else — removing a person's
+photograph is not a decision to make on an inference. Flagged for him.
+
+**Marketing site: 89 / 100.** 85 verifiers pass.
