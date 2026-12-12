@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Barlow, Barlow_Condensed } from 'next/font/google'
 import AuthErrorCatcher from '@/components/auth/AuthErrorCatcher'
+import ReducedMotion from '@/components/ui/ReducedMotion'
 import './globals.css'
 
 const barlow = Barlow({
@@ -66,7 +67,7 @@ export default function RootLayout({
     <html lang="en" className={`${barlow.variable} ${barlowCondensed.variable}`}>
       <body className="bg-brand-white text-brand-navy font-body">
         <AuthErrorCatcher />
-        {children}
+        <ReducedMotion>{children}</ReducedMotion>
       </body>
     </html>
   )

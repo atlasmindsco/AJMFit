@@ -669,3 +669,100 @@ overflow. 83 verifiers pass.
 This one is a judgement about the page's character rather than a defect
 repair, and it is entirely reversible: the rule lives in one file and two
 class names.
+
+---
+
+## Accessibility, and a score I had got wrong — 11 December 2026
+
+### The site said it respected reduced motion. It did not.
+
+`app/globals.css` has long carried a `@media (prefers-reduced-motion:
+reduce)` block zeroing animation and transition durations, with a comment
+stating that Framer Motion read the same query itself and that the
+components opted into it.
+
+Neither half was true, and **the comment is why nobody checked** — including
+me, in two earlier passes that scored this 2 of 2.
+
+From the library's own source, 11.18.2:
+
+```js
+this.shouldReduceMotion =
+    this.reducedMotionConfig === "never"
+        ? false                          // the default
+        : this.reducedMotionConfig === "always"
+            ? true
+            : prefersReducedMotion.current
+```
+
+With the default `"never"` it is hard-coded false and **never consults the
+preference at all**. Nothing in the repository had opted in: no
+`MotionConfig`, no `useReducedMotion`, anywhere. And Framer Motion animates
+by writing inline transforms from JavaScript, so a CSS rule about
+`transition-duration` could never have reached it — confirmed on the live
+page, which carries 25 elements with inline `transform`/`opacity` written
+by the library.
+
+Across the site that left 15 files, 20 `whileInView` entrances and 48
+`animate` props still moving for the one group the setting exists for.
+
+Fixed in `components/ui/ReducedMotion.tsx`: `<MotionConfig
+reducedMotion="user">` at the **root** layout, so the studio and trainer
+portal are covered by the same decision. Opacity still crossfades, which is
+the recommended behaviour — a fade carries no motion vector. For everyone
+who has not set the preference, nothing changes.
+
+`tools/verify-reduced-motion.ts` fails if the wrapper is unmounted, flipped
+to `"never"`, or deleted, and if the false claim returns to the CSS. All
+three regressions were put back and caught.
+
+**Not verified by observation.** This machine does not have reduced motion
+enabled and no browser available here can emulate the operating-system
+setting. The fault and the fix were both read from the library's source,
+not watched on a screen. That is weaker evidence than a measurement and is
+recorded here as such.
+
+### Safe-area insets: found, deliberately not fixed
+
+Measured on the served page: the viewport meta is
+`width=device-width, initial-scale=1` with **no `viewport-fit=cover`**, and
+`env(safe-area-inset-top)` and `env(safe-area-inset-bottom)` both resolve
+to `0px`. `viewport-fit=cover` is the switch that makes those values real.
+
+The consequence reaches past this site. `app/studio/layout.tsx` and
+`app/studio/programs/page.tsx` use `env(safe-area-inset-bottom)` in about
+ten places, including the padding that keeps the **client app's fixed
+bottom navigation clear of the iPhone home indicator**. With the gate shut,
+every one of those resolves to zero. That code has never done anything.
+
+**This one is Anthony's call, not mine.** Turning on `viewport-fit=cover`
+takes the app edge-to-edge on every notched phone, and the marketing
+navbar has no top inset to receive it. The result can only be judged on a
+real iPhone, which is not available here, and it would land on the app his
+clients have installed. Changing it blind on a live site is the kind of
+risky production change the brief reserves for his approval.
+
+Recorded, not acted on. Safe-area stays **0 of 1**.
+
+### The score was wrong, and it was wrong in my favour
+
+Accessibility was recorded as 5 / 7 in both earlier passes. Scored against
+the evidence rather than the comment:
+
+| Criterion | Points | Before | Now |
+|---|---|---|---|
+| ≤15% of tap targets under 24px | 2 | 2 (0% measured) | 2 |
+| `prefers-reduced-motion` honoured | 2 | **0 — the CSS never reached Framer Motion** | **2** |
+| Images carry alt text | 1 | 1 (14 images, 0 missing) | 1 |
+| Safe-area insets | 1 | 0 | 0 |
+| No horizontal overflow | 1 | 1 (measured) | 1 |
+| **Accessibility** | **7** | **4 / 7** | **6 / 7** |
+
+So the previous total of 86 / 100 was itself one point too generous: it had
+been **85 / 100**. With reduced motion genuinely handled it is now:
+
+**Marketing site: 87 / 100.**
+
+84 verifiers pass. The remaining 13 points: imagery 6 (waiting on new
+photographs), hierarchy 2 (progressive disclosure, refused on purpose),
+mobile 2, wording 2, safe-area 1 (above).

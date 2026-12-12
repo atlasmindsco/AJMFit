@@ -119,8 +119,24 @@ body {
  * Spinners are the deliberate exception. A loading spinner that stops
  * spinning reads as a frozen app, which is worse than the motion; it is
  * slowed instead, which keeps the "still working" signal without the
- * flicker. Framer Motion's own transforms are already handled: it reads
- * this same media query and the components here opt into that.
+ * flicker.
+ *
+ * WHAT THIS BLOCK DOES NOT DO, corrected 11 December 2026: it used to claim
+ * that Framer Motion read this same media query by itself, and that the
+ * components here opted into that. Neither half was true. (The claim is not
+ * repeated word for word here, because tools/verify-reduced-motion.ts
+ * searches for it, and a check should not have to tell a quotation from a
+ * relapse.) Framer Motion defaults to `reducedMotion: "never"` (11.18.2), and
+ * nothing in this repository had opted in. It animates by writing inline
+ * transforms from JavaScript, so the rules below — which are about CSS
+ * animation and transition duration — never reached it. Every entrance on
+ * the site still moved for anyone who had asked their system to stop it.
+ *
+ * That is now handled where it actually can be, in React:
+ * components/ui/ReducedMotion.tsx wraps the root layout in
+ * <MotionConfig reducedMotion="user">. The rules below still matter for
+ * everything animated in CSS. tools/verify-reduced-motion.ts fails if
+ * either half goes missing.
  */
 @media (prefers-reduced-motion: reduce) {
   *,
