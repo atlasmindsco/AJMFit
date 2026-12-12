@@ -1058,8 +1058,31 @@ and this does not add one. A share card is not in the rubric, and inventing
 a row for work I happen to have done is how scorecards start flattering the
 person holding them.
 
-86 verifiers pass. `verify-share-card.ts` fails the build if the card stops
+85 verifiers pass. `verify-share-card.ts` fails the build if the card stops
 being 1200x630, loses its fonts, starts fetching over the network, loses a
 file it reads, or if a hand-written `images:` entry starts overriding it
 again. Five regressions put back and caught — the fifth only after fixing
 the check itself, which had read `notfonts:` as `fonts:` and passed.
+
+### Seen, on the live site
+
+Fetched from `ajmfit.com` after the deploy, and looked at:
+
+```
+og:image      https://ajmfit.com/opengraph-image
+twitter:image https://ajmfit.com/opengraph-image   (the two agree again)
+HTTP 200   image/png   1200 x 630   242,136 bytes   0.34s
+```
+
+**2,750,174 bytes to 242,136 — ninety-one per cent smaller**, and the right
+shape, so nothing is cropped. The logo sits whole and centred, the headline
+is Barlow Condensed as the site's headings are, the tagline is Barlow. The
+word NEWSLETTER is gone from the business's face.
+
+So the Windows failure really was only Windows. That was reasoned from the
+stack trace before shipping and is now observed, which are different things,
+and the second one is the one that counts.
+
+One correction to the entry above: it said **86 verifiers**. There are
+**85** — 85 `verify-*.ts` on disk and 85 reported by the suite. Miscounted,
+in the same entry that argues against flattering numbers.
