@@ -532,3 +532,76 @@ What is left is not contrast, not navigation, and not consistency.
 are 10 of the 16 missing points. The first is waiting on Anthony's new
 photographs. The second is structural: four cards of equal weight and a
 page centred from top to bottom.
+
+---
+
+## Visual hierarchy, revisited — 11 December 2026
+
+Scored 8 / 12 in the first pass for two reasons: *"four stacked cards of
+equal weight in the problem section, and the page is centred throughout,
+flattening emphasis"* (2 of 4), and *"progressive disclosure barely used"*
+(2 of 4). Looking at the live page at 1280x900 found a third fault that
+neither sentence had named.
+
+### The orphan
+
+`Pricing` laid four plans into `lg:grid-cols-3`. Three plans filled the
+first row and **The Full Experience, the $697 plan, sat alone on a second
+row with two empty columns beside it.** The most expensive thing on the
+page, with the largest commitment behind it, read as an afterthought
+appended below the real choices.
+
+That is not a matter of taste. It is a grid of three holding four things.
+
+Now `md:grid-cols-2 2xl:grid-cols-4`: two by two at ordinary desktop
+widths, four across only above 1536px. `xl:grid-cols-4` was tried first and
+looked wrong at 1280 — the feature lines wrapped to three deep and the
+cards felt squeezed — which is the sort of thing only looking tells you.
+The ladder now reads left to right, top to bottom, cheapest to dearest,
+with the featured plan opening the second row.
+
+### The payoff was the smallest thing in the section
+
+`PainSection` lists four problems in heavy boxes at `text-xl md:text-2xl`,
+then answers all four with *"It's not about working harder, it's about
+working right."* — set at `text-lg` in a thin strip, `mt-6`, tucked
+directly under the grid.
+
+The one line in the section that is not a complaint was the least prominent
+element on it. The reader met the conclusion as a footnote to the setup.
+It is now `text-2xl md:text-3xl`, standing clear at `mt-10 md:mt-12`, so it
+reads as what the four cards arrive at rather than a fifth, quieter card.
+Spacing values are 40 and 48, both on the 4px grid the spacing score
+depends on.
+
+### What was deliberately NOT done
+
+**The four problem cards keep equal weight.** They are four alternative
+entry points — a reader recognises one of them and the other three are not
+for them. There is no "most important" card, and inventing a visual
+hierarchy among genuine peers would be false emphasis dressed as design.
+
+**No progressive disclosure was added, and the 2 points stay withheld.**
+The obvious candidate is the pricing cards' feature lists, and collapsing
+them would be the wrong trade: somebody comparing a $19.97 plan to a $697
+one needs both lists in front of them at once. Hiding the facts to score a
+criterion would make the page worse for the person reading it. The points
+are better left unearned than bought that way.
+
+### Scored
+
+| | Was | Now |
+|---|---|---|
+| One unambiguous primary action | 4 / 4 | 4 / 4 |
+| Most important information most prominent | 2 / 4 | **3 / 4** |
+| Secondary detail subordinate or disclosed | 2 / 4 | 2 / 4 |
+| **Visual hierarchy** | **8 / 12** | **9 / 12** |
+
+Three of four, not four. The original deduction named two faults and only
+one is fixed: the orphaned premium card and the buried payoff are gone,
+but **the page is still centred from top to bottom**, section after
+section, eyebrow over heading over content. That flattening is real and
+untouched, and fixing it is a question about the whole page's character
+rather than one section's layout.
+
+**Marketing site: 85 / 100.**

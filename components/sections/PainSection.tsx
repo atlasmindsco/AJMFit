@@ -98,9 +98,20 @@ export default function PainSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6, delay: 0.4 }}
-          className="mt-6 bg-brand-orange/10 border border-brand-orange/20 rounded-control p-8 text-center"
+          /* This line is the only thing in the section that is not a
+             complaint, and it was the smallest thing on it: four problem
+             cards at text-xl/2xl in heavy boxes, then the answer to all
+             four in a thin strip at text-lg. The reader met the payoff as
+             a footnote to the setup.
+
+             It is now the largest text in the section after the heading,
+             and it stands clear of the grid rather than tucked under it at
+             mt-6, so it reads as the conclusion the four cards arrive at
+             instead of a fifth, quieter card. Every value stays on the 4px
+             grid the spacing score depends on: 40, 48. */
+          className="mt-10 md:mt-12 bg-brand-orange/10 border border-brand-orange/20 rounded-control p-10 md:p-12 text-center"
         >
-          <p className="font-display font-bold text-lg md:text-xl uppercase tracking-wide text-brand-navy">
+          <p className="font-display font-bold text-2xl md:text-3xl uppercase tracking-wide leading-snug text-brand-navy">
             It&rsquo;s not about working harder, {' '}
             <span className="text-brand-orangefill">it&rsquo;s about working right.</span>
           </p>
