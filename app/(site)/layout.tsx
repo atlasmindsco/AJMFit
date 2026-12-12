@@ -1,3 +1,4 @@
+import SkipLink from '@/components/ui/SkipLink'
 import Navbar from '@/components/ui/Navbar'
 import Footer from '@/components/ui/Footer'
 import CustomCursor from '@/components/ui/CustomCursor'
@@ -34,9 +35,10 @@ export default function SiteLayout({
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteLd) }} />
+      <SkipLink />
       <CustomCursor />
       <Navbar />
-      <main>
+      <main id="main" tabIndex={-1} className="focus:outline-none">
         <CheckoutNotice />
         {children}
       </main>

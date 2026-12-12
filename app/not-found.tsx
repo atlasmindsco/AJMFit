@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import SkipLink from '@/components/ui/SkipLink'
 import Navbar from '@/components/ui/Navbar'
 import Footer from '@/components/ui/Footer'
 import Button from '@/components/ui/Button'
@@ -38,8 +39,9 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <>
+      <SkipLink />
       <Navbar />
-      <main>
+      <main id="main" tabIndex={-1} className="focus:outline-none">
         <section className="pt-[calc(2.25rem+5rem)]">
           <div className="max-w-4xl mx-auto px-6 lg:px-8 py-20 md:py-28">
             <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-orangefill">

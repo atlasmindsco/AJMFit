@@ -1319,3 +1319,47 @@ config and fails if any surface is left without a visible ring. Matching on
 syntax would have passed the old rule happily, because nothing was wrong
 with its syntax. Four regressions put back and caught, plus one fix to the
 check itself, which reported `-Infinity:1` when no ring existed.
+
+---
+
+## A skip link, on Anthony's approval — 12 December 2026
+
+Raised in the keyboard pass and deliberately left for him, because it is the
+only change in that batch that puts a new element on the page. He approved
+it.
+
+Before: no anchor to a fragment existed anywhere on the site. Somebody
+navigating by keyboard passed the logo, the nav links and the menu button
+before reaching a word of the page, and did it again on every page.
+
+Now: **Skip to content** is the first thing Tab reaches, invisible until
+focused, then a navy pill at the top left.
+
+### Confirmed by pressing the keys, not by reading the file
+
+| Step | Result |
+|---|---|
+| First focusable element in the document | `A "Skip to content" href=#main` |
+| One press of Tab | focused, visible, 166×46 at (12, 12), navy on white |
+| Enter | focus lands on `MAIN#main` |
+| Tab again | **FIND MY FITNESS PLAN** — not back in the header |
+
+That last row is the one that matters. A skip link whose target cannot hold
+focus scrolls the page and leaves focus where it was, so the next Tab
+returns to the header: it looks handled and does nothing. `<main>` carries
+`tabIndex={-1}` so focus actually lands there.
+
+The 404 page gets its own, because it mounts Navbar and Footer by hand
+rather than sitting inside the site layout.
+
+### Scored
+
+**No change. 90 / 100.** Focus order is not in the rubric either.
+
+88 verifiers pass. `verify-skip-link.ts` checks the three ways a skip link
+pretends to work: placed after the header so it skips nothing, a target that
+cannot take focus, and `sr-only` with no `focus:not-sr-only` so it stays
+hidden from the one person who is on it. Four regressions put back and
+caught. The fourth left `app/not-found.tsx` broken, because the backup path
+in my own test was wrong and Node resolved `/c/Users/...` as `C:\c\Users\...`;
+restored from git and re-applied.
