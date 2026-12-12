@@ -1,6 +1,7 @@
 import Navbar from '@/components/ui/Navbar'
 import Footer from '@/components/ui/Footer'
 import CustomCursor from '@/components/ui/CustomCursor'
+import CheckoutNotice from '@/components/ui/CheckoutNotice'
 import { SITE_URL } from '@/lib/blog'
 
 // Entity-level structured data, tells search + answer engines who AJM Fit is.
@@ -35,7 +36,10 @@ export default function SiteLayout({
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteLd) }} />
       <CustomCursor />
       <Navbar />
-      <main>{children}</main>
+      <main>
+        <CheckoutNotice />
+        {children}
+      </main>
       <Footer />
     </>
   )

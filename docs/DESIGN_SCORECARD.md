@@ -388,6 +388,16 @@ paying — is not in it.
    on a homepage selling physical transformation. This needs photographs
    that exist, not generated ones: section 8 of the brief forbids inventing
    demonstrations and section 18 forbids inventing results.
+
+   **This is waiting on Anthony, not on code.** On 11 December 2026 he said
+   the photographs sitting in `public/` are old and he is shooting new ones,
+   and that he does not want them used anywhere in the app. So they are not
+   used. `about-photo.jpg` remains on /about where it already was;
+   `pain-photo.png` and `chea-avatar.jpg` are referenced by nothing and
+   should stay that way until replacements exist. A section was built to
+   hold a coach photograph and then deleted rather than shipped with an
+   image he had rejected. Imagery stays 2 / 8 by his decision, which is the
+   correct reason for a low score to persist.
 2. **Visual hierarchy, 8 / 12.** Four cards of equal weight, a page centred
    from top to bottom. Structural, not cosmetic.
 3. **Navigation, unscored.** Measure checkout. It is the 15 points nobody
@@ -402,3 +412,82 @@ placeholder text in the first pass. Both are now guarded by source
 tripwires in `tools/verify-contrast.ts`, which reads the code rather than
 the pixels. **A state the instrument cannot enter has to be checked by
 reading, and that is now a rule rather than a lesson.**
+
+---
+
+## Navigation, finally scored — 11 December 2026
+
+The 15 points held back since the first pass, because checkout had never
+been looked at. Measured on ajmfit.com and in the source of the route
+behind it. **No test purchase was made and no Stripe session was created:**
+the paths were traced by reading the route and the rendered links, because
+hitting the endpoint writes a real session to a live account.
+
+### 5 pts — the main task is reachable in ≤2 interactions
+
+**Earned: 5.** The Blueprint, which 16 of 18 clients are on, is one tap from
+the homepage: `START NOW` on the pricing card links straight to
+`/api/stripe/checkout-blueprint?tier=blueprint`, which redirects to Stripe.
+No account, no application, no second page. Accelerator and Full Experience
+go to `/apply`, which is deliberate — they commit 4.4 and 11.1 coach-hours
+a month and are meant to be vetted.
+
+### 5 pts — labels unambiguous, no two screens contradict
+
+**Earned: 3 of 5.** Prices agree exactly across the homepage and
+`/work-with-me`: $19.97, $154, $249, $697. But the same product offers two
+different ways to buy depending on which page you are standing on:
+
+| | Homepage | /work-with-me |
+|---|---|---|
+| Blueprint | `START NOW` → Stripe | `START NOW` → Stripe |
+| **Momentum** | **`START NOW` → Stripe** | **`APPLY NOW` → /apply** |
+
+Momentum is in `TIERS_SELF_SERVE`, so the homepage is the one telling the
+truth and `/work-with-me` is out of date. A visitor who saw the homepage
+expects to buy it in one tap; on the programs page they are told to apply
+and wait. **Two points withheld, and this is a copy change for Anthony to
+make rather than one to make for him: it decides how a $154 plan is sold.**
+
+The `/work-with-me` Blueprint link is also the only checkout link that
+passes no `tier` at all, relying on the route's `?? 'blueprint'` default. It
+is correct today because it renders only inside `tier.name === 'The
+Blueprint'`, but the correctness lives in two files that do not know about
+each other.
+
+### 5 pts — back behaviour and state preserved
+
+**Earned: 5, with one fault found and fixed.** Back behaviour is ordinary
+browser navigation throughout and nothing traps it.
+
+The fault was not in going back, it was in arriving. The checkout route
+gives up in three places — an ungated tier, no live Stripe price, a session
+with no URL — and all three redirect to `/` or `/work-with-me` with
+`?checkout=unavailable`. **Nothing in the marketing site read that
+parameter.** The only `searchParams` reader in `app/(site)` was
+`blueprint/welcome`, reading `session_id`.
+
+So the whole failure was: press the button on a paid plan, the page
+reloads, the page looks completely normal, a word appears in the address
+bar that nobody will ever see. Not an error message — no message.
+
+`components/ui/CheckoutNotice.tsx` now renders it, mounted in the `(site)`
+layout rather than on either page, since the two redirect targets are
+different routes and the next one added would otherwise be silent again. It
+says nothing has been charged, which is true, and gives the coach's email.
+`tools/verify-silent-redirects.ts` fails if any API route ever again adds a
+query parameter on a redirect home that no component reads.
+
+### Navigation: 13 / 15
+
+**Marketing site: 82 / 100.** The denominator is finally 100.
+
+| | Was | Now |
+|---|---|---|
+| First pass, one page | 56 / 85 = 66% | |
+| Second pass, nine pages | 69 / 85 = 81% | |
+| Navigation added | | **82 / 100 = 82%** |
+
+The two points missing are a contradiction between two pages about how to
+buy one plan, and the person who should resolve it is the one who decides
+how that plan is sold.

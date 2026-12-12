@@ -1,8 +1,12 @@
 /**
  * The four memberships.
  *
- * `momentum` is new and is NOT yet on sale: no live Stripe price, nothing on
- * the marketing site. It exists here first on purpose. Tier is a union, and
+ * `momentum` was added here before it was sold anywhere, on purpose. That is
+ * no longer its state: it is in TIERS_ON_SALE and TIERS_SELF_SERVE below, and
+ * the homepage links straight to Stripe for it. Whether a LIVE Stripe price
+ * exists for it is not knowable from this file; if it does not, the checkout
+ * route redirects to `?checkout=unavailable`, which is now shown to the
+ * visitor rather than swallowed. Tier is a union, and
  * every map keyed by it is a `Record<Tier, …>`, so adding a member makes the
  * type checker name every place in the product that has to make a decision
  * about it — labels, scheduling, holds, the roster, the coach's client list.
