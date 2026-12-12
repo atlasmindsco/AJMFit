@@ -1086,3 +1086,63 @@ and the second one is the one that counts.
 One correction to the entry above: it said **86 verifiers**. There are
 **85** — 85 `verify-*.ts` on disk and 85 reported by the suite. Miscounted,
 in the same entry that argues against flattering numbers.
+
+---
+
+## Four pages told Google they were the homepage — 11 December 2026
+
+Read off the live site, one page at a time:
+
+| Page | Canonical it declared | Title it carried |
+|---|---|---|
+| `/` | `https://ajmfit.com` | AJM Fit, Personal Training That Counts |
+| `/about` | `https://ajmfit.com` | AJM Fit, Personal Training That Counts |
+| `/work-with-me` | `https://ajmfit.com` | AJM Fit, Personal Training That Counts |
+| `/apply` | `https://ajmfit.com` | AJM Fit, Personal Training That Counts |
+| `/find-my-plan` | `https://ajmfit.com` | AJM Fit, Personal Training That Counts |
+| `/blog` | `https://ajmfit.com/blog` | Blog, Brains & Gains \| AJM Fit |
+
+A canonical pointing somewhere else is a page asking not to be indexed as
+itself — it tells a search engine "the real version of me is over there."
+Four pages were asking that, **including the pricing page**. Somebody
+searching for what AJM Fit charges could not be shown the page that answers
+it, because that page had nominated the homepage in its place.
+
+And all four carried the site's own title, so even indexed they would have
+been one row repeated four times in a list of results.
+
+Only the blog, which sets its own metadata, escaped.
+
+### Why it happened, which is the interesting part
+
+Nobody made a mistake on those pages. The root layout sets
+`alternates: { canonical: '/' }`, every page inherits it, and all four are
+**client components** — which in Next cannot export metadata at all. So the
+fault was invisible from each page: there was nothing on any of them to be
+wrong. Each now has a small server layout beside it whose only job is to
+carry the page's identity.
+
+### Two more things the same look turned up
+
+**`/find-my-plan` was in no sitemap.** It is the homepage's primary call to
+action — the button reads *Find My Fitness Plan* — and the only page Google
+was never told about. Six URLs were listed; this was the seventh.
+
+**The pricing page said "Three tiers" above four plans.** Written when there
+were three, never revisited when Momentum arrived. It now reads *Four
+plans*, which is both true and the site's own word: the rest of the site
+stopped saying "tier" to customers earlier today.
+
+### Scored
+
+**No points.** None of this is in the rubric, which measures what a visitor
+sees once they arrive, not whether they can arrive. The total stays
+**90 / 100**. It is probably worth more to the business than the last ten
+points are.
+
+86 verifiers pass. `verify-page-identity.ts` is bidirectional, like
+verify-alignment: a new public page must be in the sitemap, or declare
+`robots: { index: false }`, or be listed with a reason. A page in none of
+those fails, so somebody has to decide. Six regressions put back and
+caught — the sixth only after fixing the check, which counted plans by line
+shape and so missed one added on a single line.

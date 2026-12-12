@@ -12,6 +12,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/about`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/blog`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
     { url: `${SITE_URL}/apply`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
+    // The homepage's primary call to action. It was in no sitemap until
+    // 11 Dec 2026, while every page also told Google it was the homepage.
+    { url: `${SITE_URL}/find-my-plan`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
   ]
 
   // Kit failure -> ship the static routes rather than failing the build/regen.

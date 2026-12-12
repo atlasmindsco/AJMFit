@@ -110,7 +110,7 @@ export default function WorkWithMePage() {
             Work With Me
           </h1>
           <p className="mt-6 text-brand-slate font-body text-lg max-w-2xl mx-auto leading-relaxed">
-            Three tiers. One standard. Every program is custom-built for your goals, your equipment, and your schedule.
+            Four plans. One standard. Every program is custom-built for your goals, your equipment, and your schedule.
           </p>
         </motion.div>
       </section>
