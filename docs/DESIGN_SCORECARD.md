@@ -1225,3 +1225,9 @@ and §18 puts billing changes behind his approval. Recorded here, raised with
 him, left alone.
 
 **No score change. 90 / 100.** 86 verifiers pass.
+
+### Decided: left as it is
+
+Anthony was shown this on 12 December 2026 and chose to leave the filter
+non-blocking. Junk rows are cheaper than a false positive turning a real
+buyer away. Recorded so it is not raised again as though it were new.
