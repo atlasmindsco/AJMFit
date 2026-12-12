@@ -605,3 +605,67 @@ untouched, and fixing it is a question about the whole page's character
 rather than one section's layout.
 
 **Marketing site: 85 / 100.**
+
+---
+
+## The centring — 11 December 2026
+
+The deduction that survived the last pass said the page was *"still centred
+from top to bottom, section after section"*. Looking at all seven sections
+at 1280x900 showed that sentence was half wrong, and acting on it as
+written would have damaged the page.
+
+**Five of the seven sections earn their centring.** The hero is a poster.
+The scripture is a pull quote. The testimonial is somebody speaking. The
+newsletter and the final call to action each ask for exactly one thing.
+Centring a single statement is correct. Left-aligning the page would have
+stripped its character to satisfy a line in a scorecard — the same trade
+refused over progressive disclosure, and refused again here.
+
+**Two sections did not earn it: the two you scan.** The problem cards and
+the pricing table each had a centred header sitting over left-aligned
+cards. The header and the content under it disagreed about where the
+section's left edge was. That is not a matter of taste either; it is one
+section pointing two ways at once.
+
+### The rule
+
+> A section that makes ONE statement is centred.
+> A section you scan and compare within is left-aligned, sharing its left
+> edge with the cards beneath it.
+
+`PainSection` and `Pricing` now follow it, headers and billing controls
+included. The page alternates: poster, scan, quote, scan, quote, ask, ask.
+The rhythm the first pass found missing is there, and it came from applying
+a rule rather than from rearranging things until they looked different.
+
+### The check defends it in both directions
+
+`tools/verify-alignment.ts` asserts the scanning headers are **not**
+centred **and** that the five statement sections **still are**. A check
+that only stopped centring from returning would leave the opposite drift
+open — somebody tidying up by left-aligning everything, which is precisely
+the mistake the rule exists to prevent. A new section in neither list also
+fails, so the rule has to be applied to it by a person rather than being
+quietly skipped. All three regressions were put back and caught.
+
+### Scored
+
+| | Was | Now |
+|---|---|---|
+| One unambiguous primary action | 4 / 4 | 4 / 4 |
+| Most important information most prominent | 3 / 4 | **4 / 4** |
+| Secondary detail subordinate or disclosed | 2 / 4 | 2 / 4 |
+| **Visual hierarchy** | **9 / 12** | **10 / 12** |
+
+The last 2 points are progressive disclosure, still deliberately unearned.
+Hiding pricing facts from somebody comparing $19.97 against $697 would buy
+the points and cost the reader.
+
+**Marketing site: 86 / 100.** Measured after the change at 375x812: 123
+nodes, zero contrast failures, zero undersized targets, no horizontal
+overflow. 83 verifiers pass.
+
+This one is a judgement about the page's character rather than a defect
+repair, and it is entirely reversible: the rule lives in one file and two
+class names.

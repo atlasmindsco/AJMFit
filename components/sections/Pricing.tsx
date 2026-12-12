@@ -111,7 +111,9 @@ export default function Pricing() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.6 }}
-          className="text-center mb-20"
+          /* A scanning section, so the header is left-aligned over the
+             cards it introduces. The rule is in tools/verify-alignment.ts. */
+          className="mb-20 max-w-3xl"
         >
           <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-bluefill">
             Invest In Yourself
@@ -129,7 +131,7 @@ export default function Pricing() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-40px' }}
           transition={{ duration: 0.5, delay: 0.1 }}
-          className="mb-14 flex flex-col items-center"
+          className="mb-14 flex flex-col items-start"
         >
           <p className="font-display font-semibold text-xs uppercase tracking-[0.25em] text-brand-slate mb-5">
             Payment Plans Available

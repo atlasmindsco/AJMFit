@@ -54,7 +54,13 @@ export default function PainSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="text-center mb-20"
+          /* This header was centred over four left-aligned cards: the
+             header said one thing about the section and the content
+             underneath said another. A section you SCAN is left-aligned; a
+             section that makes ONE statement stays centred. The whole rule,
+             and why five of this page's sections keep their centring, is in
+             tools/verify-alignment.ts. */
+          className="mb-20 max-w-3xl"
         >
           <span className="font-display font-semibold text-sm uppercase tracking-[0.3em] text-brand-orangefill">
             Sound Familiar?
