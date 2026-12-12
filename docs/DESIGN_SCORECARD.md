@@ -988,3 +988,78 @@ message. Three regressions put back and caught — including, first time
 round, two faults in the check itself: it read a sound
 `z.enum(['monthly','weekly'])` as the rotted list, and read the field name
 in `{errors.tier.message}` as a word on the screen.
+
+---
+
+## Every shared link advertised the mailing list — 11 December 2026
+
+Read off the live site, not the source. This is what `ajmfit.com` handed to
+WhatsApp, Instagram DMs, Facebook, iMessage and LinkedIn:
+
+```
+og:image     https://ajmfit.com/BandGnewsletter.png
+twitter:card summary_large_image
+```
+
+Then I looked at the file. It is a banner with the word **NEWSLETTER**
+across the middle in letters taller than the logo.
+
+So for a business that gets its clients through sharing, every shared link
+said *newsletter*. Not "personal training". Not a price. Not Anthony. The
+mailing list — which is the one thing on the site nobody pays for.
+
+Three faults in one asset:
+
+| | Was | Wanted |
+|---|---|---|
+| Says | NEWSLETTER | the business |
+| Shape | 1536x1024, 1.50:1 | 1.91:1, what platforms crop to |
+| Weight | **2.62 MB** | small enough to fetch before a preview gives up |
+
+The shape matters more than it sounds. Every platform crops to 1.91:1, so a
+1.50:1 image loses roughly a fifth off the top and bottom — including part
+of the logo.
+
+### Generated, not drawn
+
+`app/opengraph-image.tsx` builds the card at exactly 1200x630 from the brand
+tokens, the official logo untouched, and the site's own Barlow and Barlow
+Condensed. Nothing is cropped, there is no second binary to keep in step
+with the first, and it cannot drift from the colours because it reads them
+from the same place the site does.
+
+The fonts are now in the repo under `public/fonts/`, with their SIL Open
+Font Licence beside them.
+
+### What I could not do, and said so before shipping
+
+**I never saw this card before it went live.** `@vercel/og` cannot load on
+Windows at all. It reads its own bundled font with
+`fileURLToPath(join(import.meta.url, '../noto-sans...ttf'))` — `path.join`
+on a `file://` URL. On Linux that collapses to something `fileURLToPath`
+still accepts. On Windows it produces `.\file:\C:\Projects\AJM%20FIT\...`,
+throws `ERR_INVALID_URL`, and the route returns 500. It fails at module
+load, so passing fonts explicitly does not avoid it locally — though it is
+worth doing anyway, because it means the card never takes that code path on
+any platform, and gets the real typefaces rather than a generic one.
+
+Before shipping I checked one thing that mattered more than the pixels:
+**whether merely adding the file would switch the live card.** It does.
+Next's file convention beats a hand-written `openGraph.images`, so the route
+goes live the moment it exists. It also does *not* beat `twitter.images`,
+so for a few minutes the two platforms disagreed — og:image on the new card,
+twitter:image still on the banner. Both hand-written entries are gone now.
+
+### Scored
+
+**No points.** The imagery row stays at 2 / 8 and the total stays at
+90 / 100. Those 6 points are withheld for the homepage having two images,
+and this does not add one. A share card is not in the rubric, and inventing
+a row for work I happen to have done is how scorecards start flattering the
+person holding them.
+
+86 verifiers pass. `verify-share-card.ts` fails the build if the card stops
+being 1200x630, loses its fonts, starts fetching over the network, loses a
+file it reads, or if a hand-written `images:` entry starts overriding it
+again. Five regressions put back and caught — the fifth only after fixing
+the check itself, which had read `notfonts:` as `fonts:` and passed.

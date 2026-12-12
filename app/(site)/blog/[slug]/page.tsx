@@ -8,7 +8,10 @@ export const revalidate = 600
 
 type Params = { params: { slug: string } }
 
-const DEFAULT_OG = `${SITE_URL}/BandGnewsletter.png`
+// A post with no image of its own falls back to the site's generated share
+// card, not the newsletter banner: a post shared to WhatsApp used to advertise
+// the mailing list instead of the post. See app/opengraph-image.tsx.
+const DEFAULT_OG = `${SITE_URL}/opengraph-image`
 
 // Pre-render the known posts at build; new ones stream in via ISR.
 //

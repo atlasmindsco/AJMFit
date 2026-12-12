@@ -48,13 +48,14 @@ export const metadata: Metadata = {
     url: 'https://ajmfit.com',
     siteName: 'AJM Fit',
     type: 'website',
-    images: [{ url: '/BandGnewsletter.png' }],
+    // No images entry on purpose: app/opengraph-image.tsx generates the card.
+    // Next's file convention already wins here, but twitter.images below did
+    // NOT defer to it, so the two platforms disagreed. Both are now unset.
   },
   twitter: {
     card: 'summary_large_image',
     title: 'AJM Fit, Personal Training That Counts',
     description: "You're already showing up. Let's make it count.",
-    images: ['/BandGnewsletter.png'],
   },
 }
 
