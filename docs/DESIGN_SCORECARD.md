@@ -766,3 +766,85 @@ been **85 / 100**. With reduced motion genuinely handled it is now:
 84 verifiers pass. The remaining 13 points: imagery 6 (waiting on new
 photographs), hierarchy 2 (progressive disclosure, refused on purpose),
 mobile 2, wording 2, safe-area 1 (above).
+
+---
+
+## The two dead ends, and a deduction I had made up — 11 December 2026
+
+### A wrong address gave somebody nothing at all
+
+Measured on the live site. `ajmfit.com/this-page-does-not-exist` returned
+Next.js's stock page — "404 This page could not be found." — and, counted
+from the live DOM: **zero links, zero images, no navigation, no logo.**
+
+Somebody following an old link off Instagram, or mistyping an address,
+landed on a white page with no route back to the site and nothing telling
+them they were even in the right place. A thrown error gave the same
+nothing, because no error boundary existed anywhere in the app.
+
+Neither was a styling problem. Both were dead ends — and dead ends are
+invisible to everyone who already knows the URLs, which is everyone who
+builds a site and none of the people who arrive at it by accident.
+
+`app/not-found.tsx` now carries the site's own chrome and four real ways
+onward: the programs, home, the member login, and Anthony. It mounts the
+navbar and footer **by hand**, because the marketing layout does not wrap
+the root not-found page; without that it would have been the same dead end
+in better type.
+
+`app/error.tsx` deliberately does **not** mount that chrome. If the thing
+that threw lives in the shared components, rendering them again inside the
+fallback throws again and the boundary loops. It leads with *"Nothing has
+been charged and your account is fine"*, because the most alarming place to
+meet a broken page is straight after pressing a button that buys something.
+
+Both verified by observation: the 404 at a made-up address (27 nodes, 0
+contrast failures, 20 links where there had been 0), and the error page by
+making a route throw on purpose in development, watching it render at HTTP
+500, then deleting the route. **The throw was never committed** — `git
+status` confirmed clean before the commit.
+
+`tools/verify-dead-ends.ts` fails if either page is deleted, if the 404
+loses its navigation, or if the error page starts mounting the chrome that
+might be what threw. All three regressions put back and caught.
+
+### Mobile: the deduction was wrong, and it was wrong against the site
+
+The scorecard had withheld 2 points saying *"the sticky utility bar still
+takes the top strip."* Measured at 375x812 on the live site:
+
+| | Fixed chrome | Share of screen |
+|---|---|---|
+| Before any scroll | 116px | 14.3% |
+| After scrolling 40px | **80px** | **9.9%** |
+
+The bar is not sticky. `Navbar.tsx` collapses it to `h-0` once `scrollY >
+40`, and the navbar slides up to `top-0`. It occupies the strip only while
+you are looking at the hero, which is the one moment the strip is free.
+
+Checked the rest of that criterion rather than assuming: nine pages
+measured at the top of the viewport, nothing obscured by the chrome on any
+of them — `/about` and `/apply` start at 115px, and `elementFromPoint`
+plus a zoomed screenshot confirm the text paints clear of the navbar. There
+are no in-page anchors anywhere on the marketing site, so nothing can land
+underneath it that way either. The one real instance of this fault, the
+checkout notice, was found and fixed earlier in this phase.
+
+One-handed is **2 of 3**, not 3. The primary action in the mobile menu sits
+at 569px on an 812px screen, well inside the thumb zone, and every CTA is
+in the content flow — but the only way to move between pages is the toggle
+in the top-right corner, and that is a real reach on a phone this tall.
+Universal on the web is not the same as good.
+
+### Scored
+
+| | Was | Now | Why |
+|---|---|---|---|
+| Mobile | 8 / 10 | **9 / 10** | A correction, not an improvement: the bar collapses on scroll, so 2 points had been withheld for something measurement disproves. 1 still withheld for the corner reach |
+| Wording | 6 / 8 | **7 / 8** | The two largest empty states now say what to do next and who to ask. 1 still withheld: "Incorrect email or password." and "Could not set your password." state the problem and stop |
+
+**Marketing site: 89 / 100.** 85 verifiers pass.
+
+The remaining 11: imagery 6 (waiting on new photographs), hierarchy 2
+(progressive disclosure, refused on purpose), wording 1, safe-area 1
+(Anthony's call, recorded above), one-handed 1.
