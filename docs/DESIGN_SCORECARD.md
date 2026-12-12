@@ -1146,3 +1146,82 @@ verify-alignment: a new public page must be in the sitemap, or declare
 those fails, so somebody has to decide. Six regressions put back and
 caught — the sixth only after fixing the check, which counted plans by line
 shape and so missed one added on a single line.
+
+---
+
+## The bot filter does not filter — 12 December 2026
+
+Found by making the mistake it is supposed to prevent.
+
+### What I did
+
+A link sweep across the nine public pages collected 22 unique links and
+checked each one with `curl -L`. Two of those links were
+
+```
+/api/stripe/checkout-blueprint?tier=blueprint
+/api/stripe/checkout-blueprint?tier=momentum
+```
+
+the **Start Now** buttons on the pricing page. They are plain `<a href>`
+links to a live endpoint. Following them ran
+`stripe.checkout.sessions.create` against Anthony's **live** Stripe account,
+twice.
+
+**Nothing was charged and no account was created.** A Checkout Session is
+only the page a buyer lands on; the webhook that creates an account fires on
+`checkout.session.completed`, which never happened. The two sessions are
+unpaid and expire on their own. There are also two new rows in
+`checkout_attempts`, both labelled `looks_like_bot: true`.
+
+The cost is two junk rows and two expired sessions. The point is not the
+cost. I spent the whole of this audit refusing to touch live Stripe — I ran
+the application form against a deliberately invalid key for exactly this
+reason — and then walked into it with a blanket link checker that followed
+every href it found. A rule you only apply when you remember you are near
+the thing is not a rule.
+
+### What that exposed, which is the actual finding
+
+The route's own comment calls it "the bot filter". It is not one:
+
+```
+grep -n "looksLikeBot(" route.ts
+  32:function looksLikeBot(ua: string): boolean {
+  52:      looks_like_bot: looksLikeBot(ua),
+```
+
+Two hits. The definition, and one call — **inside the logging function.**
+Nothing refuses a request because of it. It writes a boolean into a table
+and serves the session anyway.
+
+`'curl'` is on its word list. So my requests were recognised as a robot,
+recorded as a robot, and given a live Stripe session regardless.
+
+This is the same fault this audit has been chasing all week in other
+clothes: **a check that is believed to be doing something, and is not.** The
+false `prefers-reduced-motion` comment was one. A verifier that passes when
+the thing it guards is deleted is another. This one is worse than both,
+because the route's comment names it as one of the three things that "make
+it safe", and a reader has no reason to doubt it.
+
+The route's own documentation is honest about the consequence, which makes
+the gap stranger still:
+
+> every one that follows this link mints a live Stripe session
+
+and
+
+> A stray hit just creates an unpaid Checkout Session that expires on its own.
+
+Both true. Both written by somebody who had thought about it. The filter was
+just never wired to anything.
+
+### Not fixed, deliberately
+
+Making it block is a change to the buy path, and a false positive there is a
+lost sale rather than a junk row. That trade is Anthony's to make, not mine,
+and §18 puts billing changes behind his approval. Recorded here, raised with
+him, left alone.
+
+**No score change. 90 / 100.** 86 verifiers pass.
