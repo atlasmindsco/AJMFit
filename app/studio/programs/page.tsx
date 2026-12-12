@@ -6152,8 +6152,8 @@ function WorkoutComplete({
           <Image
             src="/AJMfit-logo.png"
             alt="AJM Fit"
-            width={192}
-            height={64}
+            width={288}
+            height={192}
             className="h-16 w-auto mx-auto object-contain"
             priority
           />

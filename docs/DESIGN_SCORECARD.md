@@ -1363,3 +1363,75 @@ hidden from the one person who is on it. Four regressions put back and
 caught. The fourth left `app/not-found.tsx` broken, because the backup path
 in my own test was wrong and Node resolved `/c/Users/...` as `C:\c\Users\...`;
 restored from git and re-applied.
+
+---
+
+## The logo was never made big enough to exist — 12 December 2026
+
+Anthony noticed the logo on the new share card looked sharper than the logo
+on the site, and asked whether every logo could look like that, in the app
+and on a phone. He was right, and it was measurable.
+
+### What was happening
+
+Measured on the live site: the navbar logo renders in a 56px box. On a 3x
+phone that box needs **168 physical pixels**. It was being handed **64**.
+
+| | |
+|---|---|
+| On-screen size | 56 px |
+| Needed on a 3x phone | 168 px |
+| Actually delivered | 64 px |
+| **Sharpness** | **0.38** |
+
+A third of the pixels, upscaled by the browser. Soft, and visibly so when
+zoomed.
+
+Nothing was wrong with the CSS, and nothing was wrong with the source file
+— `AJMfit.png` is 1024x1024. The fault was in the declaration. Every
+`<Image>` on the site declared a width equal to its on-screen size:
+
+```tsx
+<Image src="/AJMfit.png" width={64} height={64} className="w-14 h-14" />
+```
+
+Next builds its srcset from that declared width, so the biggest file it ever
+generated was 2x. The pixels a 3x phone needed were never made. There was no
+way to recover them in the browser.
+
+Ten declarations were raised to 3x of their rendered size. The CSS classes
+still fix the on-screen size, so nothing moved, and a 1x screen still
+fetches the small file.
+
+| | Before | After |
+|---|---|---|
+| Navbar | 0.38 | **1.14** |
+| Footer | 0.67 | **1.00** |
+
+Four more were already correct, in the studio and trainer layouts.
+
+### A second fault, found on the way
+
+`app/studio/programs` declared **192x64** for `AJMfit-logo.png`, which is
+**520x346**. A 3:1 box for a 1.5:1 picture. `object-contain` did what it is
+supposed to and letterboxed the logo inside a box twice as wide as the
+artwork, so it drew at half the intended size with empty space either side.
+
+Nothing looked broken. It just looked small, and no sharpness check would
+ever have found it — the pixels were fine, the shape was wrong.
+
+### Scored
+
+**No change. 90 / 100.** Imagery stays 2/8, and the deduction there has
+always been about Anthony's own photographs, not the logo.
+
+89 verifiers pass. `verify-logo-sharpness.ts` reads each PNG's real
+dimensions out of its header and checks two things against every `<Image>`
+that uses it: that it is declared at 3x the size it renders at, and that the
+declared shape is the file's actual shape. The second rule is the one that
+catches the letterboxing. Four regressions put back and caught, including
+both original faults and a half-measure at 2x.
+
+Two images are sized by their parent rather than by a class, so their
+on-screen size is not in the file. The check reports them as unchecked
+rather than passing them quietly.

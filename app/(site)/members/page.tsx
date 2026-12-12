@@ -91,8 +91,8 @@ export default function MembersLogin() {
             <Image
               src="/AJMfit.png"
               alt="AJMFit"
-              width={80}
-              height={80}
+              width={240}
+              height={240}
               className="w-20 h-20 object-contain"
             />
           </Link>

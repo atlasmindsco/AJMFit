@@ -110,7 +110,7 @@ export default async function BlogIndex() {
                     <img src={featured.thumbnailUrl} alt="" className="relative rounded-control object-cover max-w-full" />
                   ) : (
                     <div className="relative text-center">
-                      <Image src="/AJMfit.png" alt="" width={80} height={80} className="w-20 h-20 object-contain mx-auto mb-4 drop-shadow-[0_6px_20px_rgba(0,0,0,0.4)]" />
+                      <Image src="/AJMfit.png" alt="" width={240} height={240} className="w-20 h-20 object-contain mx-auto mb-4 drop-shadow-[0_6px_20px_rgba(0,0,0,0.4)]" />
                       <div className="font-display font-bold text-xl uppercase tracking-[0.2em] text-white/90">Brains &amp; Gains</div>
                     </div>
                   )}

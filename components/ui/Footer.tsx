@@ -21,8 +21,8 @@ export default function Footer() {
               <Image
                 src="/AJMfit.png"
                 alt="AJMFit"
-                width={72}
-                height={72}
+                width={192}
+                height={192}
                 className="w-16 h-16 object-contain"
               />
             </Link>

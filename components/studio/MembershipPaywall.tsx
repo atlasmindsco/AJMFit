@@ -70,7 +70,7 @@ export default function MembershipPaywall() {
     <div className="min-h-screen bg-surface-base flex flex-col items-center justify-center px-6 py-16">
       <div className="w-full max-w-md text-center">
         <div className="flex items-center justify-center gap-2.5 mb-10">
-          <Image src="/AJMfit.png" alt="AJMFit" width={40} height={40} className="w-10 h-10 object-contain" />
+          <Image src="/AJMfit.png" alt="AJMFit" width={120} height={120} className="w-10 h-10 object-contain" />
           <span className="font-display font-bold text-white text-lg uppercase tracking-[0.15em]">AJM Fit</span>
         </div>
 

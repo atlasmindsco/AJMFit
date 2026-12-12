@@ -220,7 +220,7 @@ export default function SetupNutritionPage() {
       >
         <div className="flex justify-center mb-10">
           <Link href="/">
-            <Image src="/AJMfit.png" alt="AJMFit" width={80} height={80} className="w-20 h-20 object-contain" />
+            <Image src="/AJMfit.png" alt="AJMFit" width={240} height={240} className="w-20 h-20 object-contain" />
           </Link>
         </div>
 

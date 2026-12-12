@@ -147,7 +147,7 @@ export default function ClientMessagesPage() {
         {/* Header */}
         <div className="px-4 py-3 border-b border-brand-navy/[0.06] flex items-center gap-3 shrink-0">
           <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 bg-brand-navy">
-            <Image src="/AJMfit.png" alt="Coach Anthony" width={40} height={40} className="w-full h-full object-contain p-1" />
+            <Image src="/AJMfit.png" alt="Coach Anthony" width={120} height={120} className="w-full h-full object-contain p-1" />
           </div>
           <div className="flex-1">
             <h2 className="font-display font-bold text-heading text-brand-navy">Coach Anthony</h2>
@@ -174,7 +174,7 @@ export default function ClientMessagesPage() {
                 <div key={msg.id} className={`flex items-end gap-2 ${isClient ? 'flex-row-reverse' : 'flex-row'}`}>
                   {!isClient && (
                     <div className={`w-7 h-7 rounded-full overflow-hidden shrink-0 bg-brand-navy ${showAvatar ? 'visible' : 'invisible'}`}>
-                      <Image src="/AJMfit.png" alt="" width={28} height={28} className="w-full h-full object-contain p-0.5" />
+                      <Image src="/AJMfit.png" alt="" width={84} height={84} className="w-full h-full object-contain p-0.5" />
                     </div>
                   )}
                   <div className="max-w-[75%]">
