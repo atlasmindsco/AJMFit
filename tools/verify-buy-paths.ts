@@ -26,7 +26,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { TIERS_SELF_SERVE, TIER_LABELS } from '@/lib/stripe/catalog'
+import { TIERS_SELF_SERVE, TIERS_ON_SALE, TIER_LABELS } from '@/lib/stripe/catalog'
 
 let failed = 0
 const ok = (cond: boolean, label: string, extra = '') => {
@@ -112,6 +112,65 @@ for (const file of surfaces) {
     labelCompares.length === 0,
     `${file} decides nothing by comparing a plan's printed name`,
     labelCompares.join('  ') || 'no name comparisons',
+  )
+}
+
+/* AND THE APPLICATION FORM AGREES WITH BOTH
+ *
+ * The third place the same drift was hiding, found by filling the form in a
+ * browser rather than reading it. IntakeForm offered four plans and its zod
+ * schema allowed three: `z.enum(['blueprint','accelerator','full-experience'])`,
+ * typed out when Momentum did not exist. Choosing The Momentum and pressing
+ * Submit showed the customer, in red, under the plan they had just picked:
+ *
+ *   Invalid enum value. Expected 'blueprint' | 'accelerator' |
+ *   'full-experience', received 'momentum'
+ *
+ * A $154 application, blocked, with a programmer's error message as the
+ * explanation. Nothing failed, nothing was logged, and the form looked
+ * perfectly healthy to anybody who tested it with the default choice.
+ */
+console.log('\nAND THE APPLICATION FORM OFFERS WHAT THE CATALOG SELLS')
+{
+  const file = 'components/forms/IntakeForm.tsx'
+  const src = stripComments(readFileSync(file, 'utf8'))
+
+  /* Reported either way round, because the first version of this printed
+     "found a typed-out list" on a PASS — it was matching the perfectly
+     good z.enum(['monthly','weekly']) next door. */
+  const readsCatalog = /z\.enum\(\s*TIERS_ON_SALE/.test(src)
+  ok(
+    readsCatalog,
+    `${file} takes its allowed plans from the catalog`,
+    readsCatalog ? 'reads TIERS_ON_SALE' : 'the plan enum is typed out, which is what rotted last time',
+  )
+
+  /* And the radio buttons somebody actually picks from cover the same set,
+     so the drift cannot simply move to the other side of the form. */
+  const offered = [...src.matchAll(/value:\s*'([a-z-]+)'/g)].map((m) => m[1])
+  const missing = TIERS_ON_SALE.filter((t) => offered.indexOf(t) === -1)
+  ok(
+    missing.length === 0,
+    'and offers every one of them as a choice',
+    missing.length ? `not offered: ${missing.join(', ')}` : TIERS_ON_SALE.join(', '),
+  )
+
+  /* "Tier" is the word this codebase uses. The site says plan, and the
+     customer should never meet the internal one. */
+  const jargon: string[] = []
+  src.split('\n').forEach((line, i) => {
+    /* Text the customer READS, so no braces: `>{errors.tier.message}<` is a
+       field name in a JSX expression, not a word on the screen, and the
+       first version of this flagged it. */
+    if (/>[^<>{}]*\btiers?\b[^<>{}]*</i.test(line)) jargon.push(`${rel(file)}:${i + 1} heading`)
+    if (/(?:required_error|invalid_type_error|message):\s*'[^']*\btiers?\b/i.test(line)) {
+      jargon.push(`${rel(file)}:${i + 1} message`)
+    }
+  })
+  ok(
+    jargon.length === 0,
+    'and says "plan" to the customer, never the internal word',
+    jargon.join('  ') || 'no jargon in headings or messages',
   )
 }
 

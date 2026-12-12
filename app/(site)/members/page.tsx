@@ -50,7 +50,7 @@ export default function MembersLogin() {
     setLoading(false)
 
     if (signInError) {
-      setError('Incorrect email or password.')
+      setError('Incorrect email or password. Check for a typo, or choose Forgot Password below to set a new one.')
       return
     }
 

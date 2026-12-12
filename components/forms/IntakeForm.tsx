@@ -1,6 +1,6 @@
 'use client'
 
-import { TIER_PRICES, TIER_LABELS, TIERS_SELF_SERVE, type Tier } from '@/lib/stripe/catalog'
+import { TIER_PRICES, TIER_LABELS, TIERS_SELF_SERVE, TIERS_ON_SALE, type Tier } from '@/lib/stripe/catalog'
 import { TIER_EXPERIENCE } from '@/lib/tiers'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -25,8 +25,24 @@ const step2Schema = z.object({
 
 const step3Schema = z.object({
   availability: z.string().min(5, 'Share your availability'),
-  tier: z.enum(['blueprint', 'accelerator', 'full-experience'], {
-    required_error: 'Select a tier',
+  /* THIS LIST WAS TYPED OUT, AND SO IT ROTTED.
+     It said ['blueprint', 'accelerator', 'full-experience'] while the form
+     above offered four plans including The Momentum. Choosing Momentum and
+     pressing Submit showed the customer, in red, under the plan they had
+     just picked:
+
+       Invalid enum value. Expected 'blueprint' | 'accelerator' |
+       'full-experience', received 'momentum'
+
+     A programmer's error string, shown to somebody trying to buy a $154
+     plan, blocking the application entirely. Verified by filling the form
+     in a browser, not by reading it.
+
+     It is read from the catalog now, so a plan that goes on sale is
+     applicable for on the day it does. */
+  tier: z.enum(TIERS_ON_SALE as [Tier, ...Tier[]], {
+    required_error: 'Please choose a plan.',
+    invalid_type_error: 'Please choose a plan.',
   }),
   billingCycle: z.enum(['monthly', 'weekly']),
   referral: z.string().optional(),
@@ -341,7 +357,7 @@ export default function IntakeForm() {
               </div>
 
               <div>
-                <label className={labelBase}>Which tier interests you?</label>
+                <label className={labelBase}>Which plan interests you?</label>
 
                 {/* Billing cycle toggle */}
                 <div className="flex items-center justify-center gap-1 mb-4">

@@ -903,3 +903,88 @@ of these appears to be a picture of somebody else — removing a person's
 photograph is not a decision to make on an inference. Flagged for him.
 
 **Marketing site: 89 / 100.** 85 verifiers pass.
+
+---
+
+## The application form refused the plan it was offering — 11 December 2026
+
+Found by filling the form in a browser, which is the only way it could have
+been found. Reading the file would not have done it, and neither did two
+earlier passes over this same component.
+
+`/apply` offers four plans. Its validation schema allowed three:
+
+```ts
+tier: z.enum(['blueprint', 'accelerator', 'full-experience'], {
+  required_error: 'Select a tier',
+}),
+```
+
+Choosing **The Momentum** and pressing SUBMIT APPLICATION put this on the
+screen, in red, directly beneath the plan the customer had just picked:
+
+> Invalid enum value. Expected 'blueprint' | 'accelerator' |
+> 'full-experience', received 'momentum'
+
+A programmer's error message, shown to somebody applying for a **$154 a
+month** plan, with the form refusing to submit. Nothing threw, nothing was
+logged, and the form looked perfectly healthy to anybody who tested it with
+the default choice — which is everybody who has ever tested it.
+
+**This is the fourth instance of one fault.** A list of plans typed out by
+hand in a file that had never met the catalog. The homepage and
+`/work-with-me` disagreed; the checkout links leaned on a default; the
+submit handler compared `data.tier === 'blueprint'`; and this schema was
+written when Momentum did not exist. Each one was correct on the day it was
+written and rotted silently afterwards.
+
+The schema reads `TIERS_ON_SALE` now, so a plan that goes on sale can be
+applied for the day it does.
+
+### Verified, and what was deliberately not done
+
+The fix was confirmed the same way the fault was: filling the form again
+and submitting with Momentum selected. It navigated to
+`/api/stripe/checkout-blueprint?tier=momentum` — validation passed, and it
+routed to self-serve checkout naming the correct plan.
+
+**That run used a deliberately invalid Stripe key.** `.env.local` on this
+machine holds **live** Stripe credentials, and a successful submit would
+have created a real Checkout Session against Anthony's live account. The
+dev server was restarted with a junk key first, so the route could not
+reach Stripe: the log shows `StripeAuthenticationError: Invalid API Key`
+and **zero** session references. Nothing was created. The checkout page
+itself therefore remains unexercised, as it has all phase.
+
+### Wording, the rest of it
+
+| Was | Now |
+|---|---|
+| `Select a tier` | `Please choose a plan.` |
+| `Which tier interests you?` | `Which plan interests you?` |
+| `Incorrect email or password.` | `…Check for a typo, or choose Forgot Password below to set a new one.` |
+| `Could not set your password. The link may have expired.` | `…That link has probably expired or been used already. Go to the login page and choose Forgot Password for a fresh one.` |
+| `This link has expired. Please request a new one.` | `…Go to the login page and choose Forgot Password to get a fresh one.` |
+
+The login message still refuses to say **which** of the two was wrong. That
+is deliberate: telling somebody the email was right and the password wrong
+confirms an account exists to anybody who asks. It now names the control
+that fixes it without naming the fault.
+
+"Tier" was the codebase's own word leaking onto a customer's screen. The
+site says **plan** for the thing you buy and **program** for the training
+Anthony writes; the form now agrees.
+
+### Scored
+
+| | Was | Now |
+|---|---|---|
+| Wording | 7 / 8 | **8 / 8** |
+
+**Marketing site: 90 / 100.** 85 verifiers pass. `verify-buy-paths` now
+also fails if the form's schema stops reading the catalog, if a plan on
+sale is not offered, or if the internal word returns to a heading or a
+message. Three regressions put back and caught — including, first time
+round, two faults in the check itself: it read a sound
+`z.enum(['monthly','weekly'])` as the rotted list, and read the field name
+in `{errors.tier.message}` as a word on the screen.

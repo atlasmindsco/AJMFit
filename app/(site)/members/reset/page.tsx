@@ -26,7 +26,7 @@ export default function SetPasswordPage() {
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       if (!data.user) {
-        setError('This link has expired. Please request a new one.')
+        setError('This link has expired or was already used. Go to the login page and choose Forgot Password to get a fresh one.')
       }
       setReady(true)
     })
@@ -52,7 +52,7 @@ export default function SetPasswordPage() {
     setLoading(false)
 
     if (updateError) {
-      setError('Could not set your password. The link may have expired.')
+      setError('Could not set your password. That link has probably expired or been used already. Go to the login page and choose Forgot Password for a fresh one.')
       return
     }
 
