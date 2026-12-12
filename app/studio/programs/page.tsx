@@ -2105,7 +2105,16 @@ export default function ProgramsPage() {
   }, [activeWorkoutStartedAt])
 
   const selectedExerciseData = selected?.exercises.find((e) => e.name === selectedExercise) ?? null
-  const selectedExerciseDB = selectedExercise ? matchedExercises.get(selectedExercise) ?? null : null
+  /* The program stores the original exercise name, so selectedExerciseData
+     must be found by that. What the client is actually performing may be a
+     swap, so the library entry -- muscles, equipment, level -- follows the
+     swapped name. Same state, two different questions of it. */
+  const selectedSwapped = selectedExercise
+    ? swappedExercises[`${selectedDay}-${selectedExercise}`] ?? selectedExercise
+    : null
+  const selectedExerciseDB = selectedSwapped
+    ? matchedExercises.get(selectedSwapped) ?? matchedExercises.get(selectedExercise!) ?? null
+    : null
 
   // Nothing is rendered until we know what this client's program actually is.
   if (loading) {
@@ -3087,7 +3096,13 @@ export default function ProgramsPage() {
                           const displayName = swappedExercises[swapKey] ?? exercise.name
                           const isSwapped = displayName !== exercise.name
                           const alternatives = getAlternatives(exercise.name)
-                          const dbMatch = matchedExercises.get(exercise.name) ?? null
+                          /* Look this up by the name on screen. Swapping Barbell Bench for
+                             Dumbbell Press and still reading the barbell's row is how the
+                             demonstration, the equipment, the muscles and the hold flag all
+                             stayed on the old exercise. Falls back to the original when the
+                             swap is not in the library. */
+                          const dbMatch =
+                            matchedExercises.get(displayName) ?? matchedExercises.get(exercise.name) ?? null
                           // In a running session the one exercise on screen is
                           // always open: there is nothing to collapse it to.
                           // isOpen is worked out below, once currentLogs exists.
@@ -3135,7 +3150,10 @@ export default function ProgramsPage() {
                           // timed to the check above, which would collapse
                           // three planks into one stopwatch. A hold keeps its
                           // set rows and swaps the rep box for seconds.
-                          const hold = isHold(matchedExercises.get(exercise.name) ?? null)
+                          /* Whether this is a timed hold decides which logging controls appear,
+                             so reading it off the old exercise offers the wrong input entirely:
+                             seconds where reps belong. */
+                          const hold = isHold(dbMatch)
                           const timed = isTimedPrescription(exercise.reps) && !hold
                           // Sprints, jumps and throws are prescribed in reps, so
                           // they reach the set grid and get asked how much weight
@@ -3438,7 +3456,7 @@ export default function ProgramsPage() {
                                   <div className="flex items-center gap-1.5 shrink-0">
                                     {dbMatch && (
                                       <button
-                                        onClick={() => setDemoFor(exercise.name)}
+                                        onClick={() => setDemoFor(displayName)}
                                         className="w-9 h-9 rounded-control bg-white/[0.06] flex items-center justify-center text-ink-2 hover:text-white hover:bg-white/[0.10] active:scale-95 transition-all duration-150"
                                         aria-label="How to do this exercise"
                                       >

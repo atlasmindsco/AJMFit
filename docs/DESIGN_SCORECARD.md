@@ -1677,3 +1677,73 @@ skipping it quietly.
 **No change. 90 / 100.** The rubric scores the marketing site. Nothing in it
 covers the app, which is why 23 screens could sit unmeasured through a
 90-point score — the clearest gap in the rubric this phase has found.
+
+---
+
+## Swapping an exercise left the old one behind — 12 December 2026
+
+Anthony reported it: swap an exercise and the demonstration stays on the
+exercise you just replaced.
+
+He had found one symptom of four. In the workout row the swapped name was
+displayed, but four separate lookups still read the library by the
+**original** name:
+
+| | |
+|---|---|
+| The demonstration sheet | what he saw |
+| Equipment, level, type | wrong exercise's setup |
+| Target muscles and MuscleMap | wrong muscles |
+| **`isHold`** | **asks for seconds where reps belong** |
+
+That last one is not cosmetic. `isHold` decides which logging controls
+appear. Swap a plank for a crunch and the app asks you to log the wrong
+unit — a data problem, not a visual one.
+
+```tsx
+const displayName = swappedExercises[swapKey] ?? exercise.name   // shown
+const dbMatch = matchedExercises.get(exercise.name) ?? null      // read
+```
+
+The row said one thing and looked up another.
+
+### The rule is not "always use the swapped name"
+
+Two things legitimately need the original, and changing them would be worse
+than the bug:
+
+- `swappedExercises` is **keyed** by the original name. `setSwapFor` must
+  pass the original or a swap cannot be found, changed or undone.
+- The program stores sets and reps against the original name, so
+  `selectedExerciseData` must be found by it.
+
+So the detail view keeps the original in state and resolves the *library*
+lookup through the swap — one piece of state, two different questions of it.
+The row's `dbMatch` prefers the swapped name and falls back to the original
+when a swap is not in the library.
+
+### Two faults in my own check
+
+**It passed the bug.** The first version walked braces from the `displayName`
+line to find the enclosing `.map`. JSX is full of self-closing `{...}`, so
+the walk ended about four lines in and searched almost nothing. Both
+regressions it existed to catch came back clean. The brace walk is gone; it
+searches the file, and the patterns are unambiguous here.
+
+**It printed its labels backwards.** `ok  the demonstration opens on the
+original exercise` — which is the bug, reported as a pass. Labels now say
+what should be true. It also printed failure detail on passing lines, which
+is how `ok  the swap is keyed by the original name — no setSwapFor found`
+got printed and read past.
+
+### Scored
+
+**No change. 90 / 100.** The rubric scores the marketing site; this is the
+app. Four regressions caught, including the opposite direction — a check
+that only said "never use the original name" would pass a build where
+swapping had silently stopped working.
+
+92 verifiers pass.
+
+**Not verified by swapping.** The workout screen is behind a login. The
+lookups and the swap map were read end to end; the button was not pressed.
