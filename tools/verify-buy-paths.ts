@@ -31,7 +31,7 @@ import { TIERS_SELF_SERVE, TIERS_ON_SALE, TIER_LABELS } from '@/lib/stripe/catal
 let failed = 0
 const ok = (cond: boolean, label: string, extra = '') => {
   if (!cond) failed++
-  console.log(`${cond ? '  ok  ' : ' FAIL '} ${label}${extra ? '  — ' + extra : ''}`)
+  console.log(`${cond ? '  ok  ' : ' FAIL '} ${label}${!cond && extra ? '  — ' + extra : ''}`)
 }
 
 const walk = (dir: string): string[] => {
@@ -171,6 +171,94 @@ console.log('\nAND THE APPLICATION FORM OFFERS WHAT THE CATALOG SELLS')
     jargon.length === 0,
     'and says "plan" to the customer, never the internal word',
     jargon.join('  ') || 'no jargon in headings or messages',
+  )
+}
+
+/* ---------------------------------------------------------------------------
+ * EVERY LAYER THAT VALIDATES A PLAN, NOT JUST THE ONE
+ *
+ * The Momentum went on sale. THREE layers check the plan a person picks:
+ * the form, the API route behind it, and a CHECK constraint in Postgres.
+ * Only the form was updated, and this check could not see the other two:
+ * `allFiles` above deliberately filters out /api/, and nothing here read
+ * supabase/migrations at all.
+ *
+ * So this file passed, for months, on a product where choosing The Momentum
+ * on the application form returned 422 and told the customer to check
+ * answers that were perfectly correct. The bug it was written to catch had
+ * simply moved one layer down, into the blind spot.
+ *
+ * A check that covers one of three layers reports the health of one third of
+ * the thing. These cover the rest.
+ * ------------------------------------------------------------------------ */
+
+console.log('\nEVERY LAYER ALLOWS EVERY PLAN THAT IS ON SALE')
+
+{
+  /* 1. The API route behind the form. */
+  const file = 'app/api/apply/route.ts'
+  const src = stripComments(readFileSync(file, 'utf8'))
+  const readsCatalog = /z\.enum\(\s*TIERS_ON_SALE/.test(src)
+  ok(
+    readsCatalog,
+    `${file} takes its allowed plans from the catalog`,
+    readsCatalog ? '' : 'the plan enum is typed out here, which is the layer that was missed last time',
+  )
+
+  /* 2. No route anywhere types out a plan list that is missing one. */
+  const apiFiles = walk('app').filter((f) => rel(f).includes('/api/'))
+  const stale: string[] = []
+  for (const f of apiFiles) {
+    const body = stripComments(readFileSync(f, 'utf8'))
+    for (const m of body.matchAll(/z\.enum\(\s*\[([^\]]*)\]/g)) {
+      const items = [...m[1].matchAll(/'([a-z-]+)'/g)].map((x) => x[1])
+      /* Only a list that is TRYING to be the plan list: it names at least one
+         plan and is not some unrelated enum like ['monthly','weekly']. */
+      if (!items.some((i) => TIERS_ON_SALE.indexOf(i as never) !== -1)) continue
+      const missing = TIERS_ON_SALE.filter((t) => items.indexOf(t) === -1)
+      if (missing.length) stale.push(`${rel(f)} omits ${missing.join(', ')}`)
+    }
+  }
+  ok(stale.length === 0, 'and no API route types out a plan list that is missing one', stale.join('  '))
+
+  /* 3. Postgres. The last migration to define the constraint wins, so they are
+   *    read in filename order and the final word is the one checked. */
+  const migDir = 'supabase/migrations'
+  const migs = readdirSync(migDir).filter((f) => f.endsWith('.sql')).sort()
+  let listed: string[] | null = null
+  let from = ''
+  for (const f of migs) {
+    const sql = readFileSync(join(migDir, f), 'utf8')
+    for (const m of sql.matchAll(/tier\s+in\s*\(([^)]*)\)/gi)) {
+      listed = [...m[1].matchAll(/'([a-z-]+)'/g)].map((x) => x[1])
+      from = f
+    }
+  }
+  ok(listed !== null, 'the applications table has a plan constraint to check', listed ? '' : 'no tier CHECK found in any migration')
+  if (listed) {
+    const missing = TIERS_ON_SALE.filter((t) => listed!.indexOf(t) === -1)
+    ok(
+      missing.length === 0,
+      `and Postgres accepts every plan on sale (per ${from})`,
+      missing.length
+        ? `the constraint rejects: ${missing.join(', ')} — an application for it fails AFTER the users row is written`
+        : '',
+    )
+  }
+
+  /* 4. The hand-written database types, which are what the insert is checked
+   *    against at compile time. */
+  const types = readFileSync('types/supabase.ts', 'utf8')
+  const unions = [...types.matchAll(/tier:\s*((?:'[a-z-]+'\s*\|\s*)*'[a-z-]+')/g)].map((m) =>
+    [...m[1].matchAll(/'([a-z-]+)'/g)].map((x) => x[1]),
+  )
+  const badUnion = unions
+    .map((u) => TIERS_ON_SALE.filter((t) => u.indexOf(t) === -1))
+    .filter((miss) => miss.length)
+  ok(
+    unions.length > 0 && badUnion.length === 0,
+    'and the database types know about every plan',
+    unions.length === 0 ? 'no tier union found in types/supabase.ts' : `missing: ${badUnion[0]?.join(', ')}`,
   )
 }
 

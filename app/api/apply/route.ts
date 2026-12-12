@@ -7,7 +7,7 @@ import { sendMail, applicationNotificationHTML } from '@/lib/email'
    string> — so unlike the other copies it produced no type error when a plan
    was added, and an applicant on the new plan would have been emailed
    "undefined" as the thing they had just applied for. One source now. */
-import { TIER_LABELS } from '@/lib/stripe/catalog'
+import { TIER_LABELS, TIERS_ON_SALE, type Tier } from '@/lib/stripe/catalog'
 const COACH_EMAIL = 'anthony@ajmfit.com'
 
 /**
@@ -25,7 +25,19 @@ const bodySchema = z.object({
   equipment: z.array(z.string()).min(1),
   healthLimitations: z.string().optional().nullable(),
   availability: z.string().min(5),
-  tier: z.enum(['blueprint', 'accelerator', 'full-experience']),
+  /* TYPED OUT, AND SO IT ROTTED -- the same way the identical list in
+     IntakeForm did, and it was missed when that one was fixed. The form
+     offered four plans and read TIERS_ON_SALE; this schema still allowed
+     three. Choosing The Momentum passed validation in the browser and was
+     then rejected here with 422 "Please check your answers and try again."
+     Nothing was wrong with their answers, and no answer would have worked:
+     a $154/month plan with an application form that could not be submitted.
+
+     Read from the catalog, so a plan that goes on sale is applicable for on
+     the day it does. The matching CHECK constraint on public.applications
+     is 20261212_applications_allow_momentum.sql, and verify-buy-paths now
+     reads all three layers rather than only the form. */
+  tier: z.enum(TIERS_ON_SALE as [Tier, ...Tier[]]),
   billingCycle: z.enum(['monthly', 'weekly']),
   referral: z.string().optional().nullable(),
 })

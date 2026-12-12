@@ -189,7 +189,7 @@ export interface Database {
           equipment: string[]
           health_limitations: string | null
           availability: string
-          tier: 'blueprint' | 'accelerator' | 'full-experience'
+          tier: 'blueprint' | 'momentum' | 'accelerator' | 'full-experience'
           billing_cycle: 'monthly' | 'weekly'
           referral: string | null
           status: 'pending' | 'reviewing' | 'accepted' | 'declined'
@@ -205,7 +205,7 @@ export interface Database {
           equipment: string[]
           health_limitations?: string | null
           availability: string
-          tier: 'blueprint' | 'accelerator' | 'full-experience'
+          tier: 'blueprint' | 'momentum' | 'accelerator' | 'full-experience'
           billing_cycle: 'monthly' | 'weekly'
           referral?: string | null
           status?: 'pending' | 'reviewing' | 'accepted' | 'declined'
