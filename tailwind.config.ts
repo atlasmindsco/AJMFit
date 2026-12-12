@@ -136,6 +136,11 @@ const config: Config = {
         state: {
           success: '#22C55E',
           warning: '#F59E0B',
+          /* The deeper stop of the warning gradient, on the client-status
+             badge in the trainer portal. Same relationship as
+             orange/orangedark. It is the exact value that badge already
+             carried as stock amber-600, so this is a rename, not a restyle. */
+          warningdeep: '#D97706',
           danger: '#EF4444',
           /* Danger as TEXT on a light surface, which `danger` itself cannot
              do. #EF4444 was chosen to be a fill or an icon and is fine at

@@ -302,7 +302,7 @@ export default function ClientsPage() {
                           client.status === 'active'
                             ? 'bg-gradient-to-br from-brand-orange to-brand-orangedark'
                             : client.status === 'pending'
-                            ? 'bg-gradient-to-br from-amber-500 to-amber-600'
+                            ? 'bg-gradient-to-br from-state-warning to-state-warningdeep'
                             : 'bg-white/[0.06]'
                         }`}
                       >

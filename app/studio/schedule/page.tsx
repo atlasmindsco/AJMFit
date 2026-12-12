@@ -230,7 +230,7 @@ export default function SchedulePage() {
                     href={s.join_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-label font-body font-semibold text-brand-orange hover:text-[#ff7d2e] transition-colors"
+                    className="text-label font-body font-semibold text-brand-orange hover:text-brand-orange transition-colors"
                   >
                     Join →
                   </a>

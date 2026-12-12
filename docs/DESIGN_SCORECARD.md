@@ -1571,3 +1571,109 @@ The two checkout buttons were **not** pressed. They go to the live Stripe
 endpoint, and pressing one is what created two real Checkout Sessions
 earlier in this sweep. Everything up to the button is verified; the button
 itself stays untested until the test keys are in place.
+
+---
+
+## Direction B: the food screen finally went dark — 12 December 2026
+
+Anthony asked why the app redesign he chose had never gone through. I told
+him nothing had been built. **That was wrong, and it was wrong in the way I
+keep warning about: I measured the wrong thing.**
+
+I grepped for `bg-white` across the app, counted 267, and concluded the app
+was light. Most of those are `bg-white/[0.06]` — a translucent white over
+near-black, which is the standard way to draw a faint panel on a dark
+surface. I counted the dark-mode idiom as evidence of light mode.
+
+### What was actually true
+
+The app was already dark, and had been. `:root` sets `--studio-bg: #111111`
+and `--ink: rgba(255,255,255,0.95)`; the shell is `bg-surface-base`; the six
+hand-written near-blacks had already been consolidated into
+`surface.base / raised / overlay`. Twenty screens were dark and correct.
+
+What had **not** been done was the single thing Direction B named as the
+work:
+
+> **The trade:** the Food screen has to go dark. That is real work, and it is
+> the work that closes the worst structural fault in the product.
+
+`studio/nutrition` (19 white surfaces, 0 dark) and `studio/setup-nutrition`
+(13 light, 0 dark) were untouched. A client went from a near-black training
+screen to a white food screen inside one app, which is exactly the fault
+Direction B existed to close.
+
+So: not "nothing was built". Roughly 80% built, with the hardest 20% — the
+part the document itself flagged — left undone. The commit that *was* named
+"Direction B" only did item 1 of the "do this regardless" list, which is
+what made it look finished in the log.
+
+### What changed
+
+**265 class replacements across three screens**, plus the strays.
+
+| | |
+|---|---|
+| `studio/nutrition` | 1,523 lines — fully converted |
+| `studio/setup-nutrition` | 602 lines — fully converted |
+| `studio/messages` | white card and incoming bubble |
+| `studio/schedule`, `luffy/clients` | raw hex and stock hues |
+
+The mapping came from the twenty screens that were **already** dark, not
+from the direction document. Where the two disagree — the document specifies
+a white primary button, the app ships `bg-brand-orangefill` — the working
+app won. Twenty consistent screens beat a document, and consistency is the
+entire point of the exercise.
+
+### Four mistakes caught on the way, by looking rather than assuming
+
+1. **`bg-white` nearly ate the translucent overlays.** A blanket replace
+   would have turned `bg-white/[0.10]` into `bg-surface-raised/[0.10]`,
+   which means nothing. Caught before running; the script parks them.
+2. **Navy → orange was too broad.** Six of the converted `bg-brand-navy`
+   were translucent *neutral tints*, not buttons. Orange-tinting them makes
+   a plain row look highlighted. Reverted to white tints.
+3. **Two "navy buttons" were logo backdrops.** The avatar circles in
+   messages hold the AJM mark. They became `bg-surface-raised`.
+4. **Three `bg-white` are toggle knobs and are correct.** A white knob on a
+   dark switch is right. Converting them would have been the wrong fix.
+
+And one fault I introduced and then caught: converting the amber status
+badge to `to-state-warningdeep`, **the token add silently failed on an
+indentation mismatch while the class change succeeded.** Every check still
+passed — the hue was no longer stock, the typecheck was clean — and the
+gradient had quietly lost a stop. A class naming a token that does not exist
+produces no CSS at all. That is now its own check.
+
+### Measured
+
+Contrast is computed from the stylesheet's own values, not asserted:
+
+| | base `#111111` | raised `#1C1C1C` |
+|---|---|---|
+| `ink` | 17.02:1 | 15.49:1 |
+| `ink-2` | 11.64:1 | 10.72:1 |
+| `ink-3` | 7.67:1 | 7.25:1 |
+| `ink-4` | 5.33:1 | 5.20:1 |
+
+79 of 79 pages build. 91 verifiers pass.
+
+### What I have NOT done
+
+**I have not seen these screens.** They are behind a login and I will not use
+Anthony's password. Everything above is the palette and arithmetic, which a
+static check can do honestly. Whether the food screen *looks* right — spacing,
+emphasis, whether a chart or an icon now disappears into the background — is
+unverified, and I am not going to claim otherwise. It needs either a test
+client account or Anthony opening it.
+
+`app/luffy/brief` was left light on purpose: a confidential pricing report
+dated April 2026. It is a document, not a product surface, and restyling a
+dated record was not mine to do unasked. The check lists it rather than
+skipping it quietly.
+
+### Scored
+
+**No change. 90 / 100.** The rubric scores the marketing site. Nothing in it
+covers the app, which is why 23 screens could sit unmeasured through a
+90-point score — the clearest gap in the rubric this phase has found.
