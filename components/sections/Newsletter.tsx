@@ -77,6 +77,7 @@ export default function Newsletter() {
               <input
                 type="text"
                 required
+                aria-label="First name"
                 placeholder="First name"
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
@@ -85,6 +86,7 @@ export default function Newsletter() {
               <input
                 type="email"
                 required
+                aria-label="Email address"
                 placeholder="your@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}

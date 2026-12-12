@@ -1231,3 +1231,91 @@ him, left alone.
 Anthony was shown this on 12 December 2026 and chose to leave the filter
 non-blocking. Junk rows are cheaper than a false positive turning a real
 buyer away. Recorded so it is not raised again as though it were new.
+
+---
+
+## Tabbing onto the main button showed nothing — 12 December 2026
+
+### A probe that lied, first
+
+My first pass reported **27 of 31 focusable elements have no focus ring**.
+That was wrong, and worth recording because of how it was wrong: the probe
+called `element.focus()` in a loop and read the computed style. Programmatic
+focus does not satisfy `:focus-visible`, so every rule hanging off it was
+absent, and the probe read that absence as a missing ring.
+
+Pressing Tab for real and looking at the screen disproved it in one step.
+A measurement taken the way nobody uses the product measures nothing.
+
+### What was actually wrong
+
+The rule was real and deliberate:
+
+```css
+*:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+```
+
+One colour. Measured against the surfaces it lands on:
+
+| Surface | | Ring contrast |
+|---|---|---|
+| White | `#FFFFFF` | 4.21:1 |
+| Navy | `#1B2D50` | 3.46:1 |
+| **Orange button fill** | `#C2410C` | **1.31:1** |
+
+Four elements sit on that orange, and they are not minor: **FIND MY FITNESS
+PLAN**, **GET STARTED**, **APPLY FOR COACHING**, **SUBSCRIBE**. The primary
+call to action on four surfaces. Somebody navigating by keyboard could land
+on the main button of the homepage and have no way to tell.
+
+No single colour clears 3:1 against white and navy and orange. That is
+arithmetic, not tuning — the surfaces are too far apart. So the ring is two
+rings, a white inner and a navy outer, and whichever surface is behind it,
+one of them stands against it.
+
+| Surface | Before | After |
+|---|---|---|
+| White | 4.21:1 | **13.66:1** |
+| Off-white | 3.93:1 | **12.61:1** |
+| Navy | 3.46:1 | **13.66:1** |
+| Navy deep | 2.84:1 | **16.76:1** |
+| **Orange button fill** | **1.31:1** | **5.18:1** |
+| Orange | 1.55:1 | **4.60:1** |
+
+Measured in a browser, then looked at: tabbing to FIND MY FITNESS PLAN now
+draws a white line around the button with a navy line outside it, plainly
+visible against the orange.
+
+The transparent outline is kept on purpose. Windows High Contrast Mode
+discards `box-shadow` and repaints outlines, so a ring made only of shadow
+disappears exactly where it matters most.
+
+### Two smaller things from the same pass
+
+**The newsletter fields had no name but their placeholder.** "First name"
+and "your@email.com" were the only thing identifying them, and a placeholder
+disappears the moment somebody types. Both now carry an `aria-label`.
+
+**There is no skip link.** Every page makes a keyboard user tab through the
+whole header before reaching anything. Noted, not added: it is the one
+change here that puts a new visible element on the page, so it is Anthony's
+to approve rather than mine to slip in.
+
+### Scored
+
+| | Was | Now |
+|---|---|---|
+| Accessibility | 6 / 7 | 6 / 7 |
+
+**No change, and that is the honest answer.** The rubric's seven points cover
+tap targets, reduced motion, alt text, safe-area insets and overflow. Focus
+visibility is not among them — the rubric simply never asked. Awarding a
+point for it now would be moving the target after taking the shot.
+
+**Marketing site: 90 / 100.** 87 verifiers pass. `verify-focus-ring.ts` does
+the arithmetic rather than matching the text of the rule: it reads the ring
+colours and the surface colours out of the stylesheet and the Tailwind
+config and fails if any surface is left without a visible ring. Matching on
+syntax would have passed the old rule happily, because nothing was wrong
+with its syntax. Four regressions put back and caught, plus one fix to the
+check itself, which reported `-Infinity:1` when no ring existed.

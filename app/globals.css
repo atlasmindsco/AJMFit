@@ -191,10 +191,34 @@ body {
   }
 }
 
-/* ---- Focus Visible ---- */
+/* ---- Focus Visible ----
+
+   ONE COLOUR CANNOT DO THIS JOB, which is what the previous rule tried.
+
+   It was: outline: 2px solid var(--blue). Measured on the live homepage,
+   that blue against the orange button fill (#C2410C) is 1.31:1 -- for
+   practical purposes invisible. The four buttons it hid were FIND MY
+   FITNESS PLAN, GET STARTED, APPLY FOR COACHING and SUBSCRIBE: the primary
+   call to action on four surfaces. Somebody tabbing to the main button on
+   the homepage could not tell they were on it.
+
+   Two rings instead, one light and one dark, so that whatever is behind the
+   element, one of them stands against it: on white the navy carries it, on
+   navy or orange the white does. Both are drawn outside the element, so
+   nothing moves when focus arrives.
+
+   The outline stays, transparent, because Windows High Contrast Mode throws
+   box-shadow away and repaints outlines. A ring made only of shadow vanishes
+   there, which is the one place it is needed most.
+
+   tools/verify-focus-ring.ts fails the build if this goes back to one
+   colour, or if the transparent outline is dropped. */
 *:focus-visible {
-  outline: 2px solid var(--blue);
+  outline: 2px solid transparent;
   outline-offset: 2px;
+  box-shadow:
+    0 0 0 2px var(--white),
+    0 0 0 5px var(--navy);
 }
 
 /* ---- Link hover ---- */

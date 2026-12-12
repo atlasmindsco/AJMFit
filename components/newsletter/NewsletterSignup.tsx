@@ -58,6 +58,7 @@ export default function NewsletterSignup({ variant = 'card' }: { variant?: Varia
                   required
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
+                  aria-label="First name"
                   placeholder="First name"
                   className="flex-1 px-5 py-4 rounded-control bg-white text-brand-navy placeholder:text-brand-slate focus:outline-none focus:ring-2 focus:ring-white/60"
                 />
@@ -66,6 +67,7 @@ export default function NewsletterSignup({ variant = 'card' }: { variant?: Varia
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  aria-label="Email address"
                   placeholder="your@email.com"
                   className="flex-1 px-5 py-4 rounded-control bg-white text-brand-navy placeholder:text-brand-slate focus:outline-none focus:ring-2 focus:ring-white/60"
                 />
@@ -103,6 +105,7 @@ export default function NewsletterSignup({ variant = 'card' }: { variant?: Varia
                 required
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
+                aria-label="First name"
                 placeholder="First name"
                 className="flex-1 px-5 py-3.5 rounded-control bg-brand-offwhite border border-brand-navy/10 text-brand-navy placeholder:text-brand-slate focus:outline-none focus:border-brand-blue/50 transition"
               />
@@ -111,6 +114,7 @@ export default function NewsletterSignup({ variant = 'card' }: { variant?: Varia
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                aria-label="Email address"
                 placeholder="your@email.com"
                 className="flex-1 px-5 py-3.5 rounded-control bg-brand-offwhite border border-brand-navy/10 text-brand-navy placeholder:text-brand-slate focus:outline-none focus:border-brand-blue/50 transition"
               />
