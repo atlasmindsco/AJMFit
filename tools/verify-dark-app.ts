@@ -50,7 +50,11 @@ const ok = (cond: boolean, label: string, extra = '') => {
 
 /* Left light on purpose, with the reason. Anything added here needs one. */
 const EXEMPT: Record<string, string> = {
-  'app/luffy/brief/page.tsx': 'a confidential pricing report dated April 2026 — a document, not a product surface',
+  /* Nothing. app/luffy/brief was exempt while it was still a light
+     document; it was converted on 12 December 2026 and is checked like
+     every other screen. Its CONTENT is untouched -- the April 2026 prices
+     it records are a dated fact, and recolouring a page does not rewrite
+     what it says. */
 }
 
 const walk = (dir: string, out: string[] = []): string[] => {

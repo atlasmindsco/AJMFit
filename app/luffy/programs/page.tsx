@@ -257,11 +257,11 @@ export default function ProgramsPage() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 20, scale: 0.95 }}
                   transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                  className="bg-brand-navy border border-white/[0.08] rounded-card shadow-[0_20px_60px_rgba(0,0,0,0.4)] w-full max-w-lg max-h-[90vh] overflow-y-auto"
+                  className="bg-surface-raised border border-white/[0.08] rounded-card shadow-[0_20px_60px_rgba(0,0,0,0.4)] w-full max-w-lg max-h-[90vh] overflow-y-auto"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {/* Header */}
-                  <div className="sticky top-0 bg-brand-navy/95 backdrop-blur-sm border-b border-white/[0.06] px-5 py-3.5 flex items-center justify-between z-10">
+                  <div className="sticky top-0 bg-surface-raised/95 backdrop-blur-sm border-b border-white/[0.06] px-5 py-3.5 flex items-center justify-between z-10">
                     <h2 className="font-display font-extrabold text-base text-white capitalize leading-tight pr-4">
                       {selectedExercise.name}
                     </h2>
