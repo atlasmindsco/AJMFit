@@ -1,13 +1,14 @@
 'use client'
 
-import { priceLabel, TIER_LABELS } from '@/lib/stripe/catalog'
+import { priceLabel, TIER_LABELS, TIERS_SELF_SERVE, type Tier } from '@/lib/stripe/catalog'
 import { TIER_EXPERIENCE } from '@/lib/tiers'
 import { motion } from 'framer-motion'
 import Button from '@/components/ui/Button'
 
 const tiers = [
   {
-    name: 'The Blueprint',
+    id: 'blueprint' as Tier,
+    name: TIER_LABELS.blueprint,
     price: priceLabel('blueprint'),
     tagline: 'Self-guided. Full app access.',
     equipment: 'Any equipment, programs library scales to what you have',
@@ -23,6 +24,7 @@ const tiers = [
       "You want structure without the cost of 1:1 coaching. Track your training, nutrition, and progress in one place, choose from the programs library and run your own training.",
   },
   {
+    id: 'momentum' as Tier,
     name: TIER_LABELS.momentum,
     price: priceLabel('momentum'),
     tagline: TIER_EXPERIENCE.momentum.headline,
@@ -32,7 +34,8 @@ const tiers = [
       'You know roughly what to do and you do not do it. Somebody else keeps the program moving and reads what you logged every week, without the cost of calls.',
   },
   {
-    name: 'The Accelerator',
+    id: 'accelerator' as Tier,
+    name: TIER_LABELS.accelerator,
     price: priceLabel('accelerator'),
     tagline: 'For those ready to level up.',
     equipment: 'Dumbbells, Bands, or Full Home Gym',
@@ -45,7 +48,8 @@ const tiers = [
       "You want more than just the app, you want a coach in your corner. Anthony builds your program, reads what you logged every week, and adjusts it.",
   },
   {
-    name: 'The Full Experience',
+    id: 'full-experience' as Tier,
+    name: TIER_LABELS['full-experience'],
     price: priceLabel("full-experience"),
     tagline: 'Maximum output. Zero guesswork.',
     equipment: 'Full Home Gym Recommended',
@@ -202,11 +206,33 @@ export default function WorkWithMePage() {
                   ))}
                 </ul>
                 <div className="mt-10">
-                  {tier.name === 'The Blueprint' ? (
-                    // Self-serve: straight to Stripe Checkout, no application.
+                  {/* Which plans you can simply buy is decided in ONE place,
+                      lib/stripe/catalog.ts, and read here. This used to ask
+                      `tier.name === 'The Blueprint'`, so when Momentum joined
+                      the self-serve list the homepage sold it in one tap
+                      while this page still told people to apply and wait for
+                      a $154 plan that books none of the coach's time. Two
+                      pages disagreeing about how to buy the same thing.
+
+                      The tier is also passed explicitly now. The old link
+                      sent no `tier` at all and leaned on the route's
+                      `?? 'blueprint'` default, which was right only for as
+                      long as this branch was reachable by one plan — a
+                      correctness living in two files that never met. */}
+                  {TIERS_SELF_SERVE.indexOf(tier.id) !== -1 ? (
                     <a
-                      href="/api/stripe/checkout-blueprint"
-                      className="inline-flex w-full items-center justify-center gap-2 px-8 py-4 font-display font-bold text-sm uppercase tracking-[0.15em] rounded-control transition-colors duration-200 bg-transparent text-brand-navy border-2 border-brand-navy/30 hover:border-brand-navy hover:bg-brand-navy/5 active:bg-brand-navy/10"
+                      href={`/api/stripe/checkout-blueprint?tier=${tier.id}`}
+                      /* The featured card is bg-brand-navy/95. A navy
+                         outline button on it would be the invisible
+                         SEE PROGRAMS fault again — navy on navy, 1.00:1 —
+                         so the one self-serve plan that is also featured
+                         gets white. No tier is both today; the branch
+                         exists so that the day one is, it is readable. */
+                      className={`inline-flex w-full items-center justify-center gap-2 px-8 py-4 font-display font-bold text-sm uppercase tracking-[0.15em] rounded-control transition-colors duration-200 bg-transparent border-2 ${
+                        tier.featured
+                          ? 'text-white border-white/40 hover:border-white hover:bg-white/10 active:bg-white/20'
+                          : 'text-brand-navy border-brand-navy/30 hover:border-brand-navy hover:bg-brand-navy/5 active:bg-brand-navy/10'
+                      }`}
                     >
                       Start Now
                     </a>

@@ -1,6 +1,6 @@
 'use client'
 
-import { TIER_PRICES, TIER_LABELS } from '@/lib/stripe/catalog'
+import { TIER_PRICES, TIER_LABELS, TIERS_SELF_SERVE, type Tier } from '@/lib/stripe/catalog'
 import { TIER_EXPERIENCE } from '@/lib/tiers'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -138,10 +138,16 @@ export default function IntakeForm() {
     setSubmitting(true)
     setSubmitError(null)
     try {
-      // Blueprint is self-serve: no application, no approval. Straight to
-      // Stripe Checkout; the webhook creates their account after payment.
-      if (data.tier === 'blueprint') {
-        window.location.href = '/api/stripe/checkout-blueprint'
+      /* A self-serve plan needs no application and no approval: straight to
+         Stripe Checkout, and the webhook creates the account after payment.
+         WHICH plans those are is the catalog's decision, read here rather
+         than repeated — this said `=== 'blueprint'` and so kept sending
+         Momentum buyers down the application path for days after Momentum
+         became self-serve, which is the same drift that had the homepage
+         and /work-with-me disagreeing. The tier is named in the URL too,
+         instead of leaning on the route's `?? 'blueprint'` default. */
+      if (TIERS_SELF_SERVE.indexOf(data.tier as Tier) !== -1) {
+        window.location.href = `/api/stripe/checkout-blueprint?tier=${data.tier}`
         return
       }
       // Submit to the server route, which writes with the service-role key.

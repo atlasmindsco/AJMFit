@@ -491,3 +491,44 @@ query parameter on a redirect home that no component reads.
 The two points missing are a contradiction between two pages about how to
 buy one plan, and the person who should resolve it is the one who decides
 how that plan is sold.
+
+### The two withheld points, resolved — 11 December 2026
+
+Anthony's decision: **buy now on both pages.** Momentum is bought in one
+tap wherever you find it, which is what `TIERS_SELF_SERVE` already said and
+what his own comment in the catalog argues for — a plan that books none of
+his calendar has nothing to vet.
+
+The fix was not to add a second link. It was to stop the page deciding by a
+name it had typed out. `/work-with-me` asked `tier.name === 'The
+Blueprint'`, so it could never follow a change to the self-serve list; it
+now reads the list, and each card carries its tier `id` instead of being
+recognised by its printed label.
+
+Chasing that turned up **a third place with the same fault**, which no
+amount of looking at the two pricing pages would have found:
+`components/forms/IntakeForm.tsx` sent people to checkout on
+`data.tier === 'blueprint'`, so anybody who picked Momentum inside the
+application form was still routed down the application path. Also fixed,
+and found only because the new check reads every file rather than the two
+I was thinking about.
+
+Every checkout link now names the tier it sells. None relies on the route's
+`?? 'blueprint'` default any more, so no link can quietly sell the wrong
+plan. `tools/verify-buy-paths.ts` fails on either fault returning, proven
+by putting each back.
+
+**Navigation: 15 / 15. Marketing site: 84 / 100.**
+
+| | Score |
+|---|---|
+| First pass, one page | 56 / 85 = 66% |
+| Second pass, nine pages | 69 / 85 = 81% |
+| Navigation measured | 82 / 100 = 82% |
+| **Momentum contradiction resolved** | **84 / 100 = 84%** |
+
+What is left is not contrast, not navigation, and not consistency.
+**Imagery is 2 / 8 and visual hierarchy is 8 / 12**, and between them they
+are 10 of the 16 missing points. The first is waiting on Anthony's new
+photographs. The second is structural: four cards of equal weight and a
+page centred from top to bottom.
