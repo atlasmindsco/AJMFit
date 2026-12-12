@@ -141,7 +141,15 @@ export function recommend(a: Answers): Recommendation {
   /* Budget forced it down. Say the gap, once, without selling. */
   let budgetNote: string | null = null
   if (BY_PRICE.indexOf(tier) < BY_PRICE.indexOf(wanted)) {
-    const gap = TIER_PRICES[wanted].monthly - TIER_PRICES[tier].monthly
+    /* The gap is against what they SAID THEY WOULD SPEND, because that is
+       what the next sentence claims it is. Subtracting the recommended
+       plan's price instead -- which this did until 12 December 2026 --
+       overstates it in all six cases a customer can reach. Worst: a $300
+       ceiling wanting the Full Experience was told it was $448 more than
+       they wanted to spend, when $697 - $300 is $397. It talks people out
+       of an upgrade that is within reach, which costs money as well as
+       being untrue. verify-quiz-maths.ts does this sum for every answer. */
+    const gap = TIER_PRICES[wanted].monthly - a.budget
     budgetNote =
       `The support you described is ${TIER_LABELS[wanted]}, at $${TIER_PRICES[wanted].monthly} a month — ` +
       `$${Math.round(gap)} more than you said you wanted to spend. ` +

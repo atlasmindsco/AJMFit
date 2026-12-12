@@ -1484,3 +1484,90 @@ the artwork was drawing at about 36.
 **No change. 90 / 100.** A bigger logo is a judgement, not a defect fixed,
 and the rubric has no row for it. 89 verifiers still pass; the sharpness
 check covers the new size because the declaration was raised with it.
+
+---
+
+## Walking the quiz as a stranger — 12 December 2026
+
+The last item in the sweep, and the one that found the most.
+
+### What the quiz does well
+
+Six questions, a progress count, a Back button from question 2 onward, and
+a Skip and compare plans escape on every screen. The result does not just
+name a plan, it repeats the answers back:
+
+> **The Momentum — $154 / month**
+> You wanted somebody checking in on you without the cost of calls.
+> Your goal is losing fat, and the thing getting in the way is starting and
+> stopping. You have about 30 minutes, so sessions get cut to fit rather
+> than skipped.
+
+Then the hard case. Asking for the most support on the smallest budget:
+
+> You wanted somebody training with you live, not just writing to you.
+> The support you described is The Full Experience, at $697 a month — $677
+> more than you said you wanted to spend. The Blueprint is the most support
+> inside your budget, and you can move up any time.
+
+It names the conflict, respects the ceiling, and offers the way up without
+selling. That is better than most paid quizzes do.
+
+### The number was wrong
+
+$697 − $25 is **$672**, not $677.
+
+The code subtracted the **recommended plan's** price rather than the budget,
+while the sentence told the reader the number was measured against the
+budget. Both figures are defensible; only one is what the sentence says.
+
+Wrong in all six cases a customer can reach, always overstating:
+
+| Ceiling | Wants | Said | Truth |
+|---|---|---|---|
+| $25 | Momentum | $134 | $129 |
+| $25 | Accelerator | $229 | $224 |
+| $25 | Full Experience | $677 | $672 |
+| $175 | Accelerator | $95 | **$74** |
+| $175 | Full Experience | $543 | $522 |
+| $300 | Full Experience | $448 | **$397** |
+
+The worst overstates by **$51**. It tells somebody the next plan up is
+further out of reach than it is, which is both untrue and against Anthony's
+interest. No prices were changed — only the subtraction behind a sentence
+that described itself wrongly.
+
+### Two mistakes of my own, recorded
+
+**I quoted the wrong prices.** Writing this up I used $297 for the
+Accelerator from memory. It is **$249**. The fix never depended on my
+figures — the code reads the catalog — but the table I first wrote was
+wrong, and the regression test is what exposed it. Corrected above and in
+both comments.
+
+**My first verifier matched the wrong plan.** The budget note names two
+plans: the one described and the one affordable. Taking "the first label
+that appears" read *The Blueprint* out of the closing sentence and compared
+the gap against the wrong plan, so the check failed three of its own tests
+on correct code. It now anchors on the phrase *The support you described
+is*.
+
+### Scored
+
+**Wording 8/8 holds; no new points. 90 / 100.** The rubric scores whether
+copy is clear, not whether its arithmetic is right — an honest gap in the
+rubric, not a reason to award a point.
+
+90 verifiers pass. `verify-quiz-maths.ts` puts all **3,840** answer
+combinations through `recommend()`, reads the figures back out of the
+English, and does the sums itself. Matching the expression would have
+passed the bug, because the expression was valid — it was the sentence
+around it that made it false. Four regressions caught, including the check
+noticing when the quiz gains a budget option it does not know about.
+
+### Not done
+
+The two checkout buttons were **not** pressed. They go to the live Stripe
+endpoint, and pressing one is what created two real Checkout Sessions
+earlier in this sweep. Everything up to the button is verified; the button
+itself stays untested until the test keys are in place.
