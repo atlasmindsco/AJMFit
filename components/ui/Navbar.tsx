@@ -76,9 +76,9 @@ export default function Navbar() {
             <Image
               src="/AJMfit.png"
               alt="AJMFit"
-              width={168}
-              height={168}
-              className="w-14 h-14 object-contain"
+              width={240}
+              height={240}
+              className="w-20 h-20 object-contain"
               priority
             />
           </Link>

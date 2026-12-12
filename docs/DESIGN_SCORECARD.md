@@ -1435,3 +1435,52 @@ both original faults and a half-measure at 2x.
 Two images are sized by their parent rather than by a class, so their
 on-screen size is not in the file. The check reports them as unchecked
 rather than passing them quietly.
+
+---
+
+## The header logo, bigger — 12 December 2026, on Anthony's approval
+
+He asked whether the share card could go at the top of the homepage. It
+should not, and the reason is worth keeping: the card's tagline is *You're
+already showing up. Let's make it count.* — the same sentence the hero
+already opens with. Putting the card above it would say the line twice on
+one screen and push **STOP WASTING YOUR POTENTIAL** below the fold, trading
+the strongest thing on the page for a repeat of itself.
+
+What he was reacting to was not the card. It was that the logo looks big and
+present there and small in the header. That part was real and fixable.
+
+### Why "just use the card's crop" does not work
+
+Tried and rejected, by looking at it. `AJMfit-logo.png` is the tight crop the
+card uses, with no margin around the artwork. Dropped into a header bar that
+is exactly 80px tall, **the top of the dumbbell is clipped**. Making it fit
+would mean rebuilding the header's height and spacing — a much larger change
+than the one being asked for.
+
+### What was done instead
+
+The box went from **56px to 80px**, filling the header bar, with the declared
+size raised to 240 to keep it at 3x.
+
+The 80px box exactly equals the 80px bar, which sounds wrong and is not:
+`AJMfit.png` is a 1024x1024 square with wide transparent margins, so the
+visible artwork occupies roughly two thirds of the box. The breathing room
+is inside the file. That is also why the logo read as small before — at 56px
+the artwork was drawing at about 36.
+
+### Measured, not eyeballed
+
+| | Desktop | Phone (375px) |
+|---|---|---|
+| Logo box | 80 x 80 | 80 x 80 |
+| Overflows the bar | no | no |
+| Clear space before the menu button | — | 207 px |
+| Page scrolls sideways | no | no |
+| Pixels delivered | 320 | 320 |
+
+### Scored
+
+**No change. 90 / 100.** A bigger logo is a judgement, not a defect fixed,
+and the rubric has no row for it. 89 verifiers still pass; the sharpness
+check covers the new size because the declaration was raised with it.
