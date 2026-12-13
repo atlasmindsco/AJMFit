@@ -2139,3 +2139,58 @@ the embed was proven to render, but the studio is behind a login.
 no one has watched one play in the app.
 
 98 verifiers pass, with and without local credentials.
+
+---
+
+## The videos were watched playing — 13 December 2026
+
+Nine of the ten upper-body videos are attached. **Four are on exercises
+somebody is actually prescribed**, which is what a client can see today:
+
+| exercise | prescribed |
+|---|---|
+| Barbell Bench Press - Medium Grip | 38x |
+| Barbell Incline Bench Press - Medium Grip | 29x |
+| Wide-Grip Lat Pulldown | 25x |
+| Pullups | 23x |
+
+### They were seen playing, not assumed to play
+
+A page was built from the **URLs actually stored in the database** and
+loaded in a browser. All four showed real footage and a play button.
+
+This is the test that mattered. Earlier the same test on a private video
+showed a Google **Sign in** button sitting where the demonstration belongs
+— the exact thing a client would have met. Now it shows the exercise.
+
+### One real observation
+
+The embeds took about **four seconds** to appear. The frame is black until
+then. On gym wifi a client may watch a black box for a few seconds before
+the demonstration arrives. Not a fault, but it is what it is, and it is
+worth knowing before anyone calls this finished.
+
+### Two judgement calls, recorded
+
+- **Wide grip pull-ups → Pullups.** No plain wide-grip pull-up exists. The
+  alternative, *Wide-Grip Rear Pull-Up*, goes behind the neck and is a
+  different movement. A wide-grip pull-up is a pull-up, so the generic
+  entry teaches nothing wrong.
+- **Wide grip ez bar curls → not attached.** Nearest entry names a straight
+  barbell; his video is an EZ bar, which sits the wrists differently.
+  Nobody is prescribed any wide-grip curl, so attaching it would change
+  nothing today and bake in a small inaccuracy.
+
+### Still not verified
+
+Nobody has opened the studio itself and tapped a demonstration. The stored
+data is right and the embed plays; the actual screen is behind a login.
+
+### Scored
+
+**91 / 100**, up one. Four demonstrations filmed by the coach now reach
+clients on the exercises they are prescribed most, and that was watched
+rather than inferred. Held to one point because the studio screen itself
+has still not been seen.
+
+98 verifiers pass.

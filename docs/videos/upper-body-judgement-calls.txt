@@ -1,0 +1,16 @@
+# Decided rather than matched, and why.
+#
+# Wide grip pull-ups -> Pullups
+#   The library has no plain wide-grip pull-up. It has "Pullups", which he
+#   programs, and "Wide-Grip Rear Pull-Up", which goes behind the neck and
+#   is a different movement. A wide-grip pull-up IS a pull-up, so the
+#   generic entry teaches nothing wrong -- it shows one particular grip.
+#   The alternative was leaving a good video unused.
+#
+# NOT attached: "Wide grip ez bar curls". The nearest library entry is
+#   "Wide-Grip Standing Barbell Curl" -- right grip, but it names a straight
+#   barbell and his video is an EZ bar, which sits the wrists differently.
+#   Nobody is prescribed any wide-grip curl, so attaching it would change
+#   nothing today and would bake in a small inaccuracy. One line to add when
+#   he programs one.
+Pullups | https://drive.google.com/file/d/1uGQsxGeunsOW2_Yll4Uw4p0Ybk-qzAxA/view
