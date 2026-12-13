@@ -41,3 +41,21 @@ end $$;
 alter table public.applications
   add constraint applications_tier_check
   check (tier in ('blueprint', 'momentum', 'accelerator', 'full-experience'));
+
+-- APPLIED 12 December 2026. What was actually live did not match this repo.
+--
+-- The repo's 0000_base_tables.sql said the constraint allowed:
+--     blueprint, accelerator, full-experience
+-- The live constraint allowed:
+--     self-guided, blueprint, accelerator, full-experience
+--
+-- 'self-guided' was the old name for Blueprint. Nothing in the codebase
+-- writes it -- every remaining mention is the English phrase in a comment
+-- describing what Blueprint is -- and no row carried it, which is proven by
+-- this ALTER succeeding: Postgres validates a CHECK against existing rows
+-- when it is added, so a single 'self-guided' row would have refused it.
+-- Dropping the dead value is therefore a cleanup, not a restriction.
+--
+-- The lesson is the drift itself: the migrations in this repo were not a
+-- reliable description of the live schema, and reading them is not the same
+-- as asking the database. 19 application rows before and after.
