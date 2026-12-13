@@ -76,7 +76,7 @@ const KNOWN_MUSCLES = MUSCLE_GROUPS.flatMap((g) => g.muscles)
 
 /* ── Structural integrity: these must hold ────────────────────────────── */
 console.log('STRUCTURE\n')
-eq('row count', rows.length, 873)
+eq('row count', rows.filter((r: any) => r.custom !== true).length, 873)
 eq('every row has a unique id', new Set(rows.map((e) => e.id)).size, rows.length)
 eq('every row has a unique name', new Set(rows.map((e) => e.name)).size, rows.length)
 ok_('every row has a name and a category', rows.every((e) => !!e.name && !!e.category), 'all present')

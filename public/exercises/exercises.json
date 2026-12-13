@@ -22190,6 +22190,30 @@
     ]
   },
   {
+    "id": "Wide-Grip_EZ-Bar_Curl",
+    "name": "Wide-Grip EZ-Bar Curl",
+    "force": "pull",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "equipment": "e-z curl bar",
+    "primaryMuscles": [
+      "biceps"
+    ],
+    "secondaryMuscles": [
+      "forearms"
+    ],
+    "instructions": [
+      "Stand upright holding an EZ curl bar on the outer angles of the bar, hands wider than shoulder width. The palms face forward and tilt slightly inward where the bar bends. Keep the elbows tucked against the torso. This is the starting position.",
+      "Keeping the upper arms still, curl the bar up as you breathe out, squeezing the biceps. Only the forearms should move.",
+      "Continue until the biceps are fully contracted and the bar is at shoulder height. Hold for a moment and squeeze.",
+      "Breathe in and lower the bar back to the start under control.",
+      "Repeat for the prescribed repetitions."
+    ],
+    "category": "strength",
+    "images": [],
+    "custom": true
+  },
+  {
     "id": "Wide-Grip_Lat_Pulldown",
     "name": "Wide-Grip Lat Pulldown",
     "force": "pull",

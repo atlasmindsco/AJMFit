@@ -2481,3 +2481,64 @@ they need filming, not loading.
 **91 / 100, unchanged.** Nothing a client sees is different today.
 
 98 verifiers pass.
+
+---
+
+## On a curl, the bar is the exercise — 13 December 2026
+
+Anthony: *"The wide grip standing barbell curl should be the wide grip EZ
+bar curl."*
+
+He is right, and I had already written down why and then shrugged at it. A
+straight bar and an EZ bar hold the wrist differently, which is most of the
+reason anyone picks one over the other. Calling his EZ-bar video a barbell
+curl described the wrong movement. "I noted the difference" is not the same
+as getting it right.
+
+### What changed
+
+**Wide-Grip EZ-Bar Curl now exists** as an exercise of ours, marked
+`"custom": true`, with its own instructions. The straight-bar entry is
+untouched and still means what it says. The video and its still moved
+across, files renamed with them — a file named after the wrong exercise is
+how a future reader concludes the wrong thing about what is in it.
+
+### Two things this exposed
+
+**The library downloader would have deleted it.** `scripts/download-exercises.mjs`
+replaces `exercises.json` wholesale from upstream. Our exercise would have
+vanished on the next run, taking its video with it, and the file would
+still have looked complete. It now reads our entries back and re-adds them,
+with upstream winning any name clash.
+
+**I borrowed another exercise's photographs.** I gave the new entry the
+EZ-Bar Curl pictures so it would not look empty. `verify-exercise-images`
+caught it — those are pictures of a different movement and the id in the
+URL said so. A small lie, and exactly what that check is for.
+
+So: an exercise of ours carries **no** photographs, and the rules about
+pictures now apply to upstream rows, which are the only rows that have a
+folder of pictures to obey them.
+
+### The check that follows from that
+
+A custom entry with no pictures **and** no video is a name on a list that
+shows a client an empty grey square. Every exercise of ours must now be
+named in `docs/videos`, where a filmed demonstration is recorded. Three
+regressions tried and all three caught: borrowing pictures, a custom
+exercise nobody filmed, and the downloader forgetting to keep ours.
+
+### Also mine, again
+
+Three edits this session reported success and changed nothing, because I
+rebuilt a block from memory and got the newlines or the indentation wrong —
+twice by counting leading spaces off a terminal dump that had its own
+padding. The fix is not a better regex. It is reading the real line out of
+the file and editing from that.
+
+### Scored
+
+**91 / 100, unchanged.** A client still meets a filmed demonstration 8% of
+the time. This was a correctness fix, not a coverage one.
+
+98 verifiers pass. 10 of 10 videos serving.

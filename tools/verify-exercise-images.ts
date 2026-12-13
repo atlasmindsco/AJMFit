@@ -28,16 +28,35 @@ const LIB: Rec[] = JSON.parse(
 
 console.log('WHAT THE LIBRARY FILE SAYS\n')
 {
-  g('873 exercises load', LIB.length === 873, String(LIB.length))
-  g('every one has two images', LIB.every((e) => e.images.length === 2))
+  /* UPSTREAM ROWS AND OURS ARE DIFFERENT THINGS.
 
-  const local = LIB.filter((e) => e.images.some((p) => p.startsWith('/')))
+     Every rule below -- two pictures, a URL built from the id, one pinned
+     commit -- describes a row that came from free-exercise-db, because the
+     pictures live in that repository in a folder named after the id.
+
+     An exercise of ours has no such folder. When I added Wide-Grip EZ-Bar
+     Curl I gave it the EZ-Bar Curl photographs so it would not look empty,
+     and this check caught it: those are pictures of a different exercise,
+     and the id in the URL said so. A small lie, and exactly what this check
+     is for. Ours carry no pictures and one of his videos instead. */
+  const upstream = LIB.filter((e) => (e as Rec & { custom?: boolean }).custom !== true)
+  const ours = LIB.filter((e) => (e as Rec & { custom?: boolean }).custom === true)
+
+  g('873 exercises come from upstream', upstream.length === 873, String(upstream.length))
+  g('every upstream one has two images', upstream.every((e) => e.images.length === 2))
+  g(
+    'ours carry no upstream pictures, because there are none to carry',
+    ours.every((e) => e.images.length === 0),
+    ours.find((e) => e.images.length)?.id ?? '',
+  )
+
+  const local = upstream.filter((e) => e.images.some((p) => p.startsWith('/')))
   g('no local paths left', local.length === 0, local.length ? local[0].id : '')
 
-  const wrong = LIB.filter((e) => e.images.some((p, i) => p !== exerciseImageUrl(e.id, i as 0 | 1)))
+  const wrong = upstream.filter((e) => e.images.some((p, i) => p !== exerciseImageUrl(e.id, i as 0 | 1)))
   g('every URL matches the builder', wrong.length === 0, wrong.length ? wrong[0].images[0] : '')
 
-  g('all pinned to one commit', LIB.every((e) => e.images.every((p) => p.includes(EXERCISE_DB_COMMIT))))
+  g('all pinned to one commit', upstream.every((e) => e.images.every((p) => p.includes(EXERCISE_DB_COMMIT))))
 
   // A branch URL is the failure mode this pin exists to prevent.
   g('not pinned to a branch', !LIB[0].images[0].includes('@main'))

@@ -9,7 +9,7 @@
  * No API key required.
  */
 
-import { writeFile, mkdir, access } from 'node:fs/promises'
+import { writeFile, readFile, mkdir, access } from 'node:fs/promises'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -147,8 +147,33 @@ async function main() {
     images: (ex.images || []).map((p) => `${IMAGE_CDN_BASE}/${p}`),
   }))
 
-  await writeFile(JSON_PATH, JSON.stringify(cleaned, null, 2))
-  console.log(`Wrote ${cleaned.length} exercises to ${JSON_PATH}`)
+  /* Exercises of our own survive a re-download.
+   *
+   * This script replaces exercises.json wholesale with whatever upstream
+   * has. Anything we added ourselves -- a movement Anthony films that
+   * free-exercise-db does not carry -- would disappear, and nothing would
+   * say so: the file would still look complete, the exercise would simply
+   * stop existing, taking its video with it.
+   *
+   * Entries we add carry "custom": true. They are read back and re-added
+   * here. Upstream wins on a name clash, since that means upstream has
+   * since added the movement properly. */
+  let ours = []
+  try {
+    const existing = JSON.parse(await readFile(JSON_PATH, 'utf8'))
+    const upstreamNames = new Set(cleaned.map((e) => e.name))
+    ours = existing.filter((e) => e.custom === true && !upstreamNames.has(e.name))
+  } catch {
+    // No file yet, or unreadable: nothing of ours to keep.
+  }
+
+  const merged = [...cleaned, ...ours].sort((a, b) => a.id.localeCompare(b.id))
+
+  await writeFile(JSON_PATH, JSON.stringify(merged, null, 2) + '\n')
+  console.log(`Wrote ${merged.length} exercises to ${JSON_PATH}`)
+  if (ours.length) {
+    console.log(`  kept ${ours.length} of our own: ${ours.map((e) => e.name).join(', ')}`)
+  }
 }
 
 main().catch((err) => {

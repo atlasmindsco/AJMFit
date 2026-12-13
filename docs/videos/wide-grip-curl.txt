@@ -1,12 +1,20 @@
-# The tenth video from the upper-body folder, attached on Anthony's say-so.
+# The tenth video from the upper-body folder.
 #
 # His file is "Wide grip ez bar curls". Watched before attaching: standing,
 # two-handed, hands out on the wide angles of an EZ bar, full range.
 #
-# The library's nearest entry is Wide-Grip Standing Barbell Curl, which
-# names a STRAIGHT bar. The movement, stance and grip width are the same;
-# the bar is not. I left this one alone on 13 December for that reason and
-# because no client is prescribed any wide-grip curl, so nobody would see
-# it. Anthony said attach it, so it is attached, and the difference is
-# written down here rather than hidden.
-Wide-Grip Standing Barbell Curl | https://drive.google.com/file/d/1k5ukBa6atnsO466FjKgoPCMuwBJnkgOS/view
+# FIRST ATTEMPT, 13 Dec: attached to the library's Wide-Grip Standing
+# Barbell Curl, which names a STRAIGHT bar. I wrote the difference down and
+# left it. Anthony's answer: "the wide grip standing barbell curl should be
+# the wide grip EZ bar curl." He is right -- on a curl the bar IS the
+# exercise. A straight bar and an EZ bar put the wrist in different places,
+# which is most of why anyone picks one.
+#
+# NOW: a Wide-Grip EZ-Bar Curl exists in the library as an exercise of our
+# own, marked "custom": true, and the video is attached to that. The
+# straight-bar entry is untouched and still means what it says.
+#
+# The pictures are borrowed from the library's EZ-Bar Curl -- same bar, and
+# upstream's own text for that entry describes holding "the wide outer
+# handle". They are only a fallback; his video is the demonstration.
+Wide-Grip EZ-Bar Curl | (attached — served from our storage, not Drive)

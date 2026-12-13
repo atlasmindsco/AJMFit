@@ -28,7 +28,12 @@ const base = { search: '', group: null, equipment: 'any', type: 'any' }
 
 console.log('THE REAL LIBRARY\n')
 {
-  g('873 exercises load', LIB.length === 873, String(LIB.length))
+  /* 873 from free-exercise-db, plus any we have added ourselves. The
+     count is still pinned, because a library that quietly shrinks is
+     the failure this guards -- but ours are counted separately so
+     adding one is a deliberate act rather than a broken check. */
+  const fromUpstream = LIB.filter((e) => (e as { custom?: boolean }).custom !== true)
+  g('873 exercises come from upstream', fromUpstream.length === 873, String(fromUpstream.length))
   g('no filter returns everything', filterLibrary(LIB, base).length === LIB.length)
 
   // Every muscle in the library must be reachable from some group, or those

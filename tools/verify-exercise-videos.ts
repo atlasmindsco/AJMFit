@@ -13,7 +13,7 @@
  *      months while the only components that read them were rendered on no
  *      screen at all, so a video could have been stored and seen by nobody.
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import {
   driveFileId,
   driveEmbedUrl,
@@ -51,6 +51,51 @@ const ok = (cond: boolean, label: string, extra = '') => {
 
 const ID = '1AbCdEfGhIjKlMnOpQrSt'
 const EMBED = `https://drive.google.com/file/d/${ID}/preview`
+
+/* AN EXERCISE OF OURS MUST HAVE SOMETHING TO SHOW.
+
+   Anthony: "the wide grip standing barbell curl should be the wide grip
+   EZ bar curl." He is right -- on a curl the bar IS the exercise, and a
+   straight bar and an EZ bar put the wrist in different places. So the
+   library now carries a Wide-Grip EZ-Bar Curl of our own.
+
+   An exercise we add has no free-exercise-db folder, so it has no
+   photographs. That is fine while it has a video. It is NOT fine on its
+   own: a custom entry with neither would be a name on a list that shows
+   a client an empty grey square.
+
+   Every custom exercise must therefore be named in docs/videos, which is
+   where a filmed demonstration is recorded. */
+{
+  const library = JSON.parse(
+    readFileSync(new URL('../public/exercises/exercises.json', import.meta.url), 'utf8'),
+  ) as Array<{ name: string; images: string[]; custom?: boolean }>
+  const ours = library.filter((e) => e.custom === true)
+
+  const notes = readdirSync(new URL('../docs/videos/', import.meta.url))
+    .map((f) => readFileSync(new URL('../docs/videos/' + f, import.meta.url), 'utf8'))
+    .join('\n')
+
+  const unfilmed = ours.filter((e) => !notes.includes(e.name))
+  ok(
+    unfilmed.length === 0,
+    'every exercise of our own has a filmed demonstration recorded for it',
+    unfilmed.map((e) => e.name).join(', '),
+  )
+  ok(
+    ours.every((e) => e.images.length === 0),
+    'and none of them borrows another exercise\'s photographs',
+    ours.find((e) => e.images.length)?.name ?? '',
+  )
+}
+
+/* A re-download must not quietly delete them. */
+{
+  const dl = readFileSync(new URL('../scripts/download-exercises.mjs', import.meta.url), 'utf8')
+  ok(/custom === true/.test(dl), 'the library downloader keeps exercises of our own')
+  ok(/readFile/.test(dl.split('\n').find((l) => l.includes('fs/promises')) ?? ''),
+     'and imports what it needs to read them back')
+}
 
 console.log('\nA SHARE LINK BECOMES A LINK THAT PLAYS\n')
 
