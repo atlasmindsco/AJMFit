@@ -363,7 +363,13 @@ export function clientStatus({
     return { status: 'check_in_due', reason: 'No check-in for this week yet' }
   }
 
-  return { status: 'on_track', reason: 'Training and checking in' }
+  /* "checking in" is only true of somebody who does. The Blueprint is sold
+     no check-in at all, so this line described a self-guided client by a
+     thing that is not part of their plan -- on the screen the coach reads
+     to decide who needs them. */
+  return coached
+    ? { status: 'on_track', reason: 'Training and checking in' }
+    : { status: 'on_track', reason: 'Training steadily' }
 }
 
 /** Sort key so the dashboard leads with whatever needs the coach first. */

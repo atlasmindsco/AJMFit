@@ -1882,3 +1882,69 @@ have hurt a paying customer: Momentum dropped from the gate, and the
 fail-open negation removed.
 
 95 verifiers pass. Applied to the live database and verified there.
+
+---
+
+## The check-in flow, run for the first time — 12 December 2026
+
+`check_ins` had 0 rows. The feature all three coached plans are sold on had
+never been exercised, so none of it was known to work.
+
+### The database side, as the real signed-in users
+
+Postgres can be made to evaluate RLS as a given user by setting
+`request.jwt.claims`, because `current_user_id()` resolves `auth.uid()` to a
+row in `users`. So this was run as two actual clients — one on the trialing
+Accelerator, one on an active Blueprint — inside a transaction that was
+rolled back.
+
+| | |
+|---|---|
+| Blueprint client files a check-in | **refused by policy** |
+| Accelerator client files one | accepted |
+| same client corrects it (the upsert's UPDATE) | accepted |
+| client reads their own | 1 visible |
+| **a different client reads it** | **0 visible — no cross-customer exposure** |
+| coach queue shows it awaiting a reply | 1 waiting |
+| reply clock runs | hours measured |
+| coach replies | accepted |
+| queue empties | 0 waiting |
+| after a downgrade: history | still readable |
+| after a downgrade: new check-ins | blocked |
+
+Rolled back: 0 check-ins, 18 Blueprint subscriptions, both unchanged.
+
+### The promise, measured against the clock
+
+The windows each plan sells — 72h, 48h, 24h — are only real if the coach's
+screen escalates when one passes. `clientStatus` was run with synthetic
+check-ins at each plan's own boundary:
+
+- inside the window: on the coach's list, **not** reported late
+- past it: *"Checked in 3d ago — past the 72h promised"*, naming that plan's
+  own number
+- answered: cleared
+
+The windows are read from `TIER_EXPERIENCE`, not typed into the test.
+Changing The Accelerator to 36h made the test assert 36h — proof it follows
+the promise rather than a copy of it.
+
+### One thing it found
+
+A Blueprint client was described to the coach as **"Training and checking
+in"**. They are sold no check-in. On the screen the coach reads to decide
+who needs them, that line claimed a thing not in the client's plan. Now
+"Training steadily".
+
+### What was not tested
+
+The submit page, the form, and the notification email. Those are behind a
+login and no test account exists. The data layer and the decision logic were
+exercised; the button was not pressed.
+
+### Scored
+
+**No change. 90 / 100.** Four regressions caught, including the escalation
+losing its wording and a plan's window being removed.
+
+96 verifiers pass.
