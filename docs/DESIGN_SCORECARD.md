@@ -2016,3 +2016,62 @@ been attached, so every exercise still shows photographs, exactly as before.
 scores what is working, not what is ready.
 
 97 verifiers pass, with and without local credentials.
+
+---
+
+## Matching video filenames to exercises — 13 December 2026
+
+Anthony asked for the filenames to be matched to exercises automatically.
+
+### The rule it is built around
+
+Attaching a video to the wrong exercise is worse than attaching nothing. A
+client who opens "Barbell Squat" and is shown a leg press learns the wrong
+movement, and nothing on the screen tells them it is wrong — a wrong video
+looks exactly as authoritative as a right one. So the matcher refuses what
+it cannot name and hands it back. Twelve names to sort out by hand is a
+good outcome; one silently wrong video is not.
+
+### What it reads
+
+| filename | result |
+|---|---|
+| `barbell squat.mp4` | Barbell Squat |
+| `Barbell_Squat_demo.MOV` | Barbell Squat |
+| `DB bench press final.MOV` | Dumbbell Bench Press |
+| `db-bench-press-v2.mp4` | Dumbbell Bench Press |
+| `RDL.mp4` | Romanian Deadlift |
+| `Romanian Deadlift 2026-11-04.mp4` | Romanian Deadlift |
+| `chin up demo final copy.MOV` | Chin-Up |
+| `stiff legged dumbbell deadlift.mp4` | Stiff-Legged Dumbbell Deadlift |
+| `IMG_4821.mov` | **refused** — nothing but noise |
+| `press.mp4` | **asks** — Leg Press, or Bent Press, or Board Press |
+| `fly.mp4` | **asks** — one word is not enough |
+
+13 of 17 realistic names matched exactly, 3 handed back, 1 refused.
+
+### A bug my own test caught
+
+`fly.mp4` was confidently matched to "Cable Rear Delt Fly". The similarity
+measure divided by the *shorter* side, so a one-word filename scored a
+perfect 1.0 against any exercise containing that word. One word out of four
+is a coincidence, not a match, and the measure could not tell the
+difference. Replaced with one that counts both lengths.
+
+Worth noting the check that found it was written to assert a principle —
+"a one-word filename is never claimed as a confident match" — rather than
+to confirm a known case. It failed on first run against code I had just
+written and believed was right.
+
+### Still blocked
+
+The Drive folder is **still private**, re-checked today: it redirects to a
+Google sign-in. No filenames can be read and no video attached. Everything
+above is tested against the real 873-exercise library using realistic
+names, not against his actual files, which nothing can see yet.
+
+### Scored
+
+**No change. 90 / 100.** Still no video reaching a client.
+
+98 verifiers pass, with and without local credentials.

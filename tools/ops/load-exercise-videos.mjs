@@ -47,6 +47,7 @@
 import { readFileSync, existsSync } from 'node:fs'
 import { supa, parseArgs, requireConfirm, logAction, fail } from './_lib.mjs'
 import { driveEmbedUrl, driveShareState } from '../../lib/drive-video.ts'
+import { matchExerciseName } from '../../lib/match-exercise-name.ts'
 
 const args = parseArgs()
 const sb = supa()
@@ -60,52 +61,11 @@ const library = JSON.parse(readFileSync('public/exercises/exercises.json', 'utf8
 const libNames = (Array.isArray(library) ? library : library.exercises).map((e) => e.name)
 const libSet = new Set(libNames)
 
-/**
- * Closest library name, so a typo gets a useful suggestion.
- *
- * Word overlap was not good enough. "Dumbell Bench Press" -- one b short --
- * shares "Bench" and "Press" with both the dumbbell and the barbell entry,
- * scored a tie, and the barbell one won on list order. Suggesting the wrong
- * implement is worse than suggesting nothing: it is an invitation to attach
- * a dumbbell video to a barbell exercise.
- *
- * Edit distance on the whole string gets it right, because a single missing
- * letter is distance 1 while a different first word is distance 6.
- */
-function editDistance(a, b) {
-  const m = a.length
-  const n = b.length
-  let prev = Array.from({ length: n + 1 }, (_, j) => j)
-  for (let i = 1; i <= m; i++) {
-    const cur = [i]
-    for (let j = 1; j <= n; j++) {
-      cur[j] = Math.min(
-        prev[j] + 1,
-        cur[j - 1] + 1,
-        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
-      )
-    }
-    prev = cur
-  }
-  return prev[n]
-}
-
-function closest(name) {
-  const n = name.toLowerCase()
-  let best = null
-  let bestDist = Infinity
-  for (const candidate of libNames) {
-    const d = editDistance(n, candidate.toLowerCase())
-    if (d < bestDist) {
-      bestDist = d
-      best = candidate
-    }
-  }
-  /* Only offer it when it is genuinely close -- within a quarter of the
-     name's length. Otherwise say nothing rather than send him down a
-     wrong path. */
-  return bestDist <= Math.max(2, Math.ceil(n.length / 4)) ? best : null
-}
+/* Exercises that appear in somebody's program -- 85 of the 873. A tie goes
+   to one a client can actually open. Read from the database so it stays
+   true as he writes new programs. */
+const { data: prescribedRows } = await sb.from('program_exercises').select('exercise_name')
+const prescribed = new Set((prescribedRows ?? []).map((r) => r.exercise_name))
 
 const lines = readFileSync(listPath, 'utf8').split(/\r?\n/)
 const rows = []
@@ -124,16 +84,28 @@ for (const [i, raw] of lines.entries()) {
   const name = parts[0].trim()
   const link = parts.slice(1).join(' ').trim()
 
+  /* An exact library name is taken as given. Anything else -- a filename
+     straight off the phone, a typo, shorthand -- goes to the matcher,
+     which refuses whatever it cannot name with confidence rather than
+     putting a video on the wrong movement. */
+  let exercise = name
   if (!libSet.has(name)) {
-    const guess = closest(name)
-    refused.push({
-      line: i + 1,
-      name,
-      why: guess ? `not a library exercise — did you mean "${guess}"?` : 'not a library exercise',
-    })
-    continue
+    const match = matchExerciseName(name, libNames, prescribed)
+    if (match.kind === 'exact' || match.kind === 'confident') {
+      exercise = match.exercise
+      console.log(`  read "${name}" as ${exercise}`)
+    } else if (match.kind === 'unsure') {
+      refused.push({
+        line: i + 1,
+        name,
+        why: `could be ${match.candidates.slice(0, 3).join(', or ')} — say which`,
+      })
+      continue
+    } else {
+      refused.push({ line: i + 1, name, why: match.why })
+      continue
+    }
   }
-
   const embed = driveEmbedUrl(link)
   if (!embed) {
     refused.push({
@@ -146,7 +118,7 @@ for (const [i, raw] of lines.entries()) {
     continue
   }
 
-  rows.push({ name, embed })
+  rows.push({ name: exercise, embed })
 }
 
 /* Ask Google whether each one is actually shared. This is the check that

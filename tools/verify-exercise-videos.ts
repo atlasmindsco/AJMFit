@@ -115,7 +115,14 @@ ok(
 )
 ok(/requireConfirm/.test(loader), 'the loader is a dry run unless --confirm')
 ok(/libSet\.has\(name\)/.test(loader), 'an exercise name is checked against the library')
-ok(/editDistance/.test(loader), 'a typo gets a suggestion by edit distance, not word overlap')
+/* The loader no longer carries its own matcher. It calls the shared one,
+   which is tested properly in verify-video-matching.ts -- a second copy
+   here would be a second thing to drift. */
+ok(/matchExerciseName\(/.test(loader), 'a filename is resolved by the shared matcher')
+ok(
+  /match\.kind === 'unsure'/.test(loader),
+  'a name the matcher cannot place is refused, not attached to a guess',
+)
 ok(/logAction/.test(loader), 'what it wrote is recorded in the action log')
 
 console.log('\nTHE STUDIO ACTUALLY PLAYS IT\n')
