@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { getStoredExerciseVideo, setYouTubeVideo } from '@/lib/exercise-videos'
+import {
+  getAllStoredExerciseVideos,
+  getStoredExerciseVideo,
+  setYouTubeVideo,
+} from '@/lib/exercise-videos'
 
 /**
  * GET: Fetch exercise video
@@ -13,13 +17,21 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url)
     const exerciseName = searchParams.get('name')
 
+    const supabase = createClient()
+
+    /* The whole table, for a screen that is about to show a list and
+       needs to know which rows have a demonstration. Nine rows, so one
+       request is cheaper than asking once per exercise. */
+    if (searchParams.get('all') === '1') {
+      return NextResponse.json({ videos: await getAllStoredExerciseVideos(supabase) })
+    }
+
     if (!exerciseName) {
       return NextResponse.json({ error: 'Exercise name required' }, { status: 400 })
     }
 
     /* Read-only. A GET must not call out to a paid API or write a row;
      see getStoredExerciseVideo for why. */
-    const supabase = createClient()
     const video = await getStoredExerciseVideo(exerciseName, supabase)
     return NextResponse.json({ video })
   } catch (error) {

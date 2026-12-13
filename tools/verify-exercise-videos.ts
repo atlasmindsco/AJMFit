@@ -143,7 +143,7 @@ ok(
    one. Our own storage serves plain MP4s, so the player is a plain video
    element and stays on the screen. */
 ok(/function ExerciseVideo\(/.test(page), 'there is one player, shared by both views')
-ok((page.match(/<ExerciseVideo /g) ?? []).length >= 2, 'both views use it')
+ok((page.match(/<ExerciseVideo[\s]/g) ?? []).length >= 2, 'both views use it')
 /* The presence of "<video" in the file proves nothing -- it stayed there,
    unreachable, when isFile was pinned to false and the check still passed.
    What matters is that the choice is MADE FROM THE URL. */
@@ -198,6 +198,48 @@ ok(
 ok(
   /client\?: \{ from:/.test(lib),
   'the lookup accepts the caller\'s client rather than forcing its own',
+)
+
+
+/* A PICTURE OF HIM, BEFORE ANYBODY TAPS.
+
+   The videos played, and the thumbnail a client saw first was still the
+   library's stock drawing. Anthony: "it still shows the default art instead
+   of showing a picture of me." The demonstration was right and the only
+   thing visible was not -- which is the same shape of mistake as the route
+   that could not read a row: the part nobody checked was the part between
+   the data and the eye. */
+ok(
+  /function useAllExerciseVideos\(/.test(page),
+  'the screen asks once for every stored video, rather than once per exercise',
+)
+ok(
+  /all=1/.test(page) && /all'\) === '1'/.test(route),
+  'and the route answers that question',
+)
+ok(
+  /getAllStoredExerciseVideos\(supabase\)/.test(route),
+  'passing its own client, for the reason the single lookup had to',
+)
+ok(
+  /const shot = exerciseVideos\[ex\.name\]\?\.thumbnailUrl/.test(page),
+  "a day's thumbnail prefers a still from his video over a drawing",
+)
+ok(
+  /const ownShot =/.test(page) && /src=\{ownShot \?\? dbMatch\?\.images\[0\]\}/.test(page),
+  'and so does an exercise row',
+)
+ok(
+  /posterUrl: j\?\.video\?\.thumbnailUrl/.test(page),
+  'the hook keeps the still instead of dropping it',
+)
+ok(
+  /poster=\{poster\}/.test(page) && (page.match(/poster=\{(posterUrl|detailVideoPoster)/g) ?? []).length === 2,
+  'and both players show it, so a demonstration is a photograph before it is a black box',
+)
+ok(
+  /'storage'/.test(lib),
+  'storage is a recognised home for a video',
 )
 
 console.log(

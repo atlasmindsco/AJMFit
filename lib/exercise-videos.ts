@@ -11,7 +11,7 @@ export interface ExerciseVideo {
   id?: string
   exerciseName: string
   videoUrl?: string
-  videoSource: 'exercisedb' | 'youtube' | 'drive' | 'custom'
+  videoSource: 'exercisedb' | 'youtube' | 'drive' | 'storage' | 'custom'
   thumbnailUrl?: string
   instructions?: string[]
   difficulty?: 'beginner' | 'intermediate' | 'advanced'
@@ -222,6 +222,35 @@ export async function clearExerciseVideoCache(exerciseName: string): Promise<voi
  *
  * This one reads the table and stops.
  */
+/**
+ * Every stored video at once, keyed by exercise name.
+ *
+ * The screen needs this before anybody taps anything: a list of twelve
+ * exercises would otherwise ask the server twelve times to find out which
+ * ones have a demonstration. There are nine rows in the table. One request
+ * is cheaper than the question.
+ *
+ * Takes the caller's client for the same reason getStoredExerciseVideo
+ * does -- see the note there, which cost a day.
+ */
+export async function getAllStoredExerciseVideos(client?: {
+  from: (table: string) => any
+}): Promise<Record<string, { videoUrl?: string; thumbnailUrl?: string }>> {
+  const source: any = client ?? db
+  const { data } = await source
+    .from('exercise_videos')
+    .select('exercise_name, video_url, thumbnail_url')
+
+  const map: Record<string, { videoUrl?: string; thumbnailUrl?: string }> = {}
+  for (const row of data ?? []) {
+    map[row.exercise_name] = {
+      videoUrl: row.video_url ?? undefined,
+      thumbnailUrl: row.thumbnail_url ?? undefined,
+    }
+  }
+  return map
+}
+
 export async function getStoredExerciseVideo(
   exerciseName: string,
   client?: { from: (table: string) => any },

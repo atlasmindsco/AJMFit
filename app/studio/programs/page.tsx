@@ -2030,9 +2030,17 @@ export default function ProgramsPage() {
   }, [selected, exerciseDB])
 
   // Get first matched image for day card thumbnails
+  const exerciseVideos = useAllExerciseVideos()
+
   const getDayThumbnail = (dayIndex: number) => {
     const day = weeklyPlan[dayIndex]
     if (day.exercises.length === 0) return null
+    /* A still from one of Anthony's own videos beats a drawing, so look
+       for one across the whole day before settling for the library. */
+    for (const ex of day.exercises) {
+      const shot = exerciseVideos[ex.name]?.thumbnailUrl
+      if (shot) return shot
+    }
     for (const ex of day.exercises) {
       const match = findExerciseMatch(ex.name, exerciseDB)
       if (match?.images[0]) return match.images[0]
@@ -2117,7 +2125,8 @@ export default function ProgramsPage() {
     : null
 
   /* Same lookup as the quick sheet, on the swap-aware name. */
-  const detailVideoUrl = useExerciseVideo(selectedSwapped)
+  const { videoUrl: detailVideoUrl, posterUrl: detailVideoPoster } =
+    useExerciseVideo(selectedSwapped)
 
   // Nothing is rendered until we know what this client's program actually is.
   if (loading) {
@@ -3106,6 +3115,13 @@ export default function ProgramsPage() {
                              swap is not in the library. */
                           const dbMatch =
                             matchedExercises.get(displayName) ?? matchedExercises.get(exercise.name) ?? null
+
+                          /* A still from his own video, if this exercise has
+                             one. Checked under the swapped name first, for
+                             the same reason dbMatch is. */
+                          const ownShot =
+                            exerciseVideos[displayName]?.thumbnailUrl ??
+                            exerciseVideos[exercise.name]?.thumbnailUrl
                           // In a running session the one exercise on screen is
                           // always open: there is nothing to collapse it to.
                           // isOpen is worked out below, once currentLogs exists.
@@ -3287,10 +3303,10 @@ export default function ProgramsPage() {
                                   }}
                                   className="relative w-14 h-14 rounded-control overflow-hidden bg-[#0A0A0A] shrink-0"
                                 >
-                                  {dbMatch?.images[0] ? (
+                                  {(ownShot ?? dbMatch?.images[0]) ? (
                                     <>
                                       <img
-                                        src={dbMatch.images[0]}
+                                        src={ownShot ?? dbMatch?.images[0]}
                                         alt=""
                                         className="w-full h-full object-cover transition-opacity duration-[1200ms]"
                                         loading="lazy"
@@ -5156,7 +5172,11 @@ export default function ProgramsPage() {
                   {/* Exercise image */}
                   {detailVideoUrl ? (
 
-                    <ExerciseVideo src={detailVideoUrl} name={selectedSwapped ?? ''} />
+                    <ExerciseVideo
+                        src={detailVideoUrl}
+                        name={selectedSwapped ?? ''}
+                        poster={detailVideoPoster ?? undefined}
+                      />
 
                   ) : (
 
@@ -5456,7 +5476,17 @@ function PRCelebration({ name, weight, onDone }: { name: string; weight: number;
  * The iframe is kept for anything that is not an MP4 -- a Drive or YouTube
  * link added later still shows rather than breaking.
  */
-function ExerciseVideo({ src, name }: { src: string; name: string }) {
+/* poster: a still of the real movement, so the player is a photograph
+   before it is a video rather than a black rectangle. */
+function ExerciseVideo({
+  src,
+  name,
+  poster,
+}: {
+  src: string
+  name: string
+  poster?: string
+}) {
   const isFile = /\.(mp4|webm)(\?|$)/i.test(src)
   const className = 'w-full aspect-video rounded-card border-0 bg-black object-contain'
 
@@ -5473,6 +5503,7 @@ function ExerciseVideo({ src, name }: { src: string; name: string }) {
         loop
         playsInline
         preload="auto"
+        poster={poster}
       />
     )
   }
@@ -5488,23 +5519,62 @@ function ExerciseVideo({ src, name }: { src: string; name: string }) {
   )
 }
 
-function useExerciseVideo(name: string | null): string | null {
-  const [videoUrl, setVideoUrl] = useState<string | null>(null)
+/**
+ * Every demonstration we hold, fetched once for the whole screen.
+ *
+ * A client sees thumbnails before they tap anything, and those thumbnails
+ * were the library's stock drawing even for the exercises Anthony has
+ * filmed himself. His words: "it still shows the default art instead of
+ * showing a picture of me." The video was right and the first thing
+ * anybody saw was not.
+ *
+ * Asking per exercise would be a request per row. There are nine rows in
+ * the table, so the screen asks once and looks the rest up in memory.
+ */
+function useAllExerciseVideos(): Record<string, { videoUrl?: string; thumbnailUrl?: string }> {
+  const [videos, setVideos] = useState<Record<string, { videoUrl?: string; thumbnailUrl?: string }>>({})
   useEffect(() => {
     let cancelled = false
-    setVideoUrl(null)
+    fetch('/api/exercises/videos?all=1')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (!cancelled && j?.videos) setVideos(j.videos) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [])
+  return videos
+}
+
+
+/* Returns the still as well as the video. The row already carries one and
+   this hook used to drop it on the floor, which left the player a black
+   rectangle for the moment before the first frame decoded. */
+function useExerciseVideo(name: string | null): {
+  videoUrl: string | null
+  posterUrl: string | null
+} {
+  const [found, setFound] = useState<{ videoUrl: string | null; posterUrl: string | null }>({
+    videoUrl: null,
+    posterUrl: null,
+  })
+  useEffect(() => {
+    let cancelled = false
+    setFound({ videoUrl: null, posterUrl: null })
     if (!name) return
     fetch(`/api/exercises/videos?name=${encodeURIComponent(name)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
-        if (!cancelled) setVideoUrl(j?.video?.videoUrl ?? null)
+        if (cancelled) return
+        setFound({
+          videoUrl: j?.video?.videoUrl ?? null,
+          posterUrl: j?.video?.thumbnailUrl ?? null,
+        })
       })
       .catch(() => {})
     return () => {
       cancelled = true
     }
   }, [name])
-  return videoUrl
+  return found
 }
 
 function ExerciseImageCycler({ images, name }: { images: string[]; name: string }) {
@@ -6019,7 +6089,7 @@ function DemoSheet({
   onClose: () => void
 }) {
   const coaching = cuesFor(name)
-  const videoUrl = useExerciseVideo(name)
+  const { videoUrl, posterUrl } = useExerciseVideo(name)
   return (
     <div className="fixed inset-0 z-[68] flex items-end sm:items-center sm:justify-center">
       <div className="absolute inset-0 bg-black/70" onClick={onClose} aria-hidden="true" />
@@ -6051,7 +6121,7 @@ function DemoSheet({
           <div className="mt-4">
 
 
-            <ExerciseVideo src={videoUrl} name={name} />
+            <ExerciseVideo src={videoUrl} name={name} poster={posterUrl ?? undefined} />
 
 
           </div>

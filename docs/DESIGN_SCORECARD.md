@@ -2328,3 +2328,64 @@ real stored file, which is good evidence — but the thing he reported is
 only fixed when he says it is.
 
 98 verifiers pass.
+
+---
+
+## A picture of him, before anybody taps — 13 December 2026
+
+Anthony: *"before I hit on the video it still shows the default art instead
+of showing a picture of me."*
+
+The videos played. The thumbnail a client saw **first** was still the
+library's stock drawing, on exercises he had filmed himself.
+
+This is the same shape as yesterday's bug, one layer out. I checked that
+the rows were right, then that the app could read them, then that the
+player played — and never looked at what a client sees before any of that
+happens. **The part nobody checked was the part between the data and the
+eye.**
+
+### What was done
+
+A still from each video, taken a third of the way in — not frame one, which
+is usually somebody walking into shot. Nine stills, 30–42 KB each, into the
+same bucket.
+
+They now win over the drawing in three places: the day thumbnail, the
+exercise row, and the player's own poster, so a demonstration is a
+photograph before it is a black box.
+
+I looked at the stills as a contact sheet rather than trusting the frame
+picker. All nine are mid-movement and readable at thumbnail size.
+
+### One request, not twelve
+
+A list of twelve exercises would otherwise ask the server twelve times
+which ones have video. The table has nine rows. The screen asks once.
+
+### Things that went wrong on the way
+
+- **An edit that reported success and changed nothing.** I detected line
+  endings from one file and applied them to another; this file is mixed
+  CRLF and LF, so neither is "the" ending. The script printed "applied".
+  Every edit now asserts it changed something and the whole batch is
+  written only if all of them did.
+- **I counted indentation off a padded terminal dump** and was two spaces
+  out. The script now reads the real indent from the file.
+- **A regex that ended at `?? n` split the word `null` in half**, leaving
+  `ull` at the end of the block I inserted. The typecheck caught it; a
+  looser match would not have.
+- **My own bucket rule rejected the posters** — I had restricted it to
+  video, and a poster is a JPEG.
+
+### Still not verified
+
+He has not opened the app since. The videos playing and the stills showing
+are both still his to confirm.
+
+### Scored
+
+**90 / 100, unchanged.** Same reason as yesterday: it is fixed when he says
+it is.
+
+98 verifiers pass.
