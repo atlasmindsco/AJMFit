@@ -2116,6 +2116,9 @@ export default function ProgramsPage() {
     ? matchedExercises.get(selectedSwapped) ?? matchedExercises.get(selectedExercise!) ?? null
     : null
 
+  /* Same lookup as the quick sheet, on the swap-aware name. */
+  const detailVideoUrl = useExerciseVideo(selectedSwapped)
+
   // Nothing is rendered until we know what this client's program actually is.
   if (loading) {
     return (
@@ -5151,8 +5154,30 @@ export default function ProgramsPage() {
 
                 <div className="p-5 space-y-6">
                   {/* Exercise image */}
-                  {selectedExerciseDB?.images[0] && (
-                    <ExerciseImageCycler images={selectedExerciseDB.images} name={selectedExerciseDB.name} />
+                  {detailVideoUrl ? (
+
+                    <iframe
+
+                      src={detailVideoUrl}
+
+                      title={`${selectedSwapped ?? ''} demonstration`}
+
+                      className="w-full aspect-video rounded-card border-0 bg-black"
+
+                      allow="autoplay; encrypted-media"
+
+                      allowFullScreen
+
+                    />
+
+                  ) : (
+
+                    selectedExerciseDB?.images[0] && (
+
+                      <ExerciseImageCycler images={selectedExerciseDB.images} name={selectedExerciseDB.name} />
+
+                    )
+
                   )}
 
                   {/* Setup section */}
@@ -5414,6 +5439,36 @@ function PRCelebration({ name, weight, onDone }: { name: string; weight: number;
       </motion.div>
     </div>
   )
+}
+
+/**
+ * Anthony's own demonstration for an exercise, if he has filmed one.
+ *
+ * Looked up by the name passed in, which at both call sites is the name on
+ * screen -- for a swapped exercise, the swapped one, because that is what
+ * the client is about to perform.
+ *
+ * Most exercises will not have a video, and that is the normal case rather
+ * than an error. The library's photographs are what all 873 exercises have
+ * today and stay the fallback, so a missing video shows no gap.
+ */
+function useExerciseVideo(name: string | null): string | null {
+  const [videoUrl, setVideoUrl] = useState<string | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    setVideoUrl(null)
+    if (!name) return
+    fetch(`/api/exercises/videos?name=${encodeURIComponent(name)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!cancelled) setVideoUrl(j?.video?.videoUrl ?? null)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [name])
+  return videoUrl
 }
 
 function ExerciseImageCycler({ images, name }: { images: string[]; name: string }) {
@@ -5928,6 +5983,7 @@ function DemoSheet({
   onClose: () => void
 }) {
   const coaching = cuesFor(name)
+  const videoUrl = useExerciseVideo(name)
   return (
     <div className="fixed inset-0 z-[68] flex items-end sm:items-center sm:justify-center">
       <div className="absolute inset-0 bg-black/70" onClick={onClose} aria-hidden="true" />
@@ -5953,10 +6009,54 @@ function DemoSheet({
           </button>
         </div>
 
-        {data?.images[0] && (
+        {videoUrl ? (
+
+
           <div className="mt-4">
-            <ExerciseImageCycler images={data.images} name={data.name} />
+
+
+            <iframe
+
+
+              src={videoUrl}
+
+
+              title={`${name} demonstration`}
+
+
+              className="w-full aspect-video rounded-card border-0 bg-black"
+
+
+              allow="autoplay; encrypted-media"
+
+
+              allowFullScreen
+
+
+            />
+
+
           </div>
+
+
+        ) : (
+
+
+          data?.images[0] && (
+
+
+            <div className="mt-4">
+
+
+              <ExerciseImageCycler images={data.images} name={data.name} />
+
+
+            </div>
+
+
+          )
+
+
         )}
 
         {data && (

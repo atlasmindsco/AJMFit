@@ -1948,3 +1948,71 @@ exercised; the button was not pressed.
 losing its wording and a plan's window being removed.
 
 96 verifiers pass.
+
+---
+
+## Anthony's own demonstration videos — 12 December 2026
+
+He has filmed demonstrations and keeps them in Google Drive. Asked whether
+they could be attached to the right exercises.
+
+### What was already there, and what was missing
+
+A table (`exercise_videos`, 0 rows), an API route, and two components that
+play video — `ExerciseVideoDemo` and `VideoManager` — **rendered on no
+screen at all**. So a video could have been stored and seen by nobody. What
+clients actually see is `ExerciseImageCycler`, still photographs from the
+873-exercise library.
+
+### The numbers
+
+| | |
+|---|---|
+| exercises in the library | 873, all with stills, none with video |
+| distinct exercises across every program | **85** |
+| of those, names matching the library exactly | **85 of 85** |
+| most prescribed | Stiff-Legged Dumbbell Deadlift, 56 times |
+
+So the whole job is 85 videos, not 873.
+
+### Built
+
+- `lib/drive-video.ts` — a Drive *share* link is a web page, not a video.
+  Converts the four shapes Drive hands out into the `/preview` form that
+  plays, and refuses folders, YouTube links and prose.
+- A **sharing check that fetches**. A Drive link works for its owner and
+  shows everyone else a sign-in box, and the URL is identical either way.
+  Only a fetch can tell.
+- `tools/ops/load-exercise-videos.mjs` — takes a list of `Name | link`,
+  checks each name against the library, checks each link is shared, and
+  writes nothing without `--confirm`.
+- The studio **plays it**: one `useExerciseVideo` hook used by both the
+  quick sheet and the detail panel, the detail panel on the *swapped* name.
+  Photographs stay the fallback.
+- The GET no longer calls a paid API and writes a row on a read.
+
+### Three bugs found by testing rather than assuming
+
+1. **A private Drive file answers 401.** The detector handled 403 and
+   redirects and had no case for 401 — the one answer it exists to
+   recognise — so it reported "could not tell". Found by asking Google
+   instead of reasoning about what a private resource ought to return.
+2. **The typo matcher suggested the wrong implement.** "Dumbell Bench
+   Press" was offered "Barbell Bench Press" while "Dumbbell Bench Press"
+   existed. Word overlap replaced with edit distance.
+3. **The verifier passed a regression.** Commenting out the sharing check
+   left the word in a comment and in the import, and both satisfied the
+   pattern. Now it requires an actual call, with comments stripped.
+
+### Not done
+
+Anthony's folder is **private** — confirmed by opening it, which returned a
+Google sign-in page. Nothing can be loaded until it is shared. No video has
+been attached, so every exercise still shows photographs, exactly as before.
+
+### Scored
+
+**No change. 90 / 100.** No video has reached a client yet, and the rubric
+scores what is working, not what is ready.
+
+97 verifiers pass, with and without local credentials.

@@ -11,7 +11,7 @@ export interface ExerciseVideo {
   id?: string
   exerciseName: string
   videoUrl?: string
-  videoSource: 'exercisedb' | 'youtube' | 'custom'
+  videoSource: 'exercisedb' | 'youtube' | 'drive' | 'custom'
   thumbnailUrl?: string
   instructions?: string[]
   difficulty?: 'beginner' | 'intermediate' | 'advanced'
@@ -204,5 +204,45 @@ export async function clearExerciseVideoCache(exerciseName: string): Promise<voi
 
   if (error) {
     console.error('Error clearing cache:', error)
+  }
+}
+
+/**
+ * Read a stored video and nothing else.
+ *
+ * getExerciseVideo above does three things on a miss: calls out to
+ * ExerciseDB, waits for it, and writes a row. That is fine for a one-off
+ * import and wrong for a screen. A client tapping "how do I do this" would
+ * pay for an outbound request on every exercise that has no video -- which,
+ * with Anthony's own videos covering the ones he films, is most of them --
+ * and a GET would be writing to the database.
+ *
+ * There is no RAPIDAPI_KEY set, so today that call fails and logs. The
+ * point stands for when one is set.
+ *
+ * This one reads the table and stops.
+ */
+export async function getStoredExerciseVideo(
+  exerciseName: string,
+): Promise<ExerciseVideo | null> {
+  const { data } = await db
+    .from('exercise_videos')
+    .select('*')
+    .eq('exercise_name', exerciseName)
+    .maybeSingle()
+
+  if (!data) return null
+
+  return {
+    id: data.id,
+    exerciseName: data.exercise_name,
+    videoUrl: data.video_url,
+    videoSource: data.video_source,
+    thumbnailUrl: data.thumbnail_url,
+    instructions: data.instructions,
+    difficulty: data.difficulty,
+    primaryMuscle: data.primary_muscle,
+    secondaryMuscles: data.secondary_muscles,
+    equipment: data.equipment,
   }
 }

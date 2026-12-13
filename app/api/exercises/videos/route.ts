@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { getExerciseVideo, setYouTubeVideo } from '@/lib/exercise-videos'
+import { getStoredExerciseVideo, setYouTubeVideo } from '@/lib/exercise-videos'
 
 /**
  * GET: Fetch exercise video
@@ -17,7 +17,9 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Exercise name required' }, { status: 400 })
     }
 
-    const video = await getExerciseVideo(exerciseName)
+    /* Read-only. A GET must not call out to a paid API or write a row;
+     see getStoredExerciseVideo for why. */
+    const video = await getStoredExerciseVideo(exerciseName)
     return NextResponse.json({ video })
   } catch (error) {
     console.error('Error fetching exercise video:', error)

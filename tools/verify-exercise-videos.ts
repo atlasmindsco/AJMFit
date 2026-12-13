@@ -1,0 +1,153 @@
+/**
+ * Anthony's own demonstration videos actually reach the client.
+ *
+ * Three things have to hold and each has failed once already while this was
+ * being built:
+ *
+ *   1. A Drive share link becomes a link that plays. A /view link is a web
+ *      page, not a video.
+ *   2. A video that is not shared is refused BEFORE it is written. The link
+ *      works for the person who owns it and shows everybody else a sign-in
+ *      box, and the URL is identical, so this is only knowable by fetching.
+ *   3. The studio actually plays it. The table and its API existed for
+ *      months while the only components that read them were rendered on no
+ *      screen at all, so a video could have been stored and seen by nobody.
+ */
+import { readFileSync } from 'node:fs'
+import {
+  driveFileId,
+  driveEmbedUrl,
+  isDriveEmbedUrl,
+  driveShareState,
+} from '@/lib/drive-video'
+
+/**
+ * Code with the comments taken out.
+ *
+ * Without this, disabling the sharing check and leaving its name in a
+ * trailing comment passed every check below. The regression test that
+ * commented the call out was reported as safe, which is the precise
+ * failure this file exists to prevent. A pattern that matches a sentence
+ * about the code instead of the code is not a check.
+ *
+ * The ':' guard keeps https:// from being read as the start of a comment.
+ */
+function stripComments(src: string): string {
+  return src
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .split(/\r?\n/)
+    .map((line) => line.replace(/(^|[^:])\/\/.*$/, '$1'))
+    .join('\n')
+}
+
+let failed = 0
+const ok = (cond: boolean, label: string, extra = '') => {
+  if (cond) console.log(`  ok   ${label}`)
+  else {
+    failed++
+    console.log(`  FAIL  ${label}${extra ? `  — ${extra}` : ''}`)
+  }
+}
+
+const ID = '1AbCdEfGhIjKlMnOpQrSt'
+const EMBED = `https://drive.google.com/file/d/${ID}/preview`
+
+console.log('\nA SHARE LINK BECOMES A LINK THAT PLAYS\n')
+
+for (const [shape, link] of [
+  ['the Share button', `https://drive.google.com/file/d/${ID}/view?usp=sharing`],
+  ['a copied address', `https://drive.google.com/file/d/${ID}/view?usp=drive_link`],
+  ['an older open link', `https://drive.google.com/open?id=${ID}`],
+  ['a download link', `https://drive.google.com/uc?export=download&id=${ID}`],
+  ['the bare id', ID],
+] as const) {
+  ok(driveEmbedUrl(link) === EMBED, `${shape} turns into a playable link`, `got ${driveEmbedUrl(link)}`)
+}
+
+ok(isDriveEmbedUrl(EMBED), 'a playable link is recognised as one')
+ok(!isDriveEmbedUrl(`https://drive.google.com/file/d/${ID}/view`), 'a /view link is NOT treated as playable')
+
+console.log('\nWHAT IS NOT A VIDEO IS REFUSED\n')
+
+ok(
+  driveFileId('https://drive.google.com/drive/folders/1u5aZIYUJ0es9hC3RloMKr') === null,
+  'a folder link is refused — a folder is not one video',
+)
+ok(driveFileId('https://www.youtube.com/watch?v=abc123') === null, 'a YouTube link is not taken for a Drive file')
+ok(driveFileId('') === null, 'an empty line is refused')
+ok(driveFileId('not a link at all') === null, 'prose is refused')
+
+console.log('\nAN UNSHARED VIDEO IS CAUGHT BEFORE IT IS WRITTEN\n')
+
+/* The status codes below are what Drive actually answered when asked, not
+   what a private resource ought to answer. The first version of
+   driveShareState had no case for 401 -- the single most important one --
+   and reported a private video as "could not tell". */
+const reply = (status: number, location?: string) =>
+  (async () =>
+    ({ status, headers: { get: () => location ?? null } }) as unknown as Response) as typeof fetch
+
+ok((await driveShareState(EMBED, reply(200))) === 'public', 'a shared video is allowed through')
+ok((await driveShareState(EMBED, reply(401))) === 'private', 'a video that is NOT shared is caught (401)')
+ok((await driveShareState(EMBED, reply(403))) === 'private', 'a forbidden video is caught (403)')
+ok((await driveShareState(EMBED, reply(404))) === 'missing', 'a deleted video is caught (404)')
+ok(
+  (await driveShareState(EMBED, reply(302, 'https://accounts.google.com/ServiceLogin?x=1'))) === 'private',
+  'a redirect to a Google sign-in is caught',
+)
+ok((await driveShareState(EMBED, reply(500))) === 'unknown', 'an unclear answer is never reported as fine')
+
+const threw = (async () => {
+  throw new Error('network down')
+}) as unknown as typeof fetch
+ok((await driveShareState(EMBED, threw)) === 'unknown', 'a network failure is never reported as fine')
+
+console.log('\nTHE LOADER REFUSES RATHER THAN GUESSES\n')
+
+const loader = stripComments(readFileSync('tools/ops/load-exercise-videos.mjs', 'utf8'))
+/* A CALL, not a mention. The import line alone satisfied /driveShareState/,
+   so commenting out the only call still passed. */
+ok(/await driveShareState\(/.test(loader), 'the loader actually calls the sharing check')
+ok(
+  loader.indexOf('await driveShareState(') !== -1 &&
+    loader.indexOf('await driveShareState(') < loader.indexOf("from('exercise_videos').upsert"),
+  'the sharing check runs BEFORE the write, not after',
+)
+ok(/requireConfirm/.test(loader), 'the loader is a dry run unless --confirm')
+ok(/libSet\.has\(name\)/.test(loader), 'an exercise name is checked against the library')
+ok(/editDistance/.test(loader), 'a typo gets a suggestion by edit distance, not word overlap')
+ok(/logAction/.test(loader), 'what it wrote is recorded in the action log')
+
+console.log('\nTHE STUDIO ACTUALLY PLAYS IT\n')
+
+const page = stripComments(readFileSync('app/studio/programs/page.tsx', 'utf8'))
+ok(/function useExerciseVideo\(/.test(page), 'there is one lookup shared by both demonstration views')
+ok((page.match(/useExerciseVideo\(/g) ?? []).length >= 3, 'both the quick sheet and the detail panel use it')
+ok(/useExerciseVideo\(name\)/.test(page), 'the quick sheet looks the video up by the name on screen')
+ok(
+  /useExerciseVideo\(selectedSwapped\)/.test(page),
+  'the detail panel uses the SWAPPED name — a swapped exercise must not show the old video',
+)
+ok((page.match(/<iframe/g) ?? []).length >= 2, 'both views render a player')
+ok(
+  /videoUrl \? \(/.test(page) && /ExerciseImageCycler/.test(page),
+  'the library photographs remain the fallback when there is no video',
+)
+
+const route = stripComments(readFileSync('app/api/exercises/videos/route.ts', 'utf8'))
+ok(/getStoredExerciseVideo/.test(route), 'the GET reads the stored video')
+ok(
+  !/await getExerciseVideo\(/.test(route),
+  'the GET does NOT call the fetch-and-cache path — a read must not write a row or call a paid API',
+)
+
+const lib = stripComments(readFileSync('lib/exercise-videos.ts', 'utf8'))
+ok(/'drive'/.test(lib), 'a Drive video is a recognised kind of video')
+ok(/export async function getStoredExerciseVideo/.test(lib), 'the read-only lookup exists')
+
+console.log(
+  failed === 0
+    ? `\nAll exercise video checks passed.\n(link handling and refusals tested offline with stubbed replies; the stored videos themselves are behind a login and were not played)\n`
+    : `\n${failed} CHECKS FAILED\n`,
+)
+process.exit(failed === 0 ? 0 : 1)
