@@ -1805,3 +1805,80 @@ in this phase has been in the app, the API or the database.
 **Not verified against a real Momentum client**, because there is still not
 one. The behaviour was checked by running `isCoached` against each plan's
 promise, not by watching a roster.
+
+---
+
+## The weekly check-in now belongs to the plans that sell it — 12 December 2026
+
+`check_ins_insert` read:
+
+```sql
+with check (public.current_user_id() = user_id or public.is_trainer())
+```
+
+Any signed-in customer could file a weekly check-in. The Blueprint is $19.97
+and promises none; The Momentum is $154 and is sold on one. The app hid the
+button, and nothing behind it said no — so the line between a $19.97 plan and
+a $154 plan was drawn entirely in the front end, where anyone holding the
+public anon key can step around it.
+
+### It fails open on purpose
+
+The dangerous mistake here is not letting a Blueprint client through. It is
+blocking somebody who **is** paying. Six people are on expired blocks, a
+webhook can be missed, and a client onboarded by hand may have no
+subscription row at all. A gate that stops a paying customer using the one
+thing their plan is sold on is worse than the leak it closes.
+
+So it blocks only on positive evidence: an active or trialing subscription on
+a self-guided plan **and** no active or trialing subscription on a plan that
+sells check-ins. Every other state is allowed through.
+
+Dry-run against the live database before applying, in a rolled-back
+transaction:
+
+| | |
+|---|---|
+| blueprint, active | BLOCKED x18 |
+| no subscription row | ALLOWED x2 |
+| accelerator, trialing | ALLOWED x1 |
+| **paying coached clients blocked** | **0** |
+
+`SELECT` is untouched, so a client who downgrades keeps every check-in they
+ever filed. The upsert's `UPDATE` path is gated too — gating `INSERT` alone
+would have left the gate open the moment a row existed.
+
+### The liability it introduces
+
+Postgres cannot import `isCoached()`, which derives the answer from each
+plan's `weeklyCheckIn` promise. So the plans are typed out in SQL — the same
+mistake as the application route and the four screens, in the place nobody
+reads. `verify-check-in-entitlement` reads the list out of the migration and
+compares it against `isCoached()` for every plan in the catalog. That check
+is the only thing keeping them in step, which is worth knowing before anyone
+deletes it.
+
+### And it broke one of my own checks
+
+`verify-buy-paths` scanned every migration for `tier in (...)`, matched
+`s.tier in ('momentum', ...)` inside the new gate function, decided that was
+the applications constraint, and reported that applications for The Blueprint
+were rejected — against a database where they are fine. It is anchored on
+`check (...)` now. A pattern that matches the right words in the wrong
+statement is how a check starts lying about a system that works.
+
+### The bigger thing this turned up
+
+`check_ins` has **0 rows.** The weekly check-in is the single feature that
+defines all three coached plans, and it has never been filed once. There is
+exactly one coached client and they are on trial, so that may be ordinary
+rather than broken — but the flow has never run in production, and that
+matters more than the gap just closed.
+
+### Scored
+
+**No change. 90 / 100.** Six regressions caught, including the two that would
+have hurt a paying customer: Momentum dropped from the gate, and the
+fail-open negation removed.
+
+95 verifiers pass. Applied to the live database and verified there.

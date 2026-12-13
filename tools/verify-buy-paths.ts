@@ -229,7 +229,14 @@ console.log('\nEVERY LAYER ALLOWS EVERY PLAN THAT IS ON SALE')
   let from = ''
   for (const f of migs) {
     const sql = readFileSync(join(migDir, f), 'utf8')
-    for (const m of sql.matchAll(/tier\s+in\s*\(([^)]*)\)/gi)) {
+    /* Anchored on the CHECK clause, not on "tier in (...)" anywhere in the
+       file. The loose version matched s.tier in ('momentum', ...) inside
+       the check-in entitlement function of a LATER migration, decided that
+       was the applications constraint, and reported that applications for
+       The Blueprint were rejected -- against a database where they are
+       fine. A pattern that matches the right words in the wrong statement
+       is how a check starts lying about a system that works. */
+    for (const m of sql.matchAll(/check\s*\(\s*tier\s+in\s*\(([^)]*)\)/gi)) {
       listed = [...m[1].matchAll(/'([a-z-]+)'/g)].map((x) => x[1])
       from = f
     }
