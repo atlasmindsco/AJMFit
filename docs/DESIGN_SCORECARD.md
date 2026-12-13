@@ -2389,3 +2389,52 @@ are both still his to confirm.
 it is.
 
 98 verifiers pass.
+
+---
+
+## Confirmed working, and the point comes back — 13 December 2026
+
+Anthony: *"Looks good now."*
+
+He opened the app and saw it. That is the test that counts, and it is the
+one I could not run myself.
+
+### Audited rather than assumed
+
+Every row fetched for real, not read from the database and hoped over:
+
+- **9 of 9 videos** answer 200 as `video/mp4`, 0.69–1.51 MB each.
+- **9 of 9 stills** answer 200 as `image/jpeg`, 30–42 KB each.
+- **0** still pointing at Google Drive.
+- Repo and origin in step; nothing unpushed; live deploy is `132d159`.
+
+### What is honestly still missing
+
+The feature works. The library does not cover the work.
+
+- **4 of the 85 exercises** his clients are actually prescribed have one of
+  his videos. A client meets a filmed demonstration **8% of the time**
+  (115 of 1517 prescriptions).
+- **5 of the 9 filmed exercises are in nobody's program right now** —
+  close-grip bench, close-grip pulldown, both EZ-bar curls, Zercher squats.
+  Good videos sitting idle.
+- **1 of his 10 Drive videos is still unattached**: "Wide grip ez bar
+  curls". The nearest library entry names a straight barbell, and no client
+  is prescribed any wide-grip curl, so attaching it would have been a guess
+  that nobody would ever see. Left alone deliberately.
+
+The biggest gaps by how often they are prescribed are in
+`docs/videos/worth-filming-next.txt`: Stiff-Legged Dumbbell Deadlift 56x,
+Dumbbell Bench Press 51x, Side Lateral Raise 47x, Plank 45x, Chin-Up 44x.
+Those are films only he can make.
+
+### Scored
+
+**91 / 100.** The point was taken on 12 December because videos that reach
+nobody are worth nothing. They reach somebody now — he looked. It goes
+back.
+
+It is one point, not more. Eight per cent coverage is a working feature
+with very little in it.
+
+98 verifiers pass.
