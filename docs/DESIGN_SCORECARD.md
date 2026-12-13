@@ -2075,3 +2075,67 @@ names, not against his actual files, which nothing can see yet.
 **No change. 90 / 100.** Still no video reaching a client.
 
 98 verifiers pass, with and without local credentials.
+
+---
+
+## Six of Anthony's videos are live — 13 December 2026
+
+He shared the folder. It holds **10 upper-body demonstrations**, all shared.
+
+### What was attached
+
+| video | exercise | prescribed |
+|---|---|---|
+| Barbell bench press | Barbell Bench Press - Medium Grip | **38x** |
+| Wide grip lat pulldown | Wide-Grip Lat Pulldown | **25x** |
+| Close grip pull down | Close-Grip Front Lat Pulldown | not yet |
+| Close-Grip EZ-Bar Curl | Close-Grip EZ Bar Curl | not yet |
+| EZ bar curls | EZ-Bar Curl | not yet |
+| Zercher squats | Zercher Squats | not yet |
+
+Only **two** will be seen by a client today. The other four are for
+exercises that appear in no program, so they are stored and waiting.
+
+### What was handed back, and why
+
+- **Wide grip pull-ups** — closest match was *Wide-Grip **Rear** Pull-Up*,
+  behind the neck, in nobody's program. The plain "Pullups" he does
+  prescribe shares one word and loses every text measure.
+- **Incline bench press** — barbell or dumbbell? The filename does not say
+  and the video was not watched.
+- **Close-grip bench press** — same question.
+- **Wide grip ez bar curls** — no wide-grip EZ curl in the library.
+
+### Three matching rules this folder forced
+
+1. **Compound words.** "Close grip pull down" was being offered three bench
+   *presses*, because the library writes "Pulldown" as one word. The right
+   exercise was not even a candidate.
+2. **Plurals.** "EZ bar curls" and "EZ-Bar Curl" shared no word at all.
+3. **Contrastive words.** *rear, decline, incline, barbell, dumbbell,
+   smith* — these change the movement rather than describe it. Textual
+   similarity cannot see that and never will.
+
+### A check that did not check anything
+
+The plural test used "Zercher squats" against "Zercher Squats" — both
+plural. It passed with the stemming torn out. Replaced with the real case,
+"EZ bar curls" against "EZ-Bar Curl", which fails properly.
+
+### Two videos watched, not assumed
+
+The barbell bench and the close-grip pulldown were opened and looked at
+before writing: a flat barbell bench in a rack, and a seated cable
+pulldown. Both match their filenames.
+
+### Not verified
+
+Nobody has seen a video play **inside the studio**. The data is right and
+the embed was proven to render, but the studio is behind a login.
+
+### Scored
+
+**90 / 100, unchanged.** Two videos reaching clients is real but small, and
+no one has watched one play in the app.
+
+98 verifiers pass, with and without local credentials.

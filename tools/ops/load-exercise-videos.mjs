@@ -64,7 +64,7 @@ const libSet = new Set(libNames)
 /* Exercises that appear in somebody's program -- 85 of the 873. A tie goes
    to one a client can actually open. Read from the database so it stays
    true as he writes new programs. */
-const { data: prescribedRows } = await sb.from('program_exercises').select('exercise_name')
+const { data: prescribedRows } = await sb.from('program_exercises').select('exercise_name').limit(20000)
 const prescribed = new Set((prescribedRows ?? []).map((r) => r.exercise_name))
 
 const lines = readFileSync(listPath, 'utf8').split(/\r?\n/)

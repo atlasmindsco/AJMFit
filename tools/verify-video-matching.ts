@@ -113,6 +113,56 @@ for (const f of ['press.mp4', 'curl.mp4', 'extension.mp4', 'raise.mp4', 'fly.mp4
 }
 ok(coinTosses === 0, 'a one-word filename is never claimed as a confident match', `${coinTosses} claimed`)
 
+console.log('\nA WORD THAT CHANGES THE MOVEMENT IS NOT A DETAIL\n')
+
+/* These are the real cases from Anthony's first ten videos. "Wide grip
+   pull-ups" is textually closest to "Wide-Grip Rear Pull-Up" -- three
+   words of four -- but a rear pull-up goes behind the neck, and it is not
+   in any of his programs. No scoring rule finds that; it has to be told. */
+
+const pullup = got('Wide grip pull-ups.mp4')
+ok(
+  pullup === null || !/rear|behind/i.test(pullup),
+  'a plain pull-up video never lands on a behind-the-neck variant',
+  `got ${pullup}`,
+)
+
+const incline = got('Incline bench press.mp4')
+ok(
+  incline === null || !/barbell|dumbbell|smith|machine/i.test(incline),
+  'a filename that names no implement never lands on one that does',
+  `got ${incline}`,
+)
+
+const flat = got('Barbell bench press.mp4')
+ok(
+  flat === null || !/incline|decline/i.test(flat),
+  'a flat press never lands on an incline or decline',
+  `got ${flat}`,
+)
+
+/* "Zercher squats" against "Zercher Squats" is NOT a test of plurals --
+   both sides are plural, so it passes with the stemming torn out. It did.
+   The real case is his "EZ bar curls" against the library's "EZ-Bar Curl",
+   where the two sides disagree and without stemming share no word at all. */
+ok(
+  got('EZ bar curls.mp4') === 'EZ-Bar Curl',
+  'a plural filename finds a singular exercise ("curls" -> "Curl")',
+  `got ${got('EZ bar curls.mp4')}`,
+)
+
+ok(
+  got('Zercher squats.mp4') === 'Zercher Squats',
+  'and a plural filename still finds a plural exercise',
+  `got ${got('Zercher squats.mp4')}`,
+)
+ok(
+  got('Close grip pull down.mp4') !== null &&
+    /pulldown/i.test(got('Close grip pull down.mp4') ?? ''),
+  '"pull down" finds "Pulldown" — two words against one',
+  `got ${got('Close grip pull down.mp4')}`,
+)
+
 console.log(
   failed === 0
     ? `\nAll video matching checks passed.\n(matched against the real 873-exercise library; no video file was read)\n`
