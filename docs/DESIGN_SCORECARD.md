@@ -2260,3 +2260,71 @@ clients. They were not reaching anybody. It is given back when somebody
 opens the app and sees one.
 
 98 verifiers pass.
+
+---
+
+## The videos play in the app now — 13 December 2026
+
+Anthony: *"the video is not actually playing in the app but it does play
+when it sends me to Google Drive. That's not what I want."*
+
+He is right, and Drive cannot be made to do it.
+
+### Why Drive was never going to work
+
+Drive is a **file viewer, not a video host**. Its embed renders Google's own
+player with a pop-out button, and on a phone it hands the client to Drive.
+Asked for the file directly — the way a `<video>` tag asks — it returns
+nothing playable. Tested: a native video element pointed at Drive's download
+URL shows an empty player at 0:00. There is no setting that changes this.
+
+### The second problem, bigger than the first
+
+The originals are **4K at 25 Mbit/s**. Fifty-nine megabytes for nineteen
+seconds of a pull-up. Nobody needs 4K to see where an elbow goes, and a
+client on gym wifi would have waited through all of it.
+
+### What was done
+
+Every video downloaded, re-encoded to 720 on the long side, uploaded to a
+new `exercise-videos` bucket, and the rows repointed.
+
+| | before | after |
+|---|---|---|
+| 9 videos | **623 MB** | **9.7 MB** |
+| typical file | 59 MB | 1.0 MB |
+| best case | 82.5 MB | 1.07 MB (77x) |
+
+The Drive originals are untouched. Putting the old URLs back would undo it.
+
+### Proven playing, not assumed
+
+A phone-sized viewport, the real stored URL, a plain `<video>`:
+`paused: false`, `currentTime` advancing, `readyState: 4`, no error. It
+starts on its own and stays on the screen.
+
+`playsInline` matters as much as the host — without it iOS takes the video
+full screen, which is the same bounce by another route.
+
+### A check that passed a regression, again
+
+"An MP4 plays in a real video element" was satisfied by `<video>` merely
+*appearing* in the file. Pinning the format test to `false` left the element
+unreachable and the check still passed. It now asserts the player is chosen
+**by looking at the link**.
+
+That is the third time this session a check has matched the presence of
+text rather than the behaviour of code.
+
+### Still not verified
+
+Anthony has not yet opened the app and seen one. That is the only test left
+and it is his to run.
+
+### Scored
+
+**90 / 100, unchanged.** It plays in a browser at phone size against the
+real stored file, which is good evidence — but the thing he reported is
+only fixed when he says it is.
+
+98 verifiers pass.

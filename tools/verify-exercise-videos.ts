@@ -135,12 +135,36 @@ ok(
   /useExerciseVideo\(selectedSwapped\)/.test(page),
   'the detail panel uses the SWAPPED name — a swapped exercise must not show the old video',
 )
-ok((page.match(/<iframe/g) ?? []).length >= 2, 'both views render a player')
+/* IT PLAYS WHERE THE CLIENT IS STANDING.
+
+   Drive is a file viewer, not a video host. Its embed carries a pop-out
+   button and on a phone it sends the client out to Drive instead of
+   playing in place -- which is exactly what happened when Anthony tapped
+   one. Our own storage serves plain MP4s, so the player is a plain video
+   element and stays on the screen. */
+ok(/function ExerciseVideo\(/.test(page), 'there is one player, shared by both views')
+ok((page.match(/<ExerciseVideo /g) ?? []).length >= 2, 'both views use it')
+/* The presence of "<video" in the file proves nothing -- it stayed there,
+   unreachable, when isFile was pinned to false and the check still passed.
+   What matters is that the choice is MADE FROM THE URL. */
+ok(/<video/.test(page), 'an MP4 plays in a real video element, not an embedded viewer')
+ok(
+  /const isFile = \/\\\.\(mp4/.test(page),
+  'and the player is chosen by looking at the link, not pinned to one kind',
+)
+ok(
+  /playsInline/.test(page),
+  'playsInline is set — without it iOS takes the video full screen, which is the same bounce by another route',
+)
+ok(/muted/.test(page) && /loop/.test(page), 'it loops silently, the way a demonstration should')
+ok(
+  /if \(isFile\)/.test(page) && /<iframe/.test(page),
+  'a non-MP4 link still falls back to an embed rather than breaking',
+)
 ok(
   /videoUrl \? \(/.test(page) && /ExerciseImageCycler/.test(page),
   'the library photographs remain the fallback when there is no video',
 )
-
 const route = stripComments(readFileSync('app/api/exercises/videos/route.ts', 'utf8'))
 ok(/getStoredExerciseVideo/.test(route), 'the GET reads the stored video')
 ok(

@@ -5156,19 +5156,7 @@ export default function ProgramsPage() {
                   {/* Exercise image */}
                   {detailVideoUrl ? (
 
-                    <iframe
-
-                      src={detailVideoUrl}
-
-                      title={`${selectedSwapped ?? ''} demonstration`}
-
-                      className="w-full aspect-video rounded-card border-0 bg-black"
-
-                      allow="autoplay; encrypted-media"
-
-                      allowFullScreen
-
-                    />
+                    <ExerciseVideo src={detailVideoUrl} name={selectedSwapped ?? ''} />
 
                   ) : (
 
@@ -5452,6 +5440,54 @@ function PRCelebration({ name, weight, onDone }: { name: string; weight: number;
  * than an error. The library's photographs are what all 873 exercises have
  * today and stay the fallback, so a missing video shows no gap.
  */
+/**
+ * A demonstration, played where the client is standing.
+ *
+ * These used to be Google Drive embeds. Drive is a file viewer, not a
+ * video host: its player carries a pop-out button and on a phone it sends
+ * the client out to Drive rather than playing in place. Anthony tapped one,
+ * got bounced to Drive, and said -- fairly -- that is not what he wants.
+ *
+ * The files now live in our own storage and are plain MP4s, so this is a
+ * plain <video>. Muted and looping because a demonstration is something you
+ * watch twice, not something you start; playsInline because without it iOS
+ * takes it full screen, which is the same bounce by another route.
+ *
+ * The iframe is kept for anything that is not an MP4 -- a Drive or YouTube
+ * link added later still shows rather than breaking.
+ */
+function ExerciseVideo({ src, name }: { src: string; name: string }) {
+  const isFile = /\.(mp4|webm)(\?|$)/i.test(src)
+  const className = 'w-full aspect-video rounded-card border-0 bg-black object-contain'
+
+  if (isFile) {
+    return (
+      <video
+        key={src}
+        src={src}
+        aria-label={`${name} demonstration`}
+        className={className}
+        controls
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+      />
+    )
+  }
+
+  return (
+    <iframe
+      src={src}
+      title={`${name} demonstration`}
+      className={className}
+      allow="autoplay; encrypted-media"
+      allowFullScreen
+    />
+  )
+}
+
 function useExerciseVideo(name: string | null): string | null {
   const [videoUrl, setVideoUrl] = useState<string | null>(null)
   useEffect(() => {
@@ -6015,25 +6051,7 @@ function DemoSheet({
           <div className="mt-4">
 
 
-            <iframe
-
-
-              src={videoUrl}
-
-
-              title={`${name} demonstration`}
-
-
-              className="w-full aspect-video rounded-card border-0 bg-black"
-
-
-              allow="autoplay; encrypted-media"
-
-
-              allowFullScreen
-
-
-            />
+            <ExerciseVideo src={videoUrl} name={name} />
 
 
           </div>

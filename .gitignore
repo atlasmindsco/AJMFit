@@ -54,3 +54,5 @@ __pycache__/
 
 # Real client names, resolved at run time. This repo is public.
 tools/ops/.recipients.json
+
+.video-work/
