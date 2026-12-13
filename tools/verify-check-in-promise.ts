@@ -21,21 +21,29 @@
  *
  * Run: node --experimental-strip-types --import ./tools/_alias-hook.mjs tools/verify-check-in-promise.ts
  */
-import { readFileSync } from 'node:fs'
 
-/* lib/client-status.ts reaches the browser Supabase client through its
-   imports, which throws at load without these. Both are PUBLIC -- they are
-   shipped to every visitor -- and nothing here uses the service key. */
-for (const k of ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY']) {
+/* clientStatus is pure -- no database access, no async, every input passed
+   in. But it imports two date helpers from lib/check-ins.ts, and THAT file
+   constructs the Supabase browser client at module load, which throws
+   without a URL and key. The client is built and never used by anything
+   called here.
+
+   This verifier was pushed reading those values from .env.local, with a
+   try/catch for when the file is absent. CI has no .env.local, so the
+   catch was reached, the values stayed undefined, and the import threw.
+   96 verifiers passed on my machine and the suite failed on CI -- a check
+   that only runs where it was written is not a check.
+
+   Placeholders when the real values are missing. They are never dialled. */
+const PLACEHOLDER_URL = 'http://localhost:54321'
+const PLACEHOLDER_KEY = 'verifier-placeholder-never-used'
+for (const [k, fallback] of [
+  ['NEXT_PUBLIC_SUPABASE_URL', PLACEHOLDER_URL],
+  ['NEXT_PUBLIC_SUPABASE_ANON_KEY', PLACEHOLDER_KEY],
+] as const) {
   if (process.env[k]) continue
-  try {
-    const m = readFileSync('.env.local', 'utf8').match(new RegExp('^' + k + '\\s*=\\s*"?([^"\\r\\n]+)"?', 'm'))
-    if (m) process.env[k] = m[1].trim()
-  } catch {
-    /* CI has them in the environment already. */
-  }
+  process.env[k] = fallback
 }
-
 const { clientStatus } = await import('@/lib/client-status')
 const { TIER_EXPERIENCE, isCoached } = await import('@/lib/tiers')
 const { TIER_ORDER, TIER_LABELS } = await import('@/lib/stripe/catalog')
