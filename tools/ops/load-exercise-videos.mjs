@@ -49,6 +49,28 @@ import { supa, parseArgs, requireConfirm, logAction, fail } from './_lib.mjs'
 import { driveEmbedUrl, driveShareState } from '../../lib/drive-video.ts'
 import { matchExerciseName } from '../../lib/match-exercise-name.ts'
 
+/**
+ * Every row, not the first thousand.
+ *
+ * Supabase caps a select at 1000 rows server-side, and .limit(20000) does
+ * not lift it -- it is a ceiling, not a request. The first version of this
+ * report read 1000 of the 1517 prescriptions and printed confident totals
+ * from two thirds of the data: "Plank 35x" when it is 45x, and a coverage
+ * figure that was simply wrong.
+ *
+ * Nothing warned. A short read looks exactly like a small table.
+ */
+async function allRows(sb, table, column) {
+  const out = []
+  const size = 1000
+  for (let from = 0; ; from += size) {
+    const { data, error } = await sb.from(table).select(column).range(from, from + size - 1)
+    if (error) throw new Error(`${table}: ${error.message}`)
+    out.push(...(data ?? []))
+    if (!data || data.length < size) return out
+  }
+}
+
 const args = parseArgs()
 const sb = supa()
 
@@ -64,8 +86,8 @@ const libSet = new Set(libNames)
 /* Exercises that appear in somebody's program -- 85 of the 873. A tie goes
    to one a client can actually open. Read from the database so it stays
    true as he writes new programs. */
-const { data: prescribedRows } = await sb.from('program_exercises').select('exercise_name').limit(20000)
-const prescribed = new Set((prescribedRows ?? []).map((r) => r.exercise_name))
+const prescribedRows = await allRows(sb, 'program_exercises', 'exercise_name')
+const prescribed = new Set(prescribedRows.map((r) => r.exercise_name))
 
 const lines = readFileSync(listPath, 'utf8').split(/\r?\n/)
 const rows = []

@@ -1,0 +1,31 @@
+# Demonstrations worth filming, commonest first.
+# Written 2026-12-13 by tools/ops/video-coverage-report.mjs
+#
+# Name each file as the exercise is named here and the loader will place
+# it without being told. Then share the folder "anyone with the link" and
+# run tools/ops/load-exercise-videos.mjs.
+#
+# prescribed 56x
+Stiff-Legged Dumbbell Deadlift | 
+# prescribed 51x
+Dumbbell Bench Press | 
+# prescribed 47x
+Side Lateral Raise | 
+# prescribed 45x
+Plank | 
+# prescribed 44x
+Chin-Up | 
+# prescribed 41x
+Dumbbell Bicep Curl | 
+# prescribed 40x
+Standing Military Press | 
+# prescribed 39x
+Dumbbell Shoulder Press | 
+# prescribed 37x
+Standing Calf Raises | 
+# prescribed 36x
+Hammer Curls | 
+# prescribed 36x
+Standing Dumbbell Calf Raise | 
+# prescribed 34x
+Barbell Squat | 

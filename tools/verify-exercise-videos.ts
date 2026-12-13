@@ -152,6 +152,30 @@ const lib = stripComments(readFileSync('lib/exercise-videos.ts', 'utf8'))
 ok(/'drive'/.test(lib), 'a Drive video is a recognised kind of video')
 ok(/export async function getStoredExerciseVideo/.test(lib), 'the read-only lookup exists')
 
+/* THE STEP BETWEEN THE DATA AND THE SCREEN.
+
+   exercise_videos is protected by "auth.uid() is not null". The module
+   client in lib/exercise-videos.ts is the BROWSER one; imported into a
+   route handler it carries no session, so the select matched nothing and
+   the route answered {video:null} for every exercise, forever.
+
+   Nothing errored. The rows were right. The player worked. Both ends were
+   checked and the join between them was not, so nine videos were stored
+   and reported as working while the app could not see one of them. It took
+   Anthony opening the app to find it. */
+ok(
+  /createClient\(\)/.test(route),
+  'the route makes a server client, which carries the signed-in user',
+)
+ok(
+  /getStoredExerciseVideo\(exerciseName, supabase\)/.test(route),
+  'and PASSES it to the lookup — without it, RLS returns nothing',
+)
+ok(
+  /client\?: \{ from:/.test(lib),
+  'the lookup accepts the caller\'s client rather than forcing its own',
+)
+
 console.log(
   failed === 0
     ? `\nAll exercise video checks passed.\n(link handling and refusals tested offline with stubbed replies; the stored videos themselves are behind a login and were not played)\n`

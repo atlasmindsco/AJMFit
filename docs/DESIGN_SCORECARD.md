@@ -2194,3 +2194,69 @@ rather than inferred. Held to one point because the studio screen itself
 has still not been seen.
 
 98 verifiers pass.
+
+---
+
+## The app could not see a single video — 13 December 2026
+
+Anthony opened the studio, could not find the pull-up, and asked whether it
+was deployed. It was. **He had found a bug I reported as working.**
+
+### What was wrong
+
+`exercise_videos` is protected by `auth.uid() is not null`. The lookup in
+`lib/exercise-videos.ts` uses the **browser** Supabase client. Imported
+into a route handler it carries no session, so `auth.uid()` was null, the
+select matched zero rows, and `/api/exercises/videos` answered
+`{video: null}` for every exercise — forever, however many were stored.
+
+Measured, not guessed: an anon client with no session returns **0 rows**.
+A real signed-in client returns **all 9**, pull-up included.
+
+### Why I missed it
+
+I checked both ends and not the middle.
+
+| | |
+|---|---|
+| the rows are correct | checked |
+| the videos play when embedded | checked |
+| **the app can read the rows** | **never checked** |
+
+Nothing errored. Nothing logged. A missing video looks exactly like an
+exercise that has no video, which is the normal case for 81 of 85. The
+feature was indistinguishable from working.
+
+This is the same shape as the lesson already recorded in this file: a check
+that covers one of three layers reports the health of one third of the
+thing. I wrote that down and then did it again.
+
+### Fixed
+
+`getStoredExerciseVideo` now takes the caller's client and the route passes
+its server one, which reads the session cookie. Three checks guard it, and
+removing the client from the route fails them.
+
+### A second bug, in my own report
+
+The coverage report read **1000 of 1517** prescriptions and printed
+confident totals from two thirds of the data. Supabase caps a select at
+1000 rows server-side and `.limit(20000)` does not lift it. Now paginated.
+
+Real figures: a client meets a filmed demonstration **8%** of the time.
+
+### Where the gap is
+
+| | |
+|---|---|
+| exercises in programs | 85 |
+| with a video | 4 |
+| worth filming next | Stiff-Legged Dumbbell Deadlift 56x, Dumbbell Bench Press 51x, Side Lateral Raise 47x |
+
+### Scored
+
+**90 / 100, down one from 91.** The point was awarded for videos reaching
+clients. They were not reaching anybody. It is given back when somebody
+opens the app and sees one.
+
+98 verifiers pass.

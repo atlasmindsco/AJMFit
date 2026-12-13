@@ -19,7 +19,8 @@ export async function GET(request: Request) {
 
     /* Read-only. A GET must not call out to a paid API or write a row;
      see getStoredExerciseVideo for why. */
-    const video = await getStoredExerciseVideo(exerciseName)
+    const supabase = createClient()
+    const video = await getStoredExerciseVideo(exerciseName, supabase)
     return NextResponse.json({ video })
   } catch (error) {
     console.error('Error fetching exercise video:', error)

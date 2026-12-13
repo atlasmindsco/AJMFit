@@ -224,8 +224,23 @@ export async function clearExerciseVideoCache(exerciseName: string): Promise<voi
  */
 export async function getStoredExerciseVideo(
   exerciseName: string,
+  client?: { from: (table: string) => any },
 ): Promise<ExerciseVideo | null> {
-  const { data } = await db
+  /* THE CALLER'S CLIENT, not the module's.
+
+     `db` above is the BROWSER client. Imported into a route handler it
+     carries no session, so auth.uid() is null, and the RLS policy on
+     exercise_videos is `auth.uid() is not null`. The select matched zero
+     rows and the route answered {video:null} for every exercise, forever,
+     however many videos were stored.
+
+     Nothing errored. The data was right, the player worked, and the one
+     step between them returned nothing. It took Anthony opening the app
+     and saying he could not see the pull-up.
+
+     A route must pass its server client, which reads the session cookie. */
+  const source: any = client ?? db
+  const { data } = await source
     .from('exercise_videos')
     .select('*')
     .eq('exercise_name', exerciseName)
