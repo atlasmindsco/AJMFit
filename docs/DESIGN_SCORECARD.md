@@ -1747,3 +1747,61 @@ swapping had silently stopped working.
 
 **Not verified by swapping.** The workout screen is behind a login. The
 lookups and the swap map were read end to end; the button was not pressed.
+
+---
+
+## Four places never heard that The Momentum existed — 12 December 2026
+
+The audit the new brief asks for, phase 1. Two findings shipped earlier
+today (the application form, the billing copy). This is the third, and it is
+the same shape as the first.
+
+`isCoached` exists so that "is this client coached?" cannot be typed out by
+hand. Its own comment in `lib/tiers.ts` says why, and names what breaks:
+
+> ...the product would have taken their money and then skipped them
+> everywhere coaching is handled: the check-in prompt on their home screen,
+> the coach's roster, the reply-overdue tracking.
+
+The function was written. The typed-out lists were left in place.
+
+| Where | What it said |
+|---|---|
+| `lib/roster.ts` | `tier === 'accelerator' \|\| tier === 'full-experience'` |
+| `app/api/cron/reminders/route.ts` | the same — **server-side** |
+| `app/luffy/page.tsx` | the same |
+| `app/luffy/clients/page.tsx` | Tier Breakdown listed three plans |
+
+A Momentum client pays $154/month for a weekly written check-in answered
+within 72 hours. In all three of the first group they counted as
+self-guided, so no check-in was expected of them and no reply was tracked —
+**Anthony would never have been told they were waiting.** In the fourth they
+were uncounted on the one screen that answers "who is paying me what".
+
+### The part worth keeping
+
+Nobody was harmed by any of this, because no Momentum client existed — the
+application form rejected them, which was finding one. **Fixing that form is
+what made these four reachable**, on the same day.
+
+A bug can be harmless only because another bug stands in front of it. Fixing
+the first is what lets the rest through, so the fix has to come with a look
+at what it just unblocked.
+
+### Also
+
+`app/luffy/clients/page.tsx` now derives the breakdown from `TIER_ORDER`,
+and its dot colours are `Record<Tier, string>` — so the next plan added is a
+type error rather than a silent gap.
+
+### Scored
+
+**No change. 90 / 100.** The rubric scores the marketing site. Every finding
+in this phase has been in the app, the API or the database.
+
+94 verifiers pass. 79/79 pages build. Five regressions caught, including
+`isCoached` itself being made to disagree with the promises it reads.
+
+**Not verified against a real Momentum client**, because there is still not
+one. The behaviour was checked by running `isCoached` against each plan's
+promise, not by watching a roster.

@@ -20,7 +20,7 @@
  */
 import { clientStatus, STATUS_ORDER, type ClientStatus } from '@/lib/client-status'
 import { blockProgress } from '@/lib/blocks'
-import { TIER_EXPERIENCE } from '@/lib/tiers'
+import { TIER_EXPERIENCE, isCoached } from '@/lib/tiers'
 import type { Tier } from '@/lib/stripe/catalog'
 import type { ClientRow } from '@/lib/admin'
 import type { CheckIn } from '@/lib/check-ins'
@@ -67,7 +67,13 @@ export function rankRoster(input: RosterInput): RosterRow[] {
     .map((client) => {
       const tier = client.application?.tier
       const { status, reason } = clientStatus({
-        coached: tier === 'accelerator' || tier === 'full-experience',
+        /* isCoached, not a typed-out list. The list omitted momentum, which
+           sells a weekly written check-in answered within 72 hours -- so a
+           paying Momentum client counted as self-guided here and was skipped
+           wherever coaching is handled. isCoached's own comment predicted
+           exactly this and named this file; the function was written and the
+           typed list was left behind. */
+        coached: isCoached(tier as Tier),
         lastWorkoutAt: client.last_workout_at,
         checkIns: input.checkIns.filter((ci) => ci.user_id === client.id),
         signedUpAt: client.created_at,

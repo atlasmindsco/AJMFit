@@ -1,5 +1,6 @@
 'use client'
 
+import type { Tier } from '@/lib/stripe/catalog'
 import { motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { fetchActiveBlocks, fetchEverAssigned, type Assignment } from '@/lib/programs'
@@ -9,7 +10,7 @@ import Link from 'next/link'
 import { fadeInAdmin as fadeIn } from '@/lib/animations'
 import { fetchClients, tierLabel, relativeTime, fetchStalledLifts, fetchPendingNutritionProposals, fetchRecentWins, type ClientRow, type RecentWin } from '@/lib/admin'
 import type { StalledLift } from '@/lib/coach-signals'
-import { TIER_EXPERIENCE } from '@/lib/tiers'
+import { TIER_EXPERIENCE, isCoached } from '@/lib/tiers'
 import { fetchAllCheckIns, type CheckIn } from '@/lib/check-ins'
 import { fetchUnansweredThreads } from '@/lib/messages'
 import { cronHealth, cronWarning } from '@/lib/cron-health'
@@ -183,7 +184,13 @@ export default function AdminDashboard() {
                     .map((client) => {
                       const tier = client.application?.tier
                       const { status, reason } = clientStatus({
-                        coached: tier === 'accelerator' || tier === 'full-experience',
+                        /* isCoached, not a typed-out list. The list omitted momentum, which
+                           sells a weekly written check-in answered within 72 hours -- so a
+                           paying Momentum client counted as self-guided here and was skipped
+                           wherever coaching is handled. isCoached's own comment predicted
+                           exactly this and named this file; the function was written and the
+                           typed list was left behind. */
+                        coached: isCoached(tier as Tier),
                         lastWorkoutAt: client.last_workout_at,
                         checkIns: checkIns.filter((ci) => ci.user_id === client.id),
                         signedUpAt: client.created_at,

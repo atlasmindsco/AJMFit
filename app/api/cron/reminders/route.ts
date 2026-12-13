@@ -1,3 +1,5 @@
+import type { Tier } from '@/lib/stripe/catalog'
+import { isCoached } from '@/lib/tiers'
 import { NextResponse } from 'next/server'
 import { authoriseCron } from '@/lib/cron-auth'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -157,7 +159,13 @@ export async function GET(request: Request) {
     const tier = tierOf[u.id]
     const snapshot: ClientSnapshot = {
       userId: u.id,
-      coached: tier === 'accelerator' || tier === 'full-experience',
+      /* isCoached, not a typed-out list. The list omitted momentum, which
+         sells a weekly written check-in answered within 72 hours -- so a
+         paying Momentum client counted as self-guided here and was skipped
+         wherever coaching is handled. isCoached's own comment predicted
+         exactly this and named this file; the function was written and the
+         typed list was left behind. */
+      coached: isCoached(tier as Tier),
       lastWorkoutDate: lastWorkout[u.id] ?? null,
       hasProgram: u.id in trainingDaysOf,
       signedUpAt: u.created_at,

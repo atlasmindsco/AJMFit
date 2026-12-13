@@ -1,6 +1,22 @@
 'use client'
 
-import { priceLabel } from '@/lib/stripe/catalog'
+import { priceLabel, TIER_ORDER, TIER_LABELS, type Tier } from '@/lib/stripe/catalog'
+
+/* The dot beside each plan in the Tier Breakdown. Keyed by Tier, so adding
+   a plan to the catalog makes this a type error instead of a silent gap --
+   which is what the panel had: it listed Full Experience, Accelerator and
+   Blueprint, typed out by hand, and The Momentum was simply not there. A
+   Momentum client would have been uncounted on the one screen that answers
+   "who is paying me what".
+
+   Momentum takes the lighter blue: it and The Accelerator are both coached,
+   and it is the step below. */
+const TIER_DOT: Record<Tier, string> = {
+  'full-experience': '#F76B16',
+  accelerator: '#1A7BFF',
+  momentum: '#4D9AFF',
+  blueprint: '#64748B',
+}
 import { motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import {
@@ -550,26 +566,16 @@ export default function ClientsPage() {
                 <h2 className="font-display font-bold text-heading uppercase tracking-[0.15em] text-white">Tier Breakdown</h2>
               </div>
               <div className="p-5 space-y-4">
-                {[
-                  {
-                    tier: 'The Full Experience',
-                    count: clients.filter((c) => c.application?.tier === 'full-experience' && c.status === 'active').length,
-                    color: '#F76B16',
-                    price: priceLabel("full-experience") + "/mo",
-                  },
-                  {
-                    tier: 'The Accelerator',
-                    count: clients.filter((c) => c.application?.tier === 'accelerator' && c.status === 'active').length,
-                    color: '#1A7BFF',
-                    price: priceLabel("accelerator") + "/mo",
-                  },
-                  {
-                    tier: 'The Blueprint',
-                    count: clients.filter((c) => c.application?.tier === 'blueprint' && c.status === 'active').length,
-                    color: '#64748B',
-                    price: priceLabel("blueprint") + "/mo",
-                  },
-                ].map((t) => (
+                {/* Most expensive first, every plan the catalog sells. */}
+                  {[...TIER_ORDER]
+                    .reverse()
+                    .map((id) => ({
+                      tier: TIER_LABELS[id],
+                      count: clients.filter((c) => c.application?.tier === id && c.status === 'active').length,
+                      color: TIER_DOT[id],
+                      price: priceLabel(id) + '/mo',
+                    }))
+                    .map((t) => (
                   <div key={t.tier} className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div className="w-3 h-3 rounded-control" style={{ backgroundColor: t.color }} />
