@@ -114,6 +114,35 @@ export const TIER_PRICES: Record<Tier, { monthly: number; weekly: number | null 
  */
 export const TIERS_SELF_SERVE: Tier[] = ['blueprint', 'momentum']
 
+/**
+ * What weekly billing really costs over a year.
+ *
+ * 52 weekly payments, not 48. The pricing page used to tell a weekly buyer
+ * it was "easier on the wallet", which is true of one payment and false of
+ * the year: weekly is the DEARER way to pay, by $288 on The Accelerator and
+ * $736 on The Full Experience. A smaller number more often is not a
+ * discount, and implying it is one is the sort of claim a customer only
+ * discovers twelve months later.
+ *
+ * Returned as exact numbers so the page can state them rather than imply
+ * them, and so verify-billing-honesty can do the sum itself.
+ */
+export function weeklyCostOverAYear(tier: Tier): {
+  perWeek: number
+  perMonthAverage: number
+  yearlyExtraVsMonthly: number
+} | null {
+  const weekly = TIER_PRICES[tier].weekly
+  if (weekly === null) return null
+  const yearlyWeekly = weekly * 52
+  const yearlyMonthly = TIER_PRICES[tier].monthly * 12
+  return {
+    perWeek: weekly,
+    perMonthAverage: yearlyWeekly / 12,
+    yearlyExtraVsMonthly: yearlyWeekly - yearlyMonthly,
+  }
+}
+
 /** "$249", for anywhere a price is shown as text. */
 export function priceLabel(tier: Tier): string {
   const p = TIER_PRICES[tier].monthly

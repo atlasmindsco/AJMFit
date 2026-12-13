@@ -1,6 +1,6 @@
 'use client'
 
-import { TIER_PRICES, TIER_LABELS, TIERS_SELF_SERVE, type Tier as CatalogTier } from '@/lib/stripe/catalog'
+import { TIER_PRICES, TIER_LABELS, TIERS_SELF_SERVE, weeklyCostOverAYear, type Tier as CatalogTier } from '@/lib/stripe/catalog'
 import { TIER_EXPERIENCE } from '@/lib/tiers'
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -80,8 +80,16 @@ const tiers: Tier[] = [
   },
 ]
 
-function getWeeklyPrice(monthly: number): number {
-  return Math.ceil(monthly / 4)
+/* The weekly price is READ, not derived.
+
+   This was Math.ceil(monthly / 4), which gives 63 and 175 -- exactly the
+   catalog's weekly prices, so the page showed the right figures by
+   coincidence. Change a monthly price and the coincidence ends: the page
+   would quote a weekly figure Stripe does not charge, and the customer
+   would find out on their statement. verify-billing-honesty compares the
+   two. */
+function weeklyPriceOf(id: CatalogTier): number | null {
+  return TIER_PRICES[id].weekly
 }
 
 const containerVariants = {
@@ -166,7 +174,7 @@ export default function Pricing() {
           </div>
           <p className="mt-4 text-xs font-body text-brand-slate">
             {billingCycle === 'weekly'
-              ? 'Billed weekly, same program, easier on the wallet'
+              ? 'Billed weekly. Smaller payments, but more over a year than paying monthly \u2014 each plan shows the difference.'
               : 'Billed once per month at the start of each cycle'}
           </p>
           <p className="mt-3 font-display font-bold text-sm uppercase tracking-[0.1em] text-brand-navy">
@@ -183,9 +191,12 @@ export default function Pricing() {
         >
           {tiers.map((tier) => {
             const isMonthly = tier.monthlyOnly || billingCycle === 'monthly'
-            const displayPrice = isMonthly
-              ? tier.monthlyPrice
-              : getWeeklyPrice(tier.monthlyPrice)
+            const weekly = weeklyPriceOf(tier.id as CatalogTier)
+            const displayPrice = isMonthly ? tier.monthlyPrice : weekly ?? tier.monthlyPrice
+            /* What paying weekly actually costs over a year. Stated on the card,
+               because it is the one number a weekly buyer cannot work out from
+               the price in front of them. */
+            const weeklyTruth = isMonthly ? null : weeklyCostOverAYear(tier.id as CatalogTier)
 
             return (
               <motion.div
@@ -197,7 +208,13 @@ export default function Pricing() {
                     : 'bg-brand-offwhite border border-brand-navy/[0.08] text-brand-navy'
                 }`}
               >
-                {tier.featured && (
+                {/* A "MOST POPULAR" ribbon used to sit here, on The Accelerator.
+                    Nothing measured said it was: Momentum has never been sold at
+                    all, so there was no ranking to be most of. It was a claim
+                    about customers, made without customers. The card keeps its
+                    visual emphasis, which is a design decision and not a factual
+                    claim. To put a badge back, give it something true. */}
+                {false && tier.featured && (
                   <div className="bg-brand-orangefill text-white text-center py-2 font-display font-bold text-xs uppercase tracking-[0.2em]">
                     Most Popular
                   </div>
@@ -235,6 +252,22 @@ export default function Pricing() {
                       /{isMonthly ? 'month' : 'week'}
                     </span>
                   </div>
+
+                  {/* The yearly cost of paying weekly, in full. A weekly buyer sees a
+                      smaller number and has no way to tell it is the dearer option;
+                      the page previously called it "easier on the wallet", which made
+                      that worse. Figures come from the catalog, so they cannot drift
+                      away from what Stripe charges. */}
+                  {weeklyTruth && (
+                    <p
+                      className={`mt-2 text-xs font-body ${
+                        tier.featured ? 'text-white/70' : 'text-brand-slate'
+                      }`}
+                    >
+                      About ${weeklyTruth.perMonthAverage.toFixed(2)} a month over a year —{' '}
+                      ${weeklyTruth.yearlyExtraVsMonthly} more than paying monthly.
+                    </p>
+                  )}
 
                   <p
                     className={`mt-3 text-sm font-body ${
