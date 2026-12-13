@@ -2438,3 +2438,46 @@ It is one point, not more. Eight per cent coverage is a working feature
 with very little in it.
 
 98 verifiers pass.
+
+---
+
+## The tenth video, on his say-so — 13 December 2026
+
+I left *"Wide grip ez bar curls"* unattached twice and said why both times:
+the library's nearest entry, **Wide-Grip Standing Barbell Curl**, names a
+**straight bar** and his video uses an **EZ bar**. Anthony said attach it.
+It is attached.
+
+### Watched first, as with the others
+
+Three frames across the clip: standing, two-handed, hands out on the wide
+angles of an EZ bar, full range from arms down to the top. It is genuinely
+a wide-grip curl. The stance, the grip width and the movement all match the
+library entry. Only the bar differs.
+
+That difference is real and a client may notice it. It is written into
+`docs/videos/wide-grip-curl.txt` rather than hidden, which is the point of
+keeping those files.
+
+### Through the same three tools
+
+Loader, re-host, poster — no new code. 54.6 MB down to **0.85 MB**, 64x.
+
+**All ten of his videos are now attached, playable and have a still.**
+Nothing is left on Google Drive.
+
+### What this does not change
+
+It does not move coverage. No client is prescribed any wide-grip curl, so
+this video is the sixth of ten sitting in nobody's program. A client still
+meets a filmed demonstration **8% of the time**.
+
+Attaching a video nobody is prescribed is housekeeping, not progress. The
+numbers that would move are in `docs/videos/worth-filming-next.txt` and
+they need filming, not loading.
+
+### Scored
+
+**91 / 100, unchanged.** Nothing a client sees is different today.
+
+98 verifiers pass.
