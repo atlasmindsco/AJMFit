@@ -56,3 +56,9 @@ __pycache__/
 tools/ops/.recipients.json
 
 .video-work/
+
+# Throwaway edit/probe scripts. These have to live in the project root rather
+# than a temp folder because node resolves node_modules from the script's own
+# directory -- .tmp-edit.mjs got committed on 13 Dec 2026 because the rule
+# above this only covers the .tmp/ directory, not .tmp-* files.
+.tmp-*
