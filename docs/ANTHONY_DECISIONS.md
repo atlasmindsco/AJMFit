@@ -658,20 +658,27 @@ cannot train if there is nothing on their screen to open.
 Nothing about what clients receive has changed. This is entirely about what
 reaches you.
 
-### The one thing I need from you
+### Asked and answered: the two accounts stay in — 13 December 2026
 
 **Two of your sixteen "active clients" are not customers** — your developer's
 account and a demo account. The developer's is the worst row on the new list
 (240 days, never trained, nothing assigned), which is true of the row and
-useless as a coaching signal. A list whose top entry is permanently wrong is a
-list you learn to scroll past.
+useless as a coaching signal.
 
-I added a flag for this rather than hard-coding anybody's name, because this
-repository is public and has already had nine client names and six real email
-addresses readable in it. **Nothing is flagged yet** — say the word and I will
-mark those two, or tell me and you can run it yourself. It is reversible and it
-touches nothing except which lists they appear in; their account, their data,
-their access and their billing are untouched.
+I asked whether to mark them internal so they would drop out of these lists.
+**You said to leave them, and they are left.** Nothing is flagged, the flag
+column sits at its default, and no account was touched. Nothing further is
+needed from you on this.
+
+One consequence, so it is not a surprise in your inbox: the top row of
+"Never trained" will be your developer every single morning. The sections show
+five rows, and with one slot spent on a non-customer, a real client who is
+paying and has never begun was going to fall behind "+ 1 more". So that one
+section now shows up to eight instead of five, and the others still show five.
+All six real never-trained clients fit. **If the list ever reads as noise to
+you, the flag is still there** — `node tools/ops/mark-internal-account.mjs
+--email=... --confirm` from `C:\Projects\AJM FIT`, reversible with `--undo`,
+and it changes nothing except which lists an account appears in.
 
 ### What I am NOT claiming
 

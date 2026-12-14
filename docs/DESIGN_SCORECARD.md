@@ -2764,3 +2764,46 @@ tooling that was supposed to tell me had been broken the whole time. Holding at
 
 The suite now passes in two timezones, which is the check I should have been
 running all along.
+
+---
+
+## 13 December 2026, evening — he said leave them, so the cap had to move
+
+Asked whether to mark the developer and demo accounts internal so they would
+drop out of the coaching lists, Anthony chose to leave them in. **That is his
+call and nothing was flagged.** The `users.is_internal` column added this
+morning sits at its default on all sixteen rows; the ops script has still never
+been run with `--confirm`.
+
+But the decision has a mechanical cost and pretending otherwise would be the
+dishonest half of accepting it. "Never trained" has six rows. One is his
+developer — 240 days, nothing assigned, permanently the worst row and never a
+conversation anybody needs to have. The section cap is five. So one slot was
+going to a non-customer and **a real client who is paying and has never begun
+was going to sit behind "+ 1 more"**, where "see the dashboard" does not reach
+them either: the dashboard shows three clients ranked by who is waiting on a
+reply, which these people are not.
+
+So the never-trained section now shows up to eight rows. Every other section
+still shows five.
+
+### Why that is not just undoing this morning's argument
+
+The five-name rule has a real argument behind it — fifty clients, continuous
+drift, "gone quiet" refilling to fifteen names every morning, and a daily email
+of twenty names is one you stop reading. That argument is about *gone quiet*.
+Never-trained is a different shape: bounded by how many people ever signed up
+and did nothing, shrinking the moment one of them trains, and six today. Eight
+short rows is not the email that argument is about.
+
+Two checks pin the distinction and both were broken on purpose: shrinking the
+new cap back to five fails two checks, and widening `SECTION_CAP` to eight
+instead — buying the same result by making every section longer — fails the
+same two. One existing check also caught the call-site change and had to be
+loosened, which is what a wiring check is for.
+
+### Scored
+
+**93 / 100, unchanged.** This is the cost of a decision being paid, not a
+feature. Forty-seven checks on the digest now, 100 verifiers green in two
+timezones.

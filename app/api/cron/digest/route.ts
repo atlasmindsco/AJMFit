@@ -290,11 +290,30 @@ export async function GET(request: Request) {
    *
    * Rows arrive already sorted by urgency, so the five shown are the five that
    * matter.
+   *
+   * EXCEPT IN "NEVER TRAINED", where on 13 Dec 2026 that stopped being true.
+   * Anthony was asked whether to mark his developer and demo accounts internal
+   * so they would drop out of these lists, and chose to leave them in. That is
+   * his call and it stands. The mechanical consequence is that the top row of
+   * "Never trained" is permanently his own developer -- 240 days, nothing
+   * assigned, never a conversation anybody needs to have -- so at a cap of
+   * five, one slot goes to a non-customer and one real client who is paying
+   * and has never begun drops behind "+ 1 more". The dashboard shows three
+   * clients ranked by who is waiting on a reply, which these people are not,
+   * so "see the dashboard" does not reach them either.
+   *
+   * Hence NEVER_TRAINED_CAP. The argument above is about "gone quiet" at fifty
+   * clients, where drift is continuous and the list refills every morning.
+   * Never-trained is a different shape: it is bounded by how many people ever
+   * signed up and did nothing, it shrinks the moment one of them trains, and
+   * it is six today. Eight short rows is not the twenty-name email that
+   * argument is about.
    */
   const SECTION_CAP = 5
-  const section = (title: string, rows: string[]) => {
+  const NEVER_TRAINED_CAP = 8
+  const section = (title: string, rows: string[], cap = SECTION_CAP) => {
     if (!rows.length) return ''
-    const shown = rows.slice(0, SECTION_CAP)
+    const shown = rows.slice(0, cap)
     const hidden = rows.length - shown.length
     const more = hidden
       ? `<p style="margin:8px 0 0;color:#94a3b8;font-size:13px;">+ ${hidden} more — see the dashboard</p>`
@@ -423,7 +442,7 @@ export async function GET(request: Request) {
         <h1 style="margin:0 0 4px;color:#1B2D50;font-size:20px;font-weight:800;">${escapeHtml(headline)}</h1>
         ${section('Check-ins to review', checkInSectionRows)}
         ${section('Waiting on a reply', messageRows)}
-        ${section('Never trained', neverTrainedRows)}
+        ${section('Never trained', neverTrainedRows, NEVER_TRAINED_CAP)}
         ${section('Gone quiet', quietSectionRows)}
         ${section('Pending applications', applicationRows)}
       </td></tr>

@@ -189,7 +189,7 @@ console.log('\nTHE WIRING (source: a cron route cannot be called from here)\n')
 
 const digest = read('app/api/cron/digest/route.ts')
 ok(/from '@\/lib\/coach-digest'/.test(digest), 'the digest uses the shared split')
-ok(/section\('Never trained', neverTrainedRows\)/.test(digest), 'and renders a Never trained section')
+ok(/section\('Never trained', neverTrainedRows[,)]/.test(digest), 'and renders a Never trained section')
 ok(
   digest.indexOf("section('Never trained'") < digest.indexOf("section('Gone quiet'"),
   'above Gone quiet, because paying and never starting is the worse one',
@@ -220,6 +220,41 @@ ok(
   'a guard still speaking the old language is what drifts next',
 )
 ok(/\.range\(from, from \+ 999\)/.test(digest), 'the ever-trained lookup is paginated')
+
+/* ---- the row cap, after Anthony chose to leave the two accounts in --------
+   He was asked on 13 Dec 2026 whether to mark the developer and demo accounts
+   internal and said to leave them. So the top of "Never trained" is a
+   non-customer for good, and at a cap of five that costs a real client their
+   row. These checks pin the section's own larger cap, and pin that it was NOT
+   bought by widening every section -- the five-name argument in that file is
+   still right about "gone quiet". */
+const capLine = /const NEVER_TRAINED_CAP = (\d+)/.exec(digest)
+ok(capLine !== null, 'the never-trained list has a row cap of its own')
+const defaultCap = Number((/const SECTION_CAP = (\d+)/.exec(digest) ?? [])[1])
+const ntCap = Number((capLine ?? [])[1])
+ok(
+  Number.isFinite(ntCap) && Number.isFinite(defaultCap) && ntCap > defaultCap,
+  'and it is bigger than the one every other section uses',
+  `never trained ${ntCap} vs default ${defaultCap}`,
+)
+ok(
+  defaultCap === 5,
+  'while the other sections keep their five',
+  `a wider digest everywhere is the thing the comment there argues against; got ${defaultCap}`,
+)
+ok(
+  /section\('Never trained', neverTrainedRows, NEVER_TRAINED_CAP\)/.test(digest),
+  'and the section is actually called with it',
+)
+ok(
+  /section\('Gone quiet', quietSectionRows\)/.test(digest),
+  'and gone quiet was not widened along with it',
+)
+ok(
+  ntCap >= 6,
+  'the cap fits the six who have never trained as of 13 Dec 2026',
+  `six real rows do not fit in ${ntCap}`,
+)
 ok(
   /if \(rows\.length < 1000\) break/.test(digest),
   'and stops only when a short page says it is done',
