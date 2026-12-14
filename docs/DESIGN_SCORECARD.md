@@ -2704,3 +2704,63 @@ the product knew and could not say, it can now say. Whether anybody acts on it
 is not mine to score.
 
 100 verifiers pass, with and without `.env.local`.
+
+---
+
+## 13 December 2026, after pushing — CI had been red for forty minutes and I had not looked
+
+I told Anthony two commits had deployed before I had seen either result. The
+deploy watcher I had backgrounded exited 127: `gh` is not installed on this
+machine, the command failed instantly, and the loop then slept quietly for
+fifteen minutes and said nothing. **A watcher that cannot fail loudly is not a
+watcher**, and I reported from it as though it had answered.
+
+Read properly through the public GitHub API, the real picture was:
+
+| commit | verify | deploy |
+|---|---|---|
+| `baffdad` (videos) | success | success |
+| `f4fb0e7` (checkout tracking) | **failure** | success |
+| `5c53506` (never trained) | **failure** | in progress |
+
+### It was not either of my commits
+
+`tools/verify-check-in-promise.ts` had `week_of: '2026-12-07'` written into
+its fixture. That was the Monday the file was written. `clientStatus` keys a
+check-in to its week, so for seven days the fixture was the current week and
+"a reply clears it" passed. On Monday 14 December at 00:00 UTC it became last
+week's check-in, and "no check-in for this week yet" became the correct answer
+to it. **Three checks went red and would have stayed red every day after.**
+
+It landed on my commit because mine was the next push after the week turned.
+
+### Why I could not see it and Anthony could not either
+
+I am five hours behind UTC. Here it was still Sunday. **The same commit passed
+on my machine and failed on CI**, which is precisely the failure this file's
+own header warns about for environment variables and did not think to apply to
+the clock. `TZ=UTC npm run verify` reproduced it in one run.
+
+The fixture now derives its week from the app's own `weekOf()`, and the comment
+left in its place explains the whole thing, because the next person to write a
+literal date into a fixture will be me.
+
+### Two more of the same kind, found and not fixed
+
+A scan for verifiers that mix the real clock with fixed dates while pinning no
+`today` turned up `verify-blocks.ts` and `verify-progression.ts`. Both are
+green and neither is obviously wrong — in `verify-blocks.ts` only the order of
+the dates appears to matter — but `verify-progression.ts` defaults a fixture to
+`2026-01-01` and computes `daysSinceLast` from the real clock, which grows by
+one every day forever. **I have not touched either.** They are pre-existing,
+they are green, and guessing at them is how a working test gets broken.
+
+### What this costs the score
+
+**Nothing gained, and it should not.** The suite is back where it was supposed
+to be and a latent bug is gone, but I announced a result I had not read and the
+tooling that was supposed to tell me had been broken the whole time. Holding at
+**93 / 100**.
+
+The suite now passes in two timezones, which is the check I should have been
+running all along.

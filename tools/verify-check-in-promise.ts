@@ -47,6 +47,9 @@ for (const [k, fallback] of [
 const { clientStatus } = await import('@/lib/client-status')
 const { TIER_EXPERIENCE, isCoached } = await import('@/lib/tiers')
 const { TIER_ORDER, TIER_LABELS } = await import('@/lib/stripe/catalog')
+/* The Monday of the current week, the same function the app uses to key a
+   check-in. See THIS_WEEK below for why a literal date was a time bomb. */
+const { weekOf } = await import('@/lib/check-ins')
 type Tier = (typeof TIER_ORDER)[number]
 
 let failed = 0
@@ -60,10 +63,31 @@ const hoursAgo = (h: number) => new Date(Date.now() - h * 3600000).toISOString()
 /* A real check-in shape. The 1-5 scales matter: the table has CHECK
    constraints on them, and a fixture outside those ranges would be testing a
    row the database would refuse. */
+/**
+ * THIS USED TO BE THE LITERAL '2026-12-07', and it broke a week later.
+ *
+ * 7 Dec 2026 was the Monday this file was written, so "a reply clears it"
+ * passed for seven days and then started reporting check_in_due forever:
+ * clientStatus keys a check-in to its week, the fixture was stuck in a past
+ * one, and "no check-in for this week yet" is the correct answer to a fixture
+ * from last week. The suite went red on CI on Monday 14 Dec at 00:00 UTC --
+ * on a commit that had nothing to do with check-ins -- and it would have
+ * stayed red every day after that.
+ *
+ * It hid for the same reason it was written: a developer five hours behind UTC
+ * sees Sunday for another five hours, so the same commit passed locally and
+ * failed on CI, which is the exact failure mode the comment at the top of this
+ * file already describes for the environment variables.
+ *
+ * Derived from the clock now, through the app's own weekOf, so the fixture is
+ * always the week clientStatus is about to ask for.
+ */
+const THIS_WEEK = weekOf()
+
 const checkIn = (submittedHoursAgo: number, answered: boolean) => ({
   id: 'fixture',
   user_id: 'fixture',
-  week_of: '2026-12-07',
+  week_of: THIS_WEEK,
   weight_lb: 180,
   workouts_completed: 3,
   nutrition_adherence: 4,
