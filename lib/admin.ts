@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase'
 import { stalledLifts, runawayLifts, historyFromSets, signalRank, type StalledLift } from '@/lib/coach-signals'
 import { buildSessions, type CoachSession } from '@/lib/coach-training'
 import type { BriefSession } from '@/lib/client-brief'
+import type { CheckoutAttemptRow } from '@/lib/checkout-funnel'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any
@@ -502,6 +503,26 @@ export async function fetchAllSubscriptions(): Promise<
  * Narrow on purpose: enough to tell "ran today" from "has not run since
  * October", and nothing more. See lib/cron-health.ts.
  */
+/**
+ * Buy-button clicks and what became of them, for the dashboard card.
+ *
+ * Through the server for the same reason fetchCronRuns is: see the note there,
+ * and app/api/admin/checkout-funnel/route.ts for why the judgement is not made
+ * on this side of the wire.
+ *
+ * Throws on failure rather than returning an empty array. An empty array means
+ * nobody clicked Buy, which is a real answer the card renders differently, and
+ * a failed fetch must not be able to pose as it.
+ */
+export async function fetchCheckoutAttempts(
+  days = 30
+): Promise<CheckoutAttemptRow[]> {
+  const res = await fetch(`/api/admin/checkout-funnel?days=${days}`)
+  if (!res.ok) throw new Error(`checkout-funnel: ${res.status}`)
+  const body = (await res.json()) as { attempts?: CheckoutAttemptRow[] }
+  return body.attempts ?? []
+}
+
 export async function fetchCronRuns(): Promise<Array<{ job: string; ran_at: string; ok: boolean | null }>> {
   /* Through the server, not straight at the table. `cron_runs` has RLS on
      with no policy, so this client reads zero rows no matter who is signed

@@ -1,4 +1,4 @@
-# Things waiting on Anthony — updated 9 December 2026
+# Things waiting on Anthony — updated 13 December 2026
 
 Fourteen items. Thirteen of them need a decision, a message to a client, or
 someone filling in a form, rather than more code. **Item 14 is the exception and
@@ -536,6 +536,81 @@ one box.
 And unlike the check-in in item 12, **this one applies to every client
 regardless of what they pay.** It is the only feedback the self-guided clients
 can give us.
+
+## 15. Fifty-three people clicked Buy last month and one of them became a customer
+
+**Nothing in the product has ever been able to tell you what happens after
+somebody clicks a buy button.** The clicks have been logged since 15 November,
+and the row even keeps the Stripe session id so the outcome "could be joined
+later" — but the only thing that ever did the join was an ops script that asks
+Stripe about each session one at a time, which needs a live secret key. So the
+answer existed and nobody could reach it.
+
+Measured on 13 December 2026, over the previous 30 days:
+
+| | |
+|---|---|
+| Checkout sessions created | 62 |
+| Of those, not obviously a robot | 53 |
+| New subscriptions in the same window | **1** |
+| Clicks on The Momentum | 17 |
+| Momentum subscriptions, ever | **0** |
+
+The Momentum went on sale on 30 November. Thirteen days, seventeen people who
+got as far as Stripe, and nobody has bought it.
+
+**That is not proof it is broken.** A plan can simply be one nobody wants, and
+32 of the 53 arrived with no referring page at all, which is bot-shaped even
+after the filter. But "people keep trying and nobody succeeds" is also exactly
+what a broken checkout looks like, and until now there was no way to tell.
+
+### What I changed, which needs nothing from you
+
+From now on the webhook writes the outcome into the row as Stripe reports it,
+and the coach dashboard shows it in a sentence: *"53 people clicked Buy in the
+last 30 days. Nobody bought."* If a plan reaches five people who got to the
+card screen and none bought, it says so by name. The 62 older clicks are shown
+as **outcome never saved** rather than as abandonments, because a sale among
+them is just as invisible as a loss and I will not turn our own blind spot into
+a statistic about your checkout.
+
+### Three things that do need you
+
+1. **Try buying The Momentum yourself, in Stripe test mode.** This is the only
+   thing that settles whether 17 and 0 is a broken page or an unwanted plan. It
+   has never been tested end to end — `scripts/setup-stripe.mjs` sets up test
+   products. **Do not test with a real card.**
+
+2. **Run `node scripts/create-webhook.mjs --confirm`** on a machine with the
+   live Stripe key. The live webhook endpoint was created in August listening
+   for four events, and `checkout.session.expired` was never one of them —
+   which is the actual reason abandonment has never been measured. The script
+   used to print "already exists" and quit, so adding the event to the list in
+   the repository changed nothing; it now updates the endpoint. Adding an event
+   cannot charge anybody or alter a subscription, and the signing secret does
+   not change, so nothing needs redeploying. **Optional:** the dashboard
+   already treats a session still open after 24 hours as gone, which is the
+   same answer taken from the clock. This just makes it a fact.
+
+3. **Optionally run `node tools/ops/reconcile-checkout-outcomes.mjs --confirm`**
+   to fill in those 62 older clicks from Stripe. It is a read on Stripe's side —
+   no charge, no change to any subscription — and a dry run unless you add
+   `--confirm`. If it never runs, the first month of the funnel simply stays
+   blank, which is honest.
+
+### And the thing underneath all of it
+
+**Eighteen of your nineteen subscriptions are The Blueprint.** The nineteenth is
+an Accelerator trial that ran out in June. Every coaching feature in this
+product — the weekly check-in, the reply clock, the nutrition adjustments, the
+whole Luffy dashboard — currently serves nobody who pays for it. That also
+explains item 12: no check-in has ever been filled in because nobody is on a
+plan that includes one.
+
+There is no way to buy coaching from inside the app either. The only mention of
+upgrading is a sentence on the schedule screen reading "upgrade any time to add
+them", with nothing to click. Whether that should change is a decision about
+how you want to sell, not a bug, so I have not touched it.
 
 ---
 

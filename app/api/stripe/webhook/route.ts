@@ -29,6 +29,39 @@ export async function POST(request: Request) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = createAdminClient() as any
 
+  /**
+   * Write down what became of a checkout session.
+   *
+   * WHY. public.checkout_attempts has recorded every click on a buy button
+   * since 15 Nov 2026 and kept the session id so the outcome "could be joined
+   * later". Nothing ever joined it. The only thing that could answer "did they
+   * pay" was an ops script that asks Stripe about each session in turn, which
+   * needs a live secret key -- so in practice the answer was unavailable, and
+   * 17 clicks on The Momentum with no sale had no explanation attached.
+   *
+   * Stripe already sends both halves of the answer to this endpoint. Recording
+   * them costs one write and takes the key out of the question entirely.
+   *
+   * Best-effort on purpose. Measurement must never be able to fail a webhook:
+   * Stripe retries a non-2xx, and a retried checkout.session.completed would
+   * re-run account creation and the invite email. An unrecorded outcome is a
+   * gap in a report; a failed webhook is a customer who paid and got nothing.
+   */
+  async function recordOutcome(sessionId: string, outcome: 'paid' | 'expired') {
+    try {
+      await db
+        .from('checkout_attempts')
+        .update({ outcome, outcome_at: new Date().toISOString() })
+        .eq('stripe_session_id', sessionId)
+        /* Never overwrite a decided row. Stripe can deliver the same event
+           more than once, and 'paid' must not be downgraded by a late or
+           duplicated expiry. */
+        .eq('outcome', 'open')
+    } catch (e) {
+      console.error('[stripe webhook] could not record checkout outcome', e)
+    }
+  }
+
   async function syncSubscription(sub: Stripe.Subscription) {
     const userId = sub.metadata?.user_id
     if (!userId) return
@@ -113,6 +146,10 @@ export async function POST(request: Request) {
     switch (event.type) {
       case 'checkout.session.completed': {
         const session = event.data.object as Stripe.Checkout.Session
+        /* Before the mode guard below, and before anything that can throw: a
+           completed session is a completed session whatever was in it, and
+           this is the only moment the fact is available. */
+        await recordOutcome(session.id, 'paid')
         if (session.mode === 'subscription' && session.subscription) {
           const subId =
             typeof session.subscription === 'string'
@@ -259,6 +296,25 @@ export async function POST(request: Request) {
 
           await syncSubscription(sub)
         }
+        break
+      }
+      /**
+       * Nobody finished paying, and Stripe has closed the session.
+       *
+       * THIS IS THE EVENT THE ENDPOINT WAS NOT SUBSCRIBED TO, which is why
+       * abandonment had never been measured: completion was heard and
+       * everything else was silence. Stripe expires an unpaid Checkout Session
+       * roughly 24 hours after it is created and sends this.
+       *
+       * scripts/create-webhook.mjs now asks for it, but the LIVE endpoint only
+       * starts sending it once that script has been re-run against the live
+       * account -- so until then this case never fires. The dashboard does not
+       * wait for it: lib/checkout-funnel.ts treats a session still 'open' past
+       * 24 hours as gone, which is the same answer read from the clock instead
+       * of from Stripe. This case turns that inference into a fact.
+       */
+      case 'checkout.session.expired': {
+        await recordOutcome((event.data.object as Stripe.Checkout.Session).id, 'expired')
         break
       }
       case 'customer.subscription.created':

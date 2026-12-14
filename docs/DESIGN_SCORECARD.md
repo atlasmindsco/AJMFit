@@ -2542,3 +2542,90 @@ the file and editing from that.
 the time. This was a correctness fix, not a coverage one.
 
 98 verifiers pass. 10 of 10 videos serving.
+
+---
+
+## 13 December 2026 — the moment nobody was watching
+
+He asked what we had not started yet, and to go and find out rather than
+guess. So I read the live data instead of the roadmap.
+
+### What the data said
+
+| | |
+|---|---|
+| Buy-button clicks, last 30 days | 62 (53 not obviously robots) |
+| New subscriptions in the same window | **1** |
+| Clicks on The Momentum since it went on sale 30 Nov | 17 |
+| Momentum subscriptions, ever | **0** |
+| Active subscriptions that are The Blueprint | **18 of 19** |
+
+The nineteenth is an Accelerator trial that expired in June. Every coaching
+feature in this product serves nobody who pays for it, which is also the real
+answer to "why has no client ever filled in a check-in" — nobody is on a plan
+that includes one. The check-in was never broken. It was never owed to anybody.
+
+### The thing that had never been built
+
+`checkout_attempts` has logged every click since 15 November and keeps the
+Stripe session id, with a comment saying outcomes "can be joined later". The
+only thing that ever joined them was an ops script that retrieves each session
+from Stripe in turn, so it needed a live secret key — which the one person who
+wanted the answer does not have. **The box was built and the thing that fills
+it never was.** Thirteen months of clicks, no outcome on any of them.
+
+Two columns and one webhook case fixed it. `checkout.session.completed` was
+already arriving and now writes `paid`; `checkout.session.expired` writes
+`expired` and is the event the live endpoint was never subscribed to, which is
+the actual reason abandonment has never been measured. The coach dashboard now
+says it in a sentence he will read without being asked to.
+
+### The rule this cost the most thought
+
+A click whose outcome was never recorded is **not** an abandonment. Counting
+those 62 rows as losses would have turned a gap in our own instrumentation into
+a damning number about his checkout, and it would have read as evidence. They
+are counted, labelled "outcome never saved", and never scored. `outcome-report`
+already had the principle written down and I borrowed its words: *a zero is a
+fact about a client; an uncollected outcome is a fact about the app.*
+
+Twenty checks defend that one rule. Nine regressions tried, nine caught —
+including the one that matters most, counting pre-cutoff clicks as refusals,
+which fails eight checks at once.
+
+### A result I nearly reported as a finding
+
+The reconcile script's first run said *"62 could not be read (deleted, or from
+another Stripe account)"*. Plausible, specific, and completely manufactured.
+The regex reading the key was `/^\s*STRIPE_SECRET_KEY\s*=\s*(.+)$/m`, copied
+from the old report — and `\s` matches a newline. This machine's key line is
+empty, so `\s*` swallowed the line break and `(.+)` captured the next line: a
+comment reading `# LIVE KEY, no longer used by this machine`. Stripe was built
+with that sentence as its secret, every lookup failed on authentication, and
+the failure dressed itself up as a conclusion about Stripe.
+
+A missing key has to look missing. It now parses line by line and refuses
+anything without an `sk_` prefix, and a check reproduces the old bug rather
+than describing it, so the fix cannot quietly come undone.
+
+### What I could not do
+
+I have still never seen the coach dashboard. It is behind a trainer login and
+this card has been verified by its logic and its sentence, not by eye. The
+production build compiles and typechecks; it will not finish locally for two
+reasons that are not mine — an empty Stripe key, and a `@vercel/og` path bug
+that only bites on Windows.
+
+Whether 17 clicks and no sale is a broken checkout or an unwanted plan is still
+unsettled, and only he can settle it: it needs somebody to try buying Momentum
+in test mode. Three owner actions are written up as item 15 in
+`docs/ANTHONY_DECISIONS.md`.
+
+### Scored
+
+**92 / 100, up one.** Not for a feature — for the end of a blind spot. The
+single most important moment in this business, the one where somebody decides
+to pay, has been unobserved since launch and is now observed. One point,
+because observing a problem is not fixing it.
+
+99 verifiers pass, with and without `.env.local`.

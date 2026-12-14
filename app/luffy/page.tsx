@@ -12,9 +12,10 @@ import { fetchClients, tierLabel, relativeTime, fetchStalledLifts, fetchPendingN
 import type { StalledLift } from '@/lib/coach-signals'
 import { TIER_EXPERIENCE, isCoached } from '@/lib/tiers'
 import { fetchAllCheckIns, type CheckIn } from '@/lib/check-ins'
+import { summarize, plainSentence, suspiciousPlans, type FunnelSummary } from '@/lib/checkout-funnel'
 import { fetchUnansweredThreads } from '@/lib/messages'
 import { cronHealth, cronWarning } from '@/lib/cron-health'
-import { fetchCronRuns } from '@/lib/admin'
+import { fetchCronRuns, fetchCheckoutAttempts } from '@/lib/admin'
 import { clientStatus, STATUS_META, STATUS_ORDER } from '@/lib/client-status'
 import { fetchFeedback, type Feedback } from '@/lib/feedback'
 
@@ -56,6 +57,8 @@ export default function AdminDashboard() {
    */
   const [waiting, setWaiting] = useState<Map<string, number>>(new Map())
   const [cronWarn, setCronWarn] = useState<string | null>(null)
+  /** Buy-button clicks and what became of them. See lib/checkout-funnel.ts. */
+  const [funnel, setFunnel] = useState<FunnelSummary | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -82,6 +85,14 @@ export default function AdminDashboard() {
         void fetchUnansweredThreads()
           .then((rows) => {
             if (active) setWaiting(new Map(rows.map((r) => [r.userId, r.waitingDays])))
+          })
+          .catch(() => {})
+        /* Alongside the cron check rather than in the blocking Promise.all
+           above: the dashboard must still render its clients if this one
+           read fails, and a funnel card is not worth a blank screen. */
+        void fetchCheckoutAttempts(30)
+          .then((rows) => {
+            if (active) setFunnel(summarize(rows))
           })
           .catch(() => {})
         void fetchCronRuns()
@@ -152,6 +163,82 @@ export default function AdminDashboard() {
           </motion.div>
         ))}
       </div>
+
+      {/* What happened after somebody clicked Buy.
+          Nothing in this product has ever answered that. The clicks have been
+          logged since 15 Nov 2026 with the Stripe session id kept so outcomes
+          "could be joined later", and the only thing that ever joined them is
+          an ops script needing a live secret key -- so in practice nobody
+          could look. On 13 Dec 2026 that meant 53 real clicks in 30 days
+          against one new subscription, and 17 clicks on The Momentum which
+          has never been bought, with no explanation attached to any of it.
+          It sits directly under the four headline numbers because it belongs
+          beside them: it is the only one that is about money arriving rather
+          than money already here. */}
+      {funnel && funnel.people > 0 && (
+        <motion.div custom={4} variants={fadeIn} initial="hidden" animate="visible" className="mb-10 bg-white/[0.03] border border-white/[0.06] rounded-card p-6">
+          <p className="text-ink-3 text-caption font-display uppercase tracking-[0.15em]">Buy Button &middot; last 30 days</p>
+          <p className="font-display font-bold text-white text-heading mt-2 leading-snug">
+            {plainSentence(funnel, 30)}
+          </p>
+
+          {/* Per plan, because the total hides the thing worth seeing. */}
+          <div className="mt-5 space-y-2">
+            {funnel.byPlan.map((p) => (
+              <div key={p.label} className="flex items-baseline justify-between gap-4">
+                <span className="text-ink-2 font-body text-label">{p.label}</span>
+                <span className="text-ink-3 font-body text-label tabular-nums">
+                  {/* A plan whose every click predates the recording gets no
+                      score at all. "17 tried · 0 bought" would be a sentence
+                      about The Momentum; the truth is a sentence about us. */}
+                  {p.paid + p.gone + p.inFlight === 0
+                    ? `${p.people} tried \u00b7 not recorded`
+                    : `${p.people} tried \u00b7 ${p.paid} bought${p.inFlight > 0 ? ` \u00b7 ${p.inFlight} still deciding` : ''}`}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          {/* The shape of a checkout that does not work. Worded as a
+              measurement and a suggestion, never as a diagnosis: a plan can be
+              unpopular as easily as it can be broken, and telling him it is
+              broken when it is merely unwanted would spend his trust on a
+              guess. */}
+          {suspiciousPlans(funnel).map((p) => (
+            <div key={p.label} className="mt-5 rounded-control bg-state-danger/[0.10] border border-state-danger/30 px-4 py-3">
+              <p className="font-display font-bold text-label text-white">
+                {p.label}: {p.gone} people got as far as the card screen and none of them bought it.
+              </p>
+              <p className="text-ink-2 text-label font-body mt-1 leading-relaxed">
+                That might just mean nobody wants it. It is also what a broken checkout looks like,
+                and the only way to tell is to try buying it yourself.
+              </p>
+            </div>
+          ))}
+
+          {/* The back catalogue, named rather than buried. These are the clicks
+              from before the webhook recorded anything, and the single most
+              useful thing on this card is that he can see how many there are
+              and that they are not zeros. */}
+          {funnel.unknown > 0 && (
+            <p className="text-ink-3 text-caption font-body mt-4 leading-relaxed">
+              {funnel.unknown} earlier {funnel.unknown === 1 ? 'click has' : 'clicks have'} no
+              result saved, because nothing was writing it down until now. They are counted
+              above but not scored, and they are not abandonments &mdash; a sale from back
+              then would be just as invisible.
+            </p>
+          )}
+
+          {/* Said once, plainly, so a number that is still settling is never
+              mistaken for a number that is final. */}
+          {funnel.bots > 0 && (
+            <p className="text-ink-3 text-caption font-body mt-4 leading-relaxed">
+              {funnel.bots} more {funnel.bots === 1 ? 'click was' : 'clicks were'} robots
+              reading the link, not people. They are left out of the counts above.
+            </p>
+          )}
+        </motion.div>
+      )}
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Clients */}
