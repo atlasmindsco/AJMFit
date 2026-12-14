@@ -612,6 +612,75 @@ upgrading is a sentence on the schedule screen reading "upgrade any time to add
 them", with nothing to click. Whether that should change is a decision about
 how you want to sell, not a bug, so I have not touched it.
 
+## 16. Six people are paying and have never done a single workout
+
+Measured 13 December 2026, across your sixteen active clients:
+
+| | |
+|---|---|
+| Have never logged a workout, ever | **6** |
+| Of those, have no program assigned at all | **3** |
+| Of those, have ever filled in the intake form | **0** |
+| Longest wait | **240 days** |
+| Of the ten who did start, started within a day of joining | **7** |
+
+The pattern is stark: people here either start immediately or never start. Of
+the ten who ever trained, seven logged their first session on day 0 or day 1.
+Nobody drifts in late. That matches the largest study I could find on this — a
+2026 analysis of 389,481 users of a workout app over twelve months — which
+found early consistency is the strongest signal of who is still training later.
+
+### What the app was doing about it: nothing, and almost on purpose
+
+The reminder system stops nudging a client who has never begun after twelve
+days. That is a deliberate decision with data behind it and **I have not
+changed it** — chasing somebody for 240 days is an app shouting into an empty
+room, and the code says so. Past twelve days it hands them to you.
+
+The problem is where the handoff landed. Your daily digest had one list —
+"gone quiet" — defined as anyone with no workout in ten days. That list held
+twelve names, six of whom had never trained at all, every row reading *"no
+workout in 10+ days"*. The section shows five rows and the names were in
+database order, so which five you saw was effectively random. Your dashboard
+shows the top three clients, ranked by who is waiting on a reply first, which
+these six are not.
+
+**The product knew about all six. It had nowhere to say so.**
+
+### What I changed
+
+Your digest now has two lists instead of one, and the subject line says
+*"6 have never trained · 6 gone quiet"* instead of *"12 gone quiet"*. The
+never-trained list goes first, longest wait at the top, and a client with
+nothing assigned is marked in red — because that one is not their fault. They
+cannot train if there is nothing on their screen to open.
+
+Nothing about what clients receive has changed. This is entirely about what
+reaches you.
+
+### The one thing I need from you
+
+**Two of your sixteen "active clients" are not customers** — your developer's
+account and a demo account. The developer's is the worst row on the new list
+(240 days, never trained, nothing assigned), which is true of the row and
+useless as a coaching signal. A list whose top entry is permanently wrong is a
+list you learn to scroll past.
+
+I added a flag for this rather than hard-coding anybody's name, because this
+repository is public and has already had nine client names and six real email
+addresses readable in it. **Nothing is flagged yet** — say the word and I will
+mark those two, or tell me and you can run it yourself. It is reversible and it
+touches nothing except which lists they appear in; their account, their data,
+their access and their billing are untouched.
+
+### What I am NOT claiming
+
+I cannot tell you why these six have not trained. Two of them have been in the
+app recently — one opened five different screens thirty times in the last three
+weeks and still has not logged a set — so for them it is not access and it is
+not ignorance. **That is a conversation, and it is yours to have.** The three
+with no program are the ones where the next move is clearly ours.
+
 ---
 
 ## Smaller note, no decision needed

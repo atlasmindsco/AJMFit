@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { sendMail } from '@/lib/email'
 import { runNutritionReview } from '@/lib/nutrition-review-run'
 import { TIER_EXPERIENCE } from '@/lib/tiers'
+import { splitQuiet, neverTrainedLabel, neverTrainedHeadline } from '@/lib/coach-digest'
 import type { Tier } from '@/lib/stripe/catalog'
 
 export const runtime = 'nodejs'
@@ -71,7 +72,15 @@ export async function GET(request: Request) {
         .select('user_id, submitted_at, energy, nutrition_adherence')
         .is('coach_response', null)
         .order('submitted_at', { ascending: true }),
-      admin.from('users').select('id').eq('status', 'active'),
+      /* created_at as well as id: a client who has never trained is
+         described by how long they have been here, and nothing else.
+         is_internal excluded: the developer's own account and a demo account
+         are both status 'active' and neither is a customer, and the first
+         never-trained list this produced was topped by the former -- 240 days,
+         nothing assigned. Nothing is flagged until Anthony flags it, so this
+         filter is a no-op on a fresh database. See
+         supabase/migrations/20261213_internal_accounts.sql. */
+      admin.from('users').select('id, created_at').eq('status', 'active').eq('is_internal', false),
     ])
 
   const unreadRows = (unread ?? []) as Array<{ user_id: string; body: string; created_at: string }>
@@ -85,7 +94,9 @@ export async function GET(request: Request) {
 
   // Clients who have gone quiet. This is the piece the coach cannot spot without
   // opening every profile, which is exactly what the digest should remove.
-  const activeIds = ((activeUsers ?? []) as Array<{ id: string }>).map((u) => u.id)
+  const activeRows = (activeUsers ?? []) as Array<{ id: string; created_at: string }>
+  const activeIds = activeRows.map((u) => u.id)
+  const joinedOf = new Map(activeRows.map((u) => [u.id, u.created_at]))
   const cutoff = new Date(Date.now() - 10 * 86400000).toISOString().slice(0, 10)
   const { data: recentWorkouts } = await admin
     .from('workouts')
@@ -94,6 +105,59 @@ export async function GET(request: Request) {
     .gte('date', cutoff)
   const trainedRecently = new Set(((recentWorkouts ?? []) as Array<{ user_id: string }>).map((w) => w.user_id))
   const quietIds = activeIds.filter((id) => !trainedRecently.has(id))
+
+  /* HAS THIS CLIENT EVER TRAINED, or only not lately?
+     The quiet list above cannot tell the difference, and on 13 Dec 2026 six
+     of its twelve names had never logged a workout in their lives -- one of
+     them 239 days after joining -- all of them described as "no workout in
+     10+ days". See lib/coach-digest.ts for why that is two bugs rather than a
+     wording quibble.
+     Paginated. PostgREST caps a page at 1,000 rows whatever limit you ask
+     for, and a silent truncation here would report a client who HAS trained
+     as one who never has -- the exact mistake this is correcting, made in the
+     other direction. */
+  const everWorkouts: Array<{ user_id: string; date: string }> = []
+  if (quietIds.length) {
+    for (let from = 0; ; from += 1000) {
+      const { data: page } = await admin
+        .from('workouts')
+        .select('user_id, date')
+        .in('user_id', quietIds)
+        .order('date', { ascending: false })
+        .range(from, from + 999)
+      const rows = (page ?? []) as Array<{ user_id: string; date: string }>
+      everWorkouts.push(...rows)
+      if (rows.length < 1000) break
+    }
+  }
+  /* Newest first, so the first row seen for a client is their latest session. */
+  const lastWorkoutOf = new Map<string, string>()
+  for (const w of everWorkouts) {
+    if (!lastWorkoutOf.has(w.user_id)) lastWorkoutOf.set(w.user_id, w.date)
+  }
+
+  /* Whether anything has EVER been assigned, not whether a block is running.
+     A client between blocks has had a program; a client with none has never
+     had anything to open, and for them not training is our omission rather
+     than their choice. */
+  const { data: assignedRows } = await admin
+    .from('program_assignments')
+    .select('user_id')
+    .in('user_id', quietIds.length ? quietIds : ['00000000-0000-0000-0000-000000000000'])
+  const everAssigned = new Set(
+    ((assignedRows ?? []) as Array<{ user_id: string }>).map((r) => r.user_id)
+  )
+
+  const today = new Date().toISOString().slice(0, 10)
+  const { neverTrained, lapsed } = splitQuiet(
+    quietIds.map((id) => ({
+      userId: id,
+      lastWorkoutDate: lastWorkoutOf.get(id) ?? null,
+      signedUpAt: joinedOf.get(id) ?? null,
+      hasProgram: everAssigned.has(id),
+    })),
+    today
+  )
 
   // Which of the quiet ones are owed the first move.
   //
@@ -115,9 +179,14 @@ export async function GET(request: Request) {
     const tier = tierOf.get(id)
     return Boolean(tier && TIER_EXPERIENCE[tier]?.coachInitiates)
   }
-  // Those clients first: they are the ones where silence is a broken promise
-  // rather than a client drifting.
-  quietIds.sort((a, b) => Number(owedOutreach(b)) - Number(owedOutreach(a)))
+  /* Those clients first: they are the ones where silence is a broken promise
+     rather than a client drifting. Applied to both halves of the split, and
+     within each half the order underneath it stays longest-neglected first --
+     the section caps at five rows, so the order decides who he actually sees. */
+  const outreachFirst = <T extends { userId: string }>(rows: T[]) =>
+    [...rows].sort((a, b) => Number(owedOutreach(b.userId)) - Number(owedOutreach(a.userId)))
+  const neverTrainedSorted = outreachFirst(neverTrained)
+  const lapsedSorted = outreachFirst(lapsed)
 
   // Leave a trace either way.
   //
@@ -164,7 +233,17 @@ export async function GET(request: Request) {
     }
   }
 
-  if (!unreadRows.length && !pendingRows.length && !checkInRows.length && !quietIds.length) {
+  /* Named halves rather than `!quietIds.length`. The two are the same number
+     today, and the whole point of this change is that "quiet" was one word
+     covering two situations -- a guard that still speaks the old language is
+     the thing that drifts when somebody stops computing the union. */
+  if (
+    !unreadRows.length &&
+    !pendingRows.length &&
+    !checkInRows.length &&
+    !neverTrained.length &&
+    !lapsed.length
+  ) {
     // A dry run leaves no trace, or cron_runs would show a digest that never ran.
     if (dryRun) {
       return NextResponse.json({ ok: true, dryRun: true, wouldSend: null, reason: 'nothing waiting' })
@@ -264,11 +343,26 @@ export async function GET(request: Request) {
     </div>`
   })
 
-  const quietSectionRows = quietIds.map((id) => {
-    const u = byId.get(id)
+  /* Never began. Its own section, above the lapses, because these are people
+     paying for something they have not started -- and because three of the six
+     have nothing assigned, which is not their doing. */
+  const neverTrainedRows = neverTrainedSorted.map((c) => {
+    const u = byId.get(c.userId)
     return `<div style="padding:12px 0;border-bottom:1px solid #eef1f5;">
       <div style="color:#1B2D50;font-size:15px;font-weight:bold;">${escapeHtml(u?.name ?? 'Unknown client')}
-        <span style="font-weight:normal;color:#94a3b8;font-size:13px;"> · no workout in 10+ days</span>${owedOutreach(id) ? '<span style="color:#C2410C;font-size:13px;font-weight:bold;"> · you reach out first</span>' : ''}</div>
+        <span style="font-weight:normal;color:${c.hasProgram ? '#94a3b8' : '#DC2626'};font-size:13px;"> · ${escapeHtml(
+          neverTrainedLabel(c)
+        )}</span>${owedOutreach(c.userId) ? '<span style="color:#C2410C;font-size:13px;font-weight:bold;"> · you reach out first</span>' : ''}</div>
+    </div>`
+  })
+
+  /* Trained, then stopped. Now genuinely only that -- the label was a lie for
+     half the names in this list until 13 Dec 2026. */
+  const quietSectionRows = lapsedSorted.map((c) => {
+    const u = byId.get(c.userId)
+    return `<div style="padding:12px 0;border-bottom:1px solid #eef1f5;">
+      <div style="color:#1B2D50;font-size:15px;font-weight:bold;">${escapeHtml(u?.name ?? 'Unknown client')}
+        <span style="font-weight:normal;color:#94a3b8;font-size:13px;"> · last trained ${c.daysSinceWorkout} days ago</span>${owedOutreach(c.userId) ? '<span style="color:#C2410C;font-size:13px;font-weight:bold;"> · you reach out first</span>' : ''}</div>
     </div>`
   })
 
@@ -298,7 +392,12 @@ export async function GET(request: Request) {
     duplicateHeadline(dupes) ?? '',
     checkInRows.length ? `${checkInRows.length} check-${checkInRows.length === 1 ? 'in' : 'ins'} to review` : '',
     sorted.length ? `${sorted.length} ${sorted.length === 1 ? 'client' : 'clients'} waiting on a reply` : '',
-    quietIds.length ? `${quietIds.length} gone quiet` : '',
+    /* Above "gone quiet", and counted separately from it. One number and one
+       word covered both until now, and "12 gone quiet" is the sentence that
+       let six people who had never begun hide inside a list of people who had
+       stopped. This is the line he reads in the subject without opening it. */
+    neverTrainedHeadline({ neverTrained, lapsed }) ?? '',
+    lapsed.length ? `${lapsed.length} gone quiet` : '',
     pendingRows.length ? `${pendingRows.length} pending ${pendingRows.length === 1 ? 'application' : 'applications'}` : '',
   ]
     .filter(Boolean)
@@ -324,6 +423,7 @@ export async function GET(request: Request) {
         <h1 style="margin:0 0 4px;color:#1B2D50;font-size:20px;font-weight:800;">${escapeHtml(headline)}</h1>
         ${section('Check-ins to review', checkInSectionRows)}
         ${section('Waiting on a reply', messageRows)}
+        ${section('Never trained', neverTrainedRows)}
         ${section('Gone quiet', quietSectionRows)}
         ${section('Pending applications', applicationRows)}
       </td></tr>

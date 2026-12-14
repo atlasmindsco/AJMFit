@@ -2629,3 +2629,78 @@ to pay, has been unobserved since launch and is now observed. One point,
 because observing a problem is not fixing it.
 
 99 verifiers pass, with and without `.env.local`.
+
+---
+
+## 13 December 2026, later — the handoff that went nowhere
+
+Six of sixteen active clients have never logged a workout. Three of those six
+have no program assigned. None of the six has filled in the intake form. The
+longest has been here 240 days.
+
+### What the app was doing about it, and why that was nearly right
+
+`lib/reminders.ts` stops nudging a client who never began after twelve days,
+and argues for it with measured data: past that it is a conversation, not a
+notification. That reasoning holds and **the client-facing side is untouched.**
+An app that chases somebody for 240 days is the thing the comment there calls
+shouting into an empty room.
+
+What did not hold is where it handed them. The digest's quiet list was
+`activeIds.filter((id) => !trainedRecently.has(id))` — one bucket, every row
+reading *"no workout in 10+ days"*. Twelve names, six of whom had never had a
+habit to lapse. The section caps at five rows and the names arrived in database
+order, so which five Anthony saw was arbitrary; the dashboard shows three
+clients and ranks by who is waiting on a reply, which these six are not.
+
+**The app correctly decided to stop talking and hand over, and then buried the
+handoff.** Both ends were defensible and the person fell down the gap.
+
+### Two lists, and a subject line that distinguishes them
+
+*"6 have never trained · 6 gone quiet"*, where it used to say *"12 gone quiet"*.
+Never-trained first, longest wait at the top so the five-row cap hides the least
+urgent rather than whoever happened to sort last, and `· nothing assigned yet`
+in red on the three where not training is our omission and not their choice.
+
+The digest had no verifier at all before today. It has forty-one checks now.
+Ten regressions tried, ten caught — including collapsing the split, counting
+lapsed clients in the never-trained headline, and inventing an age for a client
+whose signup date is unknown.
+
+### The flag I added, and the one I did not set
+
+The first never-trained list this produced was topped by Anthony's own
+developer: 240 days, never trained, nothing assigned. True of the row, useless
+as a signal, and permanent. This codebase has already written down what that
+does — *"an alarm that is always on teaches the only person who reads it to
+scroll past the one time it means something"*.
+
+So `users.is_internal`, defaulting to false, set by an ops script on his say-so.
+**A list of names in the code was not an option:** this repository is public and
+nine client names and six real email addresses were readable in it until three
+days ago, and still are in its history. Hard-coding two more would be the same
+mistake made deliberately. The email is an argument; the file names nobody; a
+check fails if a name ever appears in either the migration or the script.
+
+Nothing is flagged. That is his decision and I have asked rather than taken it.
+
+### What this does not do
+
+It does not make anybody train. Two of the six have been in the app in the last
+three weeks — one opened five screens thirty times and still logged nothing — so
+for them it is neither access nor ignorance, and no notification fixes that. The
+honest description of this change is that it stops the product hiding six people
+from the one person who can ring them.
+
+I still have not seen the digest email or the coach dashboard. Both need
+credentials I do not have; the split was run against production data separately
+and produced the six and six above.
+
+### Scored
+
+**93 / 100, up one.** Same reason as this morning and no more than that: a thing
+the product knew and could not say, it can now say. Whether anybody acts on it
+is not mine to score.
+
+100 verifiers pass, with and without `.env.local`.
