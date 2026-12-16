@@ -688,6 +688,58 @@ weeks and still has not logged a set — so for them it is not access and it is
 not ignorance. **That is a conversation, and it is yours to have.** The three
 with no program are the ones where the next move is clearly ours.
 
+## 17. The meal plan builder is in, and it will only build for two of your sixteen clients
+
+You asked whether we could auto-populate a customised meal plan. We can, and
+most of it already existed: 56 meals, each with its calories and macros, its
+ingredients in grams, its allergy tags and its diet tags, plus a per-client
+macro target. Nothing joined them up. Now something does.
+
+**Where:** "Meal plan" in your menu. Pick a client, and you get a day that hits
+their numbers, with amounts, swaps for every meal, a shopping list, and a
+"copy as text" button so you can paste it into a message.
+
+### The number you need to know
+
+| | |
+|---|---|
+| Clients it will build for today | **2 of 16** |
+| Blocked because their numbers were never worked out | **7** |
+| Blocked because nobody has asked them about allergies | **7** |
+
+That is not a bug. It is the app refusing to hand you something that looks
+personal and is not.
+
+**The seven on placeholder numbers.** When an account is created the database
+fills in 2,000 calories, 150g protein, 250g carbs, 70g fat so the screen is not
+blank. Seven of your clients still have all four, exactly, untouched. A meal
+plan built on those has your client's name at the top and a stranger's numbers
+underneath. Work their targets out and they unblock.
+
+**The seven nobody asked.** Not one of your sixteen has recorded an allergy and
+only two have ever opened that form. An empty allergy list means one of two
+completely different things -- "I have nothing to avoid" or "nobody asked me"
+-- and only the date on the form tells them apart. The app will not pick
+somebody's food on the second one. One short question each and they unblock.
+
+### Two things it is honest about
+
+**It is a day, not a week.** The meal library says in its own notes that fixed
+seven-day plans fail: people do not eat what they are told for weeks, adherence
+collapses, and the client concludes they failed. So every meal arrives with
+swaps already beside it, and it says it is a starting point.
+
+**It cannot feed your biggest eater.** One client is on 3,200 calories with only
+134g of protein. The library's meals are protein-dense, so reaching those
+calories means blowing past the protein, and no reshuffle fixes it -- it tops
+out around 2,700. Rather than quietly hand you a short day, it says how far
+short it is and that the answer is bigger meals or raising portions by hand.
+
+### Nothing needed from you to make it work
+
+It is live. The two clients who qualify can be given a day right now. The other
+fourteen need the data above, which is coaching work rather than code.
+
 ---
 
 ## Smaller note, no decision needed

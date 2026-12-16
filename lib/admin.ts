@@ -3,6 +3,8 @@ import { stalledLifts, runawayLifts, historyFromSets, signalRank, type StalledLi
 import { buildSessions, type CoachSession } from '@/lib/coach-training'
 import type { BriefSession } from '@/lib/client-brief'
 import type { CheckoutAttemptRow } from '@/lib/checkout-funnel'
+import type { DayPlan, Refusal, ShoppingItem } from '@/lib/meal-plan'
+import type { MacroTargets } from '@/lib/nutrition'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any
@@ -521,6 +523,31 @@ export async function fetchCheckoutAttempts(
   if (!res.ok) throw new Error(`checkout-funnel: ${res.status}`)
   const body = (await res.json()) as { attempts?: CheckoutAttemptRow[] }
   return body.attempts ?? []
+}
+
+export interface MealPlanResponse {
+  clientName: string
+  targets: MacroTargets
+  plan?: DayPlan
+  summary?: string
+  shopping?: ShoppingItem[]
+  refusal?: Refusal
+}
+
+/**
+ * A day of meals for one client.
+ *
+ * A refusal comes back as a 200 with a reason, not an error, because for a
+ * client on placeholder targets the refusal IS the answer -- see
+ * lib/meal-plan.ts. Only a genuine failure throws.
+ */
+export async function fetchMealPlan(userId: string, variant = 0): Promise<MealPlanResponse> {
+  const res = await fetch(`/api/admin/meal-plan?userId=${encodeURIComponent(userId)}&variant=${variant}`)
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string }
+    throw new Error(body.error ?? `meal-plan: ${res.status}`)
+  }
+  return (await res.json()) as MealPlanResponse
 }
 
 export async function fetchCronRuns(): Promise<Array<{ job: string; ran_at: string; ok: boolean | null }>> {

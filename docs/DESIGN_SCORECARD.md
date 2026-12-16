@@ -2807,3 +2807,88 @@ loosened, which is what a wiring check is for.
 **93 / 100, unchanged.** This is the cost of a decision being paid, not a
 feature. Forty-seven checks on the digest now, 100 verifiers green in two
 timezones.
+
+---
+
+## 15 December 2026 — the meal plan, and the two clients it will serve
+
+A client asked Anthony for a customised meal plan. Everything needed to answer
+already existed and nothing joined it up: 56 meals with macros, ingredients in
+grams, allergen tags and pattern tags; `filterMeals`, `isSafe`, `fitsPattern`
+and `swapsFor`; per-client targets on `users`. The missing piece was the one
+that picks a combination and prints it. `lib/meal-plan.ts` is that piece,
+`/luffy/meal-plan` is the screen, and it is coach-side first because the
+request came to him, because he should see a day before a client does, and
+because §24 asks that AI assist a coach's judgement rather than stand in for it.
+
+### It refuses to build for fourteen of sixteen, and that is the feature
+
+| | |
+|---|---|
+| Builds today | **2** |
+| Refused: all four macro targets are still the column defaults | **7** |
+| Refused: `food_prefs_set_at` is null, so nobody ever asked about allergies | **7** |
+
+`0000_base_tables.sql` fills in 2000/150/250/70 so a new account's screen is not
+blank. Seven clients still carry all four, exactly. A day generated from those
+is fabrication wearing a client's name, which is what the brief means by never
+reporting what was not collected. And an empty `allergens` array means either
+"nothing to avoid" or "never asked" — only `setAt` separates them, which is the
+entire reason that column exists. Picking somebody's food on the second reading
+is the one version of this that can hurt them.
+
+Both refusals name the fix and neither is a dead end. The uncomfortable part is
+honest: **this feature mostly measures how little nutrition data has ever been
+collected.**
+
+### Honouring an argument instead of overruling it
+
+`lib/meal-library.ts` opens with "Deliberately not a meal plan", and the
+reasoning is sound — fixed weeks assume compliance, adherence collapses, the
+client concludes they failed. That was not overruled. The output is one day,
+regenerable; every meal ships with its swaps already attached rather than on
+request; the summary calls it a starting point. The module quotes the objection
+it is answering, and a check fails if that quote disappears.
+
+### Two drafts that were wrong, caught by their own tests
+
+**Ranking main meals instead of whole days.** The first version picked the best
+breakfast-lunch-dinner, then added snacks. "Give me another" could hand back a
+*better* day than the first, because the second-best mains finish closer once
+snacks land. Seven checks failed. It now fills snacks for every candidate and
+ranks complete days.
+
+**Trading a macro out of band to pull another in.** The first draft produced
+2,169 calories against 2,200 — excellent — with 179g protein against 160g, a day
+he would have had to fix by hand. A penalty now makes any day holding both
+inside the tenth beat any day that does not.
+
+And the check written to pin that penalty was itself wrong: it asserted the
+protein landed, when what the penalty actually changes is the *calories*.
+Measured both ways on the one target in fifty-one where it flips — 2,706 cal
+and 242g with it, 2,641 cal and 224g without — the comment now states that
+instead of what I assumed. Deleting the penalty failed nothing until the check
+was corrected.
+
+### Checks
+
+Fifty-six checks. Nine regressions tried, nine caught, after the tenth revealed
+the weak check above. A colour-token verifier that already existed caught the
+new screen using stock Tailwind reds and ambers instead of `state-danger` and
+`state-warning`, which is exactly what that verifier is for.
+
+101 verifiers green in two timezones. `tsc` clean. The build compiles and
+type-checks, then fails where it already did on `@vercel/og` on Windows.
+
+### What I have not seen
+
+The screen. It needs a trainer login I do not have, so the assembler was run
+against all sixteen live clients from the command line instead, which is where
+the 2 / 7 / 7 above comes from. **The feature has not been looked at in a
+browser, and I am not going to claim otherwise.**
+
+### Scored
+
+**94 / 100, up one.** A thing the coach was doing by hand, the data could
+already do; now it does. One point and not more, because it serves two clients
+today and the other fourteen are blocked on data collection that no code fixes.
