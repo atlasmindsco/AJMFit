@@ -27,6 +27,41 @@ import { MEAL_SHAPES, type Caveat } from '@/lib/meal-plan'
 import type { SavedPlan } from '@/lib/meal-plan-store'
 import type { MacroTargets } from '@/lib/nutrition'
 
+type PlanSummary = {
+  id: string
+  createdAt: string
+  ageDays: number
+  targets: MacroTargets
+  totals: MacroTargets
+  mealCount: number
+  names: string[]
+  isCurrent: boolean
+}
+
+type TargetMove = {
+  macro: 'calories' | 'protein' | 'carbs' | 'fats'
+  was: number
+  now: number
+  by: number
+  unit: 'cal' | 'g'
+}
+
+const MACRO_WORD: Record<TargetMove['macro'], string> = {
+  calories: 'Calories',
+  protein: 'Protein',
+  carbs: 'Carbs',
+  fats: 'Fat',
+}
+
+/* Plain words. A date is harder to read than "3 days ago" for something this
+   recent, and by construction these are all recent. */
+const whenWas = (ageDays: number) =>
+  ageDays === 0
+    ? 'Saved today'
+    : ageDays === 1
+      ? 'Saved yesterday'
+      : 'Saved ' + ageDays + ' days ago'
+
 type ScreenMeal = {
   mealId: string
   slot: string
@@ -122,6 +157,8 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
       setBlocked(data.blocked ?? null)
       setSaved(data.plan ?? null)
       setStaleness(data.staleness ?? null)
+      setMoved(data.moved ?? [])
+      setHistory(data.history ?? [])
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load your plan')
     } finally {
@@ -180,6 +217,38 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
     }
   }
 
+  const [history, setHistory] = useState<PlanSummary[]>([])
+  const [replaced, setReplaced] = useState<{ id: string; createdAt: string } | null>(null)
+  const [moved, setMoved] = useState<TargetMove[]>([])
+  const [showHistory, setShowHistory] = useState(false)
+
+  /* Going back saves a COPY of the old plan rather than moving a pointer, so
+     the plan being replaced survives too and going back is itself undoable.
+     reusePlan keeps the targets the plan was BUILT for, which is why the
+     "your numbers changed" message reappears afterwards -- that is accurate,
+     not a bug: an older plan really was built for older numbers. */
+  const goBackTo = async (planId: string) => {
+    setWorking(true)
+    try {
+      const res = await fetch('/api/meal-plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'reuse', planId }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        setError(data.error ?? 'Could not switch to that plan.')
+        return
+      }
+      await load()
+      setShowHistory(false)
+    } catch {
+      setError('Could not reach the server.')
+    } finally {
+      setWorking(false)
+    }
+  }
+
   const run = async (
     action: 'build' | 'save',
     v: number,
@@ -207,7 +276,15 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
       if (data.plan) {
         setSaved(data.plan)
         setStaleness(null)
+        /* The banner's arithmetic is cleared with it. Leaving moved populated
+           left the list of changed numbers on screen underneath a plan that
+           had just been built FOR those numbers. */
+        setMoved([])
         setJustSaved(true)
+        setReplaced(data.replaced ?? null)
+        /* The list the client can go back to has just gained an entry, and
+           the cheapest correct way to know its shape is to ask. */
+        void load()
       }
       setVariant(v)
       setShape(nextShape)
@@ -253,11 +330,34 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
       {staleness?.targetsMoved && (
         <div className="bg-state-warning/10 border border-state-warning/40 rounded-card p-4 mb-4">
           <p className="text-ink text-body font-body font-semibold mb-1">Your numbers changed.</p>
-          <p className="text-ink-2 text-label font-body leading-relaxed">
-            This plan was built for {saved?.targets.calories.toLocaleString()} calories and{' '}
-            {saved?.targets.protein}g protein. You are now on{' '}
-            {targets.calories.toLocaleString()} and {targets.protein}g.
+          {/* Spelled out macro by macro, from the server's arithmetic. The old
+              version named only calories and protein, which meant a client
+              whose carbs or fat target moved read a message that did not
+              mention the thing that moved. */}
+          <ul className="mb-3">
+            {moved.map((m) => (
+              <li key={m.macro} className="text-ink-2 text-label font-body leading-relaxed">
+                {MACRO_WORD[m.macro]} went {m.by > 0 ? 'up' : 'down'} by{' '}
+                <span className="tabular-nums">
+                  {Math.abs(m.by).toLocaleString()}
+                  {m.unit === 'g' ? 'g' : ' cal'}
+                </span>{' '}
+                <span className="text-ink-3 tabular-nums">
+                  ({m.was.toLocaleString()} → {m.now.toLocaleString()})
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-ink-3 text-caption font-body mb-3">
+            Your current plan stays saved either way. Nothing here deletes it.
           </p>
+          <button
+            onClick={() => void run('save', 0, shape, [])}
+            disabled={working || !canBuild}
+            className="px-4 py-2 bg-brand-bluefill hover:bg-brand-bluefillhover text-white text-label font-body rounded-control disabled:opacity-50 transition-colors duration-200"
+          >
+            Build me a plan for the new numbers
+          </button>
         </div>
       )}
 
@@ -385,8 +485,56 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
         <p className="text-ink-2 text-label font-body mb-4">{logNote}</p>
       )}
 
+      {/* Every plan ever saved is still there -- a save inserts, nothing is
+          deleted and there is no pruning job. This is the way back to one the
+          client liked, which is the other half of "we did not destroy it".
+          Going back saves a COPY, so going back is itself undoable. */}
+      {history.length > 1 && (
+        <div className="bg-surface-raised rounded-card border border-white/[0.06] p-5 mb-4">
+          <button
+            onClick={() => setShowHistory((v) => !v)}
+            className="text-ink-2 text-label font-body hover:text-ink transition-colors duration-150"
+          >
+            {showHistory ? 'Hide' : 'Show'} your earlier plans ({history.length - 1})
+          </button>
+          {showHistory && (
+            <div className="mt-4 space-y-3">
+              {history
+                .filter((h) => !h.isCurrent)
+                .map((h) => (
+                  <div
+                    key={h.id}
+                    className="border border-white/[0.06] rounded-control p-3 flex items-start justify-between gap-3"
+                  >
+                    <div>
+                      <p className="text-ink text-label font-body">{whenWas(h.ageDays)}</p>
+                      <p className="text-ink-3 text-caption font-body tabular-nums">
+                        {h.totals.calories.toLocaleString()} cal · {h.totals.protein}g protein ·{' '}
+                        {h.mealCount} meals
+                      </p>
+                      <p className="text-ink-4 text-caption font-body mt-1">
+                        {h.names.join(' · ')}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => void goBackTo(h.id)}
+                      disabled={working}
+                      className="shrink-0 px-3 py-2 text-label font-body bg-surface-raised border border-white/[0.10] text-ink rounded-control hover:border-white/[0.22] disabled:opacity-50 transition-colors duration-150"
+                    >
+                      Use this one
+                    </button>
+                  </div>
+                ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {justSaved && (
-        <p className="text-ink-3 text-label font-body mb-4">Saved. This is your plan now.</p>
+        <p className="text-ink-3 text-label font-body mb-4">
+          Saved. This is your plan now.
+          {replaced ? ' Your previous plan is still in your earlier plans below.' : ''}
+        </p>
       )}
 
       {/* What the generator could not do, said plainly rather than hidden

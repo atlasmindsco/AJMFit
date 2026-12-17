@@ -257,6 +257,54 @@ export function stalenessOf(
   }
 }
 
+/** One macro that moved between the plan's targets and today's. */
+export interface TargetMove {
+  macro: 'calories' | 'protein' | 'carbs' | 'fats'
+  /** What the plan was built for. */
+  was: number
+  /** What the client is on now. */
+  now: number
+  /** Positive is up. */
+  by: number
+  unit: 'cal' | 'g'
+}
+
+/**
+ * Which targets moved since the plan was built, largest change first.
+ *
+ * The arithmetic lives here rather than in the screen so a verifier can reach
+ * it, and so the screen cannot quietly start rounding differently from the
+ * generator. A macro that did not move is left out entirely -- listing
+ * "carbs: no change" is noise in a message whose whole job is to say what is
+ * different.
+ */
+export function whatMoved(plan: SavedPlan, targets: MacroTargets): TargetMove[] {
+  const macros: Array<TargetMove['macro']> = ['calories', 'protein', 'carbs', 'fats']
+  return macros
+    .map((macro) => ({
+      macro,
+      was: plan.targets[macro],
+      now: targets[macro],
+      by: targets[macro] - plan.targets[macro],
+      unit: (macro === 'calories' ? 'cal' : 'g') as TargetMove['unit'],
+    }))
+    .filter((m) => m.by !== 0)
+    .sort((a, b) => Math.abs(b.by) - Math.abs(a.by) || a.macro.localeCompare(b.macro))
+}
+
+/**
+ * Whole days since the plan was saved.
+ *
+ * Floor, not round, and never negative: a plan saved four hours ago is "today"
+ * rather than "yesterday", and a clock skew that puts a saved plan slightly in
+ * the future reads as today rather than as minus one day.
+ */
+export function planAgeDays(plan: SavedPlan, now: Date = new Date()): number {
+  const then = Date.parse(plan.createdAt)
+  if (Number.isNaN(then)) return 0
+  return Math.max(0, Math.floor((now.getTime() - then) / 86_400_000))
+}
+
 // ---- the database -------------------------------------------------------
 
 const rowToPlan = (r: any): SavedPlan => ({

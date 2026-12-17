@@ -295,7 +295,7 @@ Budget and meal-prep-friendly are not in the data and would have to be invented
 | **3** ✅ | The client screen, as a Nutrition tab, with photos and progress bars | **Done 16 Dec.** Sixth tab on Nutrition, no new navigation. 37 checks. The screen itself has not been looked at — it needs a client login |
 | **4** ✅ | Meal count, likes, swap-a-meal | **Done 16 Dec.** Five shapes, likes as a capped ranking bonus, swaps checked twice server-side. 64 checks |
 | **5** ✅ | Log this meal / log today's plan, sharing one source of truth | **Done 16 Dec.** Writes the library's own numbers under a new `plan` provenance; the browser sends the date because the server is UTC. 71 checks |
-| **6** | "Targets changed — update your plan?" | Needs save to exist first |
+| **6** ✅ | "Targets changed — update your plan?" | **Done 17 Dec.** The banner now acts, lists every macro that moved, and names the plan it replaces. Earlier plans are listed and reusable. 52 checks |
 | **7** | Serving adjustment + ingredient swap | Needs phase 1 |
 | **8** | Learning from swaps and favourites | Last, and only from explicit actions |
 

@@ -3460,3 +3460,86 @@ wrote it. A suite that agrees with itself is worth less than one that argues.
 
 Still no login. **Nobody has pressed either button.** Phases 3, 4 and 5 have all
 shipped to a screen no human has opened.
+
+---
+
+## 17 December 2026 — phase 6: "your numbers changed", and the way back
+
+The detection has existed since phase 2 — `stalenessOf` has reported
+`targetsMoved` all along. What it could not do was anything about it. **A
+warning a client cannot act on is a warning that teaches them to ignore
+warnings.**
+
+### The banner now acts
+
+It carries a button — *Build me a plan for the new numbers* — and it lists
+**every** macro that moved, with the old figure, the new one and the direction.
+
+The old message named calories and protein only. A client whose **carb or fat**
+target moved read a message that did not mention the thing that had moved. The
+arithmetic now happens once, on the server (`whatMoved`), so the screen cannot
+quietly start rounding differently from the generator.
+
+Biggest change first, ties broken alphabetically — pinned by a check, so the
+order cannot drift into however the macro list happens to be written.
+
+### Nothing is destroyed, and now the client can tell
+
+Saving inserts. An older plan is never touched. That was already true and was
+worth nothing, because **nothing told the client.** Now:
+
+- The save response names the plan it replaces, read *before* the write.
+- The screen says *"Your previous plan is still in your earlier plans below."*
+- **Your earlier plans** lists them with when they were saved, their totals and
+  their meals, each with *Use this one*.
+
+Going back saves a **copy**, so going back is itself undoable. It keeps the
+targets the old plan was *built for* — which is why "your numbers changed"
+reappears afterwards. That is accurate, not a bug: an older plan really was
+built for older numbers.
+
+There is deliberately **no "are you sure"** dialog. Nothing is being destroyed,
+and a warning in front of a reversible act is how people learn to click through
+the warnings that matter. A check fails if one appears.
+
+### One thing I had to state more carefully
+
+A sweep across **484 files** confirms nothing in the codebase deletes from
+`meal_plans` — `tools/ops` included, since that is where a pruning script would
+live. The verifiers themselves are excluded, and only them: a check about
+deleting has to contain the word.
+
+But checked live against production today: the policy is **`for all`, and ALL
+INCLUDES DELETE.** One policy, no triggers. So the database does *not* forbid
+deleting a plan — it permits a client to delete their own, and nothing in the
+app ever asks it to.
+
+**The promise that a saved plan survives is kept by the code, not the schema.**
+A check now says so out loud, so nobody reads the file sweep as a database
+guarantee. Narrowing the policy to select/insert would move the promise into the
+database, and is worth doing the day anything else writes to that table.
+
+### Checks
+
+**52 this phase. 107 verifiers green in two timezones. `tsc` exit 0, compiled
+successfully.** A live read against production ran both new queries and
+confirmed no triggers and a cascade that only follows a deleted client. **Zero
+rows written.**
+
+Fourteen regressions, **one passed first time**: removing the banner's button by
+changing only its closing tag. The check looked for `<button` — and an opening
+tag is not a button. It now pins the behaviour (the click builds and saves) and
+counts opening tags against closing ones.
+
+### Scored
+
+**96 / 100, up one.** The point is for turning a passive warning into something
+a client can act on without losing what they had, and for catching that the
+"nothing is deleted" promise lives in code rather than in the schema before
+writing it down as stronger than it is.
+
+### What has not been verified
+
+`meal_plans` holds **zero rows in production** — consistent with the fact that
+**nobody has ever opened this screen.** Four phases of plan features now exist
+for a page no human has looked at.

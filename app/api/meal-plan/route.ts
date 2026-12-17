@@ -56,10 +56,13 @@ import {
 } from '@/lib/plan-logging'
 import {
   currentPlan,
+  planAgeDays,
+  planHistory,
   reusePlan,
   savePlan,
   snapshotOf,
   stalenessOf,
+  whatMoved,
 } from '@/lib/meal-plan-store'
 import { mealImageUrl } from '@/lib/meal-images'
 import { ingredientsFor, portionLine } from '@/lib/meal-portions'
@@ -164,6 +167,23 @@ export async function GET() {
     blocked: blockersFor(who.targets, who.prefs),
     plan: saved,
     staleness: saved ? stalenessOf(saved, who.targets, who.prefs) : null,
+    /* Which numbers moved, worked out once, here. The screen showing its own
+       arithmetic is how two parts of an app start disagreeing about a figure
+       the client can see in both. */
+    moved: saved ? whatMoved(saved, who.targets) : [],
+    /* Nothing is ever deleted from meal_plans -- a save inserts, and this is
+       how a client gets back to a plan they liked. Ten is a screen's worth,
+       not a limit on what is kept. */
+    history: (await planHistory(who.db, who.userId, 10)).map((p) => ({
+      id: p.id,
+      createdAt: p.createdAt,
+      ageDays: planAgeDays(p),
+      targets: p.targets,
+      totals: p.totals,
+      mealCount: p.meals.length,
+      names: p.meals.map((m) => m.name),
+      isCurrent: saved ? p.id === saved.id : false,
+    })),
   })
 }
 
@@ -408,6 +428,15 @@ export async function POST(request: Request) {
 
   /* SAVE. The day stored is the one this server just built and swapped, not
      one the browser described. See note 1 at the top of the file. */
+
+  /* Read BEFORE the save, so the client can be told which plan this one
+     replaces and still get back to it. Saving inserts -- the older plan is not
+     touched, let alone deleted -- but a client has no way of knowing that
+     unless the app says so and offers the way back. There is deliberately no
+     "are you sure" dialog here, because nothing is being destroyed and a
+     warning about a reversible act teaches people to click through warnings. */
+  const beingReplaced = await currentPlan(who.db, who.userId)
+
   const stored = await savePlan(
     who.db,
     who.userId,
@@ -418,5 +447,9 @@ export async function POST(request: Request) {
     day: forTheScreen(day, who.targets),
     variant,
     shape,
+    replaced:
+      beingReplaced && beingReplaced.id !== stored.id
+        ? { id: beingReplaced.id, createdAt: beingReplaced.createdAt }
+        : null,
   })
 }
