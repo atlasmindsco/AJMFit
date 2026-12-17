@@ -36,6 +36,7 @@ import {
   type RecentFood,
 } from '@/lib/nutrition'
 import FoodGuide, { type FoodGuideTab } from '@/components/studio/nutrition/FoodGuide'
+import MyPlan from '@/components/studio/nutrition/MyPlan'
 import Recommends from '@/components/studio/nutrition/Recommends'
 import {
   calculateBMR,
@@ -69,7 +70,7 @@ function formatTime(time: string | null) {
 }
 
 
-type NutritionSection = 'today' | FoodGuideTab | 'recommends'
+type NutritionSection = 'today' | 'myplan' | FoodGuideTab | 'recommends'
 
 /**
  * One row of tabs for the whole of nutrition.
@@ -89,6 +90,9 @@ function NutritionTabs({
 }) {
   const tabs: Array<[NutritionSection, string]> = [
     ['today', 'Today'],
+    // Second, because it is the thing a client comes here to be told. The
+    // meal library is browsing; this is an answer.
+    ['myplan', 'My plan'],
     ['meals', 'Meal ideas'],
     ['portions', 'Portions'],
     ['situations', 'Eating out'],
@@ -592,7 +596,9 @@ export default function NutritionPage() {
     return (
       <div className="max-w-5xl mx-auto">
         <NutritionTabs section={section} onSection={setSection} />
-        {section === 'recommends' ? (
+        {section === 'myplan' ? (
+          <MyPlan targets={targets} />
+        ) : section === 'recommends' ? (
           <Recommends />
         ) : (
           <FoodGuide tab={section} onTab={(t) => setSection(t)} />

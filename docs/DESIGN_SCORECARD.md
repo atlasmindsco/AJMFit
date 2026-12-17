@@ -3157,3 +3157,96 @@ phase 3. No plan has ever been saved by a human being.
 which prevents a specific harm — showing a client food chosen before they
 declared an allergy — that nothing in the brief asked for and nothing would
 have caught.
+
+---
+
+## 16 December 2026 — phase 3: the client can see it
+
+"My plan" is now the second tab on Nutrition, after Today and before the meal
+library — because browsing a library is browsing, and this is an answer. **No
+new navigation.** Targets at the top, one button, then the day: photos, macros
+per meal, four progress bars, tap a meal for its ingredients and amounts.
+
+### The browser is not allowed to state a calorie
+
+Saving does not post a meal plan. It posts a **variant number**, and the server
+rebuilds that exact day and stores what *it* computed. `buildDay` is
+deterministic for a given set of targets, preferences and variant, so the day
+stored is provably the day the client was looking at — without the browser ever
+being in a position to name a calorie figure.
+
+A route that accepted `{ meals, totals }` would let anything POST a day of food
+with any numbers attached, and the client would read those numbers back as fact
+for as long as the plan existed. Two checks pin this, and a deliberate
+regression that stored browser-supplied totals fails both.
+
+### What is gated, and what will never be
+
+Building a new plan needs an **active membership**. Reading a plan already saved
+does not, and reusing one of their own does not either — it promotes a plan they
+already own and creates nothing new. A plan saved while paying is that person's
+nutrition record, and the standing rule is that members keep those, downgrades
+and cancellations included.
+
+The gate is **not a tier comparison**, deliberately. `lib/tiers.ts` already
+carries the scar of a typed-out tier list that omitted momentum and quietly
+dropped a paying group out of a feature. "Is this membership active" is the
+question that actually matters, and it cannot be got wrong by adding a tier
+later. A regression that replaces it with a tier list fails.
+
+### The warnings come before the food
+
+A saved plan goes stale three ways and all three are shown above the meals. The
+one that matters: **a plan saved before an allergy was declared chose its food
+with no knowledge of that allergy**, and looks identical on screen to one that
+knew. That banner is first — above the targets, not just above the meals — it is
+in the colour that means stop, and **nothing on the screen dismisses it**. A
+regression that moves it below the food fails.
+
+### Two bugs found while building, not after
+
+**Drift that was structurally always zero.** My first `stalenessOf` mapped the
+stored meals onto themselves, so the comparison was the stored totals against
+the stored totals. It rendered as "no problems found" and would have shipped
+that way. Fixed to cost the stored meal ids against **today's** library, and
+moved out of the route into `lib/meal-plan-store.ts` specifically so a verifier
+could reach it — a function that cannot be tested is where this class of bug
+lives.
+
+**Two checks that matched my own comments.** A check that the screen contains no
+placeholder image passed against a file whose comment read *"no placeholder
+graphic pretending to be food"*. Same for the no-dismiss check and the words
+"not dismissible". Both now read the file with comments stripped. The comment is
+the explanation; it is not the thing.
+
+### Also changed
+
+`lib/meal-plan-store.ts` now takes its database client as an argument instead of
+reaching for one. The route runs with the **service role** and a browser
+component would run as the signed-in client — completely different authority —
+and a module-level client makes which one is in play invisible at the call site.
+For a layer that stores what somebody is allergic to, that is the wrong default.
+
+### Checks
+
+**37 new. 104 verifiers green in two timezones. `tsc` clean.** Eleven
+deliberate regressions, eleven caught — two of them only after the regression
+itself had to be strengthened, because the first attempt declared a field
+without using it and proved nothing.
+
+### What has not been verified
+
+**I have not looked at this screen.** It needs a client login, which I do not
+have, so no human being has ever pressed "Build my meal plan". Everything above
+is about what would be wrong whether or not it renders correctly. Mobile layout
+and accessibility are unverified for the same reason.
+
+Twelve of the fifty-six meals still have no photo, and those rows will show a
+gap. That is deliberate — a stock picture of someone else's dinner is worse —
+but it is a gap, and it is fixable from `/luffy/meals` without a deploy.
+
+### Scored
+
+**95 / 100, unchanged.** The feature is reachable by a client for the first
+time, which is the point of the phase, but a screen nobody has opened is not
+evidence of a working screen.

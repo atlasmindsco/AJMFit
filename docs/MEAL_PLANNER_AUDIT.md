@@ -292,7 +292,7 @@ Budget and meal-prep-friendly are not in the data and would have to be invented
 |---|---|---|
 | **1** ✅ | Move the food table into `lib/`, add optional fibre/sodium/sugar as nullable | **Done 16 Dec.** 89 foods moved, all 356 numbers diffed identical, 35 checks added. Servings and ingredient swaps can now be computed |
 | **2** ✅ | `meal_plans` table + save / load / regenerate | **Done 16 Dec.** Applied to production, row security on and verified live, 48 checks. Stores meal ids to act on and a snapshot to read |
-| **3** | The client screen, as a Nutrition tab, with photos and progress bars | The thing they asked for |
+| **3** ✅ | The client screen, as a Nutrition tab, with photos and progress bars | **Done 16 Dec.** Sixth tab on Nutrition, no new navigation. 37 checks. The screen itself has not been looked at — it needs a client login |
 | **4** | Meal count, likes, swap-a-meal | Personalisation |
 | **5** | Log this meal / log today's plan, sharing one source of truth | Closes the loop with tracking |
 | **6** | "Targets changed — update your plan?" | Needs save to exist first |

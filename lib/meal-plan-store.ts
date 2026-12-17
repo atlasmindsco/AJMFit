@@ -40,21 +40,24 @@
 import { TOLERANCE, type DayPlan } from '@/lib/meal-plan'
 import type { FoodPreferences } from '@/lib/food-preferences'
 import type { MacroTargets } from '@/lib/nutrition'
-import type { MealSlot } from '@/lib/meal-library'
+import { MEALS, type MealSlot } from '@/lib/meal-library'
 
 /**
- * The client is fetched when a query runs, not when this file is imported.
+ * The database client is passed in, never reached for.
  *
- * lib/supabase.ts builds its client at module scope and throws without the
- * project URL and key, so importing it at the top here would mean the pure
- * arithmetic in this file -- summing a day, deciding whether a saved plan still
- * fits -- could not run anywhere the environment is absent, tests included.
- * lib/stripe/server.ts went lazy for exactly this reason in December after the
- * build broke on it; this is the same fix applied before it breaks.
+ * This file is imported by a route that runs with the SERVICE ROLE and could
+ * equally be imported by a browser component running as the signed-in client,
+ * and those two have completely different authority. A module-level client
+ * would make which one is in play invisible at the call site -- for a layer
+ * that stores what somebody is allergic to, that is the wrong default. Passing
+ * it means every caller states, in the call itself, whose authority it is
+ * acting with.
+ *
+ * It also keeps this module importable without any Supabase environment at
+ * all, so the arithmetic above can be verified on its own.
  */
-async function database(): Promise<any> {
-  const { supabase } = await import('@/lib/supabase')
-  return supabase as any
+export interface Db {
+  from: (table: string) => any
 }
 
 /** A meal as it was when the plan was saved. Id to act on, the rest to read. */
@@ -207,6 +210,53 @@ export function patternChanged(plan: SavedPlan, prefs: FoodPreferences): boolean
   return plan.builtForPattern !== now
 }
 
+/**
+ * What those same meal ids produce in TODAY's library.
+ *
+ * Null when a meal has been retired, which is itself a drift worth naming: a
+ * day missing one of its meals still sums to a confident-looking number.
+ */
+export function liveTotalsFor(plan: SavedPlan): MacroTargets | null {
+  const now = plan.meals.map((m) => {
+    const meal = MEALS.find((x) => x.id === m.mealId)
+    return meal
+      ? { ...m, calories: meal.calories, protein: meal.protein, carbs: meal.carbs, fats: meal.fats }
+      : null
+  })
+  return now.some((m) => m === null) ? null : sumMeals(now as SavedMeal[])
+}
+
+export interface Staleness {
+  targetsMoved: boolean
+  drift: { calories: number; protein: number; missingMeals: boolean }
+  allergensNotFilteredOn: string[]
+  dietChanged: boolean
+}
+
+/**
+ * Everything worth saying about a plan saved a while ago, in one call.
+ *
+ * It lives here rather than in the route so it can be tested. An earlier draft
+ * of it, in the route, mapped the stored meals onto themselves -- so the drift
+ * comparison was the stored totals against the stored totals, structurally
+ * always zero. It rendered as "no problems found" and would have shipped that
+ * way, which is the argument for this function being reachable by a verifier.
+ */
+export function stalenessOf(
+  plan: SavedPlan,
+  targets: MacroTargets,
+  prefs: FoodPreferences,
+): Staleness {
+  return {
+    targetsMoved: !planStillFits(plan, targets),
+    drift: storedTotalsDrift(plan, liveTotalsFor(plan)),
+    /* The important one. An allergy declared after this plan was filtered means
+       the food in it was chosen with no knowledge of that allergy at all. */
+    allergensNotFilteredOn: allergensNotFilteredOn(plan, prefs),
+    dietChanged: patternChanged(plan, prefs),
+  }
+}
+
 // ---- the database -------------------------------------------------------
 
 const rowToPlan = (r: any): SavedPlan => ({
@@ -235,8 +285,7 @@ const COLUMNS =
   'id, user_id, target_calories, target_protein, target_carbs, target_fats, meals, total_calories, total_protein, total_carbs, total_fats, built_for_pattern, built_for_allergens, built_by, created_at'
 
 /** Write a plan. The newest row is the client's current plan, so this replaces nothing. */
-export async function savePlan(userId: string, plan: PlanToSave): Promise<SavedPlan> {
-  const db = await database()
+export async function savePlan(db: Db, userId: string, plan: PlanToSave): Promise<SavedPlan> {
   const { data, error } = await db
     .from('meal_plans')
     .insert({
@@ -261,8 +310,7 @@ export async function savePlan(userId: string, plan: PlanToSave): Promise<SavedP
 }
 
 /** Their current plan, or null if they have never saved one. */
-export async function currentPlan(userId: string): Promise<SavedPlan | null> {
-  const db = await database()
+export async function currentPlan(db: Db, userId: string): Promise<SavedPlan | null> {
   const { data, error } = await db
     .from('meal_plans')
     .select(COLUMNS)
@@ -279,8 +327,7 @@ export async function currentPlan(userId: string): Promise<SavedPlan | null> {
  * Capped for DISPLAY only. Nothing is deleted anywhere in this file: a meal
  * plan is a nutrition record, and members keep their nutrition records.
  */
-export async function planHistory(userId: string, limit = 10): Promise<SavedPlan[]> {
-  const db = await database()
+export async function planHistory(db: Db, userId: string, limit = 10): Promise<SavedPlan[]> {
   const { data, error } = await db
     .from('meal_plans')
     .select(COLUMNS)
@@ -299,8 +346,7 @@ export async function planHistory(userId: string, limit = 10): Promise<SavedPlan
  * under today's numbers would claim it was built to hit them, and
  * planStillFits would then always say yes about a plan nobody re-checked.
  */
-export async function reusePlan(userId: string, planId: string): Promise<SavedPlan | null> {
-  const db = await database()
+export async function reusePlan(db: Db, userId: string, planId: string): Promise<SavedPlan | null> {
   const { data, error } = await db
     .from('meal_plans')
     .select(COLUMNS)
@@ -309,7 +355,7 @@ export async function reusePlan(userId: string, planId: string): Promise<SavedPl
     .single()
   if (error || !data) return null
   const old = rowToPlan(data)
-  return savePlan(userId, {
+  return savePlan(db, userId, {
     targets: old.targets,
     meals: old.meals,
     totals: old.totals,
