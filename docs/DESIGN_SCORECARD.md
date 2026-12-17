@@ -3048,3 +3048,112 @@ point of doing this first. No screen, no route, no database change.
 **94 / 100, unchanged.** Correct plumbing, no new capability a client can see
 yet. The point was to make phases 4 and 7 possible rather than to look like
 progress.
+
+---
+
+## 16 December 2026 — phase 2: somewhere for a plan to live, and three ways it goes stale
+
+The table was the easy half. A saved day of food is a promise made on one set
+of numbers, under one set of allergies, against one version of the meal
+library — and all three move underneath it. Most of this phase is about that.
+
+### A snapshot, not a pointer
+
+Each meal is stored twice over: its **id**, so the plan stays actionable (swap,
+log, regenerate), and its **name and macros as they were at save time**, so the
+plan stays readable. A meal renamed, re-costed or retired from the library must
+not silently change a day a client already decided to eat. The brief asks that
+saved plans retain their original nutrition data, and ids alone would not —
+they retain a pointer to whatever the data becomes.
+
+Storing both means the two can disagree. That is the point, not a flaw.
+
+### The three staleness functions
+
+**1. Their targets moved.** `planStillFits` asks whether the plan's own totals
+are still inside `TOLERANCE` of the new numbers — not "did anything change at
+all". A recalculation that moves a target by 20 calories does not make a plan
+wrong, and nagging about it trains people to dismiss the notice that matters.
+The threshold is the same one the plan was built to, so the question is exactly:
+*would this plan still have been accepted today?*
+
+**2. The library moved.** `storedTotalsDrift` compares what was written against
+what those meals produce now. The stored numbers win on screen — they are what
+the client agreed to — but drift is reported rather than hidden.
+
+**3. A new allergy was declared.** The dangerous one, and the reason
+`built_for_allergens` is a column. A plan filtered last week against an empty
+list looks **identical on screen** to one filtered today, and the food in it was
+chosen with no knowledge of the allergy. `allergensNotFilteredOn` names them.
+If every other check here were deleted, this is the one to keep.
+
+### Two things caught by breaking it
+
+**A check that passed for the wrong reason.** I asserted the stored day total is
+summed from the stored meals, then replaced that sum with a copy of the
+generator's totals — **and the check still passed.** At a serving factor of 1
+the two are identical by construction, so comparing them on a normal day proves
+nothing. Rewritten to hand the snapshot a plan whose totals *disagree* with its
+own meals; the stored day has to follow the meals. Only then did the regression
+fail. Second time this session a check needed correcting rather than trusting.
+
+**A guard that was not merely defensive.** `planStillFits` refuses a target of
+zero or less. Removing it broke nothing at first — a zero divides to `Infinity`
+and fails the comparison anyway. But a *negative* target gives a negative ratio,
+and a negative number is comfortably inside any tolerance, so without the guard
+"does this plan fit −100 calories?" answers yes. A check now pins that case.
+
+### Verified against production, writing nothing
+
+Every table guard was exercised **against the real table** inside a transaction
+that was rolled back: a zero target, a negative target, a negative total, an
+empty meals array, meals that are not an array, an unknown author — all
+refused; two well-formed plans accepted; table still empty afterwards. This
+closes the gap admitted yesterday, when a constraint was applied but never
+exercised.
+
+The query paths were then run for real. **There is no test account** — all
+eighteen rows in `users` belong to real people, nothing is flagged internal,
+nothing is on an `@ajmfit.com` address — so writing a fake plan into a real
+person's record to prove a column name was not a trade worth making. A
+nonexistent id proved it instead: PostgREST validates the column list before the
+database refuses the write, so a wrong column name returns a column error and a
+right one returns a security refusal. **All four column-name mistakes made
+earlier this session were exactly that bug.**
+
+And the refusal itself is a result worth having: **row level security actively
+blocked an unauthenticated write**, live. Cross-customer protection, observed
+rather than assumed.
+
+### Made the database client lazy
+
+`lib/supabase.ts` builds its client at module scope and throws without the
+project keys, so a nutrition module could not do arithmetic without the
+environment present. The client is now fetched when a query runs.
+`lib/stripe/server.ts` went lazy for this exact reason in December after the
+build broke on it — same fix, applied before it breaks.
+
+### Nothing is deleted, anywhere
+
+No pruning job, no delete in the store, nothing destructive in the migration,
+and checks that fail if any appears. A meal plan is a nutrition record, and
+members keep their nutrition records — downgrades included. History that grows
+is a smaller problem than history that vanishes; if it needs capping, cap what
+is *displayed*.
+
+### Checks
+
+**48 new. 103 verifiers green in two timezones. `tsc` clean.** Ten deliberate
+regressions, ten caught — including the one that had to be rewritten first.
+
+### What has not been verified
+
+Still no screen. Nothing reads or writes this table in the app yet; that is
+phase 3. No plan has ever been saved by a human being.
+
+### Scored
+
+**95 / 100, up one.** The point earned is for the allergy-provenance column,
+which prevents a specific harm — showing a client food chosen before they
+declared an allergy — that nothing in the brief asked for and nothing would
+have caught.
