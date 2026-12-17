@@ -27,6 +27,11 @@ import { MEAL_SHAPES, type Caveat } from '@/lib/meal-plan'
 import type { SavedPlan } from '@/lib/meal-plan-store'
 import type { MacroTargets } from '@/lib/nutrition'
 
+type Learned = {
+  more: Array<{ mealId: string; name: string; fromSwap: boolean }>
+  less: Array<{ mealId: string; name: string; fromSwap: boolean }>
+}
+
 type PlanSummary = {
   id: string
   createdAt: string
@@ -174,6 +179,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
       setStaleness(data.staleness ?? null)
       setMoved(data.moved ?? [])
       setHistory(data.history ?? [])
+      setLearned(data.learned ?? { more: [], less: [] })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load your plan')
     } finally {
@@ -265,6 +271,52 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
       }
       await load()
       setShowHistory(false)
+    } catch {
+      setError('Could not reach the server.')
+    } finally {
+      setWorking(false)
+    }
+  }
+
+  const [learned, setLearned] = useState<Learned>({ more: [], less: [] })
+
+  const tellUs = async (mealId: string, verdict: 'more' | 'less') => {
+    setWorking(true)
+    try {
+      const res = await fetch('/api/meal-plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'feedback', mealId, verdict }),
+      })
+      if (!res.ok) {
+        const data = await res.json()
+        setError(data.error ?? 'Could not save that.')
+        return
+      }
+      await load()
+    } catch {
+      setError('Could not reach the server.')
+    } finally {
+      setWorking(false)
+    }
+  }
+
+  /* The undo. A preference a client cannot take back is a trap, which is why
+     this exists before the buttons that create one. */
+  const clearVerdict = async (mealId: string) => {
+    setWorking(true)
+    try {
+      const res = await fetch('/api/meal-plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'clear-feedback', mealId }),
+      })
+      if (!res.ok) {
+        const data = await res.json()
+        setError(data.error ?? 'Could not undo that.')
+        return
+      }
+      await load()
     } catch {
       setError('Could not reach the server.')
     } finally {
@@ -561,6 +613,59 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
         </div>
       )}
 
+      {/* Everything the app has picked up, in one place, with a way to undo
+          each line. Shown rather than applied quietly: this is the only part of
+          the planner that changes what a client is offered based on what they
+          did before, and they should be able to read it and disagree.
+
+          Said plainly on the panel: it nudges the order, it does not hide food,
+          and it is not an allergy. Allergies come from the allergy question and
+          from nowhere else. */}
+      {(learned.more.length > 0 || learned.less.length > 0) && (
+        <div className="bg-surface-raised rounded-card border border-white/[0.06] p-5 mb-4">
+          <p className="text-ink-3 text-caption font-body uppercase tracking-wide mb-3">
+            What you&rsquo;ve told us
+          </p>
+          <p className="text-ink-3 text-caption font-body mb-4 leading-relaxed">
+            This moves meals up and down the list. It never hides food, and it is not
+            an allergy — those come from the allergy question only.
+          </p>
+          {(['more', 'less'] as const).map((k) =>
+            learned[k].length === 0 ? null : (
+              <div key={k} className="mb-3">
+                <p className="text-ink-2 text-label font-body mb-2">
+                  {k === 'more' ? 'More of these' : 'Less of these'}
+                </p>
+                <div className="space-y-2">
+                  {learned[k].map((item) => (
+                    <div
+                      key={item.mealId}
+                      className="flex items-start justify-between gap-3 border border-white/[0.06] rounded-control p-3"
+                    >
+                      <div>
+                        <p className="text-ink text-label font-body">{item.name}</p>
+                        {item.fromSwap && (
+                          <p className="text-ink-4 text-caption font-body mt-1">
+                            Picked up because you swapped it out, so it counts for less.
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        onClick={() => void clearVerdict(item.mealId)}
+                        disabled={working}
+                        className="shrink-0 px-3 py-2 text-label font-body bg-surface-raised border border-white/[0.10] text-ink-2 rounded-control hover:border-white/[0.22] disabled:opacity-50 transition-colors duration-150"
+                      >
+                        Forget this
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )
+          )}
+        </div>
+      )}
+
       {justSaved && (
         <p className="text-ink-3 text-label font-body mb-4">
           Saved. This is your plan now.
@@ -621,6 +726,14 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
                 }
                 onLog={() => void log(i)}
                 alreadyInLog={logged.includes(m.name)}
+                onVerdict={(v) => void tellUs(m.mealId, v)}
+                verdict={
+                  learned.more.some((x) => x.mealId === m.mealId)
+                    ? 'more'
+                    : learned.less.some((x) => x.mealId === m.mealId)
+                      ? 'less'
+                      : null
+                }
               />
             ))}
           </div>
@@ -680,12 +793,16 @@ function MealCard({
   onSwap,
   onLog,
   onResize,
+  onVerdict,
+  verdict,
   alreadyInLog = false,
 }: {
   meal: ScreenMeal
   onSwap?: (mealId: string) => void
   onLog?: () => void
   onResize?: (factor: number) => void
+  onVerdict?: (v: 'more' | 'less') => void
+  verdict?: 'more' | 'less' | null
   alreadyInLog?: boolean
 }) {
   const [open, setOpen] = useState(false)
@@ -740,6 +857,36 @@ function MealCard({
               was and the totals above recompute, which is the whole point:
               disliking one dinner should not cost somebody the breakfast they
               were happy with. */}
+          {/* Two buttons, no stars. A five-point scale invites a client to
+              express a confidence they do not have about a meal they ate once.
+              What this does is written on the panel further down, because a
+              preference the app acts on and does not disclose is one the client
+              cannot correct. */}
+          {onVerdict && (
+            <div className="flex flex-wrap gap-2 mt-4">
+              <button
+                onClick={() => onVerdict('more')}
+                className={`px-3 py-2 text-label font-body rounded-control border transition-colors duration-150 ${
+                  verdict === 'more'
+                    ? 'bg-brand-blue/15 border-brand-blue/50 text-ink'
+                    : 'bg-surface-raised border-white/[0.10] text-ink-2 hover:border-white/[0.22]'
+                }`}
+              >
+                More of this
+              </button>
+              <button
+                onClick={() => onVerdict('less')}
+                className={`px-3 py-2 text-label font-body rounded-control border transition-colors duration-150 ${
+                  verdict === 'less'
+                    ? 'bg-state-warning/15 border-state-warning/50 text-ink'
+                    : 'bg-surface-raised border-white/[0.10] text-ink-2 hover:border-white/[0.22]'
+                }`}
+              >
+                Not for me
+              </button>
+            </div>
+          )}
+
           {onLog && (
             <button
               onClick={() => onLog()}

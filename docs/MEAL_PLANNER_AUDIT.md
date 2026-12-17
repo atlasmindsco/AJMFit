@@ -297,7 +297,7 @@ Budget and meal-prep-friendly are not in the data and would have to be invented
 | **5** ✅ | Log this meal / log today's plan, sharing one source of truth | **Done 16 Dec.** Writes the library's own numbers under a new `plan` provenance; the browser sends the date because the server is UTC. 71 checks |
 | **6** ✅ | "Targets changed — update your plan?" | **Done 17 Dec.** The banner now acts, lists every macro that moved, and names the plan it replaces. Earlier plans are listed and reusable. 52 checks |
 | **7** ◐ | Serving adjustment + ingredient swap | **Serving sizes done 17 Dec.** Six sizes, recosted server-side, flowing through to the saved plan and the food log. **Ingredient swap NOT built** — the food table has no allergen data, so it cannot be made safe. See below |
-| **8** | Learning from swaps and favourites | Last, and only from explicit actions |
+| **8** ✅ | Learning from swaps and favourites | **Done 17 Dec.** More / Not for me per meal, swaps weighted at a third, capped at 0.3 against an out-of-band penalty of 1. Never filters, never an allergy, always shown with an undo. 78 checks |
 
 Alongside, not in order: **more vegan meals**, **twelve missing photos**, and
 **seven clients' calories worked out**. Those three are content and coaching

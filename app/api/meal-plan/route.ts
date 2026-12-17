@@ -35,6 +35,15 @@
  * it cannot be got wrong by adding a tier later.
  */
 import { NextResponse } from 'next/server'
+import { MEALS } from '@/lib/meal-library'
+import {
+  clearFeedback,
+  feedbackByMeal,
+  feedbackFor,
+  isVerdict,
+  recordFeedback,
+  summarise,
+} from '@/lib/meal-feedback'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
@@ -188,6 +197,10 @@ export async function GET() {
     /* Nothing is ever deleted from meal_plans -- a save inserts, and this is
        how a client gets back to a plan they liked. Ten is a screen's worth,
        not a limit on what is kept. */
+    /* Shown, not applied silently. A preference the app acts on and does not
+       disclose is one the client cannot correct, and that is how this phase
+       goes wrong. */
+    learned: summarise(await feedbackFor(who.db, who.userId), MEALS),
     history: (await planHistory(who.db, who.userId, 10)).map((p) => ({
       id: p.id,
       createdAt: p.createdAt,
@@ -223,6 +236,8 @@ export async function POST(request: Request) {
     date?: unknown
     mealIndex?: unknown
     servings?: unknown
+    mealId?: unknown
+    verdict?: unknown
   }
 
   if (input.action === 'reuse') {
@@ -297,6 +312,7 @@ export async function POST(request: Request) {
       variant,
       recordedBy: who.recordedBy,
       shape,
+      feedback: feedbackByMeal(await feedbackFor(who.db, who.userId)),
     })
     if (isRefusal(built)) {
       return NextResponse.json(
@@ -441,6 +457,28 @@ export async function POST(request: Request) {
     })
   }
 
+  /* Telling us what you like, and taking it back. Both sit before the
+     membership gate for the same reason logging does: recording a preference
+     costs nothing, and gating it would make a lapsed client's plan quietly
+     worse than it was. */
+  if (input.action === 'feedback' || input.action === 'clear-feedback') {
+    if (typeof input.mealId !== 'string' || !MEALS.some((m) => m.id === input.mealId)) {
+      return NextResponse.json({ error: 'No such meal.' }, { status: 400 })
+    }
+    if (input.action === 'clear-feedback') {
+      await clearFeedback(who.db, who.userId, input.mealId)
+      return NextResponse.json({ cleared: input.mealId })
+    }
+    if (!isVerdict(input.verdict)) {
+      return NextResponse.json({ error: 'Say more or less.' }, { status: 400 })
+    }
+    /* source is fixed to 'button' and is NOT read from the body. A client could
+       otherwise label a press as a swap, or a swap as a press, and the two are
+       weighted differently on purpose. */
+    const saved = await recordFeedback(who.db, who.userId, input.mealId, input.verdict, 'button')
+    return NextResponse.json({ feedback: saved })
+  }
+
   if (input.action !== 'build' && input.action !== 'save') {
     return NextResponse.json({ error: 'Unknown action' }, { status: 400 })
   }
@@ -467,8 +505,24 @@ export async function POST(request: Request) {
     variant,
     shape,
     recordedBy: who.recordedBy,
+    feedback: feedbackByMeal(await feedbackFor(who.db, who.userId)),
   })
   if (isRefusal(built)) return NextResponse.json({ blocked: built })
+
+  /* A swap is a real choice and is recorded -- at a third of the weight of a
+     button press, because "not today" and "never again" look identical from
+     here, and recordFeedback refuses to let it overwrite a press. Recorded for
+     the meal being swapped AWAY from, the only one the client rejected.
+
+     Only on this path. The log path rebuilds the same day to write it down,
+     and recording there would count one swap again every time a client logged
+     a meal from the plan it produced. */
+  for (const sw of swaps) {
+    const left = built.meals[sw.index]
+    if (left && left.meal.id !== sw.mealId) {
+      await recordFeedback(who.db, who.userId, left.meal.id, 'less', 'swap')
+    }
+  }
 
   /* Swaps FIRST, then sizes. A swap rebuilds the day and resets every meal to
      the library's own portion, which is right -- a size chosen for one meal

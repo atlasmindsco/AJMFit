@@ -44,6 +44,7 @@ import {
   type Meal,
   type MealSlot,
 } from '@/lib/meal-library'
+import { feedbackShift, type FeedbackMap } from '@/lib/meal-feedback'
 import { ingredientsFor, rescalePortions, type Portion } from '@/lib/meal-portions'
 import type { MacroTargets } from '@/lib/nutrition'
 
@@ -341,6 +342,13 @@ export function buildDay(
     recordedBy?: 'coach' | null
     /** Null or absent keeps the original three-mains-plus-opportunistic-snacks day. */
     shape?: MealShape | null
+  /**
+   * What this client has pressed about particular meals.
+   *
+   * Optional, and absent means no nudge at all -- every caller that predates
+   * this, the coach portal included, ranks exactly as it did.
+   */
+  feedback?: FeedbackMap
   } = {}
 ): DayPlan | Refusal {
   const refusal = blockersFor(targets, prefs)
@@ -449,7 +457,17 @@ export function buildDay(
         const bonus = acceptable
           ? Math.min(MAX_LIKE_BONUS, LIKE_BONUS_PER_MEAL * likedCount(meals, prefs.likes))
           : 0
-        ranked.push({ meals, d, score: d - bonus })
+        /* What the client has actually pressed, under the same gate and for
+           the same reason. A day they have asked for ranks higher and a day
+           full of meals they rejected ranks lower, but neither can promote a
+           day that misses calories or protein -- MAX_FEEDBACK_SHIFT is 0.3
+           against OUT_OF_BAND's whole point.
+
+           It is a NUDGE on the ordering, never a filter on the pool: every
+           meal is still eligible, and a client who rejected every vegan
+           breakfast gets one of them rather than a refusal. */
+        const shift = acceptable && opts.feedback ? feedbackShift(meals, opts.feedback) : 0
+        ranked.push({ meals, d, score: d - bonus - shift })
       }
     }
   }

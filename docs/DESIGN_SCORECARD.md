@@ -3686,3 +3686,88 @@ by design.
 
 **Still nobody has opened this screen.** Five phases of plan features, zero
 human presses, `meal_plans` empty in production.
+
+---
+
+## 17 December 2026 — phase 8: learning from what a client presses
+
+The last phase, and the one with the most ways to do harm. Two buttons on each
+meal — **More of this** and **Not for me** — plus a panel showing everything the
+app has picked up, with an undo on every line.
+
+### Four lines it is not allowed to cross
+
+**It never filters.** A "less" verdict moves a meal **down the order** and does
+nothing else. There are four vegan breakfasts; a client who presses *Not for me*
+on all four **still gets one**, ranked worst, rather than a refusal. The route
+to "never show me this again" is the dislikes field in the preferences form,
+which the client can read and change. A single tap is not allowed to become a
+permanent invisible filter.
+
+**It is never an allergy.** The brief says do not infer allergies or medical
+restrictions from behaviour. The way to honour that is for the two to share no
+code at all — the feedback module does not mention allergens, does not import
+the allergy filter, and its table has no allergen column. The screen says so to
+the client in words.
+
+**It can never misfeed.** The largest shift any amount of pressing can produce
+is **0.3**, against the whole point a day carries for missing its calorie or
+protein target. Band-gated as well, so an out-of-band day gets no shift at all.
+Arithmetic, not intent.
+
+**It is never silent.** Everything learned is on screen with *Forget this* beside
+it. A preference the app acts on and does not disclose is one the client cannot
+correct.
+
+### What counts, and what deliberately doesn't
+
+| Signal | Recorded? |
+|---|---|
+| Pressing *More of this* / *Not for me* | **Yes** — full weight |
+| Swapping a meal out | **Yes** — a third of the weight |
+| Not logging a meal | **No** |
+| Pressing *Show me another* | **No** |
+
+Not logging is silence, and the brief is explicit that missing data is not
+evidence. *Show me another* rejects a whole day, not any one meal in it —
+attributing it to five meals would be guessing which.
+
+A swap is a real choice but an ambiguous one: **"not today" and "never again"
+look identical from here**, so it gets the weaker reading. And a swap **never
+overwrites a button press** — written as read-then-write rather than a blind
+upsert for exactly that reason. Rejecting weighs more than liking (0.12 against
+0.08), because respecting a no matters more than acting on a yes.
+
+### Checks
+
+**78 this phase. 109 verifiers green in both timezones.** A live test against
+production accepted a press and a swap, refused an unknown verdict, an unknown
+source, a blank meal id, a second verdict for the same meal and a non-existent
+client, then rolled back — **0 rows before, 0 after.**
+
+**Fifteen regressions. One passed, and it was the most important one.** I added a
+function that filtered out every rejected meal, and nothing failed — because my
+check scanned only the text *after* one particular function and I had inserted
+it above. The check now covers the whole module and distinguishes filtering
+*meals* from filtering feedback *rows*, which is legitimate. Re-broken two ways
+afterwards — dead function and wired-in — and caught both, the second one
+behaviourally.
+
+That is the fourth phase running where a check was scoped to the wrong region of
+a file. It is my single most common mistake in this work.
+
+Two checks also matched my own comments again — the migration's header explains
+at length what the table may never do, including the words it was being searched
+for. Third time. SQL comments are now stripped before testing.
+
+### Scored
+
+**96 / 100, unchanged.** The constraints are right and the arithmetic makes the
+important one provable rather than merely intended. But the check guarding the
+single most important rule of the phase passed against a violation of it, and
+only a deliberate attempt to break it found that out.
+
+### What has not been verified
+
+**Nobody has pressed any of it.** Eight phases, `meal_plans` empty,
+`meal_feedback` empty, and no authenticated screen opened once.

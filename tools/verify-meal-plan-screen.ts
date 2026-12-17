@@ -106,7 +106,20 @@ for (let i = screen.indexOf('body: JSON.stringify('); i >= 0; i = screen.indexOf
   const close = screen.indexOf('}),', i)
   bodies.push(screen.slice(i, close + 3))
 }
-ok(bodies.length === 3, 'the screen sends three kinds of request', String(bodies.length))
+/* Named, not counted. This read "=== 3" and tripped the day phase 8 added the
+   two feedback requests -- which is a tripwire working, but a count tells you
+   only that something changed, while a list tells you what. Every request the
+   screen can send is now named here, so a new one has to be added on purpose
+   and an old one going missing is caught too. */
+const actionsSent = bodies
+  .map((b) => /action: '([a-z-]+)'/.exec(b)?.[1] ?? (b.includes('action,') ? 'build-or-save' : '?'))
+  .sort()
+ok(
+  actionsSent.join() === 'build-or-save,clear-feedback,feedback,log,reuse',
+  'the screen sends exactly the requests it is supposed to',
+  actionsSent.join(', '),
+)
+ok(bodies.length === 5, 'five of them', String(bodies.length))
 
 const buildBody = bodies.find((b) => b.includes('variant: v')) ?? ''
 ok(buildBody.length > 40, 'the build-and-save request was found')
