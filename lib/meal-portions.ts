@@ -1,3 +1,9 @@
+import {
+  nutritionForPortions,
+  roundNutrition,
+  type Nutrition,
+} from '@/lib/food-table'
+
 /**
  * How much of each thing is in a suggested meal.
  *
@@ -26,7 +32,7 @@ export interface Portion {
   food: string
   /** Weight in grams, for the macro check. Units resolve to grams here. */
   grams: number
-  /** Key into the reference table in the verifier. */
+  /** Key into FOOD_TABLE in lib/food-table.ts. */
   ref: string
 }
 
@@ -344,4 +350,67 @@ export function portionLine(portions: Portion[]): string {
  */
 export function ingredientsFor(mealId: string): Portion[] {
   return PORTIONS[mealId] ?? []
+}
+
+/**
+ * What a meal actually contains, added up from its own ingredients.
+ *
+ * This is the number the client should be shown, and it is deliberately NOT
+ * the macro line stored on the meal in lib/meal-library.ts. The two agree --
+ * tools/verify-meal-portions.ts fails if any meal drifts more than 12% from
+ * its stated calories or protein -- but they agree because they are checked
+ * against each other, not because they are the same number. Once a serving is
+ * rescaled the stored line stops being true and this one is still true, so
+ * anything that can change a portion has to read it from here.
+ *
+ * Null when an ingredient is not in the food table, which the verifier also
+ * makes impossible. A null is still returned rather than a zero because the
+ * caller's job on "we cannot cost this meal" is to say so.
+ */
+export function mealNutrition(mealId: string): Nutrition | null {
+  const parts = ingredientsFor(mealId)
+  if (parts.length === 0) return null
+  const n = nutritionForPortions(parts)
+  return n === null ? null : roundNutrition(n)
+}
+
+/**
+ * Bounds on a serving change. A client halving or doubling a meal is normal; a
+ * client eating a tenth of one or six times it is a bug in whatever called
+ * this, and clamping beats emitting a day built from 4,000g of oats.
+ */
+export const MIN_SERVING_FACTOR = 0.25
+export const MAX_SERVING_FACTOR = 4
+
+/**
+ * The same meal at a different serving size.
+ *
+ * The displayed amount is rewritten in grams (or ml, where the original was
+ * ml) rather than scaled in its own unit, because the original units stop
+ * being executable the moment they are scaled: "1.6 slices" and "0.8 tbsp" are
+ * not amounts anybody can measure, and rounding them back to "2 slices" would
+ * print a quantity that is not the one the macros were computed from. Grams
+ * stay true at any factor.
+ *
+ * Grams are rounded BEFORE anything is computed from them, so the amount shown
+ * and the amount costed are the same number. Rounding afterwards is how a
+ * screen ends up displaying 83g beside the macros for 82.6g.
+ */
+export function rescalePortions(portions: Portion[], factor: number): Portion[] {
+  const safe = Number.isFinite(factor)
+    ? Math.min(MAX_SERVING_FACTOR, Math.max(MIN_SERVING_FACTOR, factor))
+    : 1
+  return portions.map((x) => {
+    const grams = Math.max(1, Math.round(x.grams * safe))
+    const unit = /^\d+(\.\d+)?\s*ml\b/i.test(x.amount.trim()) ? 'ml' : 'g'
+    return { ...x, grams, amount: `${grams}${unit}` }
+  })
+}
+
+/** What a rescaled meal contains. Costed from the rounded grams, never the raw ones. */
+export function rescaledNutrition(mealId: string, factor: number): Nutrition | null {
+  const parts = rescalePortions(ingredientsFor(mealId), factor)
+  if (parts.length === 0) return null
+  const n = nutritionForPortions(parts)
+  return n === null ? null : roundNutrition(n)
 }

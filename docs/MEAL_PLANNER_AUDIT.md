@@ -154,7 +154,7 @@ currently refuses for them and says why. **Do not remove that refusal to make
 the feature look finished.** Those seven need twenty minutes in the calculator
 each.
 
-### Risk 2 — there is no ingredient nutrition table the app can read
+### Risk 2 — ~~there is no ingredient nutrition table the app can read~~ FIXED 16 Dec
 
 This is the one that blocks two of your requirements. The per-100g values for
 89 foods exist — **inside `tools/verify-meal-portions.ts`**, a test file. The
@@ -290,7 +290,7 @@ Budget and meal-prep-friendly are not in the data and would have to be invented
 
 | Phase | What | Why this order |
 |---|---|---|
-| **1** | Move the food table into `lib/`, add optional fibre/sodium/sugar as nullable | Unblocks servings and ingredient swaps; nothing user-visible |
+| **1** ✅ | Move the food table into `lib/`, add optional fibre/sodium/sugar as nullable | **Done 16 Dec.** 89 foods moved, all 356 numbers diffed identical, 35 checks added. Servings and ingredient swaps can now be computed |
 | **2** | `meal_plans` table + save / load / regenerate | The planner needs somewhere to live |
 | **3** | The client screen, as a Nutrition tab, with photos and progress bars | The thing they asked for |
 | **4** | Meal count, likes, swap-a-meal | Personalisation |

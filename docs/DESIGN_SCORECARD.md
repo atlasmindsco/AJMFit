@@ -2970,3 +2970,81 @@ it is to write a bad value to a real row.
 is the point, but the thing that earned yesterday's point was joining data that
 already existed, and this is the same work finished. The kiwi gap was mine,
 found a day late.
+
+---
+
+## 16 December 2026 — phase 1: moving 89 foods eight directories
+
+The smallest possible change, and the one that unblocks two of the things the
+brief asked for. The per-100g values for 89 foods had been correct since the
+portions work — sitting inside `tools/verify-meal-portions.ts`, a **test file**.
+So the application knew "270g Greek yoghurt" and had no idea what 100g of Greek
+yoghurt contains, which meant two requested features could not be computed at
+all: changing a serving size, and swapping one ingredient for another.
+
+Nothing needed inventing. The data needed to be somewhere the app could reach.
+
+### Proving a move changed nothing
+
+A move is the change easiest to get silently wrong, so the values were copied
+**programmatically rather than retyped**, then diffed against the old table out
+of git: **89 foods, same keys, same order, all 356 numbers identical.** The
+portions check — the thing that has always guarded this data, failing on 12%
+drift — now imports from `lib/food-table.ts` instead of holding its own copy,
+and still passes untouched. Worst calorie drift across all 56 meals: **0.4%**.
+
+Two copies of 356 numbers drift, and the copy the client sees would be the one
+nobody checks. A check fails if the second copy ever comes back.
+
+### The unknowns are the interesting part
+
+Fibre, sodium and sugar were asked for "where available". They are not
+available — not here, not in the meal library, not in a single logged row. So
+they are modelled as **genuinely unknown**: `null` per food, `null` in every
+sum, `null` after rounding.
+
+The rule that took the most care, because getting it wrong looks right: **a
+known value plus an unknown is unknown.** Adding 4g of fibre to a null and
+printing 4g presents a partial total as a total — it understates every time and
+never looks like an error. Two known values still add up, so the rule is not a
+blanket null.
+
+`FOOD_MICROS` is empty, guarded by a **tripwire rather than a ban**: a check
+pins the count at zero with a message saying to bump it when real sourced data
+arrives. What it catches is the tempting bulk fill — 89 plausible fibre figures
+typed in one sitting, which would read as data and be guesses.
+
+### Serving maths
+
+`rescalePortions` scales grams and **rewrites the displayed amount in grams**
+rather than scaling the original unit, because "1.6 slices" and "0.8 tbsp" are
+not amounts anybody can measure, and rounding them back to "2 slices" would
+print a quantity the macros were not computed from.
+
+Grams are rounded **before** anything is costed from them, so the amount shown
+and the amount costed are the same number. Rounding afterwards is how a screen
+shows 83g beside the macros for 82.6g. A check compares the printed amount
+against the stored grams and fails if they diverge.
+
+Factors clamp to 0.25–4. A tenth of a meal or six times it is a bug in the
+caller, not a serving, and clamping beats emitting a day built from 4,000g of
+oats. `NaN` falls back to the meal as written.
+
+### Checks
+
+**35 new, 102 verifiers green in two timezones, `tsc` clean.** Nine deliberate
+regressions, nine caught: a food dropped in the move, a value drifted, the
+duplicate copy restored, an unknown food costed as zero, a null micro summed as
+zero, micros bulk-filled, the clamp removed, grams rounded after costing, and a
+liquid rescaled into grams.
+
+### What has not been verified
+
+Nothing user-visible changed, so there is nothing to look at — which is the
+point of doing this first. No screen, no route, no database change.
+
+### Scored
+
+**94 / 100, unchanged.** Correct plumbing, no new capability a client can see
+yet. The point was to make phases 4 and 7 possible rather than to look like
+progress.
