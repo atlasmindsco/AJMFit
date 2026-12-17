@@ -133,6 +133,53 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
     void load()
   }, [load])
 
+  /* The browser sends ITS OWN date, because this request is handled on a
+     server whose clock is UTC. lib/plan-logging.ts checks it is within a day
+     of the server's own, which is as much as a forged value could ever move
+     a meal. */
+  const [logged, setLogged] = useState<string[]>([])
+  const [logNote, setLogNote] = useState<string | null>(null)
+
+  const localDate = () => {
+    const d = new Date()
+    const p = (n: number) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+  }
+
+  const log = async (mealIndex?: number) => {
+    setWorking(true)
+    setLogNote(null)
+    try {
+      const res = await fetch('/api/meal-plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'log',
+          variant,
+          shape,
+          swaps,
+          date: localDate(),
+          ...(mealIndex === undefined ? {} : { mealIndex }),
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        setLogNote(data.error ?? 'Could not add this to your log.')
+        return
+      }
+      setLogged((prev) => prev.concat((data.logged ?? []).map((l: { foodName: string }) => l.foodName)))
+      setLogNote(
+        data.logged?.length === 1
+          ? `Added ${data.logged[0].foodName} to today's log.`
+          : `Added ${data.logged?.length ?? 0} meals to today's log.`
+      )
+    } catch {
+      setLogNote('Could not reach the server.')
+    } finally {
+      setWorking(false)
+    }
+  }
+
   const run = async (
     action: 'build' | 'save',
     v: number,
@@ -164,6 +211,8 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
       }
       setVariant(v)
       setShape(nextShape)
+      setLogNote(null)
+      setLogged([])
       setSwaps(nextSwaps)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'That did not work')
@@ -318,9 +367,22 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
               >
                 Save this one
               </button>
+              <button
+                onClick={() => void log()}
+                disabled={working}
+                className="px-4 py-2 bg-surface-raised border border-white/[0.10] text-ink text-label font-body rounded-control hover:border-white/[0.22] disabled:opacity-50 transition-colors duration-200"
+              >
+                Log today&rsquo;s plan
+              </button>
             </>
           )}
         </div>
+      )}
+
+      {/* What actually landed in the log, in the app's own words. A refusal
+          names the meals that were already there rather than saying no. */}
+      {logNote && (
+        <p className="text-ink-2 text-label font-body mb-4">{logNote}</p>
       )}
 
       {justSaved && (
@@ -367,6 +429,8 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
                 key={`${m.mealId}-${i}`}
                 meal={m}
                 onSwap={(mealId) => void run('build', variant, shape, [...swaps, { index: i, mealId }])}
+                onLog={() => void log(i)}
+                alreadyInLog={logged.includes(m.name)}
               />
             ))}
           </div>
@@ -424,9 +488,13 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
 function MealCard({
   meal,
   onSwap,
+  onLog,
+  alreadyInLog = false,
 }: {
   meal: ScreenMeal
   onSwap?: (mealId: string) => void
+  onLog?: () => void
+  alreadyInLog?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [photoFailed, setPhotoFailed] = useState(false)
@@ -480,6 +548,15 @@ function MealCard({
               was and the totals above recompute, which is the whole point:
               disliking one dinner should not cost somebody the breakfast they
               were happy with. */}
+          {onLog && (
+            <button
+              onClick={() => onLog()}
+              disabled={alreadyInLog}
+              className="mt-4 px-3 py-2 text-label font-body bg-surface-raised border border-white/[0.10] text-ink rounded-control hover:border-white/[0.22] disabled:opacity-40 transition-colors duration-150"
+            >
+              {alreadyInLog ? 'In your log' : 'Log this meal'}
+            </button>
+          )}
           {meal.swaps.length > 0 && onSwap && (
             <>
               <p className="text-ink-3 text-caption font-body uppercase tracking-wide mt-4 mb-2">

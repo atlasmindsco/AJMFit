@@ -67,6 +67,21 @@ export type FoodLogSource =
   | 'edited'
   /** Copied from the client's own earlier logging of the same food. */
   | 'repeat'
+  /**
+   * Logged straight from a meal plan AJM Fit built.
+   *
+   * Classed as 'database' because the numbers are not a lookup of a dish and
+   * not a model's guess: they are computed from lib/food-table.ts -- standard
+   * composition values, per 100g -- against the exact portions the client was
+   * given in grams, and tools/verify-meal-portions.ts fails if any meal drifts
+   * more than 12% from the macro line beside it.
+   *
+   * The condition on that claim, stated plainly: it holds while the client
+   * eats the portions the plan named. That is true of every logged food and is
+   * not a reason to mark these as estimates, but it is the reason this is not
+   * called 'measured'.
+   */
+  | 'plan'
 
 export const FOOD_LOG_SOURCES: readonly FoodLogSource[] = [
   'usda',
@@ -76,6 +91,7 @@ export const FOOD_LOG_SOURCES: readonly FoodLogSource[] = [
   'manual',
   'edited',
   'repeat',
+  'plan',
 ]
 
 /**
@@ -96,6 +112,7 @@ const TRUST: Record<FoodLogSource, SourceTrust> = {
   manual: 'estimated',
   edited: 'estimated',
   repeat: 'inherited',
+  plan: 'database',
 }
 
 export function trustOf(source: string | null | undefined): SourceTrust {
@@ -120,6 +137,8 @@ export function sourceLabel(source: string | null | undefined): string {
       return 'Looked up, then you adjusted them'
     case 'repeat':
       return 'Same as last time you logged it'
+    case 'plan':
+      return 'From your meal plan'
     default:
       // The 214 rows written before provenance was recorded. Saying "unknown"
       // is the honest answer and better than picking a plausible source.

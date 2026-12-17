@@ -48,6 +48,13 @@ import {
   type MealShape,
 } from '@/lib/meal-plan'
 import {
+  SLOT_MEAL_NAME,
+  STANDARD_MEAL_SLOTS,
+  alreadyLogged,
+  isPlausibleLogDate,
+  rowsForMeals,
+} from '@/lib/plan-logging'
+import {
   currentPlan,
   reusePlan,
   savePlan,
@@ -176,6 +183,11 @@ export async function POST(request: Request) {
     planId?: unknown
     shape?: unknown
     swaps?: unknown
+    /* The CLIENT'S date, not the server's. See lib/plan-logging.ts: this path
+       runs on a server in UTC, and stamping that would file an evening meal
+       under tomorrow for everybody west of Greenwich. */
+    date?: unknown
+    mealIndex?: unknown
   }
 
   if (input.action === 'reuse') {
@@ -187,19 +199,6 @@ export async function POST(request: Request) {
     const again = await reusePlan(who.db, who.userId, input.planId)
     if (!again) return NextResponse.json({ error: 'No such plan' }, { status: 404 })
     return NextResponse.json({ plan: again })
-  }
-
-  if (input.action !== 'build' && input.action !== 'save') {
-    return NextResponse.json({ error: 'Unknown action' }, { status: 400 })
-  }
-
-  if (!who.canBuild) {
-    return NextResponse.json(
-      {
-        error: 'A new plan needs an active membership. Your saved plans stay where they are.',
-      },
-      { status: 403 }
-    )
   }
 
   const variant =
@@ -227,6 +226,161 @@ export async function POST(request: Request) {
         )
         .map((s: any) => ({ index: Math.floor(s.index), mealId: s.mealId }))
     : []
+
+  /* Logging is NOT behind the membership gate, and that is deliberate rather
+     than an oversight. Every food log written so far goes through the browser
+     under row level security with no status check at all, so gating this one
+     path would quietly take away something every client has today. Only
+     BUILDING a new plan needs an active membership. */
+  if (input.action === 'log') {
+    if (!isPlausibleLogDate(input.date)) {
+      return NextResponse.json(
+        { error: 'A date is needed and it has to be close to today.' },
+        { status: 400 }
+      )
+    }
+    const forDate = input.date as string
+
+    const built = buildDay(who.targets, who.prefs, {
+      variant,
+      recordedBy: who.recordedBy,
+      shape,
+    })
+    if (isRefusal(built)) {
+      return NextResponse.json(
+        { error: built.headline, whatToDo: built.whatToDo, blocked: built.blocked },
+        { status: 409 }
+      )
+    }
+    const day = swaps.length ? applySwaps(who.targets, who.prefs, built, swaps) : built
+    if (isSwapRefusal(day)) {
+      return NextResponse.json({ error: day.message, swapRefused: day.swapRefused }, { status: 400 })
+    }
+
+    /* One meal or the whole day. An index out of range is refused rather than
+       quietly logging everything, because "log this meal" turning into "log
+       all five" is the kind of mistake a client finds a day later. */
+    let chosen = day.meals
+    if (input.mealIndex !== undefined) {
+      const i = input.mealIndex
+      if (typeof i !== 'number' || !Number.isInteger(i) || i < 0 || i >= day.meals.length) {
+        return NextResponse.json({ error: 'No such meal in this plan.' }, { status: 400 })
+      }
+      chosen = [day.meals[i]]
+    }
+
+    const rows = rowsForMeals(
+      chosen.map((m) => ({
+        slot: m.meal.slot,
+        name: m.meal.name,
+        calories: m.meal.calories,
+        protein: m.meal.protein,
+        carbs: m.meal.carbs,
+        fats: m.meal.fats,
+        ingredientLine: portionLine(m.ingredients),
+      }))
+    )
+
+    /* Pressing it twice is the obvious accident and it doubles the day, so the
+       second press is refused and says which meals are already there. Checked
+       against rows this client logged FROM A PLAN on that date -- food they
+       logged by hand is their business and is not matched against. */
+    const { data: existing } = await who.db
+      .from('food_logs')
+      .select('food_name')
+      .eq('user_id', who.userId)
+      .eq('date', forDate)
+      .eq('source', 'plan')
+    const clash = alreadyLogged(rows, ((existing ?? []) as Array<{ food_name: string }>).map((r) => r.food_name))
+    if (clash.length) {
+      return NextResponse.json(
+        {
+          error:
+            clash.length === rows.length
+              ? 'This is already in your log for today.'
+              : `Already logged today: ${clash.map((c: { foodName: string }) => c.foodName).join(', ')}.`,
+          alreadyLogged: clash.map((c: { foodName: string }) => c.foodName),
+        },
+        { status: 409 }
+      )
+    }
+
+    /* A row with no meal is counted in the day's total and shown under no
+       heading, so the four standard slots are created for the six active
+       clients who have none. Same four names, same order as the other eleven
+       have -- nothing invented, just the rows the rest of the app assumes. */
+    const { data: slotRows } = await who.db
+      .from('meals')
+      .select('id, name')
+      .eq('user_id', who.userId)
+    let slots = (slotRows ?? []) as Array<{ id: string; name: string }>
+    const missing = STANDARD_MEAL_SLOTS.filter(
+      (s: { name: string; order: number }) =>
+        !slots.some((r) => r.name.trim().toLowerCase() === s.name.toLowerCase())
+    )
+    if (missing.length) {
+      const { data: made } = await who.db
+        .from('meals')
+        .insert(missing.map((s: { name: string; order: number }) => ({
+          user_id: who.userId,
+          name: s.name,
+          meal_order: s.order,
+        })))
+        .select('id, name')
+      slots = slots.concat(((made ?? []) as Array<{ id: string; name: string }>))
+    }
+    const slotId = (slot: keyof typeof SLOT_MEAL_NAME) => {
+      const want = SLOT_MEAL_NAME[slot].toLowerCase()
+      return slots.find((r) => r.name.trim().toLowerCase() === want)?.id ?? null
+    }
+
+    const { data: written, error: writeError } = await who.db
+      .from('food_logs')
+      .insert(
+        rows.map((r) => ({
+          user_id: who.userId,
+          meal_id: slotId(r.slot),
+          date: forDate,
+          food_name: r.foodName,
+          calories: r.calories,
+          protein: r.protein,
+          carbs: r.carbs,
+          fats: r.fats,
+          serving_size: r.servingSize,
+          /* The numbers come from lib/food-table.ts against the portions this
+             plan named. Not a lookup of a dish and not a model's estimate, so
+             it gets its own provenance value rather than borrowing one. */
+          source: 'plan',
+          confidence: null,
+        }))
+      )
+      .select('id, food_name, calories')
+    if (writeError) {
+      return NextResponse.json({ error: 'Could not write to your log.' }, { status: 500 })
+    }
+
+    return NextResponse.json({
+      logged: (written ?? []).map((w: { food_name: string; calories: number }) => ({
+        foodName: w.food_name,
+        calories: w.calories,
+      })),
+      date: forDate,
+    })
+  }
+
+  if (input.action !== 'build' && input.action !== 'save') {
+    return NextResponse.json({ error: 'Unknown action' }, { status: 400 })
+  }
+
+  if (!who.canBuild) {
+    return NextResponse.json(
+      {
+        error: 'A new plan needs an active membership. Your saved plans stay where they are.',
+      },
+      { status: 403 }
+    )
+  }
+
 
   const refusal = blockersFor(who.targets, who.prefs)
   if (refusal) {

@@ -100,7 +100,12 @@ g('reconcile never resolves which number is wrong',
 
 /* ── Provenance vocabulary ─────────────────────────────────────────────── */
 console.log('\nPROVENANCE\n')
-eq('seven sources', FOOD_LOG_SOURCES.length, 7)
+/* A tripwire, and it caught the right thing: 'plan' was added on 16 December
+   for meals logged straight from a generated plan. Moved deliberately, in the
+   same commit, which is what makes adding a provenance value a reviewable act
+   rather than a silent one. Every new source still has to earn a trust level
+   and a client-facing label in the loop below. */
+eq('eight sources', FOOD_LOG_SOURCES.length, 8)
 for (const s of FOOD_LOG_SOURCES) {
   g(`${W(s, 8)} has a trust level and a client-facing label`,
     trustOf(s) !== 'unknown' && sourceLabel(s) !== sourceLabel(null),

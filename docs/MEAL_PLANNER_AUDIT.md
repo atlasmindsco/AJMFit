@@ -294,7 +294,7 @@ Budget and meal-prep-friendly are not in the data and would have to be invented
 | **2** ✅ | `meal_plans` table + save / load / regenerate | **Done 16 Dec.** Applied to production, row security on and verified live, 48 checks. Stores meal ids to act on and a snapshot to read |
 | **3** ✅ | The client screen, as a Nutrition tab, with photos and progress bars | **Done 16 Dec.** Sixth tab on Nutrition, no new navigation. 37 checks. The screen itself has not been looked at — it needs a client login |
 | **4** ✅ | Meal count, likes, swap-a-meal | **Done 16 Dec.** Five shapes, likes as a capped ranking bonus, swaps checked twice server-side. 64 checks |
-| **5** | Log this meal / log today's plan, sharing one source of truth | Closes the loop with tracking |
+| **5** ✅ | Log this meal / log today's plan, sharing one source of truth | **Done 16 Dec.** Writes the library's own numbers under a new `plan` provenance; the browser sends the date because the server is UTC. 71 checks |
 | **6** | "Targets changed — update your plan?" | Needs save to exist first |
 | **7** | Serving adjustment + ingredient swap | Needs phase 1 |
 | **8** | Learning from swaps and favourites | Last, and only from explicit actions |

@@ -234,6 +234,34 @@ ok(
 ok(/MEAL_SHAPES\.map/.test(screenCode2), 'the shapes are offered as buttons')
 ok(/limitedBy === 'shape'/.test(screenCode2), 'and a day short because of the shape says so')
 
+// ---- logging it ----------------------------------------------------------
+console.log('\nLOGGING IT\n')
+
+const sc = codeOnly(screen)
+ok(/Log today&rsquo;s plan/.test(screen), 'the whole day can be logged')
+ok(/Log this meal/.test(screen), 'and one meal on its own')
+ok(/alreadyInLog \? 'In your log'/.test(screen), 'a meal already logged says so instead of offering again')
+ok(/disabled=\{alreadyInLog\}/.test(sc), 'and cannot be logged twice from the screen')
+ok(
+  /date: localDate\(\)/.test(sc),
+  "the browser sends its OWN date",
+  'the server runs in UTC; its date would file an evening meal under tomorrow',
+)
+ok(
+  /setLogged\(\[\]\)/.test(sc),
+  'building a new day forgets what was logged from the old one',
+)
+ok(
+  /\{logNote\}/.test(sc),
+  'and whatever the server says about the log is shown',
+)
+ok(
+  !/calories:|protein:|carbs:|fats:/.test(
+    sc.slice(sc.indexOf("action: 'log'"), sc.indexOf("date: localDate()"))
+  ),
+  'the log request names no macro',
+)
+
 // ---- where it lives ------------------------------------------------------
 console.log('\nWHERE IT LIVES\n')
 

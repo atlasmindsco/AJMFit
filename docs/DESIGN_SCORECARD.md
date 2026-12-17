@@ -3344,3 +3344,119 @@ swap buttons and the likes field have never been clicked.
 kind of thing that earns a point — but four checks that could not fail is the
 second time this session that has happened, and a suite that agrees with itself
 is worth less than one that argues.
+
+---
+
+## 16 December 2026 — phase 5: following the plan, and logging it
+
+The plan and the log now share one set of numbers. Two buttons: **Log this
+meal** on each card, **Log today's plan** for the whole day.
+
+### Not estimating food the app chose itself
+
+The ordinary logging path resolves a photo or a typed phrase into components
+and looks each one up. A planned meal needs none of that — AJM Fit picked the
+ingredients and the grams, so it already knows. Re-estimating would hand the
+client a logged day that disagrees with the plan they followed, and the worse
+number would be the one in the log.
+
+So the row is written from the meal's own macros and carries the plan's portion
+list as its serving. **The grams the client was told to eat are the grams
+recorded.**
+
+I nearly justified this badly. The first version of the comment claimed
+recomputing from ingredients would drift "by a calorie or two on every row."
+Measured across all 56 meals: **one meal, by one calorie.** The real argument is
+not the size of today's drift — it is that two answers that agree today are
+still two answers to maintain, and they diverge the first time either side is
+touched. The comment now says that, and the check prints the measured number.
+
+### A new provenance value
+
+Logged rows carry `source: 'plan'` — not a borrowed one. The provenance column
+exists because a December audit measured model-composed dishes at 26.1% off
+their own macros against 6.9% for everything else; collapsing a planned meal
+into `gpt` or `mixed` would undo the point of having the column.
+
+It is classed as **database**, not estimated, and carries no estimate mark: the
+figures come from standard composition values against known portions. The
+condition on that, stated in the code: it holds while the client eats the
+portions the plan named. True of every logged food, and the reason this is not
+called "measured."
+
+A tripwire in the existing suite pinned the vocabulary at seven sources and
+**failed the moment I added the eighth.** Moved deliberately, in the same
+commit. That is what makes adding a provenance value a reviewable act.
+
+### The date, which is the trap in this feature
+
+`food_logs.date` defaults to `current_date` — UTC on Supabase. An evening entry
+was once filed under tomorrow and vanished from today. The fix was to stamp the
+date explicitly, and it works because that code runs **in the client's browser.**
+
+This path runs on a server. Calling the same function here stamps UTC and puts
+the bug straight back for **every client west of Greenwich, which is all of
+them.** So the browser sends its own date and the server checks it is within a
+day of its own — the worst a forged value could ever do is move a meal by a day,
+and no real timezone is further out than that.
+
+### Pressing it twice
+
+The obvious accident, and it doubles the day. The second press is refused and
+names what is already there. Matched only against rows this client logged *from
+a plan* — food they logged by hand is their business.
+
+### The heading a row lands under
+
+Every one of the 251 food logs written so far carries a meal heading. A row
+without one is **counted in the day's total and shown under no heading** — a
+client reading 2,200 logged calories and seeing no food.
+
+Eleven clients have exactly `Breakfast / Lunch / Dinner / Snack`. **Six active
+clients have none at all**, so the four are created on first use. Same names,
+same order as everyone else — nothing invented. A live test confirmed the null
+case is reachable: the first active client I probed had no Breakfast row, and a
+naive subselect returned `NULL`.
+
+### What is deliberately *not* gated
+
+Every food log written today goes through the browser under row-level security
+with **no membership check at all.** Gating this path would quietly take away
+something every client already has. Only *building* a new plan needs an active
+membership. A check pins the ordering so a future edit cannot drift it.
+
+### Checks
+
+**71 across the phase. 106 verifiers green in two timezones. `tsc` clean.**
+
+A live write against production, inside a rolled-back transaction: the row was
+accepted with `source: 'plan'`, read back with the portion list intact, the four
+headings were created for a client who had none, and null users, missing users
+and nameless foods were all refused. 251 rows before, **251 after.**
+
+One thing that test found and the code cannot fix: **a junk `source` value is
+accepted by the database.** The migration says so on purpose — the vocabulary
+lives in `lib/food-log-quality.ts`, not in a constraint. Worth knowing.
+
+### Fourteen regressions, two that passed first time
+
+- **The clash check deleted outright still passed.** The ordering test was a
+  bare `indexOf` comparison, and a missing string gives `-1`, which is less than
+  everything — so it reported the right order for code that no longer had one.
+  Both positions are now checked for existence first.
+- **The browser naming the calories passed, behind a cast.** My regex looked for
+  `input.calories`; writing it `(input as {calories?: number}).calories` walked
+  straight around it. The insert block is now checked for *any* mention of the
+  request body.
+
+### Scored
+
+**95 / 100, unchanged.** The feature is right and the date trap was worth
+catching before it shipped rather than after. But that is three phases running
+with checks that could not fail, and the `-1` one had been sitting there since I
+wrote it. A suite that agrees with itself is worth less than one that argues.
+
+### What has not been verified
+
+Still no login. **Nobody has pressed either button.** Phases 3, 4 and 5 have all
+shipped to a screen no human has opened.
