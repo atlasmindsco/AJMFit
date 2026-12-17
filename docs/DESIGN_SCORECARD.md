@@ -2892,3 +2892,81 @@ browser, and I am not going to claim otherwise.**
 **94 / 100, up one.** A thing the coach was doing by hand, the data could
 already do; now it does. One point and not more, because it serves two clients
 today and the other fourteen are blocked on data collection that no code fixes.
+
+---
+
+## 16 December 2026 — a way to answer the question that was blocking seven people
+
+The meal plan builder shipped yesterday refusing to build for fourteen of
+sixteen clients. Seven were blocked on one thing: nobody had ever asked them
+what they cannot eat, and `food_prefs_set_at` being null is what the builder
+refuses on. There was nowhere for a coach to record the answer, because
+`savePreferences` runs in the client's own browser against their own row.
+
+Now there is, on the same screen, under the refusal that explains why it is
+needed. Ask on a call, tick the nine allergens, press "I asked them — save it",
+and the day builds.
+
+### Recording somebody else's allergies is not a small thing
+
+Four safeguards, each with a check behind it and each broken on purpose to
+prove the check works:
+
+**It knows whose answer it is.** `users.food_prefs_recorded_by` — null means the
+client answered, `'coach'` means it was taken down for them. Without it, the
+moment `food_prefs_set_at` is written the two records become identical forever.
+Every day built from a coach record carries a line saying so. **Nothing was
+backfilled**: the two clients who did answer, answered, and writing `'coach'`
+over them to tidy the column would be inventing a fact. A check fails if a
+backfill ever appears in that migration.
+
+**It will not overwrite a client's own answer.** 409 and an explanation. A
+coach's note is the weaker record and must never silently replace the stronger
+one. Correcting a previous coach entry is allowed, because that is a correction.
+
+**Nothing starts ticked.** `useState<Allergen[]>([])`. A form that opens with
+boxes filled in records answers nobody gave, and a check pins the empty array.
+
+**No save without `asked: true`.** The only thing the record is worth is that
+somebody actually asked.
+
+**And every value is validated against the fixed vocabulary**, loudly. This one
+matters more than it looks: an unrecognised allergen string does not fail
+anywhere downstream — `isSafe` matches it against no meal tag, every meal
+passes, and the day gets reported as safe having been filtered on nothing.
+
+### The gap I found while building it
+
+`lib/food-preferences.ts` has had `hasUncheckableNote` since September,
+precisely because a free-text allergy note cannot be matched against meal tags.
+**The meal plan I shipped yesterday ignored it.** A client with "allergic to
+kiwi" in the notes field would have received a day filtered on the nine
+structured allergens and nothing else, presented without qualification.
+
+Now any such note is quoted back verbatim on top of every plan, with a line
+saying nothing was filtered on it. That is the honest handling: the machine
+checks nine things, the coach checks the rest, and the plan says which is which
+rather than implying it checked everything.
+
+### Checks
+
+Seventy-six on this feature now. Sixteen deliberate regressions across the two
+days, sixteen caught.
+
+101 verifiers green in two timezones. `tsc` clean.
+
+### What has not been verified
+
+The screen, again — it needs a trainer login I do not have, so the form has
+never been filled in and the route has never been called. The assembler and
+every refusal were exercised against all sixteen live clients from the command
+line. The new column was applied to production and read back; **its check
+constraint was applied but not exercised**, because the only honest way to test
+it is to write a bad value to a real row.
+
+### Scored
+
+**94 / 100, unchanged.** The feature reaches nine clients instead of two, which
+is the point, but the thing that earned yesterday's point was joining data that
+already existed, and this is the same work finished. The kiwi gap was mine,
+found a day late.

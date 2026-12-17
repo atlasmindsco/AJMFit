@@ -34,7 +34,7 @@
  * Both refusals name the fix. Neither is a dead end.
  */
 
-import type { FoodPreferences } from '@/lib/food-preferences'
+import { hasUncheckableNote, type FoodPreferences } from '@/lib/food-preferences'
 import { filterMeals, swapsFor, type Meal, type MealSlot } from '@/lib/meal-library'
 import { ingredientsFor, type Portion } from '@/lib/meal-portions'
 import type { MacroTargets } from '@/lib/nutrition'
@@ -115,6 +115,18 @@ export function blockersFor(targets: MacroTargets, prefs: FoodPreferences): Refu
   return null
 }
 
+/**
+ * Something true about this day that the day itself cannot show.
+ *
+ * Not warnings in the "are you sure?" sense -- these are facts about how much
+ * the safety of the plan can be trusted, and both of them exist because the
+ * filtering underneath is only as good as what it was given.
+ */
+export interface Caveat {
+  kind: 'coach_recorded_allergies' | 'unmatched_allergy_note'
+  text: string
+}
+
 export interface PlannedMeal {
   meal: Meal
   ingredients: Portion[]
@@ -143,6 +155,8 @@ export interface DayPlan {
    * a coach looking for a fix that does not exist.
    */
   limitedBy: 'nothing' | 'library'
+  /** What the coach has to know before this goes to the client. */
+  caveats: Caveat[]
 }
 
 /** A day is close enough when calories and protein are both inside a tenth. */
@@ -210,10 +224,36 @@ export function distance(totals: MacroTargets, target: MacroTargets): number {
 export function buildDay(
   targets: MacroTargets,
   prefs: FoodPreferences,
-  opts: { variant?: number; maxPrep?: number } = {}
+  opts: { variant?: number; maxPrep?: number; recordedBy?: 'coach' | null } = {}
 ): DayPlan | Refusal {
   const refusal = blockersFor(targets, prefs)
   if (refusal) return refusal
+
+  /* Two things the meal filtering cannot know about itself.
+     
+     The first: a coach ticking "no allergies" on a client's behalf is weaker
+     evidence than the client ticking it, and once food_prefs_set_at is written
+     the two are indistinguishable without this. A day built on a secondhand
+     answer should look different to the person about to send it.
+     
+     The second: lib/food-preferences.ts has hasUncheckableNote precisely
+     because a free-text note cannot be matched against meal tags. isSafe
+     filters the nine structured allergens and nothing else, so "allergic to
+     kiwi" in the notes field filters nothing at all. Quoting it back is the
+     only honest thing this module can do with it. */
+  const caveats: Caveat[] = []
+  if (opts.recordedBy === 'coach') {
+    caveats.push({
+      kind: 'coach_recorded_allergies',
+      text: 'You recorded these allergies on their behalf, not them. Worth a second check before this becomes their food.',
+    })
+  }
+  if (hasUncheckableNote(prefs)) {
+    caveats.push({
+      kind: 'unmatched_allergy_note',
+      text: `They wrote a note the meal tags cannot check: "${prefs.allergenNotes.trim()}". Nothing below was filtered on it -- read the meals against it yourself.`,
+    })
+  }
 
   const pool: Record<MealSlot, Meal[]> = {
     breakfast: filterMeals(prefs, { slot: 'breakfast', maxPrep: opts.maxPrep }),
@@ -266,6 +306,7 @@ export function buildDay(
       withinTolerance: false,
       choicesConsidered,
       limitedBy: 'library',
+      caveats,
     }
   }
 
@@ -316,6 +357,7 @@ export function buildDay(
     withinTolerance: within('calories') && within('protein'),
     choicesConsidered,
     limitedBy: atTheWall ? 'library' : 'nothing',
+    caveats,
   }
 }
 

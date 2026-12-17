@@ -735,10 +735,39 @@ calories means blowing past the protein, and no reshuffle fixes it -- it tops
 out around 2,700. Rather than quietly hand you a short day, it says how far
 short it is and that the answer is bigger meals or raising portions by hand.
 
+### Seven of them you can now unblock yourself, on a phone call
+
+Added 16 December. When the builder refuses because nobody has asked a client
+about allergies, the same screen now gives you the form to take their answer
+down: how they eat, tick-boxes for the nine allergies, anything else in their
+own words, and foods they just do not like. Ask them, tick it, press **"I asked
+them — save it"**, and the day builds straight away.
+
+Four things it is careful about, because recording somebody else's allergies is
+not a small thing:
+
+- **It knows it was you, not them.** Your answer is saved as your record. Every
+  plan built from it carries a line saying you recorded it on their behalf, so
+  nobody later mistakes your phone call for their signature.
+- **It will not overwrite a client's own answer.** If they filled the form in
+  themselves, that is the better record and the screen says so rather than
+  replacing it. Correcting your own earlier note is fine.
+- **Nothing starts ticked.** An allergy form that opens with boxes already
+  filled in is a form that records answers nobody gave.
+- **It will not accept a save without the confirmation.** The only thing this
+  record is worth is that somebody actually asked.
+
+**One honest limit.** Anything you type in the free-text box — "kiwi brings him
+out in hives" — cannot be matched against the meals automatically. The meals
+are tagged for nine allergies and that is all the machine can check. So the
+note is printed on top of every plan built from it, word for word, with a line
+saying nothing was filtered on it. **That check is yours.**
+
 ### Nothing needed from you to make it work
 
-It is live. The two clients who qualify can be given a day right now. The other
-fourteen need the data above, which is coaching work rather than code.
+It is live. The two clients who qualify can be given a day right now, and seven
+more are one phone call away. The remaining seven need their calorie targets
+worked out, which no form can do for you.
 
 ---
 

@@ -49,7 +49,7 @@ export async function GET(request: Request) {
   const { data, error } = await db
     .from('users')
     .select(
-      'id, name, daily_cal_target, protein_target, carb_target, fat_target, custom_cal_target, custom_protein_target, custom_carb_target, custom_fat_target, eating_pattern, allergens, allergen_notes, food_dislikes, food_prefs_set_at'
+      'id, name, daily_cal_target, protein_target, carb_target, fat_target, custom_cal_target, custom_protein_target, custom_carb_target, custom_fat_target, eating_pattern, allergens, allergen_notes, food_dislikes, food_prefs_set_at, food_prefs_recorded_by'
     )
     .eq('id', userId)
     .single()
@@ -75,7 +75,11 @@ export async function GET(request: Request) {
     setAt: data.food_prefs_set_at ?? null,
   }
 
-  const built = buildDay(targets, prefs, { variant })
+  /* Passed through so the day can say whose answer it rests on. A coach's
+     note about somebody else's allergies is weaker than their own, and the
+     plan should look different because of it. */
+  const recordedBy = data.food_prefs_recorded_by === 'coach' ? 'coach' : null
+  const built = buildDay(targets, prefs, { variant, recordedBy })
   if (isRefusal(built)) {
     return NextResponse.json({ clientName: data.name, targets, refusal: built })
   }

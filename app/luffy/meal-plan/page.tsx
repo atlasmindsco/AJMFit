@@ -1,7 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { fetchClients, fetchMealPlan, type ClientRow, type MealPlanResponse } from '@/lib/admin'
+import {
+  fetchClients,
+  fetchMealPlan,
+  saveClientFoodPreferences,
+  type ClientRow,
+  type MealPlanResponse,
+} from '@/lib/admin'
+import { ALLERGENS, EATING_PATTERNS, type Allergen, type EatingPattern } from '@/lib/food-preferences'
 
 /**
  * Build a client a day of food that hits their own numbers.
@@ -32,6 +39,15 @@ export default function MealPlanPage() {
   const [building, setBuilding] = useState(false)
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
+
+  /* The answer he takes down on a call. Starts empty rather than pre-ticked:
+     a form that opens with "no allergies" already selected is a form that
+     records "no allergies" for a client nobody asked properly. */
+  const [pattern, setPattern] = useState<EatingPattern>('none')
+  const [allergens, setAllergens] = useState<Allergen[]>([])
+  const [notes, setNotes] = useState('')
+  const [dislikes, setDislikes] = useState('')
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     void (async () => {
@@ -142,8 +158,131 @@ export default function MealPlanPage() {
         </div>
       )}
 
+      {/* Seven clients are blocked on this one question, and the way a coach
+          answers it is by asking on a call. Here, rather than on a separate
+          screen, because this is where he finds out it is missing. */}
+      {!building && result?.refusal?.blocked === 'allergies_never_asked' && (
+        <div className="mb-5 p-4 rounded-card bg-surface-raised border border-white/[0.10]">
+          <p className="font-display font-bold text-white text-label uppercase tracking-wide mb-1">
+            Record what they told you
+          </p>
+          <p className="text-ink-3 text-caption font-body leading-relaxed mb-3">
+            Ask them, then put the answer here. It is saved as your record rather than
+            theirs, and every plan built from it says so.
+          </p>
+
+          <label htmlFor="pattern" className="block text-ink-2 text-caption font-body mb-1">
+            How they eat
+          </label>
+          <select
+            id="pattern"
+            value={pattern}
+            onChange={(e) => setPattern(e.target.value as EatingPattern)}
+            className="w-full mb-3 p-2.5 rounded-control bg-white/[0.06] border border-white/[0.12] text-white text-body font-body"
+          >
+            {EATING_PATTERNS.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+
+          <p className="text-ink-2 text-caption font-body mb-1">Allergies — tick every one they named</p>
+          <div className="flex flex-wrap gap-2 mb-3">
+            {ALLERGENS.map((a) => {
+              const on = allergens.includes(a.value)
+              return (
+                <button
+                  key={a.value}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() =>
+                    setAllergens((prev) =>
+                      prev.includes(a.value) ? prev.filter((x) => x !== a.value) : prev.concat(a.value)
+                    )
+                  }
+                  className={`px-2.5 py-1.5 rounded-control text-label font-body border ${
+                    on
+                      ? 'bg-state-danger/[0.16] border-state-danger/40 text-state-danger'
+                      : 'bg-white/[0.04] border-white/[0.12] text-ink-2'
+                  }`}
+                >
+                  {a.label}
+                </button>
+              )
+            })}
+          </div>
+
+          <label htmlFor="notes" className="block text-ink-2 text-caption font-body mb-1">
+            Anything else they cannot eat, in their words
+          </label>
+          <input
+            id="notes"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="e.g. kiwi brings him out in hives"
+            className="w-full mb-1 p-2.5 rounded-control bg-white/[0.06] border border-white/[0.12] text-white text-body font-body"
+          />
+          <p className="text-ink-3 text-caption font-body leading-relaxed mb-3">
+            Anything typed here cannot be matched against the meals automatically. It is
+            shown on every plan so you can check it yourself.
+          </p>
+
+          <label htmlFor="dislikes" className="block text-ink-2 text-caption font-body mb-1">
+            Foods they just do not like
+          </label>
+          <input
+            id="dislikes"
+            value={dislikes}
+            onChange={(e) => setDislikes(e.target.value)}
+            placeholder="e.g. salmon, mushrooms"
+            className="w-full mb-3 p-2.5 rounded-control bg-white/[0.06] border border-white/[0.12] text-white text-body font-body"
+          />
+
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => {
+              void (async () => {
+                setSaving(true)
+                setError('')
+                try {
+                  await saveClientFoodPreferences({
+                    userId,
+                    eatingPattern: pattern,
+                    allergens,
+                    allergenNotes: notes,
+                    dislikes,
+                  })
+                  setAllergens([])
+                  setNotes('')
+                  setDislikes('')
+                  setPattern('none')
+                  await build(userId, 0)
+                } catch (e) {
+                  setError(e instanceof Error ? e.message : 'Could not save.')
+                } finally {
+                  setSaving(false)
+                }
+              })()
+            }}
+            className="px-3 py-2 rounded-control bg-white/[0.06] border border-white/[0.12] text-white text-label font-display font-bold disabled:opacity-50"
+          >
+            {saving ? 'Saving…' : 'I asked them — save it'}
+          </button>
+        </div>
+      )}
+
       {!building && result?.plan && (
         <>
+          {result.plan.caveats.map((c) => (
+            <div
+              key={c.kind}
+              className="mb-3 p-3 rounded-card bg-state-warning/[0.08] border border-state-warning/30"
+            >
+              <p className="text-state-warning text-label font-body leading-relaxed">{c.text}</p>
+            </div>
+          ))}
           <div className="mb-4 p-4 rounded-card bg-surface-raised border border-white/[0.10]">
             <p className="text-ink-2 text-label font-body leading-relaxed">{result.summary}</p>
             <div className="mt-3 grid grid-cols-4 gap-2 text-center tabular-nums">

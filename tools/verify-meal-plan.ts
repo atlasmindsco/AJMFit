@@ -262,6 +262,50 @@ ok(
   'and amounts are the words the client reads, not raw grams',
 )
 
+// ---- whose answer is this -----------------------------------------------
+console.log('\nWHOSE ANSWER THE DAY RESTS ON\n')
+
+const secondhand = buildDay(REAL, ANSWERED, { recordedBy: 'coach' })
+ok(!isRefusal(secondhand), 'a coach-recorded answer is enough to build on')
+if (!isRefusal(secondhand)) {
+  ok(
+    secondhand.caveats.some((c) => c.kind === 'coach_recorded_allergies'),
+    'but the day says the coach answered for them',
+    'once food_prefs_set_at is written the two records are identical without this',
+  )
+}
+const firsthand = buildDay(REAL, ANSWERED) as DayPlan
+ok(
+  !firsthand.caveats.some((c) => c.kind === 'coach_recorded_allergies'),
+  'and a day the client answered for themselves carries no such note',
+)
+
+const withNote: FoodPreferences = { ...ANSWERED, allergenNotes: 'kiwi brings him out in hives' }
+const noted = buildDay(REAL, withNote) as DayPlan
+const noteCaveat = noted.caveats.find((c) => c.kind === 'unmatched_allergy_note')
+ok(noteCaveat !== undefined, 'a free-text allergy note raises a caveat')
+ok(
+  /kiwi brings him out in hives/.test(noteCaveat?.text ?? ''),
+  'quoting it back word for word, because nothing filtered on it',
+  noteCaveat?.text ?? '(none)',
+)
+ok(
+  /not filtered|cannot check/i.test(noteCaveat?.text ?? ''),
+  'and saying plainly that the meals were not filtered on it',
+  'isSafe matches nine structured allergens and nothing else',
+)
+ok(
+  !firsthand.caveats.some((c) => c.kind === 'unmatched_allergy_note'),
+  'and no caveat appears when there is no note',
+)
+
+const shortWithNote = buildDay({ calories: 3200, protein: 134, carbs: 400, fats: 100 }, withNote) as DayPlan
+ok(
+  shortWithNote.caveats.some((c) => c.kind === 'unmatched_allergy_note'),
+  'a day that fell short still carries its caveats',
+  'the shortfall is not a reason to drop the allergy note',
+)
+
 // ---- the wiring --------------------------------------------------------
 console.log('\nTHE WIRING (a route and a screen cannot be called from here)\n')
 
@@ -294,6 +338,47 @@ ok(
   /starting point/.test(page),
   'and calls it a starting point, because the library is deliberately not a meal plan',
 )
+
+const prefsRoute = read('app/api/admin/food-preferences/route.ts')
+ok(/role !== 'trainer'/.test(prefsRoute), 'recording a client\u2019s answer is trainer-only')
+ok(/input\.asked !== true/.test(prefsRoute), 'and refuses unless he confirms he actually asked')
+ok(
+  /EATING_PATTERNS\.map/.test(prefsRoute) && /patterns\.includes/.test(prefsRoute),
+  'the eating pattern is checked against the real vocabulary',
+)
+ok(
+  /ALLERGENS\.map/.test(prefsRoute) && /known\.includes/.test(prefsRoute),
+  'and so is every allergen, loudly',
+  'an unknown allergen string matches no meal tag and reports a day as safe that was never filtered',
+)
+ok(
+  /status: 409/.test(prefsRoute) && /answered the form themselves/.test(prefsRoute),
+  'a client\u2019s own answer is never overwritten from the coach side',
+)
+ok(
+  /food_prefs_recorded_by !== 'coach'/.test(prefsRoute),
+  'though a previous coach entry can be corrected',
+)
+ok(/food_prefs_recorded_by: 'coach'/.test(prefsRoute), 'and what is written is marked as his record')
+
+const migration = read('supabase/migrations/20261215_prefs_recorded_by.sql')
+ok(
+  /add column if not exists food_prefs_recorded_by text/.test(migration),
+  'the column exists and has no default, so null keeps meaning "the client answered"',
+)
+ok(
+  /food_prefs_recorded_by = 'coach'/.test(migration) && /check \(/.test(migration),
+  'with a constraint rather than free text',
+)
+ok(!/\bupdate\b[\s\S]*set[\s\S]*food_prefs_recorded_by/i.test(migration), 'and nothing is backfilled')
+
+ok(/allergies_never_asked/.test(page), 'the form appears on the refusal that it answers')
+ok(/I asked them/.test(page), 'and the button says what he is claiming')
+ok(
+  /useState<Allergen\[\]>\(\[\]\)/.test(page),
+  'with nothing pre-ticked, so a hurried save records nothing it was not told',
+)
+ok(/caveats\.map/.test(page), 'and a built day shows its caveats')
 
 const nav = read('app/luffy/layout.tsx')
 ok(/\/luffy\/meal-plan/.test(nav), 'and it is reachable from the menu')

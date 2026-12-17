@@ -4,6 +4,7 @@ import { buildSessions, type CoachSession } from '@/lib/coach-training'
 import type { BriefSession } from '@/lib/client-brief'
 import type { CheckoutAttemptRow } from '@/lib/checkout-funnel'
 import type { DayPlan, Refusal, ShoppingItem } from '@/lib/meal-plan'
+import type { Allergen, EatingPattern } from '@/lib/food-preferences'
 import type { MacroTargets } from '@/lib/nutrition'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -548,6 +549,31 @@ export async function fetchMealPlan(userId: string, variant = 0): Promise<MealPl
     throw new Error(body.error ?? `meal-plan: ${res.status}`)
   }
   return (await res.json()) as MealPlanResponse
+}
+
+/**
+ * Record a client's food preferences on their behalf.
+ *
+ * `asked` is not a formality -- the route refuses without it, because the only
+ * thing this record is worth is that somebody actually asked. A client who
+ * answered the form themselves comes back as a 409 and is not overwritten.
+ */
+export async function saveClientFoodPreferences(input: {
+  userId: string
+  eatingPattern: EatingPattern
+  allergens: Allergen[]
+  allergenNotes: string
+  dislikes: string
+}): Promise<void> {
+  const res = await fetch('/api/admin/food-preferences', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...input, asked: true }),
+  })
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string }
+    throw new Error(body.error ?? `food-preferences: ${res.status}`)
+  }
 }
 
 export async function fetchCronRuns(): Promise<Array<{ job: string; ran_at: string; ok: boolean | null }>> {
