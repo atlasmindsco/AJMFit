@@ -37,7 +37,7 @@
  *      against. A caller that ignores it is showing food chosen without
  *      knowledge of an allergy the client has since declared.
  */
-import { TOLERANCE, type DayPlan } from '@/lib/meal-plan'
+import { TOLERANCE, servedMacros, type DayPlan } from '@/lib/meal-plan'
 import type { FoodPreferences } from '@/lib/food-preferences'
 import type { MacroTargets } from '@/lib/nutrition'
 import { MEALS, type MealSlot } from '@/lib/meal-library'
@@ -111,16 +111,24 @@ export function snapshotOf(
   prefs: FoodPreferences,
   builtBy: 'coach' | null = null,
 ): PlanToSave {
-  const meals: SavedMeal[] = plan.meals.map((m) => ({
-    mealId: m.meal.id,
-    slot: m.meal.slot,
-    servingFactor: 1,
-    name: m.meal.name,
-    calories: m.meal.calories,
-    protein: m.meal.protein,
-    carbs: m.meal.carbs,
-    fats: m.meal.fats,
-  }))
+  /* The macros STORED are what the meal provides at the size the client asked
+     for, not the library's own figure. servingFactor was hardcoded to 1 here
+     from phase 2 until serving sizes existed; left that way it would have
+     saved a resized day at its unresized numbers, and the client would reopen
+     a plan whose totals did not match the meals in it. */
+  const meals: SavedMeal[] = plan.meals.map((m) => {
+    const got = servedMacros(m)
+    return {
+      mealId: m.meal.id,
+      slot: m.meal.slot,
+      servingFactor: m.servingFactor,
+      name: m.meal.name,
+      calories: got.calories,
+      protein: got.protein,
+      carbs: got.carbs,
+      fats: got.fats,
+    }
+  })
   return {
     targets,
     meals,
@@ -131,14 +139,30 @@ export function snapshotOf(
   }
 }
 
-/** The day's totals, from the meals as stored. Serving factors included. */
+/**
+ * The day's totals from the meals as stored, added up and nothing else.
+ *
+ * THE CONTRACT, stated because getting it wrong cost a real bug: a SavedMeal's
+ * macros are AS SERVED. The row says what the client ate, so anything reading
+ * it -- this function, a coach screen, an export -- gets the true figure
+ * without having to know to multiply.
+ *
+ * This used to multiply by servingFactor. That was invisible for as long as
+ * snapshotOf hardcoded the factor to 1, because multiplying by one is nothing.
+ * The day phase 7 made factors real and stored the served macros, every
+ * resized meal was counted twice: a doubled 372-calorie breakfast stored 744
+ * and summed as 1,488, and a 2,579-calorie day reported 3,323.
+ *
+ * Found by a check comparing the saved total against the day on screen, which
+ * is the only reason it is not in production.
+ */
 export function sumMeals(meals: readonly SavedMeal[]): MacroTargets {
   return meals.reduce<MacroTargets>(
     (t, m) => ({
-      calories: t.calories + Math.round(m.calories * m.servingFactor),
-      protein: t.protein + Math.round(m.protein * m.servingFactor),
-      carbs: t.carbs + Math.round(m.carbs * m.servingFactor),
-      fats: t.fats + Math.round(m.fats * m.servingFactor),
+      calories: t.calories + m.calories,
+      protein: t.protein + m.protein,
+      carbs: t.carbs + m.carbs,
+      fats: t.fats + m.fats,
     }),
     { calories: 0, protein: 0, carbs: 0, fats: 0 },
   )
@@ -217,10 +241,21 @@ export function patternChanged(plan: SavedPlan, prefs: FoodPreferences): boolean
  * day missing one of its meals still sums to a confident-looking number.
  */
 export function liveTotalsFor(plan: SavedPlan): MacroTargets | null {
+  /* The factor is applied HERE, because these are the library's own figures
+     being substituted in and the library knows nothing about how much of the
+     meal this client asked for. sumMeals adds its input up untouched -- see
+     the contract on it -- so a caller swapping in unserved macros has to serve
+     them itself. */
   const now = plan.meals.map((m) => {
     const meal = MEALS.find((x) => x.id === m.mealId)
     return meal
-      ? { ...m, calories: meal.calories, protein: meal.protein, carbs: meal.carbs, fats: meal.fats }
+      ? {
+          ...m,
+          calories: Math.round(meal.calories * m.servingFactor),
+          protein: Math.round(meal.protein * m.servingFactor),
+          carbs: Math.round(meal.carbs * m.servingFactor),
+          fats: Math.round(meal.fats * m.servingFactor),
+        }
       : null
   })
   return now.some((m) => m === null) ? null : sumMeals(now as SavedMeal[])

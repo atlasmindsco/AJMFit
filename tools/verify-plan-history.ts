@@ -231,7 +231,7 @@ ok(banner.length > 200, 'the banner was found', String(banner.length))
    not a button, and a half-broken one is worse than none. What matters is that
    pressing it builds and saves. */
 ok(
-  /onClick=\{\(\) => void run\('save', 0, shape, \[\]\)\}/.test(banner),
+  /onClick=\{\(\) => void run\('save', 0, shape, \[\], \[\]\)\}/.test(banner),
   'it carries a control that builds and saves',
   'a warning nobody can act on teaches people to ignore warnings',
 )

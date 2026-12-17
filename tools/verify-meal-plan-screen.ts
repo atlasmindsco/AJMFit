@@ -82,13 +82,51 @@ ok(
   'and the screen never posts any',
   'the only thing it sends is which variant it is looking at',
 )
-/* An action, a number, a shape and a list of MEAL IDS -- and nothing else.
-   Naming a meal is allowed because applySwaps checks it against the
-   alternatives this day offered and against the client's own allergies.
-   Naming a calorie is not, and is not possible from here. */
+/* An action, a number, a shape, a list of MEAL IDS and a list of SIZES --
+   and nothing else. Naming a meal is allowed because applySwaps checks it
+   against the alternatives this day offered and against the client's own
+   allergies; naming a size is allowed because applyServings checks it against
+   the six the plan offers. Naming a calorie is not, and is not possible from
+   here.
+
+   Written as field assertions rather than one exact body string, which is how
+   this check broke when phase 7 added a fifth field: pinning the literal made
+   it a test of formatting rather than of what is sent. */
+/* EVERY request body this screen sends, not the first one found.
+   indexOf picked the log() body, where 'action' matched and nothing else did,
+   and the version before that sliced from the top of the file and checked an
+   empty string. Both are the same mistake: checking one body and believing it
+   covered them all.
+
+   Checking all three is also what found a real bug -- the log body carried the
+   swaps but not the serving sizes, so a meal set to Double was logged at its
+   single portion. */
+const bodies: string[] = []
+for (let i = screen.indexOf('body: JSON.stringify('); i >= 0; i = screen.indexOf('body: JSON.stringify(', i + 1)) {
+  const close = screen.indexOf('}),', i)
+  bodies.push(screen.slice(i, close + 3))
+}
+ok(bodies.length === 3, 'the screen sends three kinds of request', String(bodies.length))
+
+const buildBody = bodies.find((b) => b.includes('variant: v')) ?? ''
+ok(buildBody.length > 40, 'the build-and-save request was found')
+for (const field of ['action', 'variant: v', 'shape: nextShape', 'swaps: nextSwaps', 'servings: nextServings']) {
+  ok(buildBody.includes(field), `building posts ${field}`)
+}
+
+/* The log request rebuilds the same day server-side, so it has to describe it
+   the same way -- every field that shapes the day, or the day it logs is not
+   the day on screen. */
+const logBody = bodies.find((b) => b.includes("action: 'log'")) ?? ''
+ok(logBody.length > 40, 'the log request was found')
+for (const field of ['variant', 'shape', 'swaps', 'servings', 'date: localDate()']) {
+  ok(logBody.includes(field), `logging posts ${field}`)
+}
+
 ok(
-  /body: JSON\.stringify\(\{ action, variant: v, shape: nextShape, swaps: nextSwaps \}\)/.test(screen),
-  'it posts an action, a number, a shape and meal ids',
+  bodies.every((b) => !/calories|protein|carbs|fats|userId|user_id/.test(b)),
+  'and not one of them names a macro or a client id',
+  bodies.find((b) => /calories|protein/.test(b))?.slice(0, 80) ?? '',
 )
 
 // ---- it is always the session's own row ----------------------------------
@@ -212,19 +250,28 @@ ok(
   'the saved snapshot is taken from the swapped day',
 )
 ok(
-  /status: 400/.test(route) && /swapRefused: day\.swapRefused/.test(route),
+  /status: 400/.test(route) && /swapRefused: swapped\.swapRefused/.test(route),
   'a refused swap comes back with its reason',
+  'checked on the swapped day, before sizes are applied to it',
+)
+ok(
+  /servingRefused: day\.servingRefused/.test(route),
+  'and so does a refused serving size',
 )
 
 const screenCode2 = codeOnly(screen)
+/* A fresh day clears BOTH lists -- the swaps and the sizes. A swap names an
+   index in a specific day, and carried into a new day it points at somebody
+   else's dinner; a size does exactly the same. These pinned a four-argument
+   call and broke when phase 7 added the fifth, so they now assert the two
+   empty lists directly. */
 ok(
-  /run\('build', 0, shape, \[\]\)/.test(screenCode2),
-  'starting again clears the swaps',
-  'a swap names an index in a specific day; carried into a new day it points at someone else’s dinner',
+  /run\('build', 0, shape, \[\], \[\]\)/.test(screenCode2),
+  'starting again clears the swaps and the sizes',
 )
-ok(/run\('build', variant \+ 1, shape, \[\]\)/.test(screenCode2), 'and so does showing another')
+ok(/run\('build', variant \+ 1, shape, \[\], \[\]\)/.test(screenCode2), 'and so does showing another')
 ok(
-  /run\('build', 0, s\.value, \[\]\)/.test(screenCode2),
+  /run\('build', 0, s\.value, \[\], \[\]\)/.test(screenCode2),
   'and so does changing how many meals a day',
 )
 ok(

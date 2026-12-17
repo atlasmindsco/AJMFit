@@ -39,6 +39,11 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
   MEAL_SHAPES,
+  SERVING_CHOICES,
+  applyServings,
+  isServingRefusal,
+  servedMacros,
+  servedPortions,
   applySwaps,
   blockersFor,
   buildDay,
@@ -123,18 +128,26 @@ async function whoIsAsking() {
 /** A day of food, shaped for the screen. Photos resolved, portions spelled out. */
 function forTheScreen(plan: DayPlan, targets: MacroTargets) {
   return {
-    meals: plan.meals.map((m) => ({
+    meals: plan.meals.map((m) => {
+      /* What the meal provides AT THE SIZE ASKED FOR, and the grams to match.
+         Reading m.meal.calories straight would have the screen showing the
+         library's own portion under a meal the client had resized. */
+      const got = servedMacros(m)
+      const portions = servedPortions(m)
+      return {
       mealId: m.meal.id,
       slot: m.meal.slot,
       name: m.meal.name,
-      calories: m.meal.calories,
-      protein: m.meal.protein,
-      carbs: m.meal.carbs,
-      fats: m.meal.fats,
+      calories: got.calories,
+      protein: got.protein,
+      carbs: got.carbs,
+      fats: got.fats,
+      servingFactor: m.servingFactor,
+      servingChoices: SERVING_CHOICES,
       prepMinutes: m.meal.prep,
       photo: mealImageUrl(`${m.meal.id}.jpg`),
-      ingredients: m.ingredients.map((p) => ({ amount: p.amount, food: p.food })),
-      ingredientLine: portionLine(m.ingredients),
+      ingredients: portions.map((p) => ({ amount: p.amount, food: p.food })),
+      ingredientLine: portionLine(portions),
       /* The alternatives this day offers for this slot. The screen may send
          one of these ids back; applySwaps checks membership again server-side,
          so the list being visible is not the list being trusted. */
@@ -144,7 +157,8 @@ function forTheScreen(plan: DayPlan, targets: MacroTargets) {
         calories: sw.calories,
         protein: sw.protein,
       })),
-    })),
+      }
+    }),
     totals: plan.totals,
     targets,
     gap: plan.gap,
@@ -208,6 +222,7 @@ export async function POST(request: Request) {
        under tomorrow for everybody west of Greenwich. */
     date?: unknown
     mealIndex?: unknown
+    servings?: unknown
   }
 
   if (input.action === 'reuse') {
@@ -233,6 +248,23 @@ export async function POST(request: Request) {
     typeof input.shape === 'string' && MEAL_SHAPES.some((s) => s.value === input.shape)
       ? (input.shape as MealShape)
       : null
+
+  /* A serving size the browser names is checked against SERVING_CHOICES, so
+     the only sizes reachable are the six the plan offers. Resizing is the one
+     change a client can make that cannot introduce an allergen -- it is the
+     same food in a different amount -- but a free-form number would still walk
+     straight past the clamp in lib/meal-portions.ts. */
+  const servings: Array<{ index: number; factor: number }> = Array.isArray(input.servings)
+    ? input.servings
+        .slice(0, 12)
+        .filter(
+          (s: unknown): s is { index: number; factor: number } =>
+            typeof s === 'object' &&
+            s !== null &&
+            typeof (s as { index?: unknown }).index === 'number' &&
+            typeof (s as { factor?: unknown }).factor === 'number'
+        )
+    : []
 
   /* The browser may name a MEAL. It may not name a number, and it may not name
      a meal the day did not offer for that slot -- applySwaps checks both, and
@@ -272,9 +304,22 @@ export async function POST(request: Request) {
         { status: 409 }
       )
     }
-    const day = swaps.length ? applySwaps(who.targets, who.prefs, built, swaps) : built
-    if (isSwapRefusal(day)) {
-      return NextResponse.json({ error: day.message, swapRefused: day.swapRefused }, { status: 400 })
+    /* Swaps FIRST, then sizes. A swap rebuilds the day and resets every meal to
+       the library's own portion, which is right -- a size chosen for one meal
+       means nothing once a different meal is in that slot -- but it also means
+       applying sizes first would silently discard them. */
+    const swapped = swaps.length ? applySwaps(who.targets, who.prefs, built, swaps) : built
+    if (isSwapRefusal(swapped)) {
+      return NextResponse.json({ error: swapped.message, swapRefused: swapped.swapRefused }, { status: 400 })
+    }
+    const day = servings.length
+      ? applyServings(who.targets, who.prefs, swapped, servings)
+      : swapped
+    if (isServingRefusal(day)) {
+      return NextResponse.json(
+        { error: day.message, servingRefused: day.servingRefused },
+        { status: 400 }
+      )
     }
 
     /* One meal or the whole day. An index out of range is refused rather than
@@ -289,16 +334,24 @@ export async function POST(request: Request) {
       chosen = [day.meals[i]]
     }
 
+    /* THE SIZE THEY ASKED FOR, logged. Reading m.meal.calories here would log
+       a meal eaten at one and a half portions at its single-portion figure --
+       the plan and the log disagreeing, which is the one thing phase 5 was
+       built to prevent. The portion line is rescaled with it, so the serving
+       recorded is the grams actually eaten. */
     const rows = rowsForMeals(
-      chosen.map((m) => ({
-        slot: m.meal.slot,
-        name: m.meal.name,
-        calories: m.meal.calories,
-        protein: m.meal.protein,
-        carbs: m.meal.carbs,
-        fats: m.meal.fats,
-        ingredientLine: portionLine(m.ingredients),
-      }))
+      chosen.map((m) => {
+        const got = servedMacros(m)
+        return {
+          slot: m.meal.slot,
+          name: m.meal.name,
+          calories: got.calories,
+          protein: got.protein,
+          carbs: got.carbs,
+          fats: got.fats,
+          ingredientLine: portionLine(servedPortions(m)),
+        }
+      })
     )
 
     /* Pressing it twice is the obvious accident and it doubles the day, so the
@@ -417,9 +470,22 @@ export async function POST(request: Request) {
   })
   if (isRefusal(built)) return NextResponse.json({ blocked: built })
 
-  const day = swaps.length ? applySwaps(who.targets, who.prefs, built, swaps) : built
-  if (isSwapRefusal(day)) {
-    return NextResponse.json({ error: day.message, swapRefused: day.swapRefused }, { status: 400 })
+  /* Swaps FIRST, then sizes. A swap rebuilds the day and resets every meal to
+     the library's own portion, which is right -- a size chosen for one meal
+     means nothing once a different meal is in that slot -- but it also means
+     applying sizes first would silently discard them. */
+  const swapped = swaps.length ? applySwaps(who.targets, who.prefs, built, swaps) : built
+  if (isSwapRefusal(swapped)) {
+    return NextResponse.json({ error: swapped.message, swapRefused: swapped.swapRefused }, { status: 400 })
+  }
+  const day = servings.length
+    ? applyServings(who.targets, who.prefs, swapped, servings)
+    : swapped
+  if (isServingRefusal(day)) {
+    return NextResponse.json(
+      { error: day.message, servingRefused: day.servingRefused },
+      { status: 400 }
+    )
   }
 
   if (input.action === 'build') {

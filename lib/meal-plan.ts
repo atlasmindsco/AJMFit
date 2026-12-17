@@ -44,7 +44,7 @@ import {
   type Meal,
   type MealSlot,
 } from '@/lib/meal-library'
-import { ingredientsFor, type Portion } from '@/lib/meal-portions'
+import { ingredientsFor, rescalePortions, type Portion } from '@/lib/meal-portions'
 import type { MacroTargets } from '@/lib/nutrition'
 
 /**
@@ -140,6 +140,14 @@ export interface PlannedMeal {
   ingredients: Portion[]
   /** Alternatives at a similar calorie and protein cost, attached up front. */
   swaps: Meal[]
+  /**
+   * How much of this meal the client asked for. 1 is the library's own portion.
+   *
+   * Always present rather than optional, so nothing downstream has to guess
+   * what a missing value meant. Every path that predates serving sizes sets 1
+   * and therefore behaves exactly as it did.
+   */
+  servingFactor: number
 }
 
 export interface DayPlan {
@@ -548,6 +556,7 @@ function finaliseDay(
       meal,
       ingredients: ingredientsFor(meal.id),
       swaps: swapsFor(meal, prefs),
+      servingFactor: 1,
     })),
     totals,
     gap,
@@ -678,4 +687,142 @@ export function plainSummary(plan: DayPlan, targets: MacroTargets): string {
       ? `${Math.round(-plan.gap.calories)} calories short, and no other meal in the library gets closer without overshooting the protein — this target needs bigger meals or portions raised by hand, not another shuffle.`
       : 'Outside a tenth of target — worth adjusting a portion or swapping a meal before sending it.'
   return `${meals}: ${cal}, ${pro}. ${verdict} Every meal has swaps attached, so this is a starting point rather than a prescription.`
+}
+
+
+/* ── Serving sizes ──────────────────────────────────────────────────────── */
+
+/**
+ * The sizes a client can ask for.
+ *
+ * Six presets rather than a free slider, because 1.37x of a meal is not a
+ * portion anybody serves and a slider invites exactly that. Every value is
+ * inside the clamp lib/meal-portions.ts applies, so none of them is silently
+ * adjusted on the way through.
+ */
+export const SERVING_CHOICES: readonly number[] = [0.5, 0.75, 1, 1.25, 1.5, 2]
+
+export function isOfferedServing(factor: unknown): factor is number {
+  return typeof factor === 'number' && SERVING_CHOICES.some((f) => f === factor)
+}
+
+/**
+ * What a meal actually provides at the size the client asked for.
+ *
+ * Rounded once, here, so the screen, the saved plan and the food log cannot
+ * each round differently and show three figures for one meal. A factor of 1 --
+ * every meal on every path that predates this -- returns the library's own
+ * numbers untouched, which is what keeps the existing days byte-identical.
+ */
+export function servedMacros(pm: PlannedMeal): MacroTargets {
+  if (pm.servingFactor === 1) {
+    return {
+      calories: pm.meal.calories,
+      protein: pm.meal.protein,
+      carbs: pm.meal.carbs,
+      fats: pm.meal.fats,
+    }
+  }
+  return {
+    calories: Math.round(pm.meal.calories * pm.servingFactor),
+    protein: Math.round(pm.meal.protein * pm.servingFactor),
+    carbs: Math.round(pm.meal.carbs * pm.servingFactor),
+    fats: Math.round(pm.meal.fats * pm.servingFactor),
+  }
+}
+
+/** The portion list at that size: real grams, not a multiplier for the client to apply. */
+export function servedPortions(pm: PlannedMeal): Portion[] {
+  return pm.servingFactor === 1 ? pm.ingredients : rescalePortions(pm.ingredients, pm.servingFactor)
+}
+
+export type ServingError = 'bad_index' | 'bad_factor'
+
+export interface ServingRefusal {
+  servingRefused: ServingError
+  message: string
+}
+
+export function isServingRefusal(x: unknown): x is ServingRefusal {
+  return typeof x === 'object' && x !== null && 'servingRefused' in x
+}
+
+/**
+ * Resize some meals in a day, then recost the whole day.
+ *
+ * NEVER SHOW STALE MACRO TOTALS, in the brief's words, is the whole reason
+ * this recomputes rather than adjusting the stored total by a ratio: the
+ * totals, the gap and whether the day lands are all derived again from what
+ * the meals now provide.
+ *
+ * Resizing cannot introduce an allergen or break a diet, because it changes no
+ * ingredient -- the same food in a different amount. That is the difference
+ * between this and swapping an INGREDIENT, which the library cannot yet do
+ * safely. See docs/MEAL_PLANNER_AUDIT.md.
+ */
+export function applyServings(
+  targets: MacroTargets,
+  prefs: FoodPreferences,
+  day: DayPlan,
+  servings: ReadonlyArray<{ index: number; factor: number }>,
+): DayPlan | ServingRefusal {
+  const meals = day.meals.map((m) => ({ ...m }))
+  for (const s of servings) {
+    if (!Number.isInteger(s.index) || s.index < 0 || s.index >= meals.length) {
+      return {
+        servingRefused: 'bad_index',
+        message: 'That meal is not in this plan.',
+      }
+    }
+    if (!isOfferedServing(s.factor)) {
+      return {
+        servingRefused: 'bad_factor',
+        message: 'That is not a serving size this plan offers.',
+      }
+    }
+    meals[s.index] = { ...meals[s.index], servingFactor: s.factor }
+  }
+
+  const totals = meals.reduce<MacroTargets>(
+    (acc, m) => {
+      const got = servedMacros(m)
+      return {
+        calories: acc.calories + got.calories,
+        protein: acc.protein + got.protein,
+        carbs: acc.carbs + got.carbs,
+        fats: acc.fats + got.fats,
+      }
+    },
+    { calories: 0, protein: 0, carbs: 0, fats: 0 },
+  )
+
+  const gap = {
+    calories: totals.calories - targets.calories,
+    protein: totals.protein - targets.protein,
+    carbs: totals.carbs - targets.carbs,
+    fats: totals.fats - targets.fats,
+  }
+  const within = (k: keyof MacroTargets) =>
+    targets[k] > 0 && Math.abs(gap[k]) / targets[k] <= TOLERANCE
+
+  return {
+    ...day,
+    meals,
+    totals,
+    gap,
+    withinTolerance: within('calories') && within('protein'),
+    /* 'shape' and 'library' both mean ONE thing: there is not enough food
+       available to reach the target. Neither can be true of a day that is
+       OVER it.
+
+       Measured while building this: the 3,200-calorie client at five meals and
+       half again lands on 3,993 -- 793 over -- and this field still read
+       'shape', so the screen would have told them another meal would close the
+       gap. Resizing is the one change that can cross from under to over, which
+       is why the bug appears here and not in phases 4 or 5.
+
+       Over target needs no reason code. The gap says it and the bar turns
+       orange; nothing is limiting a day with too much food in it. */
+    limitedBy: within('calories') || totals.calories > targets.calories ? 'nothing' : day.limitedBy,
+  }
 }

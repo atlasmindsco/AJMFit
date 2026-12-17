@@ -3543,3 +3543,146 @@ writing it down as stronger than it is.
 `meal_plans` holds **zero rows in production** — consistent with the fact that
 **nobody has ever opened this screen.** Four phases of plan features now exist
 for a page no human has looked at.
+
+---
+
+## 17 December 2026 — phase 7: how much of it, and the ingredient swap that isn't
+
+Phase 7 was scoped as **serving adjustment + ingredient swap**. One shipped.
+The other did not, and the reason is the more useful half of this entry.
+
+### Serving sizes
+
+Six per meal — Half, Three quarters, Normal, A bit more, Half again, Double —
+each button showing **the real calorie figure at that size**, so the choice is
+made on the number rather than on a multiplier the client works out in their
+head.
+
+Words, not maths. "Half" reads; "0.5×" is a sum.
+
+Resizing one meal leaves the others exactly as they were and **recosts the whole
+day** from what the meals now provide. Totals, gap, and whether the day lands
+are all derived again — the brief's "never show stale macro totals" is the one
+rule this feature could most easily break.
+
+The portion list follows: double a breakfast and it says **540g Greek yoghurt ·
+220g mixed berries**, not "×2". Real grams, because a multiplier is a job handed
+back to the client.
+
+Only the six offered sizes are reachable. A free-form number would walk past the
+clamp in `lib/meal-portions.ts` and get silently adjusted — the client would then
+be eating a portion they did not pick.
+
+### The bug this uncovered, which had been sitting there since phase 2
+
+`sumMeals` multiplied each meal's macros by its serving factor. **That was
+invisible for five phases**, because `snapshotOf` hardcoded every factor to 1
+and multiplying by one is nothing.
+
+The moment factors became real and the snapshot started storing served macros,
+every resized meal counted **twice**: a doubled 372-calorie breakfast stored 744
+and summed as 1,488. **A 2,579-calorie day reported 3,323.**
+
+Caught by a check comparing the saved total against the day on screen. The fix
+required stating a contract that had never been written down: **a stored meal's
+macros are as served** — the row says what the client ate, so anything reading
+it gets the true figure without needing to know to multiply. `liveTotalsFor`,
+which substitutes the library's own figures, now applies the factor itself.
+
+The phase 2 check that asserted the *old* behaviour has been rewritten, and now
+pins both halves of the contract.
+
+### A second bug, found by measuring rather than reading
+
+The 3,200-calorie client at five meals and Half again lands on **3,993 — 793
+over** — and `limitedBy` still read `'shape'`. The screen would have told
+somebody 793 calories over target that **another meal would close the gap.**
+
+`'shape'` and `'library'` both mean one thing: there is not enough food
+available. Neither can be true of a day with too much. Over target now reports
+nothing — the gap says it and the bar turns orange.
+
+Resizing is the only change a client can make that crosses from under to over,
+which is why this could not have surfaced in phases 4 or 5.
+
+### Ingredient swap: not built
+
+`lib/food-table.ts` holds 89 foods with calories and macros per 100g. **It holds
+no allergen data at all.** Allergens are declared per *meal*, by hand. So the app
+knows "Greek yoghurt with berries and honey contains dairy" — it does **not**
+know the yoghurt is the dairy.
+
+Swap an ingredient and the meal's hand-written allergen list stops describing
+what is in the bowl. That list is the only thing standing between a client and
+an allergen.
+
+**Could it be inferred? Measured across all 56 meals and 89 foods: no.** For
+every allergen, foods appearing in flagged meals also appear in meals flagged
+with nothing — 8 for dairy, 8 for wheat, 6 for fish, 5 for eggs, 4 for soy, 3
+for peanuts. Co-occurrence is not composition.
+
+Building it would mean hand-tagging 89 foods with safety-critical data. I am not
+going to guess which of them contain sesame and ship the guesses as an allergy
+filter; the failure mode is an allergic reaction.
+
+**What a client has instead:** swap the whole meal (phase 4, safe — every
+alternative is re-checked against their allergies) and change the size (phase 7,
+safe by construction — the same food in a different amount). What is genuinely
+lost is "I like this meal but not the broccoli."
+
+A check pins the absence: **if the food table ever gains allergen data, that
+check fails** and the decision gets revisited.
+
+### A third bug, found by fixing a broken check badly
+
+Six checks from phases 3–6 went red, because they pinned exact strings my
+changes moved — the request body gained a field, the handler calls gained an
+argument. That is ordinary churn.
+
+Fixing one of them, I wrote a check that sliced the request body out of the file
+and asserted its fields. **It failed against an empty string**, because
+`indexOf('})')` searched from the top of the file rather than from the body.
+Fixed that, and it then checked **the wrong body** — the screen sends three, and
+it found the first.
+
+Making it check all three found this: **the log request carried the swaps but
+not the serving sizes.** The server rebuilds the day from variant, shape, swaps
+and sizes, so a request without the sizes rebuilds every meal at the library's
+own portion. A client who set a meal to Double and pressed **Log this meal**
+would have had the **single portion** written to their log.
+
+Which is precisely what phase 5 was built to prevent, undone by phase 7 — and my
+own route change to log the served size was useless while the screen never sent
+it. The three-body check now covers every request, and failing to send the sizes
+fails a check.
+
+### Checks
+
+**67 this phase. 108 verifiers green in local time and UTC.** `tsc` exit 0.
+
+**Thirteen deliberate regressions, thirteen caught first time** — including both
+bugs above, re-broken to confirm. That is the first phase in four where no new
+check needed strengthening. It is also not the whole story: six existing checks
+broke on contact, and the check that mattered most was wrong twice before it
+worked.
+
+### Scored
+
+**96 / 100, unchanged.** Serving sizes are good and three real bugs were caught
+before shipping. But none of that is process working as designed:
+
+- The `sumMeals` double-count had been latent **since phase 2** and surfaced
+  only because a later feature happened to exercise it. The check comparing
+  saved totals against on-screen totals should have existed when the field was
+  introduced.
+- The over-target reason code was found by **printing numbers**, not by a check.
+- The log-sizes bug was found by **mis-writing a check twice**.
+
+Three bugs caught by luck, measurement and clumsiness respectively. The score
+holds because they were caught; it does not rise, because catching them was not
+by design.
+
+### What has not been verified
+
+**Still nobody has opened this screen.** Five phases of plan features, zero
+human presses, `meal_plans` empty in production.

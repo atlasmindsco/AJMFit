@@ -296,7 +296,7 @@ Budget and meal-prep-friendly are not in the data and would have to be invented
 | **4** ✅ | Meal count, likes, swap-a-meal | **Done 16 Dec.** Five shapes, likes as a capped ranking bonus, swaps checked twice server-side. 64 checks |
 | **5** ✅ | Log this meal / log today's plan, sharing one source of truth | **Done 16 Dec.** Writes the library's own numbers under a new `plan` provenance; the browser sends the date because the server is UTC. 71 checks |
 | **6** ✅ | "Targets changed — update your plan?" | **Done 17 Dec.** The banner now acts, lists every macro that moved, and names the plan it replaces. Earlier plans are listed and reusable. 52 checks |
-| **7** | Serving adjustment + ingredient swap | Needs phase 1 |
+| **7** ◐ | Serving adjustment + ingredient swap | **Serving sizes done 17 Dec.** Six sizes, recosted server-side, flowing through to the saved plan and the food log. **Ingredient swap NOT built** — the food table has no allergen data, so it cannot be made safe. See below |
 | **8** | Learning from swaps and favourites | Last, and only from explicit actions |
 
 Alongside, not in order: **more vegan meals**, **twelve missing photos**, and
@@ -313,3 +313,83 @@ work, not code, and phases 3 onward look much worse without them.
   no precision the reference table cannot carry.
 - Override an allergy or a hard dietary exclusion to hit a macro target.
 - Call the feature finished because the screen renders.
+
+---
+
+## Ingredient swap: not built, and why — 17 December 2026
+
+Phase 7 was scoped as **serving adjustment + ingredient swap**. Serving
+adjustment shipped. **Ingredient swap did not, and should not until one piece of
+data exists.**
+
+### The problem
+
+`lib/food-table.ts` holds 89 foods with calories, protein, carbs and fat per
+100g. **It holds no allergen information at all.** Allergens are declared
+per *meal*, by hand, in `lib/meal-library.ts`:
+
+```
+contains: ['dairy', 'honey'], allergens: ['dairy']
+```
+
+So the app knows "Greek yoghurt with berries and honey contains dairy." It does
+**not** know that the *yoghurt* is the dairy. Swap an ingredient and the meal's
+hand-written allergen list is no longer a description of what is in the bowl —
+and that list is the only thing standing between a client and an allergen.
+
+### Could it be inferred? Measured, and no
+
+If a food appeared only in meals flagged with an allergen, it could be inferred
+to carry it. Measured across all 56 meals and all 89 foods:
+
+| Allergen | Foods in meals flagged with it | Also appear in meals flagged with **nothing** |
+|---|---|---|
+| dairy | 35 | **8** |
+| wheat/gluten | 38 | **8** |
+| fish | 21 | **6** |
+| eggs | 16 | **5** |
+| soy | 17 | **4** |
+| peanuts | 7 | **3** |
+| shellfish | 4 | **2** |
+| sesame | 8 | **1** |
+| tree nuts | 4 | 0 |
+
+The middle column is inflated by co-occurrence — 35 foods appear in dairy meals
+because they sit *beside* the dairy, not because they are dairy. And the right
+column shows the inference is directly contradicted for eight of them. **The
+data cannot say which food carries which allergen.**
+
+### What it would take
+
+Allergen tags on each of the 89 foods. That is a few hours of data entry, and it
+is **safety-critical hand-curation**: a client with a sesame allergy relies on
+it being right. I am not going to guess which of 89 foods contain sesame and
+ship the guesses as an allergy filter — that is exactly the fabricated data the
+brief forbids, and the failure mode is an allergic reaction.
+
+### The narrower version is also unsafe
+
+Restricting swaps to foods that appear in meals with *identical* allergen sets
+sounds safe and is not, for the same reason: co-occurrence is not composition.
+Swapping yoghurt for almond milk inside a dairy-flagged meal produces a meal
+containing tree nuts with nothing anywhere recording that.
+
+### What a client gets instead, today
+
+- **Swap the whole meal** — shipped in phase 4, and safe because every
+  alternative is drawn from the already-filtered library and re-checked against
+  the client's allergies on the way in.
+- **Change the size** — shipped in phase 7, and safe by construction: the same
+  food in a different amount cannot introduce an allergen.
+
+Between them these cover most of what ingredient swapping was for. What is
+genuinely lost is "I like this meal but not the broccoli", and that stays
+unavailable until the foods are tagged.
+
+### Recommendation
+
+Add an `allergens` field to each row of `FOOD_TABLE`, filled in by someone who
+can read labels, then derive each meal's allergen list from its ingredients and
+**assert the derived list matches the hand-written one**. Where they disagree,
+one of them is wrong, and finding that out is worth the exercise on its own.
+Until then, ingredient swap stays out.

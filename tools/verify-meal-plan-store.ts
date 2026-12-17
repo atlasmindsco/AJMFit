@@ -14,12 +14,14 @@
  */
 import { readFileSync } from 'node:fs'
 import { buildDay, isRefusal, TOLERANCE, type DayPlan } from '@/lib/meal-plan'
+import { MEALS } from '@/lib/meal-library'
 import {
   allergensNotFilteredOn,
   patternChanged,
   planStillFits,
   snapshotOf,
   storedTotalsDrift,
+  liveTotalsFor,
   sumMeals,
   targetDelta,
   type SavedMeal,
@@ -113,11 +115,62 @@ ok(
   JSON.stringify(veganSnap.builtForAllergens),
 )
 
+/* THE CONTRACT, rewritten on 17 December when phase 7 made serving factors
+   real. A SavedMeal's macros are AS SERVED -- the row says what the client
+   ate. This check used to assert the opposite (calories 100 at factor 2 summing
+   to 200), which held only because snapshotOf hardcoded every factor to 1, so
+   the multiply was always by one. The day factors became real, every resized
+   meal counted twice and a 2,579-calorie day reported 3,323. */
 const scaled: SavedMeal[] = [
-  { mealId: 'a', slot: 'breakfast', servingFactor: 2, name: 'x', calories: 100, protein: 10, carbs: 10, fats: 5 },
+  { mealId: 'a', slot: 'breakfast', servingFactor: 2, name: 'x', calories: 200, protein: 20, carbs: 20, fats: 10 },
 ]
-ok(sumMeals(scaled).calories === 200, 'an adjusted serving counts at its adjusted size', String(sumMeals(scaled).calories))
+ok(
+  sumMeals(scaled).calories === 200,
+  'a stored row is already the served amount, and is added up untouched',
+  `${sumMeals(scaled).calories} — multiplying by the factor again counts a resized meal twice`,
+)
+ok(sumMeals(scaled).protein === 20, 'protein too')
 ok(sumMeals([]).calories === 0, 'and nothing sums to nothing')
+
+/* The other side of that contract. liveTotalsFor substitutes the LIBRARY's
+   figures, which know nothing about how much the client asked for, so it has
+   to apply the factor itself. If it stops doing that, a resized plan silently
+   reads as its unresized self and storedTotalsDrift reports a drift that is
+   really just the serving size. */
+const realMeal = MEALS[0]
+const resizedPlan: SavedPlan = {
+  id: 'fixture',
+  userId: 'fixture',
+  targets: { calories: 2200, protein: 190, carbs: 220, fats: 62 },
+  totals: { calories: realMeal.calories * 2, protein: realMeal.protein * 2, carbs: realMeal.carbs * 2, fats: realMeal.fats * 2 },
+  builtForPattern: null,
+  builtForAllergens: [],
+  builtBy: null,
+  createdAt: '2026-12-17T00:00:00.000Z',
+  meals: [
+    {
+      mealId: realMeal.id,
+      slot: realMeal.slot,
+      servingFactor: 2,
+      name: realMeal.name,
+      calories: realMeal.calories * 2,
+      protein: realMeal.protein * 2,
+      carbs: realMeal.carbs * 2,
+      fats: realMeal.fats * 2,
+    },
+  ],
+}
+const live = liveTotalsFor(resizedPlan)
+ok(
+  live !== null && live.calories === realMeal.calories * 2,
+  'and today’s library figures are served before they are summed',
+  `${live?.calories} vs ${realMeal.calories * 2}`,
+)
+ok(
+  live !== null && storedTotalsDrift(resizedPlan, live).calories === 0,
+  'so a resized plan shows no drift against itself',
+  'a drift that is really just the serving size would send a client looking for a problem that is not there',
+)
 
 // ---- 1. their targets moved ----------------------------------------------
 console.log('\nSTALE BECAUSE THEIR TARGETS MOVED\n')

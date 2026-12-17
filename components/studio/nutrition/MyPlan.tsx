@@ -46,6 +46,16 @@ type TargetMove = {
   unit: 'cal' | 'g'
 }
 
+/* Words, not multipliers. "Half" reads; "0.5x" is a sum the client has to do. */
+const SERVING_LABEL: Record<number, string> = {
+  0.5: 'Half',
+  0.75: 'Three quarters',
+  1: 'Normal',
+  1.25: 'A bit more',
+  1.5: 'Half again',
+  2: 'Double',
+}
+
 const MACRO_WORD: Record<TargetMove['macro'], string> = {
   calories: 'Calories',
   protein: 'Protein',
@@ -75,6 +85,8 @@ type ScreenMeal = {
   ingredients: Array<{ amount: string; food: string }>
   ingredientLine: string
   swaps: Array<{ mealId: string; name: string; calories: number; protein: number }>
+  servingFactor: number
+  servingChoices: number[]
 }
 
 type Day = {
@@ -141,6 +153,9 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
      re-applies them, checking each one again. Keeping them client-side is what
      lets the browser never be trusted with a number. */
   const [swaps, setSwaps] = useState<Array<{ index: number; mealId: string }>>([])
+  /* Replayed with the swaps on every call, for the same reason: the server
+     holds no session for a half-edited day, so it rebuilds and reapplies. */
+  const [servings, setServings] = useState<Array<{ index: number; factor: number }>>([])
   const [saved, setSaved] = useState<SavedPlan | null>(null)
   const [staleness, setStaleness] = useState<Staleness | null>(null)
   const [justSaved, setJustSaved] = useState(false)
@@ -190,11 +205,19 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
       const res = await fetch('/api/meal-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        /* The SIZES go with it, and leaving them out was a real bug for as long
+           as this line existed: the server rebuilds the day from the variant,
+           the shape, the swaps and the sizes, so a request without the sizes
+           rebuilds every meal at the library's own portion. A client who set a
+           meal to Double and pressed Log this meal would have had the single
+           portion written to their log -- the plan and the log disagreeing,
+           which is the one thing phase 5 was built to prevent. */
         body: JSON.stringify({
           action: 'log',
           variant,
           shape,
           swaps,
+          servings,
           date: localDate(),
           ...(mealIndex === undefined ? {} : { mealIndex }),
         }),
@@ -253,7 +276,8 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
     action: 'build' | 'save',
     v: number,
     nextShape = shape,
-    nextSwaps = swaps
+    nextSwaps = swaps,
+    nextServings = servings
   ) => {
     setWorking(true)
     setError(null)
@@ -262,7 +286,13 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
       const res = await fetch('/api/meal-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, variant: v, shape: nextShape, swaps: nextSwaps }),
+        body: JSON.stringify({
+          action,
+          variant: v,
+          shape: nextShape,
+          swaps: nextSwaps,
+          servings: nextServings,
+        }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data?.error ?? 'That did not work')
@@ -291,6 +321,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
       setLogNote(null)
       setLogged([])
       setSwaps(nextSwaps)
+      setServings(nextServings)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'That did not work')
     } finally {
@@ -352,7 +383,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
             Your current plan stays saved either way. Nothing here deletes it.
           </p>
           <button
-            onClick={() => void run('save', 0, shape, [])}
+            onClick={() => void run('save', 0, shape, [], [])}
             disabled={working || !canBuild}
             className="px-4 py-2 bg-brand-bluefill hover:bg-brand-bluefillhover text-white text-label font-body rounded-control disabled:opacity-50 transition-colors duration-200"
           >
@@ -427,7 +458,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
             {MEAL_SHAPES.map((s) => (
               <button
                 key={s.value}
-                onClick={() => void run('build', 0, s.value, [])}
+                onClick={() => void run('build', 0, s.value, [], [])}
                 disabled={working}
                 className={`px-3 py-2 text-label font-body rounded-control border transition-colors duration-150 disabled:opacity-50 ${
                   shape === s.value
@@ -445,7 +476,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
       {!blocked && canBuild && (
         <div className="flex flex-wrap gap-2 mb-6">
           <button
-            onClick={() => void run('build', 0, shape, [])}
+            onClick={() => void run('build', 0, shape, [], [])}
             disabled={working}
             className="px-4 py-2 bg-brand-bluefill text-white text-label font-display font-bold uppercase tracking-wide rounded-control hover:bg-brand-bluefillhover disabled:opacity-50 transition-colors duration-200"
           >
@@ -454,7 +485,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
           {day && (
             <>
               <button
-                onClick={() => void run('build', variant + 1, shape, [])}
+                onClick={() => void run('build', variant + 1, shape, [], [])}
                 disabled={working}
                 className="px-4 py-2 bg-surface-raised border border-white/[0.10] text-ink text-label font-body rounded-control hover:border-white/[0.22] disabled:opacity-50 transition-colors duration-200"
               >
@@ -576,7 +607,18 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
               <MealCard
                 key={`${m.mealId}-${i}`}
                 meal={m}
-                onSwap={(mealId) => void run('build', variant, shape, [...swaps, { index: i, mealId }])}
+                onSwap={(mealId) =>
+                  /* The sizes go with it. applySwaps rebuilds the day and
+                     resets every meal to the library's portion, so keeping
+                     them here would send sizes the server is about to drop. */
+                  void run('build', variant, shape, [...swaps, { index: i, mealId }], [])
+                }
+                onResize={(factor) =>
+                  void run('build', variant, shape, swaps, [
+                    ...servings.filter((x) => x.index !== i),
+                    { index: i, factor },
+                  ])
+                }
                 onLog={() => void log(i)}
                 alreadyInLog={logged.includes(m.name)}
               />
@@ -637,11 +679,13 @@ function MealCard({
   meal,
   onSwap,
   onLog,
+  onResize,
   alreadyInLog = false,
 }: {
   meal: ScreenMeal
   onSwap?: (mealId: string) => void
   onLog?: () => void
+  onResize?: (factor: number) => void
   alreadyInLog?: boolean
 }) {
   const [open, setOpen] = useState(false)
@@ -705,6 +749,38 @@ function MealCard({
               {alreadyInLog ? 'In your log' : 'Log this meal'}
             </button>
           )}
+          {/* How much of it they are having. The calorie figure under each
+              size is the real one for that size, so the choice is made on the
+              number rather than on a multiplier the client has to apply in
+              their head. */}
+          {onResize && meal.servingChoices.length > 0 && (
+            <>
+              <p className="text-ink-3 text-caption font-body uppercase tracking-wide mt-4 mb-2">
+                How much
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {meal.servingChoices.map((f) => {
+                  const atThisSize = Math.round((meal.calories / meal.servingFactor) * f)
+                  return (
+                    <button
+                      key={f}
+                      onClick={() => onResize(f)}
+                      disabled={f === meal.servingFactor}
+                      className={`px-3 py-2 text-label font-body rounded-control border transition-colors duration-150 ${
+                        f === meal.servingFactor
+                          ? 'bg-brand-blue/15 border-brand-blue/50 text-ink'
+                          : 'bg-surface-raised border-white/[0.10] text-ink-2 hover:border-white/[0.22]'
+                      }`}
+                    >
+                      {SERVING_LABEL[f] ?? `${f}x`}
+                      <span className="text-ink-3 tabular-nums"> · {atThisSize} cal</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </>
+          )}
+
           {meal.swaps.length > 0 && onSwap && (
             <>
               <p className="text-ink-3 text-caption font-body uppercase tracking-wide mt-4 mb-2">
