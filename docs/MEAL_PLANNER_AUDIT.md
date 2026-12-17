@@ -393,3 +393,64 @@ can read labels, then derive each meal's allergen list from its ingredients and
 **assert the derived list matches the hand-written one**. Where they disagree,
 one of them is wrong, and finding that out is worth the exercise on its own.
 Until then, ingredient swap stays out.
+
+---
+
+## The refusal was talking to the wrong person — 17 December 2026
+
+Anthony read this off the app and reported it:
+
+> *It says client has never been asked what they cannot eat*
+
+**Nothing was wrong with the logic.** The refusal fired correctly, for the right
+reason, for **14 of 16 active clients** — none of whom has ever been asked what
+they cannot eat. Refusing is the designed behaviour: an empty allergy list means
+nobody asked, not that there is nothing to avoid, and the planner will not guess.
+
+What was wrong is **who it was addressed to**. `blockersFor` had one wording,
+written for the coach portal, and the client's own My plan screen rendered it
+verbatim. So a client opening their plan was told:
+
+> This client has never been asked what they cannot eat.
+> Get the food preferences form answered first.
+
+Spoken about in the third person, and instructed to go and get a form answered
+as though they were the coach — with no indication that *they* are the one who
+can answer it.
+
+### Fixed
+
+`blockersFor` now takes an audience, defaulting to `'coach'` so the coach
+portal's wording — which was correct since it shipped — does not move. The client
+route passes `'client'` at every callsite.
+
+| | Coach portal | Client's own screen |
+|---|---|---|
+| Never asked | This client has never been asked what they cannot eat. | We have not asked what you cannot eat yet. |
+| Placeholder targets | These are the app's placeholder numbers, not this client's… | Your calorie and protein numbers have not been set yet. |
+
+Both still say an empty allergy list means **nobody asked**. The client is told
+the form is on the **Meal ideas** tab — verified, it is inside `tab === 'meals'`
+— because they can answer it themselves. For targets they cannot set alone, they
+are pointed at their coach.
+
+### Fourteen regressions, one passed — and it was the reported bug
+
+Reverting the client route's audience argument **passed every check**. All of
+them tested `blockersFor` in isolation, and the defect was never in the
+function: it was that the route called it without saying who was asking. The
+suite now reads both route files and asserts every callsite and every `buildDay`
+carries an audience, that the client route never asks for coach wording, and
+that the coach route passes none.
+
+**Third file in this project where a check tested a function and not the wiring
+that reaches it.** A correct function reached wrongly is still a bug on
+somebody's screen.
+
+### The thing this does not fix
+
+The message is now addressed correctly. **It is still shown to 14 of 16
+clients**, because the question has genuinely not been asked. Of those 14, seven
+need only the allergy question answered; the other seven also have placeholder
+calorie targets. **Nobody's allergies have been recorded by the coach either —
+`food_prefs_recorded_by` is null on every active client.**

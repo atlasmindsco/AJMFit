@@ -187,7 +187,7 @@ export async function GET() {
   return NextResponse.json({
     targets: who.targets,
     canBuild: who.canBuild,
-    blocked: blockersFor(who.targets, who.prefs),
+    blocked: blockersFor(who.targets, who.prefs, 'client'),
     plan: saved,
     staleness: saved ? stalenessOf(saved, who.targets, who.prefs) : null,
     /* Which numbers moved, worked out once, here. The screen showing its own
@@ -312,6 +312,7 @@ export async function POST(request: Request) {
       variant,
       recordedBy: who.recordedBy,
       shape,
+      audience: 'client' as const,
       feedback: feedbackByMeal(await feedbackFor(who.db, who.userId)),
     })
     if (isRefusal(built)) {
@@ -493,7 +494,7 @@ export async function POST(request: Request) {
   }
 
 
-  const refusal = blockersFor(who.targets, who.prefs)
+  const refusal = blockersFor(who.targets, who.prefs, 'client')
   if (refusal) {
     /* 200 with a reason, not an error. Refusing to build on placeholder
        calories or unasked allergies is the feature working, and an error
@@ -505,6 +506,10 @@ export async function POST(request: Request) {
     variant,
     shape,
     recordedBy: who.recordedBy,
+    /* This route is the CLIENT'S own screen, so any refusal it produces is read
+       by the client. Without this a client was told "this client has never been
+       asked what they cannot eat" about themselves. */
+    audience: 'client' as const,
     feedback: feedbackByMeal(await feedbackFor(who.db, who.userId)),
   })
   if (isRefusal(built)) return NextResponse.json({ blocked: built })

@@ -307,6 +307,127 @@ ok(
 )
 
 // ---- the wiring --------------------------------------------------------
+// ---- who the refusal is talking to --------------------------------------
+console.log('\nWHO THE REFUSAL IS TALKING TO\n')
+
+/* THE BUG THIS EXISTS FOR, reported by Anthony on 17 December from the app
+   itself. blockersFor had one wording, written for a coach, and the client's
+   own screen rendered it verbatim -- so a client opening My plan was told
+   "this client has never been asked what they cannot eat", spoken about in the
+   third person, and instructed to go and get a form answered as though they
+   were the coach.
+
+   Nothing was broken in the logic. The refusal fired correctly, for the right
+   reason, for 14 of 16 clients. It was addressed to the wrong person. */
+const coachNever = blockersFor(REAL, NEVER_ASKED, 'coach')!
+const clientNever = blockersFor(REAL, NEVER_ASKED, 'client')!
+const coachPlaceholder = blockersFor(FACTORY_TARGETS, ANSWERED, 'coach')!
+const clientPlaceholder = blockersFor(FACTORY_TARGETS, ANSWERED, 'client')!
+
+ok(coachNever.blocked === clientNever.blocked, 'both audiences get the same REASON')
+ok(
+  coachNever.headline !== clientNever.headline,
+  'and a different sentence',
+)
+ok(
+  coachPlaceholder.headline !== clientPlaceholder.headline,
+  'for both kinds of refusal',
+)
+
+for (const [who, r] of [
+  ['never asked', clientNever],
+  ['placeholder targets', clientPlaceholder],
+] as Array<[string, typeof clientNever]>) {
+  ok(
+    !/\bthis client\b|\btheir\b|\bthey cannot eat\b|\bon their page\b/i.test(r.headline + ' ' + r.whatToDo),
+    `the client wording for "${who}" never refers to them in the third person`,
+    r.headline,
+  )
+  ok(
+    /\byou\b|\byour\b|\bwe\b/i.test(r.headline + ' ' + r.whatToDo),
+    `and speaks to them directly`,
+    r.headline,
+  )
+}
+
+ok(
+  /\bthis client\b/i.test(coachNever.headline),
+  'while the coach wording still says "this client"',
+  'it was right and nothing about it should move',
+)
+ok(
+  blockersFor(REAL, NEVER_ASKED).headline === coachNever.headline,
+  'and the default audience is still the coach',
+  'so the coach portal, which passes nothing, is untouched',
+)
+
+/* Both wordings have to tell the reader something THEY can act on. The coach
+   can record it on the client's behalf; the client can answer the form. */
+ok(
+  /Meal ideas/.test(clientNever.whatToDo),
+  'the client is told which tab the form is on',
+  clientNever.whatToDo,
+)
+ok(
+  /nobody asked/i.test(clientNever.whatToDo) && /nobody asked/i.test(coachNever.whatToDo),
+  'and both are told an empty allergy list means nobody asked',
+  'which is the whole reason this refuses instead of guessing',
+)
+ok(
+  !/\bask your coach\b/i.test(clientNever.whatToDo),
+  'the client is not sent to the coach for something they can answer themselves',
+)
+ok(
+  /ask your coach|nutrition setup/i.test(clientPlaceholder.whatToDo),
+  'but is, for targets they cannot set alone',
+  clientPlaceholder.whatToDo,
+)
+
+ok(
+  blockersFor(REAL, ANSWERED, 'client') === null && blockersFor(REAL, ANSWERED, 'coach') === null,
+  'and neither audience is blocked once both questions are answered',
+)
+
+/* AND THE WIRING, which is the whole bug.
+
+   Everything above tests blockersFor in isolation and all of it passed while
+   the client's screen was still showing the coach's sentence, because the
+   defect was never in the function -- it was that the client route called it
+   without saying who was asking. Reverting that one argument passed the entire
+   suite above.
+
+   Third file in this project where a check tested a function and not the
+   wiring that reaches it. The lesson keeps arriving: a correct function
+   reached wrongly is still a bug on somebody's screen. */
+const clientRoute = readFileSync('app/api/meal-plan/route.ts', 'utf8')
+const coachRoute = readFileSync('app/api/admin/meal-plan/route.ts', 'utf8')
+
+const directCalls = clientRoute.match(/blockersFor\([^)]*\)/g) ?? []
+ok(directCalls.length > 0, 'the client route asks for blockers', 'if this is 0 the check below is vacuous')
+ok(
+  directCalls.every((c) => /'client'/.test(c)),
+  'and every one of those calls says the client is reading it',
+  directCalls.join(' | '),
+)
+
+const buildCalls = clientRoute.match(/buildDay\(/g) ?? []
+const audienceOpts = clientRoute.match(/audience: 'client'/g) ?? []
+ok(buildCalls.length > 0, 'the client route builds days', String(buildCalls.length))
+ok(
+  audienceOpts.length === buildCalls.length,
+  'and passes the client audience to every build it starts',
+  `${buildCalls.length} buildDay calls, ${audienceOpts.length} carrying an audience`,
+)
+ok(
+  !/audience: 'coach'/.test(clientRoute),
+  'and never asks for coach wording',
+)
+ok(
+  !/audience:/.test(coachRoute),
+  'while the coach route passes none and takes the default',
+  'it was right before any of this and nothing about it should move',
+)
+
 console.log('\nTHE WIRING (a route and a screen cannot be called from here)\n')
 
 const route = read('app/api/admin/meal-plan/route.ts')

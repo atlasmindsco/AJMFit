@@ -103,23 +103,57 @@ export function allergiesNeverAsked(prefs: FoodPreferences): boolean {
   return prefs.setAt === null
 }
 
-export function blockersFor(targets: MacroTargets, prefs: FoodPreferences): Refusal | null {
+/**
+ * Who is reading the refusal.
+ *
+ * The same two facts need two different sentences. A coach is told about a
+ * client and can act on their behalf; a client is told about themselves and can
+ * answer the question directly. Writing one and showing it to both produced the
+ * bug this exists to fix: a client opening their own plan was told "this client
+ * has never been asked what they cannot eat" -- spoken about in the third
+ * person, and instructed to go and get a form answered as though they were the
+ * coach.
+ *
+ * Default 'coach', because the coach portal's wording has been correct since it
+ * shipped and nothing about it should move.
+ */
+export type RefusalAudience = 'coach' | 'client'
+
+export function blockersFor(
+  targets: MacroTargets,
+  prefs: FoodPreferences,
+  audience: RefusalAudience = 'coach',
+): Refusal | null {
   if (onPlaceholderTargets(targets)) {
-    return {
-      blocked: 'placeholder_targets',
-      headline:
-        'These are the app’s placeholder numbers, not this client’s — 2,000 calories with 150/250/70 is what every account starts on.',
-      whatToDo:
-        'Work out their actual targets first (nutrition setup, or set them yourself on their page). A plan built on these would have their name on somebody else’s numbers.',
-    }
+    return audience === 'client'
+      ? {
+          blocked: 'placeholder_targets',
+          headline: 'Your calorie and protein numbers have not been set yet.',
+          whatToDo:
+            'These are the numbers every new account starts on, not yours. Finish the nutrition setup, or ask your coach to set them, and your plan will be built on your own figures.',
+        }
+      : {
+          blocked: 'placeholder_targets',
+          headline:
+            'These are the app’s placeholder numbers, not this client’s — 2,000 calories with 150/250/70 is what every account starts on.',
+          whatToDo:
+            'Work out their actual targets first (nutrition setup, or set them yourself on their page). A plan built on these would have their name on somebody else’s numbers.',
+        }
   }
   if (allergiesNeverAsked(prefs)) {
-    return {
-      blocked: 'allergies_never_asked',
-      headline: 'This client has never been asked what they cannot eat.',
-      whatToDo:
-        'Get the food preferences form answered first — it takes under a minute. An empty allergy list here means nobody asked, not that there is nothing to avoid.',
-    }
+    return audience === 'client'
+      ? {
+          blocked: 'allergies_never_asked',
+          headline: 'We have not asked what you cannot eat yet.',
+          whatToDo:
+            'Answer the food preferences form — it is on the Meal ideas tab and takes under a minute. We will not guess: an empty allergy list here means nobody asked, not that there is nothing to avoid.',
+        }
+      : {
+          blocked: 'allergies_never_asked',
+          headline: 'This client has never been asked what they cannot eat.',
+          whatToDo:
+            'Get the food preferences form answered first — it takes under a minute. An empty allergy list here means nobody asked, not that there is nothing to avoid.',
+        }
   }
   return null
 }
@@ -349,9 +383,14 @@ export function buildDay(
    * this, the coach portal included, ranks exactly as it did.
    */
   feedback?: FeedbackMap
+  /**
+   * Who will read a refusal this produces. Defaults to the coach, so the coach
+   * portal keeps the wording it has always had.
+   */
+  audience?: RefusalAudience
   } = {}
 ): DayPlan | Refusal {
-  const refusal = blockersFor(targets, prefs)
+  const refusal = blockersFor(targets, prefs, opts.audience)
   if (refusal) return refusal
 
   /* Two things the meal filtering cannot know about itself.
