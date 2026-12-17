@@ -23,7 +23,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import type { Caveat } from '@/lib/meal-plan'
+import { MEAL_SHAPES, type Caveat } from '@/lib/meal-plan'
 import type { SavedPlan } from '@/lib/meal-plan-store'
 import type { MacroTargets } from '@/lib/nutrition'
 
@@ -39,6 +39,7 @@ type ScreenMeal = {
   photo: string
   ingredients: Array<{ amount: string; food: string }>
   ingredientLine: string
+  swaps: Array<{ mealId: string; name: string; calories: number; protein: number }>
 }
 
 type Day = {
@@ -47,7 +48,7 @@ type Day = {
   targets: MacroTargets
   gap: MacroTargets
   withinTolerance: boolean
-  limitedBy: 'nothing' | 'library'
+  limitedBy: 'nothing' | 'shape' | 'library'
   caveats: Caveat[]
 }
 
@@ -99,6 +100,12 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
   const [blocked, setBlocked] = useState<Blocked | null>(null)
   const [day, setDay] = useState<Day | null>(null)
   const [variant, setVariant] = useState(0)
+  const [shape, setShape] = useState<string>('3+2')
+  /* Swaps are held here and REPLAYED to the server on every call, because the
+     server holds no session for a half-edited day. It rebuilds the variant and
+     re-applies them, checking each one again. Keeping them client-side is what
+     lets the browser never be trusted with a number. */
+  const [swaps, setSwaps] = useState<Array<{ index: number; mealId: string }>>([])
   const [saved, setSaved] = useState<SavedPlan | null>(null)
   const [staleness, setStaleness] = useState<Staleness | null>(null)
   const [justSaved, setJustSaved] = useState(false)
@@ -126,7 +133,12 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
     void load()
   }, [load])
 
-  const run = async (action: 'build' | 'save', v: number) => {
+  const run = async (
+    action: 'build' | 'save',
+    v: number,
+    nextShape = shape,
+    nextSwaps = swaps
+  ) => {
     setWorking(true)
     setError(null)
     setJustSaved(false)
@@ -134,7 +146,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
       const res = await fetch('/api/meal-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, variant: v }),
+        body: JSON.stringify({ action, variant: v, shape: nextShape, swaps: nextSwaps }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data?.error ?? 'That did not work')
@@ -151,6 +163,8 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
         setJustSaved(true)
       }
       setVariant(v)
+      setShape(nextShape)
+      setSwaps(nextSwaps)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'That did not work')
     } finally {
@@ -252,10 +266,37 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
         </div>
       )}
 
+      {/* How many times a day they eat. Asked here rather than in a
+          questionnaire, because it is the one preference that changes the
+          shape of the answer and the client can see the answer change. */}
+      {!blocked && canBuild && (
+        <div className="bg-surface-raised rounded-card border border-white/[0.06] p-5 mb-4">
+          <p className="text-ink-3 text-caption font-body uppercase tracking-wide mb-3">
+            How many times a day do you eat?
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {MEAL_SHAPES.map((s) => (
+              <button
+                key={s.value}
+                onClick={() => void run('build', 0, s.value, [])}
+                disabled={working}
+                className={`px-3 py-2 text-label font-body rounded-control border transition-colors duration-150 disabled:opacity-50 ${
+                  shape === s.value
+                    ? 'bg-brand-blue/15 border-brand-blue/50 text-ink'
+                    : 'bg-surface-raised border-white/[0.10] text-ink-2 hover:border-white/[0.22]'
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {!blocked && canBuild && (
         <div className="flex flex-wrap gap-2 mb-6">
           <button
-            onClick={() => void run('build', 0)}
+            onClick={() => void run('build', 0, shape, [])}
             disabled={working}
             className="px-4 py-2 bg-brand-bluefill text-white text-label font-display font-bold uppercase tracking-wide rounded-control hover:bg-brand-bluefillhover disabled:opacity-50 transition-colors duration-200"
           >
@@ -264,7 +305,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
           {day && (
             <>
               <button
-                onClick={() => void run('build', variant + 1)}
+                onClick={() => void run('build', variant + 1, shape, [])}
                 disabled={working}
                 className="px-4 py-2 bg-surface-raised border border-white/[0.10] text-ink text-label font-body rounded-control hover:border-white/[0.22] disabled:opacity-50 transition-colors duration-200"
               >
@@ -288,6 +329,18 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
 
       {/* What the generator could not do, said plainly rather than hidden
           behind a number that looks fine. */}
+      {/* Short because of how they chose to eat, not because the library ran
+          out. Those call for different things and saying the wrong one sends
+          somebody looking for a fix in the wrong place. */}
+      {day?.limitedBy === 'shape' && (
+        <div className="bg-state-warning/10 border border-state-warning/40 rounded-card p-4 mb-4">
+          <p className="text-ink-2 text-label font-body leading-relaxed">
+            This is as much food as {MEAL_SHAPES.find((s) => s.value === shape)?.label.toLowerCase() ?? 'this many meals'} can
+            hold for your numbers. Adding a meal or a snack would close the gap.
+          </p>
+        </div>
+      )}
+
       {day?.limitedBy === 'library' && (
         <div className="bg-state-warning/10 border border-state-warning/40 rounded-card p-4 mb-4">
           <p className="text-ink-2 text-label font-body leading-relaxed">
@@ -310,7 +363,11 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
         <>
           <div className="space-y-3 mb-6">
             {day.meals.map((m, i) => (
-              <MealCard key={`${m.mealId}-${i}`} meal={m} />
+              <MealCard
+                key={`${m.mealId}-${i}`}
+                meal={m}
+                onSwap={(mealId) => void run('build', variant, shape, [...swaps, { index: i, mealId }])}
+              />
             ))}
           </div>
 
@@ -364,7 +421,13 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
 }
 
 /** One meal, with its picture, its numbers and what is actually in it. */
-function MealCard({ meal }: { meal: ScreenMeal }) {
+function MealCard({
+  meal,
+  onSwap,
+}: {
+  meal: ScreenMeal
+  onSwap?: (mealId: string) => void
+}) {
   const [open, setOpen] = useState(false)
   const [photoFailed, setPhotoFailed] = useState(false)
 
@@ -412,6 +475,33 @@ function MealCard({ meal }: { meal: ScreenMeal }) {
           <p className="text-ink-3 text-caption font-body">
             About {meal.prepMinutes} minutes to make.
           </p>
+
+          {/* Swapping one meal does not rebuild the day. The rest stays as it
+              was and the totals above recompute, which is the whole point:
+              disliking one dinner should not cost somebody the breakfast they
+              were happy with. */}
+          {meal.swaps.length > 0 && onSwap && (
+            <>
+              <p className="text-ink-3 text-caption font-body uppercase tracking-wide mt-4 mb-2">
+                Swap it for
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {meal.swaps.map((sw) => (
+                  <button
+                    key={sw.mealId}
+                    onClick={() => onSwap(sw.mealId)}
+                    className="px-3 py-2 text-label font-body text-left bg-surface-raised border border-white/[0.10] rounded-control hover:border-white/[0.22] transition-colors duration-150"
+                  >
+                    <span className="text-ink">{sw.name}</span>
+                    <span className="text-ink-3 tabular-nums">
+                      {' '}
+                      · {sw.calories} cal · {sw.protein}g
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>

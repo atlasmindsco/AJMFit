@@ -69,8 +69,8 @@ const plan: SavedPlan = {
 console.log('\nTHE BROWSER CANNOT STATE A CALORIE\n')
 
 ok(
-  /savePlan\(\s*\n?\s*who\.db,\s*\n?\s*who\.userId,\s*\n?\s*snapshotOf\(built,/.test(route),
-  'a save stores the day the SERVER just built',
+  /savePlan\(\s*\n?\s*who\.db,\s*\n?\s*who\.userId,\s*\n?\s*snapshotOf\(day,/.test(route),
+  'a save stores the day the SERVER just built and swapped',
   'not one the browser described',
 )
 ok(
@@ -82,7 +82,14 @@ ok(
   'and the screen never posts any',
   'the only thing it sends is which variant it is looking at',
 )
-ok(/body: JSON\.stringify\(\{ action, variant: v \}\)/.test(screen), 'it posts an action and a number')
+/* An action, a number, a shape and a list of MEAL IDS -- and nothing else.
+   Naming a meal is allowed because applySwaps checks it against the
+   alternatives this day offered and against the client's own allergies.
+   Naming a calorie is not, and is not possible from here. */
+ok(
+  /body: JSON\.stringify\(\{ action, variant: v, shape: nextShape, swaps: nextSwaps \}\)/.test(screen),
+  'it posts an action, a number, a shape and meal ids',
+)
 
 // ---- it is always the session's own row ----------------------------------
 console.log('\nIT IS ALWAYS THE SESSION’S OWN ROW\n')
@@ -173,6 +180,59 @@ ok(/\{x\.amount\}/.test(screen) && /\{x\.food\}/.test(screen), 'tapping a meal s
 
 const stock = /\b(?:bg|text|border)-(?:red|green|amber|yellow|blue|orange|slate|gray|grey|zinc)-\d{2,3}\b/.exec(screen)
 ok(stock === null, 'no stock Tailwind colours', stock?.[0] ?? '')
+
+// ---- the shape and the swaps the route accepts ---------------------------
+console.log('\nTHE SHAPE AND THE SWAPS THE ROUTE ACCEPTS\n')
+
+ok(
+  /MEAL_SHAPES\.some\(\(s\) => s\.value === input\.shape\)/.test(route),
+  'a shape is checked against the real list',
+)
+ok(
+  /\? \(input\.shape as MealShape\)\s*\n\s*: null/.test(route),
+  'and an unrecognised one falls back to the default day rather than erroring',
+  'a client did not type it; a day they did not ask the shape of beats an error',
+)
+ok(/\.slice\(0, 12\)/.test(route), 'the swap list is capped')
+ok(
+  /typeof s\.index === 'number' && typeof s\.mealId === 'string'/.test(route),
+  'and every entry is checked for shape before it goes near the library',
+)
+ok(
+  /swaps\.length \? applySwaps\(who\.targets, who\.prefs, built, swaps\) : built/.test(route),
+  'swaps go through applySwaps, which re-checks each one',
+)
+ok(
+  route.indexOf('const day = swaps.length ? applySwaps') < route.indexOf('const stored = await savePlan'),
+  'and they are applied BEFORE the day is saved',
+  'otherwise a client saves the plan they were not looking at',
+)
+ok(
+  /snapshotOf\(day, who\.targets/.test(route),
+  'the saved snapshot is taken from the swapped day',
+)
+ok(
+  /status: 400/.test(route) && /swapRefused: day\.swapRefused/.test(route),
+  'a refused swap comes back with its reason',
+)
+
+const screenCode2 = codeOnly(screen)
+ok(
+  /run\('build', 0, shape, \[\]\)/.test(screenCode2),
+  'starting again clears the swaps',
+  'a swap names an index in a specific day; carried into a new day it points at someone else’s dinner',
+)
+ok(/run\('build', variant \+ 1, shape, \[\]\)/.test(screenCode2), 'and so does showing another')
+ok(
+  /run\('build', 0, s\.value, \[\]\)/.test(screenCode2),
+  'and so does changing how many meals a day',
+)
+ok(
+  /\[\.\.\.swaps, \{ index: i, mealId \}\]/.test(screenCode2),
+  'but a swap adds to the list rather than replacing it',
+)
+ok(/MEAL_SHAPES\.map/.test(screenCode2), 'the shapes are offered as buttons')
+ok(/limitedBy === 'shape'/.test(screenCode2), 'and a day short because of the shape says so')
 
 // ---- where it lives ------------------------------------------------------
 console.log('\nWHERE IT LIVES\n')

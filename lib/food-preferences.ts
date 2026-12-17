@@ -58,6 +58,13 @@ export interface FoodPreferences {
   allergens: Allergen[]
   allergenNotes: string
   dislikes: string
+  /**
+   * Foods they want to see. Optional because it arrived after every other
+   * field and a caller that does not know about it should keep working with
+   * no boost rather than fail to compile. A ranking bonus only -- see the
+   * migration and the enforcement in lib/meal-plan.ts.
+   */
+  likes?: string
   /** Null means never asked, which is different from "no restrictions". */
   setAt: string | null
 }
@@ -74,6 +81,7 @@ export const DEFAULT_PREFERENCES: FoodPreferences = {
   eatingPattern: 'none',
   allergens: [],
   allergenNotes: '',
+  likes: '',
   dislikes: '',
   setAt: null,
 }
@@ -104,7 +112,7 @@ export async function fetchPreferences(userId: string): Promise<FoodPreferences>
   const db = await client()
   const { data, error } = await db
     .from('users')
-    .select('eating_pattern, allergens, allergen_notes, food_dislikes, food_prefs_set_at')
+    .select('eating_pattern, allergens, allergen_notes, food_dislikes, food_likes, food_prefs_set_at')
     .eq('id', userId)
     .maybeSingle()
   if (error) throw error
@@ -114,6 +122,7 @@ export async function fetchPreferences(userId: string): Promise<FoodPreferences>
     allergens: (data.allergens as Allergen[]) ?? [],
     allergenNotes: data.allergen_notes ?? '',
     dislikes: data.food_dislikes ?? '',
+    likes: data.food_likes ?? '',
     setAt: data.food_prefs_set_at ?? null,
   }
 }
@@ -127,6 +136,7 @@ export async function savePreferences(userId: string, prefs: FoodPreferences): P
       allergens: prefs.allergens,
       allergen_notes: prefs.allergenNotes.trim() || null,
       food_dislikes: prefs.dislikes.trim() || null,
+      food_likes: (prefs.likes ?? '').trim() || null,
       food_prefs_set_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     })

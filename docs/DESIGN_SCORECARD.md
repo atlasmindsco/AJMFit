@@ -3250,3 +3250,97 @@ but it is a gap, and it is fixable from `/luffy/meals` without a deploy.
 **95 / 100, unchanged.** The feature is reachable by a client for the first
 time, which is the point of the phase, but a screen nobody has opened is not
 evidence of a working screen.
+
+---
+
+## 16 December 2026 — phase 4: how many meals, what they like, and swapping one out
+
+Three features with one rule holding them together: **none of them may make the
+numbers worse without saying so.**
+
+### How many times a day they eat
+
+Five shapes — 3, 3+1, 3+2, 4, 5. The four- and five-meal options draw their
+extra meals from the lunch and dinner pools rather than inventing a slot, which
+is also the library's only route to a client on 3,200 calories.
+
+**A shape is obeyed exactly, even when it cannot work.** Three meals cannot hold
+2,200 calories from this library — the day comes back at 1,677 and says so.
+Quietly giving them five would be answering a different question.
+
+And it says *why* it is short, which took a third reason. The day's `limitedBy`
+was `'nothing' | 'library'`; a three-meal day returned **`nothing`** — short by
+24% with no explanation at all, because the wall test only looked at snacks and
+a shape with no snacks is not at the library's wall. There is now a `'shape'`
+reason: *another meal would close this*, which is a different instruction from
+*the library is out of road* and sends somebody to a different fix.
+
+Measured on the 3,200-calorie client: five meals reaches 2,661 against 2,396 for
+the default. **Better, and still not enough.** A check asserts both — that more
+meals reaches further, *and* that it still does not feed that client. The
+library needs bigger meals; no shape fixes it.
+
+### Foods they like
+
+New column, free text, matched like dislikes but against **names and
+ingredients** — "chicken" should find the chicken in a meal not named for it.
+Dislikes deliberately still match names only: widening a soft preference is
+safe, widening a filter that *hides* food could empty a client's pool without
+telling anyone.
+
+A like is worth at most **0.15** against an out-of-band penalty of **1**. So a
+day somebody would enjoy can never outrank a day that feeds them correctly.
+
+### Swapping one meal
+
+Swap a dinner and the rest of the day stays put — disliking one meal should not
+cost somebody the breakfast they were happy with. The whole day is then recosted
+from the library, so a stale total is not reachable.
+
+The browser may name **a meal**. It may not name a number. Every swap is checked
+against the alternatives that day actually offered for that slot, then checked
+again directly against the client's allergies and diet. A real meal the day did
+*not* offer is refused anyway — the offered list is the allergy-filtered one, so
+anything outside it was never checked.
+
+Swaps are replayed to the server on every call and cleared whenever the day
+changes, because a swap names an index in a specific day; carried into a new one
+it points at somebody else's dinner.
+
+### Four checks that could not fail, found by breaking the code
+
+This is the part worth recording. Nine deliberate regressions; **four passed**
+first time:
+
+- **Removing the like band-gate changed nothing.** The gate is not what provides
+  the guarantee — the *cap* is, arithmetically. The comment claiming otherwise
+  was wrong and is corrected; the check now pins `MAX_LIKE_BONUS < OUT_OF_BAND`
+  against the real exported constant instead of a hardcoded 1.
+- **Deleting the second allergy check in the swap path changed nothing**, because
+  `swapsFor` already filters. It is defence in depth and is now labelled as
+  such, with a check on its *presence* rather than one pretending to exercise it.
+- **Removing the index bounds check crashed the verifier** rather than failing a
+  check. Still caught — non-zero exit — but worth knowing it arrives as a crash.
+- **Giving the unshaped default day an extra main meal passed both suites.** That
+  would have changed every day the coach screen has ever produced. A check on
+  meal *count* cannot see it, because the count rises either way. There is now a
+  check that counts the **slots**: exactly one breakfast, one lunch, one dinner,
+  everything else a snack.
+
+### Checks
+
+**64 across the phase. 105 verifiers green in two timezones. `tsc` clean.** The
+existing 76 generator checks passed untouched after the refactor, which is the
+evidence that the default day did not move.
+
+### What has not been verified
+
+Still no login, so still no human has used any of this. The shape buttons, the
+swap buttons and the likes field have never been clicked.
+
+### Scored
+
+**95 / 100, unchanged.** Good features, and the honest `'shape'` reason is the
+kind of thing that earns a point — but four checks that could not fail is the
+second time this session that has happened, and a suite that agrees with itself
+is worth less than one that argues.

@@ -243,6 +243,20 @@ export default function FoodGuide({ tab, onTab }: { tab: FoodGuideTab; onTab: (t
                   className="w-full px-3 py-2.5 mb-4 bg-brand-offwhite border border-brand-navy/[0.08] rounded-control font-body text-body text-brand-navy focus:outline-none focus:border-brand-blueink"
                 />
 
+                {/* Added for the meal planner. A like is a reason to choose
+                    between days that already hit the numbers -- it can never
+                    promote a day that misses them, which is why it sits next
+                    to dislikes rather than above the allergy fields. */}
+                <label className="block font-display font-semibold text-caption uppercase tracking-[0.15em] text-brand-navy/60 mb-1.5">
+                  Foods you love
+                </label>
+                <input
+                  value={draft.likes ?? ''}
+                  onChange={(e) => setDraft((p) => ({ ...p, likes: e.target.value }))}
+                  placeholder="Chicken and rice, salmon, eggs"
+                  className="w-full px-3 py-2.5 mb-4 bg-brand-offwhite border border-brand-navy/[0.08] rounded-control font-body text-body text-brand-navy focus:outline-none focus:border-brand-blueink"
+                />
+
                 <label className="block font-display font-semibold text-caption uppercase tracking-[0.15em] text-brand-navy/60 mb-1.5">
                   Foods you would rather not eat
                 </label>

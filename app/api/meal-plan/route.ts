@@ -37,7 +37,16 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { buildDay, blockersFor, isRefusal, type DayPlan } from '@/lib/meal-plan'
+import {
+  MEAL_SHAPES,
+  applySwaps,
+  blockersFor,
+  buildDay,
+  isRefusal,
+  isSwapRefusal,
+  type DayPlan,
+  type MealShape,
+} from '@/lib/meal-plan'
 import {
   currentPlan,
   reusePlan,
@@ -116,6 +125,15 @@ function forTheScreen(plan: DayPlan, targets: MacroTargets) {
       photo: mealImageUrl(`${m.meal.id}.jpg`),
       ingredients: m.ingredients.map((p) => ({ amount: p.amount, food: p.food })),
       ingredientLine: portionLine(m.ingredients),
+      /* The alternatives this day offers for this slot. The screen may send
+         one of these ids back; applySwaps checks membership again server-side,
+         so the list being visible is not the list being trusted. */
+      swaps: m.swaps.map((sw) => ({
+        mealId: sw.id,
+        name: sw.name,
+        calories: sw.calories,
+        protein: sw.protein,
+      })),
     })),
     totals: plan.totals,
     targets,
@@ -152,7 +170,13 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: 'Expected a JSON body' }, { status: 400 })
   }
-  const input = (body ?? {}) as { action?: unknown; variant?: unknown; planId?: unknown }
+  const input = (body ?? {}) as {
+    action?: unknown
+    variant?: unknown
+    planId?: unknown
+    shape?: unknown
+    swaps?: unknown
+  }
 
   if (input.action === 'reuse') {
     if (typeof input.planId !== 'string' || !input.planId) {
@@ -183,6 +207,27 @@ export async function POST(request: Request) {
       ? Math.min(MAX_VARIANT, Math.max(0, Math.floor(input.variant)))
       : 0
 
+  /* An unrecognised shape falls back to the original day rather than being
+     rejected. A client is not the one who typed it, and a day they did not
+     ask the shape of still beats an error. */
+  const shape =
+    typeof input.shape === 'string' && MEAL_SHAPES.some((s) => s.value === input.shape)
+      ? (input.shape as MealShape)
+      : null
+
+  /* The browser may name a MEAL. It may not name a number, and it may not name
+     a meal the day did not offer for that slot -- applySwaps checks both, and
+     checks the client's allergies and diet again on top. */
+  const swaps: Array<{ index: number; mealId: string }> = Array.isArray(input.swaps)
+    ? input.swaps
+        .slice(0, 12)
+        .filter(
+          (s: any) =>
+            s && typeof s.index === 'number' && typeof s.mealId === 'string' && s.mealId
+        )
+        .map((s: any) => ({ index: Math.floor(s.index), mealId: s.mealId }))
+    : []
+
   const refusal = blockersFor(who.targets, who.prefs)
   if (refusal) {
     /* 200 with a reason, not an error. Refusing to build on placeholder
@@ -191,19 +236,33 @@ export async function POST(request: Request) {
     return NextResponse.json({ blocked: refusal })
   }
 
-  const built = buildDay(who.targets, who.prefs, { variant, recordedBy: who.recordedBy })
+  const built = buildDay(who.targets, who.prefs, {
+    variant,
+    shape,
+    recordedBy: who.recordedBy,
+  })
   if (isRefusal(built)) return NextResponse.json({ blocked: built })
 
-  if (input.action === 'build') {
-    return NextResponse.json({ day: forTheScreen(built, who.targets), variant })
+  const day = swaps.length ? applySwaps(who.targets, who.prefs, built, swaps) : built
+  if (isSwapRefusal(day)) {
+    return NextResponse.json({ error: day.message, swapRefused: day.swapRefused }, { status: 400 })
   }
 
-  /* SAVE. The day stored is the one this server just built, not one the
-     browser described. See note 1 at the top of the file. */
+  if (input.action === 'build') {
+    return NextResponse.json({ day: forTheScreen(day, who.targets), variant, shape })
+  }
+
+  /* SAVE. The day stored is the one this server just built and swapped, not
+     one the browser described. See note 1 at the top of the file. */
   const stored = await savePlan(
     who.db,
     who.userId,
-    snapshotOf(built, who.targets, who.prefs, who.recordedBy)
+    snapshotOf(day, who.targets, who.prefs, who.recordedBy)
   )
-  return NextResponse.json({ plan: stored, day: forTheScreen(built, who.targets), variant })
+  return NextResponse.json({
+    plan: stored,
+    day: forTheScreen(day, who.targets),
+    variant,
+    shape,
+  })
 }

@@ -35,7 +35,15 @@
  */
 
 import { hasUncheckableNote, type FoodPreferences } from '@/lib/food-preferences'
-import { filterMeals, swapsFor, type Meal, type MealSlot } from '@/lib/meal-library'
+import {
+  MEALS,
+  filterMeals,
+  fitsPattern,
+  isSafe,
+  swapsFor,
+  type Meal,
+  type MealSlot,
+} from '@/lib/meal-library'
 import { ingredientsFor, type Portion } from '@/lib/meal-portions'
 import type { MacroTargets } from '@/lib/nutrition'
 
@@ -154,7 +162,7 @@ export interface DayPlan {
    * portions, not another shuffle. Saying "adjust a portion" there would send
    * a coach looking for a fix that does not exist.
    */
-  limitedBy: 'nothing' | 'library'
+  limitedBy: 'nothing' | 'shape' | 'library'
   /** What the coach has to know before this goes to the client. */
   caveats: Caveat[]
 }
@@ -162,8 +170,103 @@ export interface DayPlan {
 /** A day is close enough when calories and protein are both inside a tenth. */
 export const TOLERANCE = 0.1
 
+/** Calories AND protein both inside tolerance. The definition of an acceptable day. */
+export function withinBand(totals: MacroTargets, targets: MacroTargets): boolean {
+  const off = (k: keyof MacroTargets) =>
+    Math.abs(totals[k] - targets[k]) <= Math.max(1, targets[k]) * TOLERANCE
+  return off('calories') && off('protein')
+}
+
 /** Up to three main meals plus this many snacks. */
 export const MAX_SNACKS = 3
+
+/**
+ * How many times a day they eat.
+ *
+ * The library has four slots and the generator has always used all of them
+ * opportunistically: three mains, then up to MAX_SNACKS snacks for as long as
+ * each one moved the day CLOSER to target. That stays the default, because it
+ * is what every existing caller gets and changing it silently would change
+ * every day the coach screen has ever produced.
+ *
+ * A client who picks a shape gets exactly that shape. The two four-and-five
+ * options draw their extra meals from the lunch and dinner pools rather than
+ * inventing a fifth slot -- which is also the only route the library has to a
+ * client on 3,200 calories, since three mains and two snacks top out around
+ * 2,700. A second lunch-sized meal is a normal way to eat that much.
+ */
+export type MealShape = '3' | '3+1' | '3+2' | '4' | '5'
+
+export const MEAL_SHAPES: ReadonlyArray<{
+  value: MealShape
+  label: string
+  mains: number
+  snacks: number
+}> = [
+  { value: '3', label: '3 meals', mains: 3, snacks: 0 },
+  { value: '3+1', label: '3 meals + 1 snack', mains: 3, snacks: 1 },
+  { value: '3+2', label: '3 meals + 2 snacks', mains: 3, snacks: 2 },
+  { value: '4', label: '4 meals', mains: 4, snacks: 0 },
+  { value: '5', label: '5 meals', mains: 5, snacks: 0 },
+]
+
+export function shapeOf(value: MealShape | null | undefined) {
+  return MEAL_SHAPES.find((s) => s.value === value) ?? null
+}
+
+/**
+ * The most a liking can be worth, and why it is this small.
+ *
+ * A like is a reason to choose between days that are ALREADY acceptable. It is
+ * never a reason to feed somebody the wrong amount of food, so the bonus is
+ * only applied to days inside tolerance and is capped well below the
+ * OUT_OF_BAND penalty a missed target carries. A day that misses the client's
+ * calories cannot be promoted over one that hits them because it contains the
+ * chicken they mentioned -- and there is a check that fails if that stops
+ * being arithmetically impossible.
+ */
+export const LIKE_BONUS_PER_MEAL = 0.05
+export const MAX_LIKE_BONUS = 0.15
+
+/* The cap is what makes the guarantee, not the band gate below it. A day that
+   misses calories or protein carries OUT_OF_BAND on its distance, and the most
+   a client can earn for liking the food is MAX_LIKE_BONUS -- so as long as the
+   second is smaller than the first, no amount of liking can promote a day that
+   feeds somebody the wrong amount. The band gate is belt and braces: removing
+   it changes no outcome today, which is exactly why a check cannot prove it
+   does anything. The check pins the ARITHMETIC instead. */
+
+/** Terms a client wrote, split the same way dislikes are. */
+export function likedTerms(likes: string | undefined): string[] {
+  return (likes ?? '')
+    .toLowerCase()
+    .split(/[,;\n]/)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 3)
+}
+
+/**
+ * How many meals in a day the client said they like.
+ *
+ * Matched against the meal name AND what is in it, because "chicken" should
+ * find the chicken in a meal called something else. Dislikes deliberately
+ * still match the name only: widening a SOFT preference is safe, widening a
+ * filter that hides food could empty a client's pool without telling anyone.
+ */
+export function likedCount(meals: readonly Meal[], likes: string | undefined): number {
+  const terms = likedTerms(likes)
+  if (terms.length === 0) return 0
+  return meals.filter((m) => {
+    const haystack = (
+      m.name +
+      ' ' +
+      ingredientsFor(m.id)
+        .map((p) => p.food)
+        .join(' ')
+    ).toLowerCase()
+    return terms.some((t) => haystack.includes(t))
+  }).length
+}
 
 const SLOTS: MealSlot[] = ['breakfast', 'lunch', 'dinner']
 
@@ -194,7 +297,7 @@ const WEIGHTS = { calories: 1, protein: 1.5, carbs: 0.4, fats: 0.4 } as const
  * holding both inside the band beats any day that does not, and small enough
  * that when nothing fits the band the ranking still orders sensibly.
  */
-const OUT_OF_BAND = 1
+export const OUT_OF_BAND = 1
 
 export function distance(totals: MacroTargets, target: MacroTargets): number {
   let d = 0
@@ -224,7 +327,13 @@ export function distance(totals: MacroTargets, target: MacroTargets): number {
 export function buildDay(
   targets: MacroTargets,
   prefs: FoodPreferences,
-  opts: { variant?: number; maxPrep?: number; recordedBy?: 'coach' | null } = {}
+  opts: {
+    variant?: number
+    maxPrep?: number
+    recordedBy?: 'coach' | null
+    /** Null or absent keeps the original three-mains-plus-opportunistic-snacks day. */
+    shape?: MealShape | null
+  } = {}
 ): DayPlan | Refusal {
   const refusal = blockersFor(targets, prefs)
   if (refusal) return refusal
@@ -263,12 +372,19 @@ export function buildDay(
   }
   const choicesConsidered = SLOTS.reduce((n, s) => n + pool[s].length, 0) + pool.snack.length
 
+  const shape = shapeOf(opts.shape)
+  /* Null shape keeps the original behaviour exactly: up to MAX_SNACKS snacks,
+     each added only while it moves the day closer. Every caller that predates
+     this option is in that branch. */
+  const snackCap = shape ? shape.snacks : MAX_SNACKS
+  const extraMains = shape ? Math.max(0, shape.mains - 3) : 0
+
   /* Snacks close the gap, and only while they close it. A snack that takes
      the day further from target is not added just to fill a slot. */
   const fillSnacks = (mains: Meal[]): Meal[] => {
     const chosen = [...mains]
     const used = new Set(chosen.map((m) => m.id))
-    for (let i = 0; i < MAX_SNACKS; i++) {
+    for (let i = 0; i < snackCap; i++) {
       let best: { meal: Meal; d: number } | null = null
       const current = distance(totalsOf(chosen), targets)
       for (const s of pool.snack) {
@@ -283,15 +399,53 @@ export function buildDay(
     return chosen
   }
 
-  const ranked: Array<{ meals: Meal[]; d: number }> = []
+  /**
+   * Extra main meals, for a client who eats four or five times a day.
+   *
+   * Drawn from the lunch and dinner pools because those are the meal-sized
+   * ones. Unlike snacks these are added even when they overshoot: the client
+   * asked for five meals, and silently giving them three because the fourth
+   * made the arithmetic worse would be answering a different question. The
+   * overshoot then shows up honestly in the totals and the gap.
+   */
+  const fillExtras = (mains: Meal[]): Meal[] => {
+    const chosen = [...mains]
+    const used = new Set(chosen.map((m) => m.id))
+    const candidates = [...pool.lunch, ...pool.dinner]
+    for (let i = 0; i < extraMains; i++) {
+      let best: { meal: Meal; d: number } | null = null
+      for (const c of candidates) {
+        if (used.has(c.id)) continue
+        const d = distance(totalsOf([...chosen, c]), targets)
+        if (best === null || d < best.d) best = { meal: c, d }
+      }
+      if (!best) break
+      chosen.push(best.meal)
+      used.add(best.meal.id)
+    }
+    return chosen
+  }
+
+
+  const ranked: Array<{ meals: Meal[]; d: number; score: number }> = []
   for (const b of pool.breakfast) {
     for (const l of pool.lunch) {
       for (const dn of pool.dinner) {
-        const meals = fillSnacks([b, l, dn])
-        ranked.push({ meals, d: distance(totalsOf(meals), targets) })
+        const meals = fillSnacks(fillExtras([b, l, dn]))
+        const d = distance(totalsOf(meals), targets)
+        /* The like bonus applies ONLY to a day that already hits calories and
+           protein. OUT_OF_BAND adds a whole point to a day that misses either,
+           and MAX_LIKE_BONUS is 0.15, so a day the client would enjoy can
+           never outrank a day that feeds them the right amount. */
+        const acceptable = withinBand(totalsOf(meals), targets)
+        const bonus = acceptable
+          ? Math.min(MAX_LIKE_BONUS, LIKE_BONUS_PER_MEAL * likedCount(meals, prefs.likes))
+          : 0
+        ranked.push({ meals, d, score: d - bonus })
       }
     }
   }
+
 
   if (ranked.length === 0) {
     return {
@@ -314,7 +468,7 @@ export function buildDay(
      whatever the sort happened to do with equal scores. */
   ranked.sort(
     (x, y) =>
-      x.d - y.d ||
+      x.score - y.score ||
       x.meals
         .map((m) => m.id)
         .join()
@@ -322,6 +476,35 @@ export function buildDay(
   )
   const chosen = ranked[Math.min(Math.max(0, opts.variant ?? 0), ranked.length - 1)].meals
 
+  return finaliseDay(
+    chosen,
+    targets,
+    prefs,
+    caveats,
+    choicesConsidered,
+    pool.snack,
+    shape !== null && chosen.length >= shape.mains + shape.snacks
+  )
+}
+
+/**
+ * Turn a set of chosen meals into a day, with its totals, gap and verdict.
+ *
+ * Shared by buildDay and applySwaps on purpose: a swapped day has to be
+ * costed, judged and reported by exactly the same code as a generated one, or
+ * the two drift and a client's screen starts showing a verdict that depends on
+ * how the day was arrived at rather than what is in it.
+ */
+function finaliseDay(
+  chosen: Meal[],
+  targets: MacroTargets,
+  prefs: FoodPreferences,
+  caveats: Caveat[],
+  choicesConsidered: number,
+  snackPool: Meal[],
+  /** True when the client picked a shape and the day is already full to it. */
+  shapeCapped: boolean
+): DayPlan {
   const totals = totalsOf(chosen)
   const gap: MacroTargets = {
     calories: totals.calories - targets.calories,
@@ -332,19 +515,33 @@ export function buildDay(
   const within = (k: keyof MacroTargets) =>
     Math.abs(gap[k]) <= Math.max(1, targets[k]) * TOLERANCE
 
-  /* Did it stop because nothing left helps, or because it ran out of slots?
-     Only the first is the library's fault, and only the first is worth
-     telling a coach about. */
+  /* Why it stopped short, when it did. Three different answers, because they
+     call for three different things from the person reading them.
+
+     'nothing'  — it landed, or a portion will close it.
+     'shape'    — the day is short because of how many meals they asked for,
+                  and another meal would fix it. Saying "the library is at its
+                  wall" here would be false and would send somebody looking for
+                  a fix in the wrong place; the fix is one more meal.
+     'library'  — every remaining meal makes the day worse. No amount of
+                  shuffling or adding helps, and the answer is bigger portions
+                  or a word with the coach. */
   const used = new Set(chosen.map((m) => m.id))
-  const atTheWall = (() => {
-    if (within('calories')) return false
+  const aSnackWouldHelp = (() => {
     const current = distance(totals, targets)
-    for (const s of pool.snack) {
+    for (const s of snackPool) {
       if (used.has(s.id)) continue
-      if (distance(totalsOf([...chosen, s]), targets) < current) return false
+      if (distance(totalsOf([...chosen, s]), targets) < current) return true
     }
-    return true
+    return false
   })()
+  const limitedBy: DayPlan['limitedBy'] = within('calories')
+    ? 'nothing'
+    : aSnackWouldHelp
+      ? shapeCapped
+        ? 'shape'
+        : 'nothing'
+      : 'library'
 
   return {
     meals: chosen.map((meal) => ({
@@ -354,11 +551,90 @@ export function buildDay(
     })),
     totals,
     gap,
-    withinTolerance: within('calories') && within('protein'),
+    withinTolerance: withinBand(totals, targets),
     choicesConsidered,
-    limitedBy: atTheWall ? 'library' : 'nothing',
+    limitedBy,
     caveats,
   }
+}
+
+export type SwapError = 'bad_index' | 'not_offered' | 'unsafe'
+
+export interface SwapRefusal {
+  swapRefused: SwapError
+  message: string
+}
+
+export function isSwapRefusal(x: DayPlan | SwapRefusal): x is SwapRefusal {
+  return 'swapRefused' in x
+}
+
+/**
+ * Swap one meal for another and recost the whole day.
+ *
+ * WHAT A CALLER IS TRUSTED WITH. A meal id, and nothing else. Every swap is
+ * checked against the alternatives this day actually offered for that slot,
+ * and then checked AGAIN directly against the client's allergies and diet.
+ * The second check is redundant today, because swapsFor filters on both -- it
+ * is there because the day swapsFor returns is the thing most likely to change
+ * later, and a swap route is the one place in this feature where a caller
+ * names the food. If that ever stops being filtered, this still refuses.
+ *
+ * Swaps apply in order and each is judged against the day AS IT STANDS, so a
+ * second swap is offered the alternatives for whatever the first one put
+ * there, not for the meal that is no longer in the day.
+ *
+ * The day is then recosted from the library by finaliseDay. Nothing carries
+ * over from before the swap, so a stale total is not arithmetically possible.
+ */
+export function applySwaps(
+  targets: MacroTargets,
+  prefs: FoodPreferences,
+  day: DayPlan,
+  swaps: ReadonlyArray<{ index: number; mealId: string }>,
+  caveats: Caveat[] = day.caveats
+): DayPlan | SwapRefusal {
+  const chosen = day.meals.map((m) => m.meal)
+
+  for (const swap of swaps) {
+    if (
+      !Number.isInteger(swap.index) ||
+      swap.index < 0 ||
+      swap.index >= chosen.length
+    ) {
+      return { swapRefused: 'bad_index', message: 'That meal is not in this plan.' }
+    }
+    const current = chosen[swap.index]
+    const offered = swapsFor(current, prefs)
+    const replacement = MEALS.find((m) => m.id === swap.mealId)
+    if (!replacement || !offered.some((o) => o.id === replacement.id)) {
+      return {
+        swapRefused: 'not_offered',
+        message: 'That is not one of the alternatives for this meal.',
+      }
+    }
+    /* Belt and braces. See the note above. */
+    if (!isSafe(replacement, prefs.allergens) || !fitsPattern(replacement, prefs.eatingPattern)) {
+      return {
+        swapRefused: 'unsafe',
+        message: 'That meal does not match what you can eat.',
+      }
+    }
+    chosen[swap.index] = replacement
+  }
+
+  const snackPool = filterMeals(prefs, { slot: 'snack' })
+  /* A swap never changes how many meals there are, so whatever capped the
+     day before still caps it. */
+  return finaliseDay(
+    chosen,
+    targets,
+    prefs,
+    caveats,
+    day.choicesConsidered,
+    snackPool,
+    day.limitedBy === 'shape'
+  )
 }
 
 export interface ShoppingItem {
