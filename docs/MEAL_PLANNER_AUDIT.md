@@ -1,0 +1,315 @@
+# Meal Plan Generator — what exists, what's missing, what I'd build
+
+**Audit date:** 16 December 2026. Everything below was measured against the
+live database and the current code, not assumed.
+
+---
+
+## The short version
+
+**About two thirds of what you asked for already exists.** The macro engine is
+good. The meal data is good. The allergy and diet filtering is real. A working
+generator shipped yesterday — it just lives on *your* side of the app, not the
+client's.
+
+**The main job is not building a generator. It is giving clients the one that
+exists, and fixing three gaps underneath it.**
+
+And one number up front, because it changes the order of the work:
+
+> **Seven of your sixteen clients have never had their calories worked out.**
+> They are sitting on the blanks the database fills in: 2,000 calories,
+> 150 / 250 / 70. A meal planner built on top of that produces a confident,
+> photographed, personalised plan from a number nobody calculated.
+
+Your spec says to flag questionable macro architecture before building on it.
+**The architecture is sound — it was never run for those seven.**
+
+---
+
+## 1. What already exists
+
+### The macro calculator — keep, do not touch
+
+`lib/nutrition-goals.ts`. Mifflin-St Jeor for maintenance, then targets
+anchored to a **rate of change** (percent of bodyweight per week) rather than a
+percentage of maintenance — which is the right call, and the file explains why:
+a flat 20% cut gives a big person a small deficit and a small person a
+dangerous one.
+
+Every target passes through clamps that cannot be configured away:
+
+| Guard | What it does |
+|---|---|
+| Absolute floor | 1,200 / 1,500 kcal |
+| BMR floor | never below resting metabolic rate |
+| Max deficit | 25% |
+| Max surplus | 15%, minimum 150 kcal |
+| AMDR bands | flags macros outside accepted ranges |
+
+It also reports **which** clamp bound, so the client can be told the truth. This
+was rebuilt in September after an audit found the old version could prescribe
+941 calories a day to a small, older, sedentary woman.
+
+**This answers your Step 15 concern. There is no extreme-value risk in the
+engine.** The risk is coverage, not maths.
+
+### The meal data — keep and extend
+
+`lib/meal-library.ts` — **56 meals**, each with:
+
+- slot (breakfast / lunch / dinner / snack)
+- calories, protein, carbs, fat
+- prep time in minutes
+- what it contains (red meat, poultry, pork, fish, shellfish, dairy, eggs, honey)
+- which of nine allergens it carries
+
+`lib/meal-portions.ts` — **every meal has its ingredients in grams**: "270g Greek
+yoghurt, 110g mixed berries, 1 tbsp honey". A verifier adds them up against a
+reference table and fails if a meal drifts more than 12% from its stated
+numbers. That check is how the first draft of the portions file was corrected
+rather than shipped.
+
+### Diet and allergy filtering — already a hard constraint
+
+`fitsPattern` derives suitability from ingredient tags rather than hand-listing
+it per meal, which is the right way round — hand-listing means every new meal is
+a chance to forget the anchovies in a Caesar dressing. Vegan, vegetarian,
+pescatarian, halal and kosher are all implemented, kosher including the
+meat-with-dairy rule.
+
+`isSafe` excludes any meal carrying a declared allergen. `swapsFor` offers up to
+three alternatives at similar calorie and protein cost. Dislikes are a **soft**
+filter — hidden, not forbidden — which matches what you asked for in Step 6.
+
+### Food preferences — the vocabulary is already fixed
+
+Nine allergens (dairy, eggs, fish, shellfish, tree nuts, peanuts, wheat/gluten,
+soy, sesame) and six eating patterns. Fixed vocabularies on purpose, because
+they are matched against meal tags.
+
+### Food logging — better than I expected
+
+`lib/food-recognition.ts` is a real pipeline, not a guess:
+
+1. **Photo** → GPT-4o identifies the dish and its components → **USDA FoodData
+   Central lookup per component** → summed
+2. **Typed** → GPT-4o-mini parses into components → USDA per component
+3. **Barcode** → Open Food Facts
+
+And it records **where the numbers came from** — `usda`, `mixed`, `gpt` or `off`
+— with a badge shown to the client. A December migration explains what not
+recording that cost: reconciling 214 logged rows, model-composed dishes were
+**26.1% off** on average against their own macros, everything else 6.9%.
+
+**This is your "reliable structured nutrition data". It already works and both
+API keys are configured.**
+
+### The generator itself — shipped yesterday, coach-side
+
+`lib/meal-plan.ts` and `/luffy/meal-plan` already do:
+
+- assemble a day from structured meals against the client's own targets
+- rank **complete days**, so "give me another" means next best
+- hold calories and protein inside a tenth, or say it could not
+- refuse on placeholder targets and on unasked allergies
+- attach swaps to every meal, with a shopping list and copy-as-text
+
+76 checks, sixteen deliberate regressions caught.
+
+### Meal photos
+
+**44 of 56 meals have a photo**, uploaded to a `meal-images` bucket, replaceable
+from `/luffy/meals` with no deploy.
+
+### Where it would live
+
+`/studio/nutrition` already has tabs: **Today · Meal ideas · Portions · Eating
+out · AJM recommends**. "My plan" becomes a sixth tab. **No new navigation.**
+
+---
+
+## 2. What is genuinely missing
+
+| Missing | Size |
+|---|---|
+| Client-facing planner screen | the bulk of the work |
+| How many meals a day (3 / 3+1 / 3+2 / 4 / 5) | small |
+| Foods they **like** (only dislikes exist today) | small |
+| Saving a plan — there is no table for it | small |
+| "Log this meal" / "Log today's plan" | medium |
+| Changing a serving size and recalculating | **blocked, see risk 2** |
+| Swapping one **ingredient** rather than a meal | **blocked, see risk 2** |
+| "Your targets changed — update your plan?" | small |
+| Learning from repeated swaps and favourites | medium |
+
+---
+
+## 3. The risks, in the order they matter
+
+### Risk 1 — seven clients have no real targets
+
+Measured: 7 of 16 carry all four database defaults exactly. The planner
+currently refuses for them and says why. **Do not remove that refusal to make
+the feature look finished.** Those seven need twenty minutes in the calculator
+each.
+
+### Risk 2 — there is no ingredient nutrition table the app can read
+
+This is the one that blocks two of your requirements. The per-100g values for
+89 foods exist — **inside `tools/verify-meal-portions.ts`**, a test file. The
+app itself only knows "270g Greek yoghurt", not what 100g of Greek yoghurt
+contains.
+
+So today the app **cannot** recalculate a meal when you change 270g to 200g, and
+cannot swap one ingredient for another.
+
+**Safest fix, and it is small:** move that table to `lib/food-table.ts` and have
+the verifier import it from there. Same data, same check still guarding it, now
+readable at runtime. Nothing is invented.
+
+### Risk 3 — there is no fibre, sodium or sugar. Anywhere.
+
+Your Step 4 asks to preserve them "where available". They are not available —
+not in the meal library, not in the reference table. The USDA pipeline could
+supply them per ingredient, but nothing stores them today.
+
+**Recommendation: show them as unknown rather than zero.** A sodium figure of 0
+on a halloumi dish is a lie; a blank is the truth.
+
+### Risk 4 — vegan coverage is thin
+
+Measured meals available per diet:
+
+| Diet | Breakfast | Lunch | Dinner | Snack | Total |
+|---|---|---|---|---|---|
+| No restriction | 12 | 12 | 18 | 14 | **56** |
+| Halal | 12 | 12 | 17 | 14 | 55 |
+| Kosher | 12 | 10 | 17 | 13 | 52 |
+| Pescatarian | 11 | 8 | 12 | 11 | 42 |
+| Vegetarian | 10 | 6 | 9 | 11 | 36 |
+| **Vegan** | **4** | 5 | 7 | 5 | **21** |
+
+And vegan with one common allergy on top: **vegan + no soy leaves 3 breakfasts.**
+
+Four vegan breakfasts cannot support "five meals a day, generate another,
+generate another" without repeating. The spec is right that vegan plans must be
+built from tofu, tempeh, seitan, lentils, beans, chickpeas, edamame and plant
+protein rather than by deleting meat — the library does that correctly, there is
+just **not enough of it**. Needs roughly 8–10 more vegan meals, weighted to
+breakfast.
+
+### Risk 5 — twelve meals have no photo
+
+44 of 56. A planner that shows a photo per row will show twelve blanks.
+Fixable without a deploy from the screen that already exists.
+
+### Risk 6 — the library tops out around 2,700 calories
+
+Already measured. A client on 3,200 cannot be fed from it without portion
+scaling, which needs risk 2 fixed first.
+
+### Risk 7 — two sources of nutrition truth
+
+Logging resolves food through USDA. The meal library carries hand-entered
+macros checked against a reference table. Both are defensible; **they must not
+disagree about the same meal.** When a planned meal is logged it should write
+the meal's own ingredient rows, not re-estimate them — with its own provenance
+value so a planned meal is distinguishable from a photographed one.
+
+### A note on "High protein" as a diet type
+
+You listed it alongside vegetarian and vegan. Protein is already a number from
+the calculator, and the generator already weights it heaviest of the four
+macros. Making it a diet type would let a client set a protein goal that
+contradicts their own target. **Recommend leaving it out** — it is already how
+the engine behaves.
+
+---
+
+## 4. Proposed shape
+
+### Where the client goes
+
+```
+Nutrition  ▸  Today · Meal ideas · My plan · Portions · Eating out · AJM recommends
+                                   └── new tab, permanent home
+```
+
+Plus a **"Build my meal plan"** button on the macro results screen, so the
+first-time path runs calculate → results → build without hunting for it.
+Returning later never requires recalculating.
+
+### The one screen
+
+```
+YOUR DAILY TARGET          2,200 cal · 190p · 220c · 62f
+
+[ Build my meal plan ]
+
+── once built ───────────────────────────────────────────
+TODAY'S PLAN                              [ Another ] [ Save ]
+
+ [photo]  BREAKFAST   Overnight oats with whey and chia
+          419 cal · 36p · 46c · 10f                  [ Swap ]
+
+ [photo]  LUNCH       Chicken, rice and broccoli
+          531 cal · 49p · 58c · 11f                  [ Swap ]
+
+ [photo]  DINNER      Salmon, potatoes and greens
+          ...                                        [ Swap ]
+
+ [photo]  SNACK       Apple with peanut butter
+          ...                                        [ Swap ]
+
+DAILY TOTAL
+ calories  ████████████████████▏  2,185 / 2,200
+ protein   ███████████████████▉     188 / 190
+ carbs     ████████████████████     218 / 220
+ fat        ███████████████████▉      61 / 62
+
+[ Log today's plan ]
+```
+
+Tapping a meal opens ingredients, amounts, its own macros, and prep notes.
+
+### Preferences — four questions, not a questionnaire
+
+1. **How you eat** — already stored, pre-filled, not asked again
+2. **Allergies** — already stored, pre-filled, not asked again
+3. **How many meals a day** — 3 / 3+1 / 3+2 / 4 / 5
+4. **Foods you love, foods you'd rather not** — searchable against the library
+
+Quick / meal-prep / budget: prep time exists, so **"quick meals" is free**.
+Budget and meal-prep-friendly are not in the data and would have to be invented
+— leave them out until the meals are tagged.
+
+---
+
+## 5. Suggested phases
+
+| Phase | What | Why this order |
+|---|---|---|
+| **1** | Move the food table into `lib/`, add optional fibre/sodium/sugar as nullable | Unblocks servings and ingredient swaps; nothing user-visible |
+| **2** | `meal_plans` table + save / load / regenerate | The planner needs somewhere to live |
+| **3** | The client screen, as a Nutrition tab, with photos and progress bars | The thing they asked for |
+| **4** | Meal count, likes, swap-a-meal | Personalisation |
+| **5** | Log this meal / log today's plan, sharing one source of truth | Closes the loop with tracking |
+| **6** | "Targets changed — update your plan?" | Needs save to exist first |
+| **7** | Serving adjustment + ingredient swap | Needs phase 1 |
+| **8** | Learning from swaps and favourites | Last, and only from explicit actions |
+
+Alongside, not in order: **more vegan meals**, **twelve missing photos**, and
+**seven clients' calories worked out**. Those three are content and coaching
+work, not code, and phases 3 onward look much worse without them.
+
+---
+
+## 6. What I will not do
+
+- Let a model be the source of truth for a calorie or a macro. Totals are
+  summed from ingredient records, always.
+- Show a number the data does not support — no zeroes standing in for unknowns,
+  no precision the reference table cannot carry.
+- Override an allergy or a hard dietary exclusion to hit a macro target.
+- Call the feature finished because the screen renders.
