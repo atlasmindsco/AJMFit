@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { isTrainer, roleOf } from '@/lib/api-auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { recordTargetChange } from '@/lib/nutrition-history'
 
@@ -14,8 +15,8 @@ async function checkIsTrainer(): Promise<boolean> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  const role = (user?.app_metadata as { role?: string } | undefined)?.role
-  return role === 'trainer'
+  const role = roleOf(user)
+  return isTrainer(user, role)
 }
 
 export async function POST(request: Request) {

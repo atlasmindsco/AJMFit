@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { isTrainer, roleOf } from '@/lib/api-auth'
 import { createMeeting, deleteMeeting } from '@/lib/zoom'
 
 async function requireTrainer() {
@@ -7,8 +8,8 @@ async function requireTrainer() {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  const role = (user?.app_metadata as { role?: string } | undefined)?.role
-  return Boolean(user) && role === 'trainer'
+  const role = roleOf(user)
+  return isTrainer(user, role)
 }
 
 /**

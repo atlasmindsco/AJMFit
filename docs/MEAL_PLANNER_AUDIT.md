@@ -534,3 +534,74 @@ Switched to `text-brand-blueink`. **110 verifiers green in both timezones.**
 
 The panel has not been seen on screen by anyone. Its numbers are confirmed
 against production by direct query; the rendering is not.
+
+---
+
+## One guard for eighteen routes — 18 December 2026
+
+Hardening the pattern the readiness regression exposed. Eighteen routes asked
+"is this caller the trainer?" in **six different spellings**:
+
+| Spelling | Routes |
+|---|---|
+| `!user \|\| role !== 'trainer'` | 12 |
+| `role !== 'trainer'` *(no user check)* | exercises/videos, twice |
+| `role === 'trainer' ? user : null` | nutrition-adjustment |
+| `Boolean(user) && role === 'trainer'` | zoom/meeting |
+| `return role === 'trainer'` *(no user check)* | nutrition/override |
+| `const isTrainer = role === 'trainer'` | chat *(a capability flag, not a gate)* |
+
+**All six were correct.** That is precisely why nothing had ever caught them —
+and why one of them could be silently broken. Now all eighteen call
+`isTrainer(user, role)` from `lib/api-auth.ts`, which has no framework imports
+so a verifier can try every case without Next, Supabase or a request.
+
+Two routes were **strengthened**: `exercises/videos` and `nutrition/override`
+had no signed-in check at all, safe only because a missing user implies a
+missing role. They now say so. Nothing else changed — every route keeps its
+access, its status code and its response shape. The whole diff across 18 files
+is guard lines and imports.
+
+`chat` keeps its local flag name, now sourced from the shared reader, so if the
+role claim ever moves the whole app moves with it.
+
+### Twenty regressions, two passed — both my own check's fault
+
+**The service-key ordering check approved a route that took the key before
+guarding.** I had made it derive wrapper function names from the file rather
+than guessing them — right idea — with a pattern that also matched
+`export async function POST`. POST's own body calls the guard, so POST joined
+the list of guard names, `indexOf('POST(')` found the handler's own signature at
+position 22, and a route guarding at 231 after taking the key at 63 was reported
+as correctly ordered. **Deriving the indirections is right; deriving them with a
+pattern that also matches the thing being checked is how a check comes to
+approve exactly what it was written to catch.**
+
+**The 403 check counted files instead of gates.** It asserted at least thirteen
+routes contained a 403, so turning one route's refusal into `{ ok: true }`
+passed — there were more than thirteen others. A floor on a count cannot notice
+*which* one went missing. It now finds every gate and checks each one refuses.
+
+Both rewritten and re-broken five ways; all five caught.
+
+### Two mistakes of my own during the sweep
+
+A `git checkout` to undo a mutation **reverted a route to the old inline guard**,
+because my hardening was not yet committed. Caught by the suite, repaired. And
+one mutation's anchor matched twice, so nothing was applied and the "pass" meant
+nothing — redone with a unique anchor.
+
+### Four stale checks elsewhere
+
+`verify-checkout-tracking`, `verify-cron-health` and `verify-meal-plan` (twice)
+all grepped for `role !== 'trainer'` — **the exact mistake this work exists to
+stop.** All four now assert the route calls the shared guard, with the behaviour
+proved by calling it in `verify-api-auth.ts`.
+
+**111 verifiers green in both timezones. Typecheck clean.**
+
+### Not verified
+
+No endpoint was called. The guard is proved by direct invocation across twelve
+cases and by a sweep of the route files; it has not been exercised over HTTP
+with a real non-trainer session.

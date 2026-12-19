@@ -127,7 +127,15 @@ for (const [label, runs] of [
   ok(/if \(!res\.ok\)[\s\S]{0,80}throw/.test(fn), 'a non-OK response throws rather than returning an empty list')
 
   const route = readFileSync(new URL('../app/api/admin/cron-runs/route.ts', import.meta.url), 'utf8')
-  ok(route.includes("role !== 'trainer'") && route.includes('403'), 'the route is gated to trainers')
+  /* The shared guard, not its text. This read /role !== 'trainer'/ -- the
+     mistake tools/verify-api-auth.ts now exists to stop, since that literal
+     survives the one-character change that opens the route to every signed-in
+     client. The guard's behaviour is proved by calling it there; what matters
+     here is that this route is one of the callers. */
+  ok(
+    /if \(!isTrainer\(user, role\)\)/.test(route) && route.includes('403'),
+    'the route is gated to trainers by the shared guard',
+  )
   ok(route.includes('createAdminClient'), 'and reads with the service key, which RLS lets through')
   ok(route.includes('status: 500'), 'a failed read answers 500, never an empty list')
 }

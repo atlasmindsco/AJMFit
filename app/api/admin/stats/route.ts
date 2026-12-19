@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { isTrainer, roleOf } from '@/lib/api-auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { stripe } from '@/lib/stripe/server'
 
@@ -11,8 +12,8 @@ export async function GET() {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  const role = (user?.app_metadata as { role?: string } | undefined)?.role
-  if (!user || role !== 'trainer') {
+  const role = roleOf(user)
+  if (!isTrainer(user, role)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 

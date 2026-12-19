@@ -10,10 +10,10 @@
  * the logic is right in isolation, it is that it matches blockersFor across
  * every combination, by construction and by behaviour.
  */
+import { isTrainer } from '@/lib/api-auth'
 import {
   countReadiness,
   readinessOf,
-  mayReadAllClients,
   whatToAsk,
   type ReadinessRow,
 } from '@/lib/meal-plan-readiness'
@@ -171,14 +171,14 @@ console.log('\nWHO MAY ASK\n')
    passed while the guard was broken: a regression changing || to && left that
    exact text in place and opened the endpoint to any signed-in client. The
    guard is a function now so all four cases can actually be tried. */
-ok(!mayReadAllClients(null, 'trainer'), 'nobody signed in is refused, whatever the role says')
-ok(!mayReadAllClients(undefined, 'trainer'), 'and so is a missing user')
-ok(!mayReadAllClients({ id: 'u1' }, 'client'), 'A SIGNED-IN CLIENT IS REFUSED')
-ok(!mayReadAllClients({ id: 'u1' }, undefined), 'and so is a signed-in user with no role at all')
-ok(!mayReadAllClients({ id: 'u1' }, 'Trainer'), 'the role is matched exactly, not loosely')
-ok(mayReadAllClients({ id: 'u1' }, 'trainer'), 'a signed-in trainer may read it')
+ok(!isTrainer(null, 'trainer'), 'nobody signed in is refused, whatever the role says')
+ok(!isTrainer(undefined, 'trainer'), 'and so is a missing user')
+ok(!isTrainer({ id: 'u1' }, 'client'), 'A SIGNED-IN CLIENT IS REFUSED')
+ok(!isTrainer({ id: 'u1' }, undefined), 'and so is a signed-in user with no role at all')
+ok(!isTrainer({ id: 'u1' }, 'Trainer'), 'the role is matched exactly, not loosely')
+ok(isTrainer({ id: 'u1' }, 'trainer'), 'a signed-in trainer may read it')
 ok(
-  /if \(!mayReadAllClients\(user, role\)\)/.test(route) && /status: 403/.test(route),
+  /if \(!isTrainer\(user, role\)\)/.test(route) && /status: 403/.test(route),
   'and the route refuses on exactly that answer',
 )
 ok(

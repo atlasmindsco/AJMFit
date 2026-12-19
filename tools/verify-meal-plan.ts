@@ -431,7 +431,12 @@ ok(
 console.log('\nTHE WIRING (a route and a screen cannot be called from here)\n')
 
 const route = read('app/api/admin/meal-plan/route.ts')
-ok(/role !== 'trainer'/.test(route), 'the route is trainer-only')
+/* The shared guard, not its text. This read /role !== 'trainer'/ -- the
+   mistake tools/verify-api-auth.ts now exists to stop, since that literal
+   survives the one-character change that opens the route to every signed-in
+   client. The guard's behaviour is proved by calling it there; what matters
+   here is that this route is one of the callers. */
+ok(/if \(!isTrainer\(user, role\)\)/.test(route), 'the route is gated by the shared guard')
 ok(/status: 403/.test(route), 'and says forbidden rather than returning a day')
 ok(
   /refusal: built/.test(route) && !/refusal[\s\S]{0,80}status: 4/.test(route),
@@ -461,7 +466,10 @@ ok(
 )
 
 const prefsRoute = read('app/api/admin/food-preferences/route.ts')
-ok(/role !== 'trainer'/.test(prefsRoute), 'recording a client\u2019s answer is trainer-only')
+ok(
+  /if \(!isTrainer\(user, role\)\)/.test(prefsRoute),
+  'recording a client\u2019s answer is gated by the shared guard',
+)
 ok(/input\.asked !== true/.test(prefsRoute), 'and refuses unless he confirms he actually asked')
 ok(
   /EATING_PATTERNS\.map/.test(prefsRoute) && /patterns\.includes/.test(prefsRoute),

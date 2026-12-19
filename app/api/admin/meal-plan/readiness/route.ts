@@ -1,12 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { isTrainer, roleOf } from '@/lib/api-auth'
 import { createAdminClient } from '@/lib/supabase/admin'
-import {
-  countReadiness,
-  mayReadAllClients,
-  readinessOf,
-  type ReadinessRow,
-} from '@/lib/meal-plan-readiness'
+import { countReadiness, readinessOf, type ReadinessRow } from '@/lib/meal-plan-readiness'
 import type { FoodPreferences } from '@/lib/food-preferences'
 import type { MacroTargets } from '@/lib/nutrition'
 
@@ -35,11 +31,11 @@ export async function GET() {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  const role = (user?.app_metadata as { role?: string } | undefined)?.role
+  const role = roleOf(user)
   /* A function rather than a line, because a line here was changed from || to
      && by a regression and the whole suite still passed -- that one character
      lets any signed-in client read every client's readiness. */
-  if (!mayReadAllClients(user, role)) {
+  if (!isTrainer(user, role)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { isTrainer, roleOf } from '@/lib/api-auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { applyAdjustment } from '@/lib/nutrition-evaluate'
 import { calorieFloorFor, calculateBMR, deriveMacros, type FitnessGoal, type Sex } from '@/lib/nutrition-goals'
@@ -23,8 +24,8 @@ async function requireTrainer() {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  const role = (user?.app_metadata as { role?: string } | undefined)?.role
-  return role === 'trainer' ? user : null
+  const role = roleOf(user)
+  return isTrainer(user, role) ? user : null
 }
 
 /**

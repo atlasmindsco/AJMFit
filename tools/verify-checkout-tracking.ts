@@ -269,7 +269,12 @@ ok(
 ok(/default 'open'/.test(migration), "with 'open' as the default, not a guess at abandonment")
 
 const route = read('app/api/admin/checkout-funnel/route.ts')
-ok(/role !== 'trainer'/.test(route), 'the funnel route is trainer-only')
+/* The shared guard, not its text. This read /role !== 'trainer'/ -- the
+   mistake tools/verify-api-auth.ts now exists to stop, since that literal
+   survives the one-character change that opens the route to every signed-in
+   client. The guard's behaviour is proved by calling it there; what matters
+   here is that this route is one of the callers. */
+ok(/if \(!isTrainer\(user, role\)\)/.test(route), 'the funnel route is gated by the shared guard')
 ok(/status: 403/.test(route), 'and refuses everybody else')
 ok(
   !/user_agent|referer/.test(route.split('return NextResponse.json({ days')[0].split('.select(')[1] ?? ''),

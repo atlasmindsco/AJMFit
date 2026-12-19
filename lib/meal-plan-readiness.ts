@@ -96,29 +96,3 @@ export function whatToAsk(r: Readiness): string[] {
   if (r.needsAllergies) steps.push('Ask what they cannot eat')
   return steps
 }
-
-/**
- * May this caller read every client's readiness at once?
- *
- * WHY THIS IS A FUNCTION AND NOT A LINE IN THE ROUTE. It was a line in the
- * route, matching the pattern every other admin route uses, and a regression
- * that changed `!user || role !== 'trainer'` to `!user && role !== 'trainer'`
- * passed the whole suite. That one character opens the endpoint to any
- * signed-in client: a logged-in non-trainer satisfies `!user === false`, so the
- * guard stops rejecting them and the service-key read runs. The check that
- * missed it was looking for the text `role !== 'trainer'`, which was still
- * right there in the file.
- *
- * A string match cannot tell a working guard from a broken one. A function can
- * be called with all four cases, so it is one.
- *
- * The other admin routes still use the inline form. They are not touched here,
- * and the same substitution would be just as silent in any of them.
- */
-export function mayReadAllClients(
-  user: { id?: string } | null | undefined,
-  role: string | undefined,
-): boolean {
-  if (!user) return false
-  return role === 'trainer'
-}

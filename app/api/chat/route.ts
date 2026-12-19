@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import OpenAI from 'openai'
 import { createClient } from '@/lib/supabase/server'
+import { isTrainerCaller } from '@/lib/api-auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { buildContext } from '@/lib/chea'
 import { clientAppMapPrompt } from '@/lib/app-map'
@@ -61,8 +62,7 @@ export async function POST(req: NextRequest) {
     }
 
     // The session decides this, not the caller.
-    const role = (user.app_metadata as { role?: string } | undefined)?.role
-    const isTrainer = role === 'trainer'
+    const isTrainer = isTrainerCaller(user)
 
     const { messages } = await req.json()
 
