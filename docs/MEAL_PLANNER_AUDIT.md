@@ -454,3 +454,83 @@ clients**, because the question has genuinely not been asked. Of those 14, seven
 need only the allergy question answered; the other seven also have placeholder
 calorie targets. **Nobody's allergies have been recorded by the coach either —
 `food_prefs_recorded_by` is null on every active client.**
+
+---
+
+## Who is blocked, in one place — 18 December 2026
+
+The per-client refusal has been right since it shipped and was **useless as a
+worklist**. Finding out a client is blocked meant picking that client; finding
+all fourteen meant fourteen clicks and remembering which. Now the coach's meal
+plan screen opens with the whole picture.
+
+**What it says against live data today:**
+
+> 2 of 16 can have a plan built right now. **7 are one question away.**
+
+| Group | Count |
+|---|---|
+| One question away (allergies only) | **7** |
+| Needs numbers *and* the question | 7 |
+| Needs numbers only | 0 |
+| Ready | 2 |
+
+Each blocked client is a name you can click to open them, with what to ask
+underneath. The ones a single conversation fixes are sorted to the top, because
+sorting by name would bury the only group clearable today. The client dropdown
+is marked from the same data, so the two can never disagree.
+
+### It cannot drift from what Build actually does
+
+The worklist answers both questions with **the refusal's own predicates** —
+`onPlaceholderTargets` and `allergiesNeverAsked` — rather than its own copies. A
+second definition of "ready" that agreed today and diverged in March would be
+worse than no list: he would clear it and still be refused. Checked both ways:
+by construction (it holds no numbers of its own) and behaviourally (across all
+four input combinations, "not ready" matches "would refuse").
+
+It differs from the single refusal in one deliberate way: **it reports both
+problems, not the first.** `blockersFor` names placeholder targets and stops,
+which is right for one sentence on one client's screen and wrong for a worklist
+— fix the targets of someone who has both and they are still blocked.
+
+### The endpoint carries almost nothing
+
+An id and two booleans per client. **No names, no emails, no allergens, no
+targets, no notes.** The page already has names from the client list it loads
+anyway and joins them locally. This repository was public with nine client names
+and six real email addresses readable in it until 10 December; a new endpoint
+carrying the least it can is the habit worth keeping, and here it costs nothing.
+
+### Twenty-one regressions, two passed
+
+**One was an authentication hole.** Changing `!user || role !== 'trainer'` to
+`&&` passed the entire suite. That single character opens the endpoint to **any
+signed-in client** — a logged-in non-trainer satisfies `!user === false`, so the
+guard stops rejecting them and the service-key read runs. The check that missed
+it was looking for the text `role !== 'trainer'`, which was still sitting right
+there in the file.
+
+**A string match cannot tell a working guard from a broken one.** The guard is
+now a function, `mayReadAllClients`, called with all six cases: nobody signed
+in, missing user, signed-in client, signed-in with no role, a near-miss role
+spelling, and a real trainer. Re-broken six ways afterwards and all six caught.
+*The other admin routes still use the inline form — the same substitution would
+be just as silent in any of them.*
+
+The second was the order-of-operations check, which failed on first run because
+`indexOf('createAdminClient')` found the **import** at the top of the file
+rather than the call in the handler. Scoped to the handler. That is the fifth
+time in this work a check has been pointed at the wrong region of a file, and
+the first time one caught itself rather than needing a regression to expose it.
+
+### A pre-existing verifier caught me too
+
+`text-brand-blue` on a dark surface fails AA contrast, and I used it twice in
+the new panel. `verify-contrast.ts` flagged both lines by file and number.
+Switched to `text-brand-blueink`. **110 verifiers green in both timezones.**
+
+### Still not verified
+
+The panel has not been seen on screen by anyone. Its numbers are confirmed
+against production by direct query; the rendering is not.

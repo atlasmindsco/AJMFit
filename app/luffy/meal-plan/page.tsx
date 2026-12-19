@@ -4,10 +4,13 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   fetchClients,
   fetchMealPlan,
+  fetchMealPlanReadiness,
   saveClientFoodPreferences,
   type ClientRow,
+  type MealPlanReadinessResponse,
   type MealPlanResponse,
 } from '@/lib/admin'
+import { whatToAsk } from '@/lib/meal-plan-readiness'
 import { ALLERGENS, EATING_PATTERNS, type Allergen, type EatingPattern } from '@/lib/food-preferences'
 
 /**
@@ -40,6 +43,10 @@ export default function MealPlanPage() {
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
 
+  /* Who is blocked, across everybody, loaded once. Without this the only way
+     to find the fourteen is to pick fourteen clients one at a time. */
+  const [readiness, setReadiness] = useState<MealPlanReadinessResponse | null>(null)
+
   /* The answer he takes down on a call. Starts empty rather than pre-ticked:
      a form that opens with "no allergies" already selected is a form that
      records "no allergies" for a client nobody asked properly. */
@@ -54,6 +61,14 @@ export default function MealPlanPage() {
       try {
         const rows = await fetchClients()
         setClients(rows.filter((c) => c.status === 'active'))
+        /* Separately, because a failure here must not cost him the screen.
+           The worklist is the new thing; building one client's day is the
+           thing that already worked, and it keeps working without this. */
+        try {
+          setReadiness(await fetchMealPlanReadiness())
+        } catch {
+          setReadiness(null)
+        }
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Could not load clients.')
       } finally {
@@ -104,6 +119,26 @@ export default function MealPlanPage() {
 
   const gapLabel = (n: number) => (n > 0 ? `+${Math.round(n)}` : `${Math.round(n)}`)
 
+  /* Names live here, ids come from the server. Joined on the page so the
+     endpoint never carries a name or an email address. A row whose client is
+     not in the active list is dropped rather than shown as a blank. */
+  const nameOf = (id: string) => clients.find((c) => c.id === id)?.name ?? ''
+  const blockedRows = (readiness?.rows ?? [])
+    .filter((r) => !r.ready && nameOf(r.id) !== '')
+    .sort((a, b) => {
+      /* The ones a single conversation fixes, first. Sorting these by name
+         would bury the only group he can clear today. */
+      const rank = (x: typeof a) => (x.needsAllergies && !x.needsTargets ? 0 : x.needsAllergies ? 1 : 2)
+      return rank(a) - rank(b) || nameOf(a.id).localeCompare(nameOf(b.id))
+    })
+
+  const pickClient = (id: string) => {
+    setUserId(id)
+    setVariant(0)
+    setResult(null)
+    void build(id, 0)
+  }
+
   return (
     <div className="max-w-3xl mx-auto">
       <header className="mb-5">
@@ -113,6 +148,69 @@ export default function MealPlanPage() {
           it is a starting point they can move around — not a week they have to obey.
         </p>
       </header>
+
+      {/* WHO IS BLOCKED, all at once. The per-client refusal was right and
+          unusable as a worklist: finding everybody who needs asking meant
+          picking each client in turn and remembering. Shown above the picker
+          because it is what he should read first. */}
+      {readiness && blockedRows.length > 0 && (
+        <div className="mb-5 p-4 rounded-card bg-state-warning/[0.08] border border-state-warning/30">
+          <p className="font-display font-bold text-state-warning text-label uppercase tracking-wide mb-1">
+            Waiting on an answer
+          </p>
+          <p className="text-ink-2 text-label font-body leading-relaxed mb-3">
+            {readiness.counts.ready} of {readiness.counts.total} can have a plan built right now.
+            {readiness.counts.onlyAllergies > 0 && (
+              <>
+                {' '}
+                <span className="text-white font-semibold">
+                  {readiness.counts.onlyAllergies}
+                  {readiness.counts.onlyAllergies === 1 ? ' is' : ' are'} one question away
+                </span>
+                .
+              </>
+            )}
+          </p>
+
+          <ul className="space-y-2">
+            {blockedRows.map((r) => (
+              <li key={r.id} className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => pickClient(r.id)}
+                    className="text-white text-body font-body font-semibold underline underline-offset-2 hover:text-brand-blueink text-left"
+                  >
+                    {nameOf(r.id)}
+                  </button>
+                  <p className="text-ink-3 text-caption font-body leading-relaxed">
+                    {whatToAsk(r).join(' · ')}
+                  </p>
+                </div>
+                {r.needsAllergies && !r.needsTargets && (
+                  <span className="shrink-0 px-2 py-0.5 rounded-control bg-brand-blue/15 text-brand-blueink text-caption font-body">
+                    one question
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+
+          <p className="text-ink-3 text-caption font-body leading-relaxed mt-3">
+            Pick a name to open them. Nothing here is a guess: an empty allergy list means
+            nobody asked, not that there is nothing to avoid.
+          </p>
+        </div>
+      )}
+
+      {readiness && blockedRows.length === 0 && (
+        <div className="mb-5 p-4 rounded-card bg-state-success/[0.08] border border-state-success/30">
+          <p className="text-white text-body font-body">
+            All {readiness.counts.total} active clients have their numbers and have been asked
+            what they cannot eat.
+          </p>
+        </div>
+      )}
 
       <div className="mb-5 p-4 rounded-card bg-surface-raised border border-white/[0.10]">
         <label htmlFor="client" className="block font-display font-bold text-white text-label uppercase tracking-wide mb-2">
@@ -131,11 +229,17 @@ export default function MealPlanPage() {
           className="w-full p-2.5 rounded-control bg-white/[0.06] border border-white/[0.12] text-white text-body font-body"
         >
           <option value="">{loading ? 'Loading…' : 'Choose a client'}</option>
-          {clients.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
+          {clients.map((c) => {
+            /* Marked from the same source as the list above, so the two can
+               never disagree about who is blocked. */
+            const r = readiness?.rows.find((x) => x.id === c.id)
+            return (
+              <option key={c.id} value={c.id}>
+                {c.name}
+                {r && !r.ready ? ' — needs asking' : ''}
+              </option>
+            )
+          })}
         </select>
       </div>
 

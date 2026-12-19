@@ -6,6 +6,7 @@ import type { CheckoutAttemptRow } from '@/lib/checkout-funnel'
 import type { DayPlan, Refusal, ShoppingItem } from '@/lib/meal-plan'
 import type { Allergen, EatingPattern } from '@/lib/food-preferences'
 import type { MacroTargets } from '@/lib/nutrition'
+import type { ReadinessCounts, ReadinessRow } from '@/lib/meal-plan-readiness'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any
@@ -542,6 +543,28 @@ export interface MealPlanResponse {
  * client on placeholder targets the refusal IS the answer -- see
  * lib/meal-plan.ts. Only a genuine failure throws.
  */
+/**
+ * Who can have a plan built, across every active client at once.
+ *
+ * Returns ids and booleans, nothing else. The names come from fetchClients,
+ * which this portal already loads, and are joined on the page -- so a client's
+ * targets and allergens are read on the server, answered there, and never
+ * travel to the browser.
+ */
+export interface MealPlanReadinessResponse {
+  rows: ReadinessRow[]
+  counts: ReadinessCounts
+}
+
+export async function fetchMealPlanReadiness(): Promise<MealPlanReadinessResponse> {
+  const res = await fetch('/api/admin/meal-plan/readiness')
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string }
+    throw new Error(body.error ?? `meal-plan readiness: ${res.status}`)
+  }
+  return (await res.json()) as MealPlanReadinessResponse
+}
+
 export async function fetchMealPlan(userId: string, variant = 0): Promise<MealPlanResponse> {
   const res = await fetch(`/api/admin/meal-plan?userId=${encodeURIComponent(userId)}&variant=${variant}`)
   if (!res.ok) {
