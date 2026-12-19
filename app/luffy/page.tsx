@@ -3,6 +3,14 @@
 import type { Tier } from '@/lib/stripe/catalog'
 import { motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
+import {
+  blockRank,
+  countBlocks,
+  needsAttention,
+  statusesFrom,
+  whatToDo,
+  type BlockStatus,
+} from '@/lib/block-status'
 import { fetchActiveBlocks, fetchEverAssigned, type Assignment } from '@/lib/programs'
 import { fetchPainSwaps } from '@/lib/workout'
 import { blockProgress } from '@/lib/blocks'
@@ -45,6 +53,17 @@ export default function AdminDashboard() {
   // swap feature shipped; never once shown to anyone until now.
   const [painSwaps, setPainSwaps] = useState<Array<{ user_id: string; original_exercise_name: string; created_at: string }>>([])
   const [stalls, setStalls] = useState<Map<string, StalledLift[]>>(new Map())
+  /* Derived on the screen from the blocks and clients already loaded, so this
+     adds no database read -- see lib/block-status.ts for why that mattered. */
+  const [blockStatus, setBlockStatus] = useState<Map<string, BlockStatus>>(new Map())
+
+  /* Worst first -- silence outranks paperwork -- and only the ones that want
+     doing. A list that opens with five healthy blocks is a list he scrolls
+     past. */
+  const blockAttention = Array.from(blockStatus.entries())
+    .filter(([, st]) => needsAttention(st))
+    .sort((x, y) => blockRank(x[1].verdict) - blockRank(y[1].verdict))
+  const blockCounts = countBlocks(Array.from(blockStatus.values()))
   const [proposals, setProposals] = useState<Map<string, { created_at: string }>>(new Map())
   const [wins, setWins] = useState<RecentWin[]>([])
   /** Whether the daily jobs are still running. See lib/cron-health.ts. */
@@ -79,6 +98,15 @@ export default function AdminDashboard() {
         ])
         if (!active) return
         setStats(s)
+        /* Both inputs come from the Promise.all above: bl is the open blocks
+           the dashboard already reads, and last_workout_at is already on the
+           client row. Nothing new is fetched. */
+        setBlockStatus(
+          statusesFrom(bl as Map<string, { assigned_at: string; block_weeks?: number | null }>, (id) => {
+            const row = (c as ClientRow[]).find((x) => x.id === id)
+            return row?.last_workout_at ?? null
+          }),
+        )
         // Second line of defence. The GitHub Action emails on failure; this
         // makes a silent stop visible on the screen the coach already opens,
         // because an email that stops arriving is what nobody notices.
@@ -242,6 +270,76 @@ export default function AdminDashboard() {
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Clients */}
+        {/* WHERE THE TRAINING BLOCKS STAND. Eleven were open and only three
+            were running healthily; the other eight had either run past their
+            end or gone quiet, and nothing on any screen said so. The two kinds
+            of trouble are kept apart on purpose: a client who is training and
+            out of programme needs the next block written, and a client who has
+            logged nothing needs asking first. One list of "8 overrun" would
+            have produced the wrong action for most of them. */}
+        {!loading && blockAttention.length > 0 && (
+          <motion.div custom={3} variants={fadeIn} initial="hidden" animate="visible" className="xl:col-span-2 p-5 rounded-card bg-state-warning/[0.08] border border-state-warning/30">
+            <p className="font-display font-bold text-state-warning text-label uppercase tracking-[0.15em] mb-1">
+              Training blocks
+            </p>
+            <p className="text-ink-2 text-label font-body leading-relaxed mb-3">
+              {blockCounts.running} of {blockCounts.total} running to plan.
+              {blockCounts.overrunTraining > 0 && (
+                <>
+                  {' '}
+                  <span className="text-white font-semibold">
+                    {blockCounts.overrunTraining} need the next block written
+                  </span>
+                  .
+                </>
+              )}
+              {blockCounts.overrunQuiet + blockCounts.quiet + blockCounts.neverLogged > 0 && (
+                <>
+                  {' '}
+                  <span className="text-white font-semibold">
+                    {blockCounts.overrunQuiet + blockCounts.quiet + blockCounts.neverLogged} have
+                    logged nothing recently
+                  </span>
+                  .
+                </>
+              )}
+            </p>
+
+            <ul className="space-y-2">
+              {blockAttention.map(([id, st]) => {
+                const client = clients.find((x) => x.id === id)
+                if (!client) return null
+                return (
+                  <li key={id} className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <Link
+                        href={`/luffy/clients?id=${id}`}
+                        className="text-white text-body font-body font-semibold underline underline-offset-2 hover:text-brand-blueink"
+                      >
+                        {client.name}
+                      </Link>
+                      <p className="text-ink-3 text-caption font-body leading-relaxed">
+                        {st.weeksIn}  {st.weeksIn === 1 ? 'week' : 'weeks'} into a {st.weeks}-week block
+                        {st.weeksOver > 0 ? ` — ${st.weeksOver} over` : ''} · {whatToDo(st)}
+                      </p>
+                    </div>
+                    {st.verdict === 'overrun_training' && (
+                      <span className="shrink-0 px-2 py-0.5 rounded-control bg-brand-blue/15 text-brand-blueink text-caption font-body">
+                        write next
+                      </span>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+
+            <p className="text-ink-3 text-caption font-body leading-relaxed mt-3">
+              &ldquo;Logged nothing&rdquo; means exactly that — the records are empty, which is not
+              the same as not training. Worth asking rather than assuming.
+            </p>
+          </motion.div>
+        )}
+
         <motion.div custom={4} variants={fadeIn} initial="hidden" animate="visible" className="xl:col-span-2 bg-white/[0.03] border border-white/[0.06] rounded-card overflow-hidden">
           <div className="px-6 py-5 border-b border-white/[0.06] flex items-center justify-between">
             <h2 className="font-display font-bold text-heading uppercase tracking-[0.15em] text-white">Clients</h2>
