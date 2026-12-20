@@ -710,3 +710,82 @@ Nobody has eaten any of this. **No vegan client exists** — of 16 active client
 vegetarian. The vegetarian pool grew from 36 meals to 44 as a side effect, which
 is the part with a real person attached to it. Every number here is from the
 planner's own arithmetic, not from a plan anyone has followed.
+
+## Checking the rest of the library the same way
+
+**19 December 2026.** The allergen bug was found by *deriving* a field instead of
+reading it. That method was then pointed at the whole library — the other
+hand-typed fields, and the food table everything rests on.
+
+### Four more wrong rows
+
+**Three allergens were hidden inside a composite food.** `FOOD_TABLE` holds
+granola, light mayonnaise and Caesar dressing as single rows, so deriving
+allergens from ingredient *keys* — which is all the first check did — cannot see
+the nuts in granola or the egg in mayonnaise.
+
+| meal | contains | declared | missing |
+|---|---|---|---|
+| `b1` Greek yoghurt with berries | granola | dairy | **tree nuts** |
+| `l2` Tuna salad with crackers | light mayonnaise | fish, wheat gluten | **eggs** |
+| `d11` Shop-cooked chicken | light mayonnaise | wheat gluten | **eggs** |
+
+These were not judgement calls about whether granola has nuts. **The library
+already disagreed with itself**: `s11` declared tree nuts for the *same* granola
+row, and `l9` declared eggs for the *same* mayonnaise row. One of each pair was
+wrong, and the other said which.
+
+**One food row contradicted itself.** Protein and carbs are 4 cal/g and fat is
+9, so a row's own macros should reach its own calorie figure. Eleven of 89 rows
+missed by more than 12% — but **ten of those are vegetables and fruit, and that
+is the method's limit, not a bug**: the table deliberately carries no fibre
+column, and standard tables count fibre inside carbs while it yields almost no
+calories. Spinach reads 29% over for that reason and is correct.
+
+`seitan` was the real outlier, at **23% over and not a fibrous food**. The
+low-fibre controls confirm the method: chicken, cod, egg, whey and pea protein
+all reconcile within 6%.
+
+Published seitan values vary widely by brand (roughly 107–148 cal, 18–30g
+protein, 5–14g carbs) and USDA FoodData Central carries only branded labels, so
+no figure is authoritative. But the stated 141 cal and 25g protein sit mid-range
+and match a commonly cited pair, while **14g carbs sits at the very top of the
+range when most sources cluster near 6**. At 6g the row reconciles to 142 against
+its stated 141 — the arithmetic and the modal published figures point the same
+way, so the carbs figure was the outlier. Corrected to 6, with that reasoning
+recorded next to the row.
+
+**Calories and protein did not move**, so none of the vegan protein results
+above changes. Carbs dropped on four meals — `v5` (84→73), `v14` (40→35), `v16`
+(81→70), `v18` (78→64). `v5` predates this work.
+
+### What came back clean
+
+- **No missing ingredient tags.** Nothing animal is served to a vegetarian or
+  vegan through an untagged meal — the gating is sound.
+- No duplicate ids, no two meals with identical ingredients, every meal has a
+  portion list, every ingredient exists in the food table.
+- Slot sizes are sane: no snack over 400 cal, no main meal under 250.
+- Every meal contains what its name promises.
+
+### Over-declaring is deliberately allowed
+
+`l5` names the eggs and fish in its Caesar dressing, `d4` the egg binder in its
+meatballs, `s6` the whey in a protein bar — none of which appear as ingredient
+keys. The checks accept this and only fail on a *missing* allergen. **Claiming
+one a meal might contain costs somebody an option; missing one can hurt them.**
+
+### Checks
+
+`tools/verify-meal-library-integrity.ts`, 16 checks, broken on purpose 14 ways —
+each of the four real bugs re-introduced, a chicken meal untagged, a vegan meal
+given a chicken breast, a food pointed at a key that does not exist, two meals
+made identical, and **seitan quietly added to the fibre exemption list**, which
+would have re-hidden the whole finding. All 14 caught.
+
+114 verifiers pass in local time and in UTC; `tsc` exit 0.
+
+Sources consulted for seitan: [nutritionadvance.com](https://www.nutritionadvance.com/seitan-nutrition/),
+[recipal.com](https://recipal.com/ingredients/8333-nutrition-facts-calories-protein-carbs-fat-seitan),
+[fatsecret](https://fatsecret.com.au/calories-nutrition/generic/seitan),
+[eatthismuch](https://www.eatthismuch.com/calories/seitan-1514741).

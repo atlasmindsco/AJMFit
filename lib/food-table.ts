@@ -108,7 +108,19 @@ export const FOOD_TABLE: Record<string, Macros100> = {
   // Plant protein
   tofu_firm: [144, 17, 2.8, 8.7],
   tempeh: [192, 20, 7.6, 11],
-  seitan: [141, 25, 14, 2],
+  /* CORRECTED 19 Dec 2026, carbs 14 -> 6. The row contradicted itself: 25g
+     protein, 14g carbs and 2g fat come to 174 calories by 4/4/9, not the 141
+     stated -- a 23% gap, and the largest in the table among foods with little
+     fibre to explain it (chicken, cod, egg, whey and pea protein all reconcile
+     within 6%). Published values vary widely by brand -- roughly 107-148 cal,
+     18-30g protein, 5-14g carbs -- so no single figure is authoritative, and
+     USDA FoodData Central carries only branded labels. But 141 cal and 25g
+     protein sit mid-range and match a commonly cited pair, while 14g carbs sits
+     at the very top of the range when most sources cluster near 6. At 6g the
+     row reconciles to 142 against its stated 141. Arithmetic and the modal
+     published figures point the same way, so the carbs figure was the outlier.
+     Seitan still varies by brand; this is a reference value, not a label. */
+  seitan: [141, 25, 6, 2],
   edamame: [122, 11, 10, 5],
   pea_protein: [400, 80, 5, 7],
   whey: [400, 80, 10, 5],
