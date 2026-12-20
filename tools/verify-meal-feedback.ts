@@ -78,7 +78,11 @@ const day = (p: FoodPreferences, o: any = {}) => {
 console.log('\nIT NEVER FILTERS\n')
 
 const veganBreakfasts = filterMeals(VEGAN, { slot: 'breakfast' })
-ok(veganBreakfasts.length === 4, 'there are four vegan breakfasts to reject', String(veganBreakfasts.length))
+/* A floor, not a pin. This only has to be non-empty for the rejection test
+   below to mean anything -- it is the size of the fixture, not a fact about the
+   library. It was === 4 and broke the day vegan breakfasts went to 9, which is
+   the library improving and should never fail a check about feedback. */
+ok(veganBreakfasts.length >= 4, 'there are vegan breakfasts to reject', String(veganBreakfasts.length))
 
 const rejectedAll = fb(
   veganBreakfasts.map((m) => ({ mealId: m.id, verdict: 'less' as const, source: 'button' as const })),

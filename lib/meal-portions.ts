@@ -334,6 +334,71 @@ export const PORTIONS: Record<string, Portion[]> = {
     p('240g', 'butter beans', 240, 'white_beans'),
     p('3 tsp', 'olive oil', 15, 'olive_oil'),
   ],
+
+  /* ── Lifting the vegan protein ceiling ──────────────────────────────
+     These are the source of the macros in lib/meal-library.ts, not a
+     description of them: every calorie and gram there was computed from these
+     weights against lib/food-table.ts. */
+  v13: [
+    p('70g', 'oats', 70, 'oats'),
+    p('30g', 'pea protein', 30, 'pea_protein'),
+    p('200ml', 'oat milk', 200, 'oat_milk'),
+    p('100g', 'banana', 100, 'banana'),
+  ],
+  v14: [
+    p('150g', 'firm tofu', 150, 'tofu_firm'),
+    p('60g', 'seitan', 60, 'seitan'),
+    p('60g', 'wholemeal bread', 60, 'bread_wholemeal'),
+    p('80g', 'spinach', 80, 'spinach'),
+    p('1 tsp', 'olive oil', 5, 'olive_oil'),
+  ],
+  v15: [
+    p('150g', 'tempeh', 150, 'tempeh'),
+    p('160g', 'sweet potato', 160, 'sweet_potato'),
+    p('80g', 'spinach', 80, 'spinach'),
+    p('1 tsp', 'olive oil', 5, 'olive_oil'),
+  ],
+  v16: [
+    p('140g', 'seitan', 140, 'seitan'),
+    p('180g', 'basmati rice, cooked', 180, 'rice_cooked'),
+    p('100g', 'edamame', 100, 'edamame'),
+    p('1 tbsp', 'soy sauce', 15, 'soy_sauce'),
+  ],
+  v17: [
+    p('160g', 'firm tofu', 160, 'tofu_firm'),
+    p('150g', 'quinoa, cooked', 150, 'quinoa_cooked'),
+    p('40g', 'hummus', 40, 'hummus'),
+    p('60g', 'salad leaves', 60, 'salad_leaves'),
+    p('80g', 'cucumber', 80, 'cucumber'),
+  ],
+  v18: [
+    p('180g', 'seitan', 180, 'seitan'),
+    p('250g', 'potatoes', 250, 'potatoes'),
+    p('150g', 'broccoli', 150, 'broccoli'),
+    p('1 tbsp', 'olive oil', 14, 'olive_oil'),
+  ],
+  v19: [
+    p('35g', 'pea protein', 35, 'pea_protein'),
+    p('250ml', 'oat milk', 250, 'oat_milk'),
+    p('15g', 'peanut butter', 15, 'peanut_butter'),
+  ],
+  v20: [
+    p('100g', 'firm tofu', 100, 'tofu_firm'),
+    p('100g', 'edamame', 100, 'edamame'),
+    p('1 tbsp', 'soy sauce', 15, 'soy_sauce'),
+  ],
+  v21: [
+    p('25g', 'chia seeds', 25, 'chia'),
+    p('35g', 'pea protein', 35, 'pea_protein'),
+    p('220ml', 'oat milk', 220, 'oat_milk'),
+    p('90g', 'mixed berries', 90, 'berries'),
+  ],
+  v22: [
+    p('180g', 'quinoa, cooked', 180, 'quinoa_cooked'),
+    p('30g', 'pea protein', 30, 'pea_protein'),
+    p('200ml', 'oat milk', 200, 'oat_milk'),
+    p('100g', 'banana', 100, 'banana'),
+  ],
 }
 
 /** "250g Greek yoghurt, 0% fat · 100g mixed berries · 1 tbsp honey" */

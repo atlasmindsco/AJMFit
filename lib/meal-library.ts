@@ -69,11 +69,11 @@ export const MEALS: Meal[] = [
   { id: 'd1', name: 'Grilled salmon, potatoes and asparagus', slot: 'dinner', calories: 576, protein: 40, carbs: 43, fats: 26, prep: 25, contains: ['fish'], allergens: ['fish'] },
   { id: 'd2', name: 'Lean beef stir fry with rice', slot: 'dinner', calories: 595, protein: 54, carbs: 66, fats: 12, prep: 20, contains: ['red_meat'], allergens: ['soy'] },
   { id: 'd3', name: 'Chicken thigh traybake with sweet potato', slot: 'dinner', calories: 605, protein: 49, carbs: 56, fats: 20, prep: 40, contains: ['poultry'], allergens: [] },
-  { id: 'd4', name: 'Turkey meatballs with pasta and marinara', slot: 'dinner', calories: 631, protein: 61, carbs: 61, fats: 16, prep: 30, contains: ['poultry', 'eggs'], allergens: ['eggs', 'wheat_gluten'] },
+  { id: 'd4', name: 'Turkey meatballs with pasta and marinara', slot: 'dinner', calories: 631, protein: 61, carbs: 61, fats: 16, prep: 30, contains: ['poultry', 'eggs', 'dairy'], allergens: ['eggs', 'wheat_gluten', 'dairy'] },
   { id: 'd5', name: 'Cod with white beans and greens', slot: 'dinner', calories: 489, protein: 47, carbs: 42, fats: 17, prep: 25, contains: ['fish'], allergens: ['fish'] },
   { id: 'd6', name: 'Black bean and sweet potato chilli', slot: 'dinner', calories: 501, protein: 17, carbs: 79, fats: 15, prep: 35, contains: [], allergens: [] },
   { id: 'd7', name: 'Pork loin with rice and green beans', slot: 'dinner', calories: 576, protein: 46, carbs: 50, fats: 22, prep: 30, contains: ['pork'], allergens: [] },
-  { id: 'd8', name: 'Chicken fajitas with tortillas', slot: 'dinner', calories: 570, protein: 49, carbs: 54, fats: 15, prep: 25, contains: ['poultry'], allergens: ['wheat_gluten'] },
+  { id: 'd8', name: 'Chicken fajitas with tortillas', slot: 'dinner', calories: 570, protein: 49, carbs: 54, fats: 15, prep: 25, contains: ['poultry', 'dairy'], allergens: ['wheat_gluten', 'dairy'] },
   { id: 'd9', name: 'Tofu and vegetable curry with rice', slot: 'dinner', calories: 522, protein: 34, carbs: 59, fats: 18, prep: 25, contains: [], allergens: ['soy'] },
 
   // --- Snacks ---
@@ -94,8 +94,16 @@ export const MEALS: Meal[] = [
   // to 16 and, because vegan meals are also vegetarian, lift vegetarian
   // dinners from 2 to 4. Several deliberately carry no allergens at all, so
   // that a vegan client with allergies still has something to eat.
-  { id: 'v1', name: 'Chia pudding with pea protein and berries', slot: 'breakfast', calories: 361, protein: 35, carbs: 26, fats: 13, prep: 5, contains: [], allergens: [] },
-  { id: 'v2', name: 'Peanut butter and banana protein smoothie', slot: 'breakfast', calories: 424, protein: 37, carbs: 37, fats: 16, prep: 3, contains: [], allergens: ['peanuts'] },
+  //
+  // CORRECTED 19 December 2026. That last sentence was false of v1 and v2. Both
+  // contain 190ml of soy milk and declared no soy; v1 declared no allergens
+  // whatsoever. A vegan avoiding soy was being offered both -- the exact client
+  // this paragraph claimed to protect. Found by deriving every meal's allergens
+  // from its portion list and comparing, never by reading the lists, which is
+  // how it survived every pass since. d4 (parmesan) and d8 (soured cream) were
+  // missing dairy for the same reason.
+  { id: 'v1', name: 'Chia pudding with pea protein and berries', slot: 'breakfast', calories: 361, protein: 35, carbs: 26, fats: 13, prep: 5, contains: [], allergens: ['soy'] },
+  { id: 'v2', name: 'Peanut butter and banana protein smoothie', slot: 'breakfast', calories: 424, protein: 37, carbs: 37, fats: 16, prep: 3, contains: [], allergens: ['peanuts', 'soy'] },
   { id: 'v3', name: 'Falafel and quinoa salad bowl', slot: 'lunch', calories: 535, protein: 21, carbs: 62, fats: 24, prep: 15, contains: [], allergens: ['sesame', 'wheat_gluten'] },
   { id: 'v4', name: 'Black bean and corn salad with avocado', slot: 'lunch', calories: 482, protein: 23, carbs: 78, fats: 12, prep: 10, contains: [], allergens: [] },
   { id: 'v5', name: 'Seitan stir fry with rice', slot: 'dinner', calories: 506, protein: 43, carbs: 84, fats: 4, prep: 20, contains: [], allergens: ['wheat_gluten', 'soy'] },
@@ -140,6 +148,56 @@ export const MEALS: Meal[] = [
   { id: 'v10', name: 'Lentil bolognese with pasta', slot: 'dinner', calories: 610, protein: 29, carbs: 101, fats: 10, prep: 25, contains: [], allergens: ['wheat_gluten'] },
   { id: 'v11', name: 'Oat milk overnight oats with pea protein', slot: 'breakfast', calories: 481, protein: 30, carbs: 69, fats: 10, prep: 5, contains: [], allergens: [] },
   { id: 'v12', name: 'Roasted vegetable and butter bean traybake', slot: 'dinner', calories: 564, protein: 28, carbs: 78, fats: 17, prep: 30, contains: [], allergens: [] },
+
+  // --- Lifting the vegan protein ceiling ---
+  //
+  // MEASURED FIRST. Picking the best meal in every slot, the most protein a
+  // vegan day could contain was 158g, and the builder reached 135g because the
+  // calorie band stopped it taking all five of the best at once. A vegan client
+  // on 190g of protein could not be fed, at any serving size, by any
+  // combination of what the library held. Not a ranking problem -- an
+  // arithmetic one.
+  //
+  // IT WAS NEVER THE INGREDIENTS. The food table already carries seitan at 25g
+  // of protein per 141 calories, tempeh at 20g, firm tofu at 17g per 144, and
+  // pea protein at 80g. The gap was that almost no vegan MEAL used them in
+  // quantity: the vegan dinners leaned on lentils and beans, which are good
+  // food and carry about a third of the protein per calorie.
+  //
+  // DESIGNED VEGAN, not de-meated. The brief asks that a vegan client get
+  // genuinely vegan meals rather than normal ones with the meat removed, and
+  // none of these is a substitution -- they are built around what the plant
+  // ingredients are actually good at.
+  //
+  // SOY IS NOT ASSUMED. High-protein plant cooking drifts towards soy, and a
+  // vegan avoiding soy was already the thinnest case in the library. Three of
+  // these eight carry no soy at all -- a breakfast, a dinner and a snack -- so
+  // that vegan-and-soy-free is still a day rather than a refusal.
+  //
+  // SEITAN IS GLUTEN. It is wheat protein, so every seitan meal is flagged
+  // wheat_gluten. Getting that wrong would be the single worst mistake
+  // available in this file.
+  //
+  // Every macro below was computed from lib/food-table.ts by weight and none
+  // was typed by hand; the portions in lib/meal-portions.ts are the source, and
+  // verify-meal-portions.ts fails if a meal drifts from them.
+  { id: 'v13', name: 'Pea protein oats with oat milk and banana', slot: 'breakfast', calories: 565, protein: 36, carbs: 85, fats: 10, prep: 5, contains: [], allergens: [] },
+  { id: 'v14', name: 'Tofu scramble with seitan and wholemeal toast', slot: 'breakfast', calories: 511, protein: 51, carbs: 40, fats: 22, prep: 12, contains: [], allergens: ['soy', 'wheat_gluten'] },
+  { id: 'v15', name: 'Tempeh hash with sweet potato and spinach', slot: 'breakfast', calories: 488, protein: 35, carbs: 46, fats: 22, prep: 15, contains: [], allergens: ['soy'] },
+  { id: 'v16', name: 'Seitan, rice and edamame bowl', slot: 'lunch', calories: 561, protein: 52, carbs: 81, fats: 8, prep: 18, contains: [], allergens: ['wheat_gluten', 'soy'] },
+  { id: 'v17', name: 'Tofu and quinoa salad with hummus', slot: 'lunch', calories: 499, protein: 38, carbs: 46, fats: 21, prep: 15, contains: [], allergens: ['soy', 'sesame'] },
+  { id: 'v18', name: 'Seitan steaks with potatoes and broccoli', slot: 'dinner', calories: 621, protein: 54, carbs: 78, fats: 18, prep: 25, contains: [], allergens: ['wheat_gluten'] },
+  { id: 'v19', name: 'Pea protein shake with oat milk and peanut butter', slot: 'snack', calories: 341, protein: 34, carbs: 22, fats: 14, prep: 2, contains: [], allergens: ['peanuts'] },
+  { id: 'v20', name: 'Tofu and edamame bowl', slot: 'snack', calories: 274, protein: 29, carbs: 14, fats: 14, prep: 5, contains: [], allergens: ['soy'] },
+
+  // --- The hole the false comment described ---
+  //
+  // Correcting v1 and v2 to declare their soy dropped vegan-and-soy-free
+  // breakfast to TWO, which is what it had always really been. Both of these
+  // carry no allergen at all -- no soy, no gluten, no nuts, no dairy -- so the
+  // client that paragraph above claimed to protect now actually is.
+  { id: 'v21', name: 'Chia and pea protein pudding with oat milk', slot: 'breakfast', calories: 406, protein: 35, carbs: 38, fats: 14, prep: 5, contains: [], allergens: [] },
+  { id: 'v22', name: 'Quinoa porridge with pea protein and banana', slot: 'breakfast', calories: 515, protein: 35, carbs: 76, fats: 9, prep: 8, contains: [], allergens: [] },
 ]
 
 const has = (m: Meal, ...items: Ingredient[]) => items.some((i) => m.contains.includes(i))

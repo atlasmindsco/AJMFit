@@ -605,3 +605,108 @@ proved by calling it in `verify-api-auth.ts`.
 No endpoint was called. The guard is proved by direct invocation across twelve
 cases and by a sweep of the route files; it has not been exercised over HTTP
 with a real non-trainer session.
+
+## Vegan meals, and a safety bug found on the way
+
+**19 December 2026.**
+
+### A vegan client could not be fed above 135g of protein
+
+Not a ranking problem. Picking the best meal in every slot, the most protein a
+vegan day could contain was **158g**, and the builder reached **135g**, because
+the calorie band stopped it taking all five bests at once. A vegan client with a
+190g protein target was going to miss it at every serving size, on every swap,
+forever. The screen would have shown an honest "off target" and no amount of
+using the app would have fixed it.
+
+Measured before:
+
+| target | vegan day produced | |
+|---|---|---|
+| 1,800 cal / 130p | 1,704 cal 130p | in band |
+| 2,200 cal / 190p | 1,983 cal **135p** | off |
+| 2,600 cal / 200p | 2,026 cal **135p** | off |
+
+### It was never the ingredients
+
+The food table already held **seitan at 25g of protein per 141 calories**, firm
+tofu at 17g per 144, tempeh at 20g, and pea protein at 80g. The gap was that
+almost no vegan *meal* used them in quantity — the vegan dinners leaned on
+lentils and beans, which are good food carrying about a third of the protein per
+calorie.
+
+Ten meals were added, designed around plant protein rather than built by taking
+meat out of something. Every calorie and gram was **computed from
+`lib/food-table.ts` by weight**; nothing was typed by hand, and
+`verify-meal-portions.ts` independently agrees with all ten.
+
+After:
+
+| target | vegan day produced | |
+|---|---|---|
+| 2,200 cal / 190p | 2,097 cal **189p** | in band |
+| 2,600 cal / 200p | 2,362 cal **205p** | in band |
+
+The protein ceiling went **158g → 220g**. The vegan pool went 21 meals → 31.
+
+One honest limit, pinned by a check so it stays visible: a 3,200 calorie day
+still needs five meals rather than three-plus-two. At five meals a vegan day
+reaches 2,888 cal / 207p and lands in band. **That is not a vegan problem** —
+the same target misses on a normal diet too (2,395 cal at three-plus-two), and
+the planner already says `limitedBy: 'shape'` rather than pretending.
+
+### The bug that mattered more
+
+The new checks derive each meal's allergens **from its portion list** rather than
+reading the declared list. That found **four wrong declarations that had nothing
+to do with vegan meals** and had survived every previous pass:
+
+| meal | contains | declared | missing |
+|---|---|---|---|
+| `d4` Turkey meatballs | 15g parmesan | eggs, wheat gluten | **dairy** |
+| `d8` Chicken fajitas | 20g soured cream | wheat gluten | **dairy** |
+| `v1` Chia pudding | 190ml soy milk | *nothing at all* | **soy** |
+| `v2` PB & banana smoothie | 190ml soy milk | peanuts | **soy** |
+
+A client who said "no dairy" could have been served parmesan. `v1` declared no
+allergens whatsoever while containing soy milk — and the comment above it in the
+library claimed that several of those meals "deliberately carry no allergens at
+all, so that a vegan client with allergies still has something to eat." That
+sentence was false of the two meals it was describing, and the client it claimed
+to protect was being served both of them.
+
+All four are corrected. The derivation check now runs over the **whole library**,
+not just the new rows, because a rule that only watches today's additions stops
+working tomorrow.
+
+Correcting them had a consequence worth recording: vegan-and-soy-free breakfast
+dropped from an apparent 4 to **2**, which is what it had always really been —
+the earlier count was built on the bug. Two more breakfasts were added carrying
+**no allergen at all**, so that the client the old comment described now actually
+has somewhere to eat.
+
+### Seitan is gluten
+
+Seitan is wheat protein. A vegan avoiding gluten who is served a seitan steak has
+been failed in the worst way this part of the app can fail anyone. Every seitan
+meal is flagged `wheat_gluten`, there is a check that says so, and it is
+guarded against passing vacuously if seitan ever leaves the library.
+
+### Checks
+
+`tools/verify-vegan-coverage.ts`, 28 checks. Broken on purpose 14 ways — v1
+losing its soy again, a seitan meal dropping gluten, a vegan meal quietly gaining
+chicken, a meal claiming protein its portions do not have, the new meals being
+reverted away, a vegan meal given honey. All 14 caught.
+
+One pin in `verify-meal-feedback.ts` had to become a floor: it asserted there
+were *exactly* four vegan breakfasts, which was the size of its fixture rather
+than a fact about the library, and it broke the moment the library improved.
+
+### Still not verified
+
+Nobody has eaten any of this. **No vegan client exists** — of 16 active clients,
+14 have never been asked about food at all, one says "none" and one is
+vegetarian. The vegetarian pool grew from 36 meals to 44 as a side effect, which
+is the part with a real person attached to it. Every number here is from the
+planner's own arithmetic, not from a plan anyone has followed.
