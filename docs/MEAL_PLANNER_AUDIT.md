@@ -1257,3 +1257,66 @@ why that page sets the password in place.
 
 Not re-checked against Stripe: the live key is still in `.env.local` beside the
 test one, and confirming a code comment is not worth a live API call.
+
+## The app screens
+
+**20 December 2026.** Twelve member screens under `/studio`, thirteen coach
+screens under `/luffy`.
+
+### The limitation, stated plainly
+
+**I have never seen an authenticated screen.** `/studio` and `/luffy` both
+require a sign-in, and signing in as Anthony was declined. Everything below
+comes from reading code and querying production, not from looking at a rendered
+page. Nothing here should be read as "I checked how this looks."
+
+That matters more than usual, because the last round proved the point: a
+lowercase letter on the blog passed every check and was only caught by opening
+the page.
+
+### The community is a fully-built empty room
+
+Measured against production:
+
+| table | rows |
+|---|---|
+| `posts` | **0** |
+| `post_comments` | **0** |
+| `community_events` | **0** |
+
+The page itself is real — posts, comments, categories, events, a leaderboard —
+and all three empty states are handled properly ("No posts yet", "No events
+scheduled"). It will not look broken. It will look abandoned, which for a
+product selling accountability is its own kind of bad.
+
+**The leaderboard, though, works.** Reproducing its exact query: of 18 users,
+**4 logged a workout this month**, with counts of 16, 7, 5 and 3. The wider
+picture is healthier than expected — **162 workouts from 10 distinct people,
+the most recent logged today.** People are using this app to train.
+
+### A privacy narrowing
+
+The leaderboard route read **every row of `users`** — all eighteen names —
+through the admin client, which **bypasses row-level security**, then discarded
+all but eight.
+
+The response was correct. The exposure was not: anything that saw that function
+mid-flight — a log line, an error reporter, a later edit returning more of that
+map — saw the whole client roster. For a repo that has already leaked nine
+client names into public git history, that is not a theoretical concern.
+
+Now it ranks on ids first and fetches **only the names it will actually
+return**. Same output, blast radius matched to it. `verify-community-privacy.ts`
+holds that property in twelve checks; broken six ways, **6 of 6 caught**.
+
+### For Anthony, not automatable
+
+**Were clients ever told they appear on a leaderboard?** It shows other members
+their real name and how often they trained. Nothing in `TIER_EXPERIENCE`
+mentions a community or a leaderboard, there is no opt-out, and four of
+eighteen are on it right now. A leaderboard is a legitimate product choice —
+an undisclosed one is a different question, and consent is not something a
+verifier can read.
+
+**The community needs a first post**, or it should be hidden until it has one.
+An empty feed is worse than no feed.
