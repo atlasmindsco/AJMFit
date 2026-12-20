@@ -751,6 +751,68 @@ export const FINDINGS: Finding[] = [
     conflicts: 'None. A federal regulation.',
     lastReviewed: '2026-12-06',
   },
+  {
+    id: 'RES-019',
+    topic: 'what load people pick when nobody tells them',
+    citation: {
+      title:
+        'Are Trainees Lifting Heavy Enough? Self-Selected Loads in Resistance Exercise: A Scoping Review and Exploratory Meta-analysis',
+      authors: 'Steele J, Malleron T, Har-Nir I, Androulakis-Korakakis P, Wolf M, Fisher JP, Halperin I',
+      journal: 'Sports Medicine 52(12):2909-2923',
+      published: '2022-12',
+      doi: '10.1007/s40279-022-01717-9',
+      sourceType: 'journal',
+      pmid: '35790622',
+      openAccess: null,
+      licence: 'Springer, subscription. Abstract read via NCBI E-utilities.',
+    },
+    design: 'meta_analysis',
+    populations: ['healthy_adults', 'trained', 'untrained', 'mixed'],
+    sampleSize: 368,
+    participantExperience:
+      'Eighteen studies, 368 participants, in the main model. Training experience had little moderating effect -- the pattern is not confined to beginners.',
+    outcome:
+      'Left to choose their own weights, participants selected a load averaging 53% of their one-repetition maximum (95% credible interval 49-58%). Training experience, age, sex, number of sets, and upper versus lower body made little difference. Participants did pick heavier loads when given fewer repetitions.',
+    practicalRecommendation:
+      'This is the finding behind the gap AJM Fit describes on /about. The honest number is that people choose about HALF of what they can lift, not 60%: 60-70% of 1RM is the ACSM RECOMMENDATION, which is the benchmark the observed 53% falls short of. Quoting 60% as what people do confuses the target with the behaviour and understates the real gap.',
+    limitations:
+      'The authors are explicit that most included studies gave vague instructions about how to pick a load and had participants complete only a single self-selected session, so this measures an unfamiliar one-off choice more than a settled training habit. Load as a percentage of 1RM is also not the same thing as "capacity" in the everyday sense.',
+    grade: 'moderate',
+    contraindications:
+      'Does NOT establish that a 53% load is inadequate. The authors state such a load taken to or near task failure can sufficiently stimulate hypertrophy, and for novices can also increase maximal strength. Whether picking light matters depends on proximity to failure -- see [[RES-007]], which is the variable that actually governs the outcome. This finding must not be used to tell a client their training is wasted.',
+    conflicts: null,
+    lastReviewed: '2026-12-20',
+  },
+  {
+    id: 'RES-020',
+    topic: 'what load people pick when nobody tells them (novices)',
+    citation: {
+      title: 'Self-selected resistance training intensity in novice weightlifters',
+      authors: 'Glass SC, Stanton DR',
+      journal: 'Journal of Strength and Conditioning Research 18(2):324-7',
+      published: '2004-05',
+      doi: '10.1519/R-12482.1',
+      sourceType: 'journal',
+      pmid: '15142014',
+      openAccess: null,
+      licence: 'NSCA, subscription. Abstract read via NCBI E-utilities.',
+    },
+    design: 'observational',
+    populations: ['healthy_adults', 'untrained'],
+    sampleSize: 30,
+    participantExperience: 'Thirteen men and seventeen women, all novice lifters, across five exercises.',
+    outcome:
+      'Self-selected loads were ALL below 60% of 1RM, ranging 42-57%, and did not differ between men and women. The authors concluded participants do not choose an intensity sufficient to drive hypertrophy or strength gains.',
+    practicalRecommendation:
+      'The older, smaller study behind the same point as [[RES-019]], and the direct source for the claim that people train below 60% of capacity. Note what it actually says: below 60%, not at 60%.',
+    limitations:
+      'Thirty participants, one session, novices only, 2004. Superseded in weight by [[RES-019]], which pools eighteen studies and finds the same thing.',
+    grade: 'limited',
+    contraindications:
+      'Same caution as [[RES-019]]: a light load is not automatically ineffective training. See [[RES-007]].',
+    conflicts: null,
+    lastReviewed: '2026-12-20',
+  },
 ]
 
 /* ── Where the sources disagree (brief section 3) ──────────────────────── */
@@ -809,6 +871,15 @@ export interface RuleAlignment {
  * list. Three rules come out supported, which matters as much as the gaps.
  */
 export const ALIGNMENT: RuleAlignment[] = [
+  {
+    rule: 'app/(site)/about/page.tsx "The 40% Gap"',
+    current:
+      'The public About page states "Most people train at about 60% of their actual capacity", under a heading reading "The 40% Gap".',
+    findings: ['RES-019', 'RES-020'],
+    alignment: 'contradicted',
+    note:
+      'THE CLAIM HAS A SOURCE, AND THE SOURCE SAYS A DIFFERENT NUMBER. Asked on 20 December 2026 where the figure came from, Anthony said it has a source; the literature was then searched and two papers found that are plainly the basis for it. They do not say 60%. Steele et al. 2022 (RES-019) pooled eighteen studies and 368 participants and found people self-select an average of 53% of their 1RM (95% CI 49-58%), and Glass and Stanton 2004 (RES-020) found novices picked 42-57%, describing them as ALL BELOW 60%. 60-70% of 1RM is the ACSM RECOMMENDATION -- the benchmark those loads fall short of. So the page has taken the number from the target side of the comparison and reported it as the behaviour. Note the direction of the error: the real gap is LARGER than the page claims, so the honest figure is the stronger one. About half, not 60%, and the heading would be nearer "The Other Half" than "The 40% Gap". NOT CHANGED HERE: the heading is a named phrase that may be used in branding elsewhere, and rewording it is a marketing decision for Anthony rather than a copy fix. Two cautions if it is reworded. The authors of RES-019 are explicit that a 53% load taken near failure can still drive hypertrophy, so this must never be presented as proof a client is wasting their training -- proximity to failure (RES-007) is what governs the outcome. And load as a percentage of 1RM is not the same thing as "capacity" in the everyday sense, so any wording should describe what people LIFT rather than what they are worth.',
+  },
   {
     rule: 'lib/nutrition-goals.ts targetRatePerWeek',
     current:

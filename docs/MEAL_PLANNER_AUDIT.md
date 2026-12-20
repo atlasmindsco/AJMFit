@@ -1063,3 +1063,42 @@ It now matches the capitalised attribution a reader actually sees. Broken five
 ways including **an invented testimonial pasted into another page**, which is
 the case the rule exists for: 5 of 5 caught, and the scripture verified to still
 pass untouched.
+
+### The 60% claim: there is a source, and it says a different number
+
+Anthony confirmed on 20 December 2026 that the "60% of capacity" line on
+`/about` has a source. The literature was then searched and the source found.
+It does not say 60%.
+
+| | what it found |
+|---|---|
+| **Steele et al. 2022** (Sports Med, PMID 35790622) | 18 studies, 368 participants: people self-select an average of **53% of 1RM**, 95% CI 49–58% |
+| **Glass & Stanton 2004** (JSCR, PMID 15142014) | novices picked **42–57%**, described as *all below 60% 1RM* |
+
+**60–70% of 1RM is the ACSM recommendation** — the benchmark those loads fall
+short of. The page has taken the number from the *target* side of the
+comparison and reported it as the *behaviour*.
+
+Note which way the error runs: **the real gap is bigger than the page claims.**
+People pick about half of what they can lift, not 60%. The honest number is the
+stronger number — and the heading would be nearer "The Other Half" than "The
+40% Gap".
+
+**Not changed here.** "The 40% Gap" is a named phrase that may be used in
+branding elsewhere, so rewording it is a marketing decision rather than a copy
+fix. The contradiction is recorded in the `ALIGNMENT` table as `contradicted`,
+which is what that table is for.
+
+Two cautions attached to both findings, if the line is ever reworked:
+
+- The authors of the 2022 review are explicit that a 53% load taken **near
+  failure** can still drive hypertrophy. This must never be presented as proof
+  a client is wasting their training — proximity to failure (RES-007) is what
+  governs the outcome.
+- Load as a percentage of 1RM is **not** "capacity" in the everyday sense. Any
+  wording should describe what people *lift*, not what they are worth.
+
+Both papers were fetched through the NCBI E-utilities API and the citations
+taken from the returned metadata, following the method documented at the top of
+`lib/research.ts` — not recalled. The pooled sample is **368**, not the 359 that
+secondary coverage reports; checking the primary source was what caught that.
