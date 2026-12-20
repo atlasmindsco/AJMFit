@@ -1139,3 +1139,66 @@ Broken nine ways. **8 of 9 caught first time**, and the miss was a real hole:
 the heading check looked for `40%` followed by whitespace, but the markup reads
 `40%</span> Gap`, so the old heading could have come back unnoticed. Widened to
 allow tags between, then both the markup and plain-text forms were caught.
+
+## The newsletter promised weekly and has sent one issue
+
+**20 December 2026.** Checked the live Kit archive at ajmfit.com/blog.
+
+**One issue. Dated 21 June 2026.** That is a single send in about 26 weeks. A
+weekly newsletter would have run roughly 26 in that time.
+
+Three places claimed weekly:
+
+| where | said |
+|---|---|
+| `/blog` "what you get" | "**Weekly** training insights & programming tips" |
+| signup banner | "**Weekly** training, nutrition, and mindset…" |
+| signup form | "Get insight like this in your inbox **every week**, free." |
+
+The last two appear on `/blog` **and under every post**.
+
+This one is worse than ordinary marketing drift because **it sits on a form
+asking for an email address.** People handed over an address for a cadence that
+has never once been met.
+
+### Fixed by making the cadence a declared fact
+
+`NEWSLETTER_CADENCE` in `lib/newsletter-cadence.ts` is now the single place
+that decides whether a frequency may be claimed. It is `null`, so the copy
+states none. Set it to `'weekly'` **when the sending is weekly** — not in order
+to say so — and the copy follows automatically.
+
+**It expires.** A cadence is a claim about ongoing behaviour, so it goes stale
+in a way a price does not: true in March, false by June, with nobody editing a
+line. No verifier can call Kit — CI has no API key — so the substitute is the
+testimonial rule again: record when it was last checked, and let the claim die.
+A stated cadence needs `CADENCE_VERIFIED` within 90 days or the build fails.
+
+### Two things found on the way
+
+**A security one.** The obvious home for the constant was `lib/blog.ts` — but
+that module is server-only, it carries `KIT_API_KEY`, and its own header
+forbids importing it into a client component. `NewsletterSignup` is exactly
+that. Putting the cadence there would have risked pulling the key into a
+browser bundle. Hence a separate, secret-free module, and a check that the
+signup form never imports the server module.
+
+**A rendering one, and this is the lesson.** Dropping "Weekly" also dropped the
+capital letter it was carrying. The live page read "**t**raining insights &
+programming tips". **Every check passed** — none of them reads capitals — and
+it was caught only by loading the page. Fixed at the source with a helper that
+cases the sentence, and there are now checks that assert the rendered capital
+in both states of the constant.
+
+### Checks
+
+Broken 8 ways for the cadence (7 caught; the eighth was the designed escape
+hatch, which is what prompted the expiry rule), then 5 ways for the expiry gate
+— all 5 behaved correctly, including accepting the one legitimate path — and
+once more for the capital.
+
+### Checked and left alone
+
+"Supplement recommendations backed by science" **is** defensible: RES-016
+endorses creatine monohydrate and caffeine and rejects micronutrient complexes.
+Verified rather than assumed.

@@ -29,6 +29,14 @@ import { join } from 'node:path'
 import { TIER_PRICES, weeklyCostOverAYear, type Tier } from '@/lib/stripe/catalog'
 import { TIER_SCHEDULING } from '@/lib/scheduling-tiers'
 import { FINDINGS, ALIGNMENT } from '@/lib/research'
+import {
+  NEWSLETTER_CADENCE,
+  CADENCE_VERIFIED,
+  CADENCE_MAX_AGE_DAYS,
+  cadenceWord,
+  cadenceSuffix,
+  cadenceLead,
+} from '@/lib/newsletter-cadence'
 
 let failed = 0
 const ok = (cond: boolean, label: string, extra = '') => {
@@ -106,6 +114,96 @@ for (const f of CARRIED_IT) {
     'the comment is the only thing stopping somebody adding it back in good faith',
   )
 }
+
+// ---- the newsletter promises only the cadence it keeps -------------------
+console.log('\nTHE NEWSLETTER PROMISES ONLY THE CADENCE IT KEEPS\n')
+
+/* Added 20 December 2026. Three places promised a WEEKLY newsletter: the
+   "what you get" list on /blog and two lines in the signup component shown on
+   /blog and under every post. The live Kit archive held ONE issue, dated 21
+   June 2026 -- a single send in about 26 weeks.
+
+   This one sat on a form asking for an email address, which is what makes it
+   worse than ordinary drift: people gave an address for a cadence that had
+   never once been met.
+
+   The cadence is now one declared constant and the copy reads it, so the two
+   cannot disagree. These checks read it too rather than restating it. */
+const newsletterFiles = [
+  'app/(site)/blog/page.tsx',
+  'components/newsletter/NewsletterSignup.tsx',
+]
+
+/* A cadence word typed straight into the copy is the failure mode, whatever
+   the constant happens to say: the constant must be the only source. */
+const TYPED_CADENCE = /(weekly|every\s+week|each\s+week|every\s+month|monthly)/i
+const typedIn = newsletterFiles.filter((p) => TYPED_CADENCE.test(codeOnly(readFileSync(p, 'utf8'))))
+ok(typedIn.length === 0,
+  'no newsletter copy types a cadence in by hand',
+  `${typedIn.join(', ')} — say it through NEWSLETTER_CADENCE so the claim and the sending cannot drift apart`)
+
+/* And the helpers really are wired in, or the check above passes vacuously
+   on copy that simply stopped mentioning a cadence at all. */
+for (const p of newsletterFiles) {
+  ok(/cadenceLead\(|cadenceWord\(\)|cadenceSuffix\(\)/.test(readFileSync(p, 'utf8')),
+    `${p.split('/').pop()} states its cadence through the declared constant`)
+}
+
+/* While the constant is null the helpers must contribute nothing, so the
+   sentences read correctly with no frequency in them. */
+if (NEWSLETTER_CADENCE === null) {
+  ok(cadenceWord() === '' && cadenceSuffix() === '',
+    'with no claimable cadence the copy says none',
+    `got "${cadenceWord()}" and "${cadenceSuffix()}"`)
+} else {
+  ok(cadenceWord() !== '' && cadenceSuffix() !== '',
+    `the declared ${NEWSLETTER_CADENCE} cadence reaches the copy`)
+}
+
+/* Dropping the cadence word also dropped the capital letter it carried:
+   "Weekly training insights" became "training insights", lowercase, on a
+   live page. Every check above still passed -- none of them reads capitals
+   -- and only loading the page caught it. So assert the rendered case
+   directly, which holds whichever way the constant is set. */
+for (const sample of [
+  'training insights & programming tips',
+  'training, nutrition, and mindset, straight to your inbox',
+]) {
+  const led = cadenceLead(sample)
+  ok(/^[A-Z]/.test(led),
+    `a sentence led by the cadence helper starts with a capital ("${led.slice(0, 26)}...")`,
+    'with no cadence word to lead with, the first real word has to be capitalised')
+}
+
+/* A cadence is a claim about ongoing behaviour, so it expires. No verifier
+   can call Kit -- CI has no API key -- so the substitute is the testimonial
+   rule again: record when it was last checked, and let it go stale. While the
+   cadence is null nothing is claimed and none of this applies. */
+if (NEWSLETTER_CADENCE !== null) {
+  ok(typeof CADENCE_VERIFIED === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(CADENCE_VERIFIED),
+    'a stated cadence records when it was checked against the archive',
+    'set CADENCE_VERIFIED to the day you actually opened Kit and counted')
+  const ageDays = CADENCE_VERIFIED
+    ? Math.floor((Date.now() - Date.parse(CADENCE_VERIFIED)) / 86_400_000)
+    : Number.POSITIVE_INFINITY
+  ok(ageDays <= CADENCE_MAX_AGE_DAYS,
+    `the ${NEWSLETTER_CADENCE} claim has been checked within ${CADENCE_MAX_AGE_DAYS} days`,
+    `last checked ${CADENCE_VERIFIED ?? "never"}, ${ageDays} days ago — open the archive and count, or set the cadence back to null`)
+} else {
+  /* Nothing is claimed, so nothing can be stale. Asserted rather than skipped
+     so the branch is visible in the output either way. */
+  ok(cadenceWord() === '', 'no cadence is claimed, so none can go stale')
+}
+
+/* The constant lives apart from lib/blog.ts because that module carries
+   KIT_API_KEY and the signup form is a client component. Importing the
+   server module there could pull the key into a browser bundle. */
+const signup = readFileSync('components/newsletter/NewsletterSignup.tsx', 'utf8')
+ok(/'use client'/.test(signup), 'the signup form is a client component',
+  'if this stops being true the import rule below needs rethinking, not deleting')
+ok(!/from '@\/lib\/blog'/.test(codeOnly(signup)),
+  'and does not import the server-only blog module',
+  'lib/blog.ts holds KIT_API_KEY and its own header forbids this')
 
 // ---- the training-gap claim matches the research it rests on -------------
 console.log('\nTHE TRAINING-GAP CLAIM MATCHES ITS RESEARCH\n')

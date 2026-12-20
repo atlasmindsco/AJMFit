@@ -1,6 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+/* Client-safe module on purpose: lib/blog.ts holds KIT_API_KEY and must never
+   be imported here. */
+import { cadenceLead, cadenceSuffix } from '@/lib/newsletter-cadence'
 
 type Variant = 'band' | 'card'
 
@@ -45,7 +48,7 @@ export default function NewsletterSignup({ variant = 'card' }: { variant?: Varia
               Get Every Issue First
             </h3>
             <p className="text-white/80 mt-3 leading-relaxed max-w-md">
-              Weekly training, nutrition, and mindset, straight to your inbox before it hits the archive. No fluff, no spam.
+              {cadenceLead('training, nutrition, and mindset, straight to your inbox before it hits the archive. No fluff, no spam.')}
             </p>
           </div>
           {state === 'done' ? (
@@ -97,7 +100,11 @@ export default function NewsletterSignup({ variant = 'card' }: { variant?: Varia
         <p className="text-brand-slate mt-3 font-body">You&rsquo;re in, check your inbox to confirm.</p>
       ) : (
         <>
-          <p className="text-brand-slate mt-2 mb-5 max-w-md mx-auto">Get insight like this in your inbox every week, free.</p>
+          {/* Said "every week". One issue had gone out in 26 weeks when that
+              was checked on 20 December 2026; see NEWSLETTER_CADENCE. */}
+          <p className="text-brand-slate mt-2 mb-5 max-w-md mx-auto">
+            Get insight like this in your inbox{cadenceSuffix()}, free.
+          </p>
           <form onSubmit={submit} className="flex flex-col gap-3 max-w-md mx-auto">
             <div className="flex flex-col sm:flex-row gap-3">
               <input

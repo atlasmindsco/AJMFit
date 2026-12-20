@@ -15,6 +15,12 @@ const REVALIDATE_SECONDS = 600 // refresh published issues every 10 min
 
 export const SITE_URL = 'https://ajmfit.com'
 
+/* The newsletter cadence lives in lib/newsletter-cadence.ts, NOT here: this
+   module is server-only (it holds KIT_API_KEY) and the signup form that
+   states the cadence is a client component. See that file for why it is
+   null. */
+export { NEWSLETTER_CADENCE, cadenceWord, cadenceSuffix, cadenceLead } from '@/lib/newsletter-cadence'
+
 export interface BlogIssue {
   id: number
   slug: string

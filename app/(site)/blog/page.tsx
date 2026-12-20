@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import type { Metadata } from 'next'
-import { fetchIssues, formatIssueDate, isBuildPhase, type BlogIssue } from '@/lib/blog'
+import { fetchIssues, formatIssueDate, isBuildPhase, cadenceLead, type BlogIssue } from '@/lib/blog'
 import NewsletterSignup from '@/components/newsletter/NewsletterSignup'
 
 export const metadata: Metadata = {
@@ -20,8 +20,11 @@ const ArrowRight = (
 )
 
 // Carried over from the old newsletter page (now merged here).
+/* The leading word is the declared cadence, not a typed-in one. It read
+   "Weekly" while the archive held a single issue in 26 weeks. See
+   NEWSLETTER_CADENCE in lib/blog.ts. */
 const benefits = [
-  'Weekly training insights & programming tips',
+  cadenceLead('training insights & programming tips'),
   'Mindset strategies for long-term discipline',
   'Supplement recommendations backed by science',
   'Early access to program openings',
