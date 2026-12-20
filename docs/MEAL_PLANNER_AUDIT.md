@@ -1034,3 +1034,32 @@ The vacuity guard was proved separately by giving *every* plan a call, which
 fires two checks.
 
 116 verifiers pass in local time and in UTC; `tsc` exit 0.
+
+### Rashad: confirmed
+
+Anthony confirmed on 20 December 2026 that Rashad is a real client who said
+that. The missing database row is exactly what a client trained before the app
+existed looks like, so the quote stays.
+
+The confirmation is now recorded in `components/sections/Testimonial.tsx` itself,
+with the reasoning, so the next audit finds the answer instead of re-opening the
+question and a future reader does not delete a real client's words on suspicion.
+
+A rule came out of it. Nothing automated can tell a real client from a
+plausible-sounding name, so the check is **provenance, not verification**: a
+quote attributed to a client must carry a note saying who confirmed it and
+when. That costs one comment and is the only thing standing between the site
+and an invented testimonial, which the brief forbids outright.
+
+Narrowing it took two tries, both worth recording:
+
+- the first version matched every `<blockquote>` and flagged the **Luke 12:48
+  scripture** on `/about` and in `Scripture.tsx`, which needs confirming from
+  nobody;
+- the second matched `client` case-insensitively and flagged them again,
+  because every one of those files opens with the Next directive `'use client'`.
+
+It now matches the capitalised attribution a reader actually sees. Broken five
+ways including **an invented testimonial pasted into another page**, which is
+the case the rule exists for: 5 of 5 caught, and the scripture verified to still
+pass untouched.

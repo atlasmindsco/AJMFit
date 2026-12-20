@@ -106,6 +106,59 @@ for (const f of CARRIED_IT) {
   )
 }
 
+// ---- testimonials say who confirmed them ---------------------------------
+console.log('\nTESTIMONIALS SAY WHO CONFIRMED THEM\n')
+
+/* Added 20 December 2026. The brief forbids invented testimonials, and no check
+   can tell a real client from a plausible-sounding name: the site's one quote
+   is from a client who predates the app and has no database row, which is the
+   EXPECTED state for someone trained in person, not a warning sign. Anthony
+   confirmed that one directly.
+ *
+ * So the rule is provenance rather than verification. A quote attributed to a
+ * named person has to carry a note saying who confirmed it and when. That is
+ * the only thing standing between this site and a quote somebody made up,
+ * and it costs one comment. */
+/* A quote attributed to a CUSTOMER, not any quote. The first version of this
+   check matched every <blockquote> and flagged the Luke 12:48 scripture on
+   /about and in Scripture.tsx, which needs no confirming from anybody. What
+   makes a testimonial a testimonial is the attribution: somebody described as
+   a client or member.
+
+   The second version matched `client` case-insensitively and still flagged
+   both, because every one of these files opens with the Next directive
+   'use client'. So: the capitalised word as a READER sees it in an attribution
+   line, with the directive stripped first. "AJMFit Client" matches; 'use
+   client' does not. */
+const CUSTOMER_ATTRIBUTION = /\b(Client|Member|Customer)\b/
+const QUOTED = customerFiles.filter((f) => {
+  const src = codeOnly(readFileSync(f, 'utf8')).replace(/^\s*'use client'\s*$/gm, '')
+  return /<blockquote/i.test(src) && CUSTOMER_ATTRIBUTION.test(src)
+})
+ok(QUOTED.length > 0, 'there is a testimonial to check',
+  'if this is 0 the rule below is vacuous and the sweep should be rewritten')
+
+const unattested: string[] = []
+for (const f of QUOTED) {
+  const src = readFileSync(f, 'utf8')
+  /* Deliberately read from the WHOLE file including comments: the note is a
+     comment, and that is the point. */
+  const hasProvenance = /confirmed/i.test(src) && /20\d\d/.test(src)
+  if (!hasProvenance) unattested.push(f)
+}
+ok(
+  unattested.length === 0,
+  'every testimonial records who confirmed it and when',
+  `${unattested.join(', ')} — the brief forbids invented testimonials and nothing automated can spot one`,
+)
+
+/* Named and pinned, because this specific quote has already been queried once
+   and the answer should not have to be found again. */
+const testimonial = readFileSync('components/sections/Testimonial.tsx', 'utf8')
+ok(/Rashad/.test(testimonial) && /CONFIRMED on 20 December 2026/.test(testimonial),
+  'the homepage quote keeps the confirmation it was given',
+  'Anthony confirmed Rashad is a real client; an absent database row is normal for someone trained before the app')
+
 // ---- prices are not written out by hand ----------------------------------
 console.log('\nPRICES ARE NOT WRITTEN OUT BY HAND\n')
 

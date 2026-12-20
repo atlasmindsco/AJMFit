@@ -1,5 +1,30 @@
 'use client'
 
+/**
+ * The one testimonial on the site.
+ *
+ * PROVENANCE, because the next audit will ask the same question this one did.
+ *
+ * On 20 December 2026 a sweep of customer-facing claims flagged this quote: no
+ * client named Rashad exists in the database — 18 users, all named, and the
+ * probe was checked against a known-good match first, so the absence was real
+ * rather than a broken query.
+ *
+ * That was never evidence of fabrication, and it was not treated as such.
+ * Anthony trained people in person for years before this app existed and they
+ * have no row in it. He was asked directly and CONFIRMED on 20 December 2026
+ * that Rashad is a real client who said this.
+ *
+ * So: do not remove it, and do not re-flag it. An absent database row is the
+ * expected state for a pre-app client, not a red flag.
+ *
+ * IF A TESTIMONIAL IS EVER ADDED HERE, it needs the same treatment: a note
+ * saying who confirmed it and when. verify-marketing-claims.ts requires this
+ * file to carry one, which is the only thing standing between the site and an
+ * invented quote — the brief forbids those outright, and no automated check can
+ * tell a real client from a plausible-sounding name.
+ */
+
 import { motion } from 'framer-motion'
 
 export default function Testimonial() {
