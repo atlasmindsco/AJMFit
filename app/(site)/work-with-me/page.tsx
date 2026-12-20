@@ -137,11 +137,14 @@ export default function WorkWithMePage() {
                   tier.featured ? 'bg-brand-navy text-white' : 'bg-brand-offwhite'
                 }`}
               >
-                {tier.featured && (
-                  <span className="self-start bg-brand-orangefill text-white text-xs font-display font-bold uppercase tracking-[0.2em] px-4 py-1.5 rounded-control mb-6">
-                    Most Popular
-                  </span>
-                )}
+                {/* No "Most Popular" badge here. The Accelerator, which wore it, has
+                    ZERO active subscriptions; The Blueprint has all 18. It was a
+                    claim about customers made against the customer data, and the
+                    brief forbids it outright. The same ribbon was removed from
+                    components/sections/Pricing.tsx earlier and these two copies
+                    were missed, which is what a duplicated claim does.
+                    Measured 19 Dec 2026. To put a badge back, give it something
+                    true -- the data would support one on The Blueprint. */}
                 <h2
                   className={`font-display font-extrabold text-3xl md:text-4xl uppercase tracking-tight ${
                     tier.featured ? 'text-white' : 'text-brand-navy'

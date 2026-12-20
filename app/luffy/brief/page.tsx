@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { TIER_PRICES, weeklyCostOverAYear } from '@/lib/stripe/catalog'
 
 /* ------------------------------------------------------------------ */
 /*  Data                                                               */
@@ -17,6 +18,19 @@ const competitors = [
   { name: 'WarriorBabe (Premium)', price: 700, model: '1:1 high-touch', features: 'Daily check-ins, real-time adjustments, specialized expertise' },
 ]
 
+/* THESE ARE THE PRICES AS THEY WERE IN APRIL 2026, NOT TODAY'S.
+ *
+ * Left exactly as prepared, deliberately. This is a dated report and its
+ * conclusions were reached about these numbers; quietly swapping today's prices
+ * into them would produce a document that says "$19.97 sits in the Standard 1:1
+ * range" next to competitors at $199 and $347, which is not what the analysis
+ * found and not true. The banner above the report states what has changed since,
+ * reading from lib/stripe/catalog.ts so it cannot itself go stale.
+ *
+ * What moved between April and December 2026: Blueprint $297 -> $19.97,
+ * Accelerator $497 -> $249, Full Experience unchanged at $697. The report's own
+ * headline recommendation -- add a self-guided entry tier -- is what Blueprint
+ * became, so the advice was taken rather than ignored. */
 const ajmTiers = [
   { name: 'The Blueprint', price: 297, weekly: 74, color: '#1A7BFF', features: ['Custom 3-4 day/week program', 'New plan every 30 days (3 phases)', 'Scaled to your equipment', 'M-F messaging access', 'Supplement recommendations'] },
   { name: 'The Accelerator', price: 497, weekly: 124, color: '#F76B16', popular: true, features: ['Everything in The Blueprint', 'Weekly 30-45 min video check-in', 'Form feedback via video review', 'Progress tracking & adjustments', 'Priority response M-F'] },
@@ -153,6 +167,58 @@ export default function BriefPage() {
           ))}
         </div>
       </nav>
+
+      {/* What has changed since this was prepared */}
+      <div className="max-w-6xl mx-auto px-6 pt-10">
+        <div className="bg-state-warning/[0.08] border border-state-warning/30 rounded-card p-6">
+          <p className="font-display font-bold text-ink text-lg leading-snug">
+            Two of these three prices are no longer what AJM Fit charges.
+          </p>
+          <p className="mt-3 text-body text-ink-2 leading-relaxed">
+            This report was prepared in <strong>April 2026</strong> and everything below
+            analyses the prices as they stood then. They have since changed, so its
+            verdict that &ldquo;your pricing is correct&rdquo; is about the old figures,
+            not the current ones.
+          </p>
+          <div className="mt-5 grid gap-2 text-label tabular-nums">
+            <div className="flex items-baseline gap-3">
+              <span className="text-ink-3 w-40">The Blueprint</span>
+              <span className="text-ink-3 line-through">$297</span>
+              <span className="text-ink font-semibold">now ${TIER_PRICES.blueprint.monthly}/mo</span>
+            </div>
+            <div className="flex items-baseline gap-3">
+              <span className="text-ink-3 w-40">Momentum</span>
+              <span className="text-ink-3">not in this report</span>
+              <span className="text-ink font-semibold">now ${TIER_PRICES.momentum.monthly}/mo</span>
+            </div>
+            <div className="flex items-baseline gap-3">
+              <span className="text-ink-3 w-40">The Accelerator</span>
+              <span className="text-ink-3 line-through">$497</span>
+              <span className="text-ink font-semibold">now ${TIER_PRICES.accelerator.monthly}/mo</span>
+            </div>
+            <div className="flex items-baseline gap-3">
+              <span className="text-ink-3 w-40">The Full Experience</span>
+              <span className="text-ink-3">$697</span>
+              <span className="text-ink font-semibold">
+                unchanged at ${TIER_PRICES['full-experience'].monthly}/mo
+              </span>
+            </div>
+          </div>
+          <p className="mt-5 text-body text-ink-2 leading-relaxed">
+            The report&apos;s main recommendation was to add a self-guided entry tier.
+            That is what The Blueprint became, so the advice was acted on. Weekly billing
+            now exists on two plans and costs more over a year, not less, which this
+            report does not cover: The Accelerator averages{' '}
+            <strong>${weeklyCostOverAYear('accelerator')?.perMonthAverage.toFixed(2)}</strong> a
+            month paid weekly and The Full Experience{' '}
+            <strong>${weeklyCostOverAYear('full-experience')?.perMonthAverage.toFixed(2)}</strong>.
+          </p>
+          <p className="mt-4 text-caption text-ink-3 leading-relaxed">
+            Nothing below has been recalculated against the current prices. Treat the
+            competitor figures and the market averages as an April 2026 snapshot.
+          </p>
+        </div>
+      </div>
 
       {/* Content */}
       <main className="max-w-6xl mx-auto px-6 py-12 sm:py-16">

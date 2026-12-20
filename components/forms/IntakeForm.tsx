@@ -412,11 +412,14 @@ export default function IntakeForm() {
                             : 'border-brand-navy/10 bg-brand-offwhite hover:border-brand-navy/20'
                         }`}
                       >
-                        {opt.featured && (
-                          <div className="bg-brand-orangefill text-white text-center py-1.5 font-display font-bold text-caption uppercase tracking-[0.2em]">
-                            Most Popular
-                          </div>
-                        )}
+                        {/* No "Most Popular" badge here. The Accelerator, which wore it, has
+                    ZERO active subscriptions; The Blueprint has all 18. It was a
+                    claim about customers made against the customer data, and the
+                    brief forbids it outright. The same ribbon was removed from
+                    components/sections/Pricing.tsx earlier and these two copies
+                    were missed, which is what a duplicated claim does.
+                    Measured 19 Dec 2026. To put a badge back, give it something
+                    true -- the data would support one on The Blueprint. */}
                         <label className="flex items-center gap-3 px-5 py-4 cursor-pointer">
                           <input
                             type="radio"

@@ -79,9 +79,19 @@ export const TRIAL_DAYS = 7
  * against the live account. verify-memberships asserts that these two agree,
  * so the display and the charge cannot drift apart.
  *
- * `weekly` is null where the plan is monthly-only. Where it is a number it
- * must equal monthly / 4, because the pricing page derives the weekly figure
- * that way rather than reading one.
+ * `weekly` is null where the plan is monthly-only. Where it is a number it is
+ * monthly / 4 ROUNDED UP to whole dollars -- 249/4 is 62.25 and the price is
+ * 63, 697/4 is 174.25 and the price is 175 -- and it is the figure Stripe
+ * actually charges, which is what makes it the one to state.
+ *
+ * This comment used to say the weekly price "must equal monthly / 4, because
+ * the pricing page derives the weekly figure that way rather than reading one".
+ * Both halves were wrong by 19 December 2026. It is not exactly monthly / 4,
+ * and components/sections/Pricing.tsx had already been changed to READ this
+ * value precisely so it could not quote a weekly figure Stripe does not charge
+ * -- that file's own comment says so. A stale comment about money is worth
+ * correcting: the next person to trust it would have "fixed" 63 to 62.25 and
+ * put the site out of step with the live account.
  */
 export const TIER_PRICES: Record<Tier, { monthly: number; weekly: number | null }> = {
   blueprint: { monthly: 19.97, weekly: null },

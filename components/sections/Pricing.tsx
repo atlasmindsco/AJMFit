@@ -214,11 +214,10 @@ export default function Pricing() {
                     about customers, made without customers. The card keeps its
                     visual emphasis, which is a design decision and not a factual
                     claim. To put a badge back, give it something true. */}
-                {false && tier.featured && (
-                  <div className="bg-brand-orangefill text-white text-center py-2 font-display font-bold text-xs uppercase tracking-[0.2em]">
-                    Most Popular
-                  </div>
-                )}
+                {/* Measured again 19 Dec 2026: The Accelerator has zero active
+                    subscriptions and The Blueprint has all 18. Two more copies of
+                    this ribbon were still live on /work-with-me and in the intake
+                    form and have now gone the same way. */}
 
                 <div className="p-8 md:p-10 flex flex-col flex-1">
                   <h3

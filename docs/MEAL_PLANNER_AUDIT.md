@@ -875,3 +875,83 @@ The override path has never been exercised by a human, and now cannot be tested
 further from here: it needs a coach to set one in the app and a client to open
 their planner. The live reproduction above used a rolled-back transaction, not
 the app's own screens.
+
+## The prices, and a claim the data contradicts
+
+**19 December 2026.** Same method, pointed at what the customer is told.
+
+### "Most Popular" sat on the tier nobody buys
+
+The public pricing page carried a **Most Popular** ribbon on The Accelerator.
+
+```
+  blueprint      18 subscriptions   18 active
+  accelerator     1 subscription     0 active
+  momentum        0
+  full-experience 0
+```
+
+**The Blueprint has every single active subscription. The Accelerator has
+none.** The brief is explicit: *do not label a membership as most popular unless
+actual customer data supports that claim.*
+
+The sharper part: it had **already been removed** from
+`components/sections/Pricing.tsx` in an earlier pass, with a careful comment
+explaining why — and **two more copies were left live**, on `/work-with-me` and
+in the intake form. The same duplicated-claim shape as the target-override bug.
+Removing a claim from the file you happen to be looking at does not remove the
+claim.
+
+Both are gone. The cards keep their visual emphasis, which is a design decision
+rather than a factual one. The data would support a badge on The Blueprint, but
+which tier to push is a marketing decision and not mine to make.
+
+**This one was found by opening the page in a browser, not by reading code** —
+the first time any screen in this project has actually been rendered and looked
+at. The checks that existed could not have caught it.
+
+### What the prices actually are, and they are right
+
+Verified on the live page against the catalog and against the Stripe setup
+script: **$19.97 / $154 / $249 / $697**, all matching. The brief's own figures
+reconcile exactly — The Accelerator paid weekly averages **$273.00** a month and
+The Full Experience **$758.33**, and weekly is dearer over a year on both, which
+the page states rather than implies.
+
+### The coach's pricing brief analyses prices that no longer exist
+
+`/luffy/brief` is a benchmark report **prepared April 2026**, and it is honestly
+dated. But its headline verdict is *"Your pricing is correct"* about
+**$297 / $497 / $697** — and two of those have since changed. Its central
+recommendation was *add a self-guided entry tier*; **that is what The Blueprint
+became**, so the advice was taken and the report never updated.
+
+Left exactly as prepared, deliberately. Swapping today's numbers into it would
+produce a document claiming "$19.97 sits in the Standard 1:1 range" next to
+competitors at $199 and $347 — which is not what the analysis found and is not
+true. Instead there is now a banner above the report stating which prices
+changed, **reading from the catalog so it cannot itself go stale**, and saying
+plainly that nothing below has been recalculated.
+
+### A stale comment about money
+
+`lib/stripe/catalog.ts` claimed the weekly price *"must equal monthly / 4,
+because the pricing page derives the weekly figure that way rather than reading
+one."* Both halves were wrong: 249/4 is 62.25 and the price is 63, and
+`Pricing.tsx` had already been changed to **read** the value for exactly this
+reason. The next person to trust that comment would have "fixed" 63 to 62.25 and
+put the site out of step with Stripe. Corrected.
+
+### Checks
+
+`tools/verify-marketing-claims.ts`, 25 checks, sweeping **every**
+customer-facing file rather than the three that were wrong.
+
+Broken on purpose 14 ways. **Three got through on the first run** and were real
+weaknesses: a regex matching only a bare identifier sailed past
+`Math.ceil(TIER_PRICES[id].monthly / 4)`; a check for the string `TIER_PRICES`
+passed when the banner declared its own local one; and a check for `/297/`
+anywhere passed when the pricing matrix was rewritten, because 297 still
+appeared in the prose below. All three tightened, then **14 of 14 caught**.
+
+116 verifiers pass in local time and in UTC; `tsc` exit 0.
