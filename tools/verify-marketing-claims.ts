@@ -26,7 +26,8 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { TIER_PRICES, weeklyCostOverAYear } from '@/lib/stripe/catalog'
+import { TIER_PRICES, weeklyCostOverAYear, type Tier } from '@/lib/stripe/catalog'
+import { TIER_SCHEDULING } from '@/lib/scheduling-tiers'
 
 let failed = 0
 const ok = (cond: boolean, label: string, extra = '') => {
@@ -120,8 +121,19 @@ const hardCoded: string[] = []
 for (const f of customerFiles) {
   const src = codeOnly(readFileSync(f, 'utf8'))
   for (const p of LIVE_PRICES) {
-    const re = new RegExp('\\$\\s*' + p.replace('.', '\\.') + '(?![0-9])')
-    if (re.test(src)) hardCoded.push(`${f} prints $${p} literally`)
+    const esc = p.replace('.', '\\.')
+    /* As display text: "$249". */
+    if (new RegExp('\\$\\s*' + esc + '(?![0-9])').test(src)) {
+      hardCoded.push(`${f} prints $${p} literally`)
+    }
+    /* And as a bare number assigned to a price field -- `monthlyPrice: 19.97`,
+       which carries no dollar sign and so sailed past the check above. Two of
+       the four plans in the intake form were written this way while the other
+       two already read the catalog: the same half-converted state that let the
+       client meal planner miss the coach override. */
+    if (new RegExp('(price|cost|amount)\\w*\\s*:\\s*' + esc + '(?![0-9])', 'i').test(src)) {
+      hardCoded.push(`${f} assigns ${p} to a price field directly`)
+    }
   }
 }
 ok(
@@ -171,6 +183,55 @@ const weeklyCheaper = customerFiles.filter((f) => {
   return /weekly/i.test(src) && CHEAPER.test(src)
 })
 ok(weeklyCheaper.length === 0, 'and nothing near the word "weekly" calls it cheaper', weeklyCheaper.join(', '))
+
+// ---- promises about calls match what is actually booked ------------------
+console.log('\nPROMISES ABOUT CALLS MATCH WHAT IS ACTUALLY BOOKED\n')
+
+/* Added 20 December 2026. The homepage told every visitor that "Every program
+   comes with a free welcome call to build your custom plan from day one", and
+   the application confirmation told everybody who applied that theirs would be
+   booked within 24 hours. TIER_SCHEDULING gives The Blueprint and The Momentum
+   `onboardingSlug: null` -- no call is booked for either -- and every active
+   subscription in production is on The Blueprint. So the promise was false for
+   100% of actual customers.
+
+   Same duplicated-claim shape as the "Most Popular" badge: one sentence, three
+   places, and the sweep below is over all of them rather than the two that
+   happened to be wrong. */
+const withCall = (Object.keys(TIER_SCHEDULING) as Tier[]).filter(
+  (t) => TIER_SCHEDULING[t].onboardingSlug !== null,
+)
+const withoutCall = (Object.keys(TIER_SCHEDULING) as Tier[]).filter(
+  (t) => TIER_SCHEDULING[t].onboardingSlug === null,
+)
+ok(withCall.length > 0 && withoutCall.length > 0,
+  'some plans book a welcome call and some do not',
+  `${withCall.join('/')} vs ${withoutCall.join('/')} — if every plan booked one the sweep below would be vacuous`)
+
+/* "Every/all programs include a call" is the specific falsehood. Phrased to
+   catch the claim rather than the word: the tier cards legitimately say
+   "Welcome call and a weekly call" about plans that have one. */
+const EVERY_PLAN_CALL = /\b(every|each|all)\s+(program|plan|tier|membership)s?\b[^.]{0,80}\b(welcome|onboarding|kick[\s-]?off)\s+call/i
+const overPromises = customerFiles.filter((f) => EVERY_PLAN_CALL.test(codeOnly(readFileSync(f, 'utf8'))))
+ok(overPromises.length === 0,
+  'no customer-facing file promises a welcome call on every plan',
+  `${overPromises.join(', ')} — ${withoutCall.join(' and ')} book none, and that is where every subscription is`)
+
+/* The confirmation screen has to ASK rather than assert, because the form
+   offers plans on both sides of the line. */
+const intake = readFileSync('components/forms/IntakeForm.tsx', 'utf8')
+ok(/TIER_SCHEDULING/.test(codeOnly(intake)),
+  'the application confirmation reads the scheduling data',
+  'it promised a welcome call to everyone who applied, including the two plans that book none')
+ok(/onboardingSlug/.test(codeOnly(intake)),
+  'and branches on whether that plan books one')
+
+/* The form offers plans with no call, which is what makes the branch
+   necessary. If that ever stops being true the branch is dead and this check
+   should be revisited rather than quietly passing. */
+const offersCallless = withoutCall.some((t) => new RegExp(`value:\\s*'${t}'`).test(intake))
+ok(offersCallless, 'and the form really does offer a plan that books no call',
+  'otherwise the branch above is unreachable and proves nothing')
 
 // ---- the coach's pricing brief admits its age ----------------------------
 console.log("\nTHE COACH'S PRICING BRIEF ADMITS ITS AGE\n")

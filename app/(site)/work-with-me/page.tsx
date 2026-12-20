@@ -75,8 +75,13 @@ const faqs = [
     a: 'Each phase runs 30 days. After each phase, you get a fresh program built on your progress. Most clients commit to at least 3 months to see significant transformation.',
   },
   {
-    q: 'What does the welcome call cover?',
-    a: "We'll discuss your goals, current fitness level, available equipment, schedule, and any health considerations. This helps build your custom program from day one.",
+    q: 'Which plans include a welcome call, and what does it cover?',
+    /* Was "What does the welcome call cover?", which read as though every plan
+       had one. The Blueprint and The Momentum book no calls at all, and The
+       Blueprint is where every active subscription is -- so the FAQ answered a
+       question most readers were not entitled to ask. Naming the plans is the
+       whole point of the fix; do not shorten it back. */
+    a: "The Accelerator and The Full Experience each start with one. We'll discuss your goals, current fitness level, available equipment, schedule, and any health considerations, which helps build your custom program from day one. The Blueprint and The Momentum are app-based and include messaging rather than calls.",
   },
   {
     q: 'Can I upgrade my tier later?',

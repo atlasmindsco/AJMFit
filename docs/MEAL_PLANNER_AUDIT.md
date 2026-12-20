@@ -955,3 +955,82 @@ anywhere passed when the pricing matrix was rewritten, because 297 still
 appeared in the prose below. All three tightened, then **14 of 14 caught**.
 
 116 verifiers pass in local time and in UTC; `tsc` exit 0.
+
+## What the public pages promise
+
+**20 December 2026.** Walked every public page in a browser, as §1 of the brief
+asks, and checked each claim against the data behind it.
+
+### A welcome call promised to everybody, delivered to two plans in four
+
+The homepage closed with: *"Pick your path. Every program comes with a free
+welcome call to build your custom plan from day one."*
+
+`lib/scheduling-tiers.ts` gives **The Blueprint and The Momentum
+`onboardingSlug: null`** — no call is booked for either, ever. And **every
+active subscription in production is on The Blueprint.** So the promise was
+false for 100% of actual customers, who bought expecting a call that was never
+going to appear.
+
+It was in three places, the same duplicated-claim shape as the "Most Popular"
+badge:
+
+| where | said | now |
+|---|---|---|
+| `components/sections/FinalCTA.tsx` | "Every program comes with a free welcome call" | names the two coached plans |
+| `components/forms/IntakeForm.tsx` | "We'll be in touch within 24 hours to book your welcome call" — shown to everyone who applied, and the form offers Blueprint and Momentum | reads `TIER_SCHEDULING` and branches |
+| `app/(site)/work-with-me/page.tsx` | FAQ "What does the welcome call cover?", implying all plans | "Which plans include a welcome call, and what does it cover?" |
+
+The plans are **named** rather than softened to "some plans", because a buyer
+needs to know which. If the intention is that Blueprint buyers get a call too,
+that is a change to what the coach's time is committed to and belongs to
+Anthony, not to a copy fix.
+
+### Also fixed
+
+- `components/forms/IntakeForm.tsx` hard-coded **$19.97 and $697** while reading
+  the other two plans from the catalog — the same half-converted state that let
+  the client meal planner miss the coach override. Both now read the catalog.
+- `lib/scheduling-tiers.ts` described Accelerator as **$397**. It is $249.
+
+### Verified true
+
+- **The 7-day free trial is real.** `trial_period_days` is set in both
+  `app/api/stripe/checkout/route.ts` and `checkout-blueprint/route.ts`.
+- All four prices on the live page match the catalog and Stripe.
+- The pages render correctly at a 375px phone viewport. An unstyled render
+  during testing was a stale `.next` cache, not a bug — worth recording because
+  it looked alarming and was not.
+
+### Two things only Anthony can answer
+
+Neither is being changed. Both need knowledge that is not in the repository.
+
+1. **The testimonial on the homepage is attributed to "Rashad, AJMFit Client".**
+   No client by that name exists in the database — 18 users, all named, and the
+   probe was checked against a known-good match so it is not vacuous. That is
+   **not evidence the testimonial is fabricated**: Anthony trained people in
+   person long before the app existed, and they would have no row. But it cannot
+   be verified from here, and the brief forbids invented testimonials, so it
+   needs confirming that a real person said it.
+
+2. **`/about` states "Most people train at about 60% of their actual capacity."**
+   Nothing in `lib/research.ts` supports it. The library has proximity-to-failure
+   and reps-in-reserve research (RES-001, RES-007), which is a different claim.
+   A precise-sounding statistic on a public page needs a source or softer
+   wording.
+
+### Checks
+
+`tools/verify-marketing-claims.ts` grew to 36 checks, now reading
+`TIER_SCHEDULING` so a promise about calls cannot drift from what is booked.
+
+Broken on purpose 10 ways. The first run exposed a real gap: the hard-coded
+price check required a dollar sign, so `monthlyPrice: 19.97` sailed past it —
+tightened to catch a bare number assigned to a price field. **9 of 10 caught**;
+the tenth (giving Blueprint a call slug) makes the product more generous rather
+than the claim false, and belongs to a scheduling check rather than this one.
+The vacuity guard was proved separately by giving *every* plan a call, which
+fires two checks.
+
+116 verifiers pass in local time and in UTC; `tsc` exit 0.

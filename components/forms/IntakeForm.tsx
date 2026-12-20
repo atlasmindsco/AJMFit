@@ -2,6 +2,7 @@
 
 import { TIER_PRICES, TIER_LABELS, TIERS_SELF_SERVE, TIERS_ON_SALE, type Tier } from '@/lib/stripe/catalog'
 import { TIER_EXPERIENCE } from '@/lib/tiers'
+import { TIER_SCHEDULING } from '@/lib/scheduling-tiers'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -64,7 +65,7 @@ const tierOptions = [
   {
     value: 'blueprint',
     label: 'The Blueprint',
-    monthlyPrice: 19.97,
+    monthlyPrice: TIER_PRICES.blueprint.monthly,
     monthlyOnly: true,
     tagline: 'Self-guided. Full app access.',
     features: [
@@ -100,7 +101,7 @@ const tierOptions = [
   {
     value: 'full-experience',
     label: 'The Full Experience',
-    monthlyPrice: 697,
+    monthlyPrice: TIER_PRICES['full-experience'].monthly,
     tagline: 'Maximum output. Zero guesswork.',
     features: ['Everything in The Accelerator', ...TIER_EXPERIENCE['full-experience'].includes],
   },
@@ -140,6 +141,9 @@ export default function IntakeForm() {
   })
 
   const currentEquipment = watch('equipment') || []
+  /* Which plan they picked, for the confirmation message below: two of the
+     four book no welcome call, so the message has to know. */
+  const chosenTier = watch('tier') as Tier
 
   const handleNext = async () => {
     const currentSchema = schemas[step]
@@ -218,8 +222,19 @@ export default function IntakeForm() {
         <h2 className="font-display font-extrabold text-3xl md:text-4xl uppercase tracking-tight text-brand-navy">
           Application Received
         </h2>
+        {/* CORRECTED 20 December 2026. This promised a welcome call to
+            everybody who applied. The form offers The Blueprint and The
+            Momentum, and neither books a call at all -- lib/scheduling-tiers.ts
+            gives both `onboardingSlug: null`. Every active subscription is on
+            The Blueprint, so the people most likely to read this sentence were
+            the ones guaranteed not to get what it promised.
+
+            Read from TIER_SCHEDULING rather than restating it, so the two can
+            never drift apart again. */}
         <p className="mt-6 text-brand-slate font-body leading-relaxed">
-          We&rsquo;ll be in touch within 24 hours to book your welcome call.
+          {TIER_SCHEDULING[chosenTier]?.onboardingSlug
+            ? 'We\u2019ll be in touch within 24 hours to book your welcome call.'
+            : 'We\u2019ll be in touch within 24 hours to get you set up.'}
         </p>
       </motion.div>
     )
