@@ -28,6 +28,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { TIER_PRICES, weeklyCostOverAYear, type Tier } from '@/lib/stripe/catalog'
 import { TIER_SCHEDULING } from '@/lib/scheduling-tiers'
+import { FINDINGS, ALIGNMENT } from '@/lib/research'
 
 let failed = 0
 const ok = (cond: boolean, label: string, extra = '') => {
@@ -105,6 +106,66 @@ for (const f of CARRIED_IT) {
     'the comment is the only thing stopping somebody adding it back in good faith',
   )
 }
+
+// ---- the training-gap claim matches the research it rests on -------------
+console.log('\nTHE TRAINING-GAP CLAIM MATCHES ITS RESEARCH\n')
+
+/* Added 20 December 2026. /about claimed "Most people train at about 60% of
+   their actual capacity" under a heading "The 40% Gap". It had a real source
+   and the source says something else: people self-select about 53% of their
+   1RM, and 60-70% is the ACSM RECOMMENDATION they fall short of. The page was
+   quoting the target and calling it the behaviour.
+
+   These checks read lib/research.ts rather than restating its numbers, so the
+   copy and the evidence cannot drift apart. */
+const about = readFileSync('app/(site)/about/page.tsx', 'utf8')
+const aboutCode = codeOnly(about)
+
+const gapAlignment = ALIGNMENT.find((a) => a.rule.includes('about/page.tsx'))
+ok(gapAlignment !== undefined,
+  'the about page claim is recorded in the alignment table',
+  'a public claim resting on research belongs there, whichever way it comes out')
+ok(gapAlignment?.alignment === 'supported',
+  'and the table says the evidence supports it',
+  `it says "${gapAlignment?.alignment}" — if the copy still disagrees with the research, fix the copy`)
+
+/* The findings behind it have to exist and still say what the copy assumes. */
+for (const id of gapAlignment?.findings ?? []) {
+  ok(FINDINGS.some((x) => x.id === id), `${id} exists for the about page to rest on`)
+}
+const pooled = FINDINGS.find((x) => x.id === 'RES-019')
+ok(/53%\s+of\s+their\s+(1RM|one-repetition maximum)/.test(pooled?.outcome ?? ''),
+  'RES-019 still reports the 53% figure the copy is built on',
+  'if the finding is ever re-summarised, the claim above it needs re-checking')
+
+/* The old number must not come back. 60% is the recommendation, not the
+   behaviour, so it is the specific wrong answer here. */
+ok(!/\b60%\s+of\s+(their|your)\s+(actual\s+)?capacity/i.test(aboutCode),
+  'the about page does not quote 60% as what people do',
+  '60-70% of 1RM is what the ACSM recommends — the benchmark people fall short of')
+/* Markup sits between the number and the word -- the heading is
+     `The <span ...>40%</span> Gap` -- so a whitespace-only pattern never
+     matched it. Allow tags in between. */
+  ok(!/40%[\s\S]{0,60}?Gap/i.test(aboutCode),
+  'and the heading does not restate the old gap figure',
+  'the measured gap is about half, not 40%')
+
+/* False precision is its own failure mode, named in the brief. The interval
+   runs 49-58%, so a two-digit number does not belong on a marketing page. */
+ok(!/\b5[0-9]%\s+of\s+(what|their|your)/i.test(aboutCode),
+  'and does not print a two-digit percentage either',
+  'the credible interval is 49-58%; "about half" is the honest resolution')
+
+/* What it SHOULD say, so the check is not purely negative. */
+ok(/about half of what/i.test(aboutCode),
+  'the about page states the claim in the form the evidence supports')
+
+/* The caution has to survive. This finding is one bad edit away from telling
+   clients their training is worthless, which RES-019's authors explicitly
+   contradict. */
+ok(/proximity to failure|RES-007/.test(about),
+  'the about page records that load alone does not decide the outcome',
+  'RES-019 says a 53% load taken near failure still drives hypertrophy')
 
 // ---- testimonials say who confirmed them ---------------------------------
 console.log('\nTESTIMONIALS SAY WHO CONFIRMED THEM\n')

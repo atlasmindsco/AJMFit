@@ -130,7 +130,7 @@ export default function AboutPage() {
         </motion.div>
       </section>
 
-      {/* The 40% Gap */}
+      {/* The gap between what people lift and what they could. See below. */}
       <section className="max-w-5xl mx-auto px-6 lg:px-8 mb-28">
         <motion.div
           variants={fadeUp}
@@ -140,10 +140,32 @@ export default function AboutPage() {
           className="text-center"
         >
           <h2 className="font-display font-extrabold text-4xl md:text-6xl uppercase tracking-[-0.02em] text-brand-navy">
-            The <span className="text-brand-orangefill">40%</span> Gap
+            The Other <span className="text-brand-orangefill">Half</span>
           </h2>
+          {/* CORRECTED 20 December 2026, with Anthony's approval.
+
+              This read "The 40% Gap" / "Most people train at about 60% of
+              their actual capacity". It had a real source, and the source says
+              a different number. Steele et al. 2022 (RES-019) pooled 18 studies
+              and 368 participants: people self-select an average of 53% of
+              their 1RM, 95% CI 49-58%. Glass and Stanton 2004 (RES-020) found
+              novices picked 42-57%, "all below 60% 1RM".
+
+              60-70% of 1RM is the ACSM RECOMMENDATION -- the benchmark those
+              loads fall short of. The old copy quoted the target and called it
+              the behaviour, which understated the gap. "About half" is both
+              accurate and the stronger claim.
+
+              "About half" rather than "53%" on purpose: the interval runs
+              49-58%, so a two-digit figure here would be false precision.
+
+              DO NOT turn this into "your training is wasted". The authors of
+              RES-019 are explicit that a 53% load taken near failure still
+              drives hypertrophy -- proximity to failure (RES-007) governs the
+              outcome, not the load alone. The claim is about what people
+              CHOOSE to lift, nothing more. */}
           <p className="mt-8 text-brand-slate font-body text-lg max-w-3xl mx-auto leading-relaxed">
-            Most people train at about 60% of their actual capacity, not because they&rsquo;re lazy, but because they don&rsquo;t know what they&rsquo;re leaving on the table. That gap between where you are and where you could be? That&rsquo;s your unfair advantage. My job is to close it.
+            Most people lift about half of what they&rsquo;re capable of, not because they&rsquo;re lazy, but because they don&rsquo;t know what they&rsquo;re leaving on the table. That gap between where you are and where you could be? That&rsquo;s your unfair advantage. My job is to close it.
           </p>
         </motion.div>
       </section>

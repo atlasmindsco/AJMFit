@@ -1102,3 +1102,40 @@ Both papers were fetched through the NCBI E-utilities API and the citations
 taken from the returned metadata, following the method documented at the top of
 `lib/research.ts` — not recalled. The pooled sample is **368**, not the 359 that
 secondary coverage reports; checking the primary source was what caught that.
+
+### The 40% Gap is now The Other Half
+
+Anthony approved the rewording on 20 December 2026.
+
+| | before | after |
+|---|---|---|
+| heading | The **40%** Gap | The Other **Half** |
+| body | "Most people train at about 60% of their actual capacity" | "Most people lift about half of what they're capable of" |
+
+Swept first for other copies of the claim — the lesson from "Most Popular" and
+the welcome call. **This one was only in one place.**
+
+**"About half" rather than "53%" on purpose.** The credible interval runs
+49–58%, so a two-digit figure on a marketing page would be false precision,
+which the brief names directly. A check now rejects any two-digit percentage in
+that sentence.
+
+The `ALIGNMENT` entry moved from `contradicted` to `supported`, keeping the
+history of what it used to say and why it changed.
+
+**Six new checks, which read `lib/research.ts` rather than restating it** — so
+the copy and the evidence cannot drift apart. They assert the alignment entry
+exists and is `supported`, that both findings still exist, that RES-019 still
+carries the 53% figure the copy rests on, that the old 60% and 40% figures stay
+gone, that no two-digit percentage appears, that the supported wording is
+present, and **that the near-failure caution survives in the file**.
+
+That last one matters most. This claim is one careless edit away from telling
+clients their training is worthless, which the authors of RES-019 explicitly
+contradict: a 53% load taken near failure still builds muscle. The caution is
+now load-bearing rather than a comment someone can tidy away.
+
+Broken nine ways. **8 of 9 caught first time**, and the miss was a real hole:
+the heading check looked for `40%` followed by whitespace, but the markup reads
+`40%</span> Gap`, so the old heading could have come back unnoticed. Widened to
+allow tags between, then both the markup and plain-text forms were caught.
