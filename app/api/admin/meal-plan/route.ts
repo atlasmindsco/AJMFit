@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { buildDay, isRefusal, plainSummary, shoppingList } from '@/lib/meal-plan'
 import type { FoodPreferences } from '@/lib/food-preferences'
 import type { MacroTargets } from '@/lib/nutrition'
+import { resolveTargets } from '@/lib/macro-targets'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -62,12 +63,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Could not read this client' }, { status: 500 })
   }
 
-  const targets: MacroTargets = {
-    calories: Number(data.custom_cal_target ?? data.daily_cal_target),
-    protein: Number(data.custom_protein_target ?? data.protein_target),
-    carbs: Number(data.custom_carb_target ?? data.carb_target),
-    fats: Number(data.custom_fat_target ?? data.fat_target),
-  }
+  const targets: MacroTargets = resolveTargets(data)
   const prefs: FoodPreferences = {
     eatingPattern: (data.eating_pattern ?? 'none') as FoodPreferences['eatingPattern'],
     allergens: (data.allergens ?? []) as FoodPreferences['allergens'],

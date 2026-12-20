@@ -44,6 +44,7 @@ import {
   recordFeedback,
   summarise,
 } from '@/lib/meal-feedback'
+import { resolveTargets } from '@/lib/macro-targets'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
@@ -101,7 +102,7 @@ async function whoIsAsking() {
   const { data, error } = await db
     .from('users')
     .select(
-      'id, status, daily_cal_target, protein_target, carb_target, fat_target, eating_pattern, allergens, allergen_notes, food_dislikes, food_prefs_set_at, food_prefs_recorded_by'
+      'id, status, daily_cal_target, protein_target, carb_target, fat_target, custom_cal_target, custom_protein_target, custom_carb_target, custom_fat_target, eating_pattern, allergens, allergen_notes, food_dislikes, food_prefs_set_at, food_prefs_recorded_by'
     )
     // auth id in auth_id. Matching on id finds nobody, silently.
     .eq('auth_id', user.id)
@@ -111,10 +112,7 @@ async function whoIsAsking() {
   }
 
   const targets: MacroTargets = {
-    calories: data.daily_cal_target ?? 0,
-    protein: data.protein_target ?? 0,
-    carbs: data.carb_target ?? 0,
-    fats: data.fat_target ?? 0,
+    ...resolveTargets(data),
   }
   const prefs: FoodPreferences = {
     eatingPattern: data.eating_pattern ?? 'none',

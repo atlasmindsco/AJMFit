@@ -789,3 +789,89 @@ Sources consulted for seitan: [nutritionadvance.com](https://www.nutritionadvanc
 [recipal.com](https://recipal.com/ingredients/8333-nutrition-facts-calories-protein-carbs-fat-seitan),
 [fatsecret](https://fatsecret.com.au/calories-nutrition/generic/seitan),
 [eatthismuch](https://www.eatthismuch.com/calories/seitan-1514741).
+
+## The targets the whole planner sits on
+
+**19 December 2026.** Step 15 of the brief asks that questionable macro
+architecture be flagged *before* building the planner on top of it. That had
+never actually been done. The same derivation method was pointed at it.
+
+### The coach and the client could see different numbers
+
+A client's targets live in two column sets: the calculated `daily_cal_target`,
+`protein_target`, `carb_target`, `fat_target`, and `custom_*` overrides a coach
+can set. An override wins when present. That rule was written out **by hand at
+four call sites**, because `fetchTargets` in `lib/nutrition.ts` uses the browser
+Supabase client and a server route cannot call it.
+
+One of the four was wrong. **`app/api/meal-plan/route.ts` — the client's own
+meal planner — read `daily_cal_target` and never looked at the override at
+all.** The coach's planner honoured it.
+
+Reproduced against production, inside a transaction that was rolled back:
+
+```
+  before override
+    coach planner saw   2000 cal 150p 250c 70f
+    client planner saw  2000 cal 150p 250c 70f
+
+  after a coach sets an override
+    coach planner saw   2400 cal 180p 250c 70f
+    client planner SAW  2000 cal 150p 250c 70f   <-- 400 cal and 30g apart
+```
+
+And worse than different numbers: that client is on placeholder targets, so an
+override would have let **the coach build a plan while the client's own screen
+went on refusing**, for the same person on the same day.
+
+Nobody had hit it. **No client in production has ever had an override set** — 0
+of 18 — so it would have appeared the first time Anthony used a feature that
+already ships at `/api/nutrition/override`.
+
+Fixed by extracting `lib/macro-targets.ts`: one `resolveTargets(row)`, **no
+framework imports**, so a server route, the browser client and a verifier can all
+call it. All four call sites now go through it. Same shape as the
+`lib/api-auth.ts` fix for the trainer guard.
+
+### The factory placeholder does not add up, and must not be fixed
+
+2,000 calories with 150p/250c/70f comes to **2,230** by 4/4/9 — 12% out. Eight
+live clients sit on it.
+
+**It is deliberately left wrong.** It is not a macro split anyone computed; it is
+what every new account starts on, and `onPlaceholderTargets` matches those four
+numbers *exactly* so the planner can recognise an unset client and refuse.
+Correcting its arithmetic would stop those eight being recognised as unset and
+would start building plans on figures nobody chose. There is now a check pinning
+all four numbers and asserting the placeholder **fails** reconciliation, so the
+next person to notice the discrepancy finds out why before changing it.
+
+### What came back clean
+
+- **The other ten clients' targets all reconcile within 5%.** The calculator
+  itself is sound.
+- Nothing implausible: no target under 1,200 calories, none over 4,500, no
+  protein above half of calories, none below 60g.
+- No null targets on any active client.
+
+### Checks
+
+`tools/verify-macro-targets.ts`, 30 checks. The ones that matter read the route
+files, because testing `resolveTargets` in isolation would have passed against
+the broken client route — exactly how the audience bug survived on 17 December.
+
+Broken on purpose 14 ways: the client route reverted to ignoring the override,
+the route calling the function but no longer selecting the columns, each other
+call site hand-rolling the chain again, the override losing to the calculated
+value, one override wiping the other three, an empty row producing NaN, the
+placeholder "fixed" so its macros add up, the tolerance widened until nothing
+fails, and the shared module growing a framework import. **All 14 caught.**
+
+115 verifiers pass in local time and in UTC; `tsc` exit 0.
+
+### Still not verified
+
+The override path has never been exercised by a human, and now cannot be tested
+further from here: it needs a coach to set one in the app and a client to open
+their planner. The live reproduction above used a rolled-back transaction, not
+the app's own screens.

@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { resolveTargets } from '@/lib/macro-targets'
 import { localDate, localDateDaysAgo } from '@/lib/dates'
 import { trustOf, type FoodLogSource } from '@/lib/food-log-quality'
 
@@ -91,12 +92,7 @@ export async function fetchTargets(userId: string): Promise<MacroTargets> {
   // localStorage up to 24 hours old. It was papering over a save bug, and it
   // silently replaced the real target of any client whose calculated number
   // happened to be 2,000. A failed save should surface as a failed save.
-  return {
-    calories: data.custom_cal_target ?? data.daily_cal_target,
-    protein: data.custom_protein_target ?? data.protein_target,
-    carbs: data.custom_carb_target ?? data.carb_target,
-    fats: data.custom_fat_target ?? data.fat_target,
-  }
+  return resolveTargets(data)
 }
 
 export async function fetchNutritionSetup(userId: string): Promise<NutritionSetupData> {

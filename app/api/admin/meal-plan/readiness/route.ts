@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { countReadiness, readinessOf, type ReadinessRow } from '@/lib/meal-plan-readiness'
 import type { FoodPreferences } from '@/lib/food-preferences'
 import type { MacroTargets } from '@/lib/nutrition'
+import { resolveTargets } from '@/lib/macro-targets'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -58,10 +59,7 @@ export async function GET() {
 
   const rows: ReadinessRow[] = (data as Array<Record<string, unknown>>).map((d) => {
     const targets: MacroTargets = {
-      calories: Number(d.custom_cal_target ?? d.daily_cal_target),
-      protein: Number(d.custom_protein_target ?? d.protein_target),
-      carbs: Number(d.custom_carb_target ?? d.carb_target),
-      fats: Number(d.custom_fat_target ?? d.fat_target),
+      ...resolveTargets(d),
     }
     const prefs: FoodPreferences = {
       eatingPattern: (d.eating_pattern ?? 'none') as FoodPreferences['eatingPattern'],
