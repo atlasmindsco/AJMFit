@@ -41,6 +41,27 @@ function isAuthentic(request: Request, rawBody: string): boolean {
  *
  * Bookings are matched to clients by email. A booking from someone who isn't a
  * registered user is acknowledged (200) but skipped, there's nowhere to file it.
+ *
+ * NO TIER CHECK HAPPENS HERE, AND THAT IS DELIBERATE. Noted 20 December 2026
+ * so nobody later mistakes the schedule page for enforcement.
+ *
+ * /studio/schedule hides the booking widget from plans that include no calls,
+ * and that is the only thing standing in the way. The slugs resolve to plain
+ * public Calendly URLs (see CALENDLY_BASE), so a Blueprint client who has the
+ * link -- or anyone who guesses it -- can book, and this handler files the
+ * session against them like any other.
+ *
+ * It is NOT fixed by rejecting the booking. Automatically turning away a
+ * paying client who asked for a call is what the brief rules out in terms:
+ * every member deserves a good experience, and the cheaper plan is not to be
+ * made worse to drive upgrades. The real control also lives in Calendly, not
+ * here -- invitee screening or single-use links -- which is an external
+ * service and Anthony's to configure.
+ *
+ * The honest position: an off-plan booking should be something Anthony SEES
+ * and decides about, not something this code silently refuses. Flagging it
+ * needs a column on scheduled_sessions, a production schema change that needs
+ * his say-so. Raised with him rather than done quietly.
  */
 export async function POST(request: Request) {
   const rawBody = await request.text()

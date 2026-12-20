@@ -1320,3 +1320,58 @@ verifier can read.
 
 **The community needs a first post**, or it should be hidden until it has one.
 An empty feed is worse than no feed.
+
+## Security posture of the app screens
+
+**20 December 2026.** Measured against production, not read off comments.
+
+### Client media is properly private
+
+| bucket | public? | objects | holds |
+|---|---|---|---|
+| `progress-photos` | **private** | 0 | photos of clients' bodies |
+| `profile-photos` | **private** | 2 | avatars |
+| `exercise-videos` | public | 20 | demonstration clips |
+| `meal-images` | public | 44 | stock meal photos |
+
+Both buckets holding client images are private, with four storage policies
+each, and display goes through short-lived signed URLs against the **anon**
+client — so the per-user folder policies actually apply. The two public buckets
+hold no client data.
+
+**There are no client video uploads anywhere in the product.** The brief asks
+that form-check video be private and secure; the feature does not exist, and —
+correctly — `TIER_EXPERIENCE` does not promise it. `Pricing.tsx` used to sell
+"Form feedback via video review", which was caught and fixed in an earlier pass.
+Recording this as *verified absent* rather than inventing a finding.
+
+### RLS is on everywhere
+
+- `storage.objects`: **RLS enabled**
+- **39 tables in `public`, RLS disabled on 0**
+- 36 have policies; the 3 without (`cron_runs`, `notifications_sent`,
+  `nutrition_adjustments`) are backend-only and so are locked to the service
+  role, which is correct rather than an oversight.
+
+That is a clean result and worth stating plainly.
+
+### One real gap: call booking is enforced only in the UI
+
+`/studio/schedule` hides the booking widget from plans with no calls. That is
+the **only** thing in the way. The slugs resolve to plain public Calendly URLs,
+so a Blueprint client with the link — or anyone who guesses it — can book, and
+the webhook files the session against them like any other booking.
+
+**Not fixed, on purpose.** Rejecting the booking automatically is what the brief
+rules out in terms: every member deserves a good experience, and the cheaper
+plan is not to be made worse to drive upgrades. The real control is Calendly's
+own invitee screening, an external service that is Anthony's to configure. And
+flagging an off-plan booking for him to see needs a column on
+`scheduled_sessions` — a production schema change that needs his say-so.
+
+The gap is now recorded in the webhook itself so nobody later mistakes the
+schedule page for enforcement.
+
+### Still never seen
+
+No authenticated screen has been viewed. All of the above is code and database.
