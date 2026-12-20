@@ -28,6 +28,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { TIER_PRICES, weeklyCostOverAYear, type Tier } from '@/lib/stripe/catalog'
 import { TIER_SCHEDULING } from '@/lib/scheduling-tiers'
+import { QUESTIONS, recommend, type Answers, type Support } from '@/lib/assessment'
 import { FINDINGS, ALIGNMENT } from '@/lib/research'
 import {
   NEWSLETTER_CADENCE,
@@ -113,6 +114,70 @@ for (const f of CARRIED_IT) {
     `${f} keeps the note saying why`,
     'the comment is the only thing stopping somebody adding it back in good faith',
   )
+}
+
+// ---- the plan quiz describes the plan it lands on ------------------------
+console.log('\nTHE PLAN QUIZ DESCRIBES THE PLAN IT LANDS ON\n')
+
+/* Added 20 December 2026, to close a COVERAGE GAP rather than fix a bug.
+
+   The sweep above walks app/(site) and components/*. The words /find-my-plan
+   actually shows a customer do not live there -- they live in
+   lib/assessment.ts, which nothing was checking. The page itself is clean: it
+   reads every label and price from the catalog and decides nothing.
+
+   Two of those sentences promise calls. "You wanted a coach who looks at your
+   lifts and talks to you weekly" is shown for the `video` answer, and a
+   question hint offers "Weekly call and form review". Both were checked
+   against TIER_SCHEDULING and both are TRUE today, because video maps to The
+   Accelerator and live to The Full Experience, which are exactly the two
+   plans that book calls.
+
+   Nothing holds that mapping in place. Point `video` at Momentum and the
+   sentence becomes a promise of a weekly call on a plan that books none --
+   the same bug as the homepage, in a file the sweep never opens. So assert
+   the mapping rather than the words. */
+const CALL_ANSWERS: Support[] = ['video', 'live']
+const NO_CALL_ANSWERS: Support[] = ['alone', 'written']
+
+/* Answered with the top budget, so the recommendation is what they WANTED
+   rather than what they could afford -- the downgrade path has its own note
+   and its own verifier. */
+const ask = (support: Support): Answers => ({
+  goal: 'muscle',
+  struggle: 'consistency',
+  minutes: 60,
+  support,
+  budget: 1000,
+})
+
+for (const support of CALL_ANSWERS) {
+  const t = recommend(ask(support)).tier
+  ok(TIER_SCHEDULING[t].onboardingSlug !== null,
+    `answering "${support}" lands on a plan that books a call (${t})`,
+    'the quiz says a coach will talk to them; this is the plan it sends them to')
+}
+for (const support of NO_CALL_ANSWERS) {
+  const t = recommend(ask(support)).tier
+  ok(TIER_SCHEDULING[t].onboardingSlug === null,
+    `answering "${support}" lands on a plan with no call, as its wording says (${t})`,
+    '"without the cost of calls" has to stay true of the plan it recommends')
+}
+
+/* The weekly promise specifically: `video` says "talks to you weekly", so
+   that plan needs a recurring slot, not merely an onboarding call. */
+const videoTier = recommend(ask('video')).tier
+ok(TIER_SCHEDULING[videoTier].weekly.length > 0,
+  `the plan behind "talks to you weekly" has a recurring slot (${videoTier})`,
+  'an onboarding call alone would not make that sentence true')
+
+/* Anti-vacuous: the answers above have to be real options, or the loops
+   prove nothing about a quiz nobody can take. */
+const supportQ = QUESTIONS.find((q) => q.id === 'support')
+ok(supportQ !== undefined, 'the quiz still asks about support')
+const offered = (supportQ?.options ?? []).map((o) => String(o.value))
+for (const support of [...CALL_ANSWERS, ...NO_CALL_ANSWERS]) {
+  ok(offered.includes(support), `"${support}" is an answer a customer can actually give`)
 }
 
 // ---- the newsletter promises only the cadence it keeps -------------------

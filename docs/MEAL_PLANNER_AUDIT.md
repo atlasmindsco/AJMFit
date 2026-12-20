@@ -1202,3 +1202,58 @@ once more for the capital.
 "Supplement recommendations backed by science" **is** defensible: RES-016
 endorses creatine monohydrate and caffeine and rejects micronutrient complexes.
 Verified rather than assumed.
+
+## The last three public pages
+
+**20 December 2026.** `/apply`, `/find-my-plan` and `/blueprint/welcome`.
+
+### Two of them were already right
+
+`/apply` is a thin wrapper around the intake form already fixed earlier.
+
+**`/find-my-plan` is the best-built page on the site.** Every label and price
+comes from the catalog, it hard-codes nothing, and it decides nothing — the
+rules live in `lib/assessment.ts` with their own verifier. Checked and left
+alone.
+
+One thing there looked like a bug and is not. The reason shown to a customer is
+chosen by what they **wanted**, while the plan recommended is the cheaper of
+wanted and affordable. So someone who asks for weekly calls on a £25 budget
+reads "You wanted a coach who looks at your lifts and talks to you weekly" on a
+page recommending The Blueprint. The budget note directly above handles it
+honestly — it names the plan they described, the real gap against what they said
+they'd spend, and says what they're getting instead. **Verified before
+reporting, rather than filed as a finding.**
+
+### A coverage gap, not a bug
+
+The sweep walks `app/(site)` and `components/*`. The words `/find-my-plan`
+actually shows a customer live in **`lib/assessment.ts`**, which nothing was
+checking.
+
+Two of those sentences promise calls. Both are **true today**: `video` maps to
+The Accelerator and `live` to The Full Experience, exactly the two plans that
+book calls. But nothing held that mapping in place. Point `video` at Momentum
+and the quiz promises a weekly call on a plan that books none — the same bug as
+the homepage, in a file no sweep opens.
+
+Nine checks now assert the mapping rather than the words, including that the
+plan behind *"talks to you weekly"* has a **recurring** slot and not merely an
+onboarding call. Broken seven ways, **7 of 7 caught first time**.
+
+The anti-vacuous guard earned its place again: it failed on the first run
+because the question field is `id`, not `key`. It was reporting that my own
+assumption was wrong, which is the entire point of writing it.
+
+### One factual correction
+
+`blueprint/welcome/page.tsx` recorded that of the first thirteen Blueprint
+buyers, one never opened the account **"and is still paying for it"**. Every
+subscription carries a 100%-off-forever coupon, so nobody is paying anything.
+The phrase overstated the harm in money terms while understating it in every
+other way: somebody bought, never got in, and has had nothing from the product
+since. Corrected rather than deleted — the UX failure it records is real and is
+why that page sets the password in place.
+
+Not re-checked against Stripe: the live key is still in `.env.local` beside the
+test one, and confirming a code comment is not worth a live API call.

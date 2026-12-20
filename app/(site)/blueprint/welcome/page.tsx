@@ -22,9 +22,19 @@ export const dynamic = 'force-dynamic'
  * cheaper, membership would be the first thing they ever saw of the product.
  *
  * This page used to say "check your inbox". That cost real customers: of the
- * first thirteen Blueprint buyers, one never opened the account at all and is
- * still paying for it, and three more took between one and twenty-one days to
- * get in because the step depended on finding an email.
+ * first thirteen Blueprint buyers, one never opened the account at all and
+ * still holds an active subscription, and three more took between one and
+ * twenty-one days to get in because the step depended on finding an email.
+ *
+ * That sentence said "is still paying for it" until 20 December 2026. Every
+ * subscription carries a 100%-off-forever coupon, so nobody is paying
+ * anything and the phrase overstated the harm in money terms while
+ * understating it in every other way: somebody bought, never got in, and the
+ * product has had nothing to show them since. Corrected rather than deleted,
+ * because the UX failure it records is real and is the reason this page sets
+ * the password here. Not re-checked against Stripe -- the live key is still
+ * in .env.local alongside the test one, and confirming a code comment is not
+ * worth a live API call.
  *
  * So the password is set here instead, on the page they are already looking
  * at, and they land in the app signed in. The emailed invite still goes out
