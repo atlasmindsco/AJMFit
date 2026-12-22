@@ -5135,6 +5135,17 @@ export default function ProgramsPage() {
           {/* ════════ VIEW 3: EXERCISE DETAIL ════════ */}
           {view === 'exercise' && selectedExerciseData && (
             <motion.div key="exercise" {...slideIn}>
+              {/* OUTSIDE the card on purpose: the card is overflow-hidden,
+                  which silently disables position: sticky on anything within
+                  it. Measured -- inside, the bar scrolled away; outside, it
+                  pins under the studio nav. Moving it back in would compile,
+                  look right in a screenshot of the top of the page, and
+                  quietly undo the point of it. */}
+              <ExerciseJumpBar
+                items={exerciseProgress}
+                current={selectedExerciseData.name}
+                onPick={setSelectedExercise}
+              />
               <div className="bg-surface-raised rounded-card border border-white/[0.10] overflow-hidden">
                 {/* Header */}
                 <div className="px-5 py-4 border-b border-white/[0.10]">
@@ -5182,7 +5193,11 @@ export default function ProgramsPage() {
 
                     selectedExerciseDB?.images[0] && (
 
-                      <ExerciseImageCycler images={selectedExerciseDB.images} name={selectedExerciseDB.name} />
+                      <ExerciseImageCycler
+                        key={selectedExerciseDB.name}
+                        images={selectedExerciseDB.images}
+                        name={selectedExerciseDB.name}
+                      />
 
                     )
 
@@ -5577,34 +5592,208 @@ function useExerciseVideo(name: string | null): {
   return found
 }
 
+/**
+ * Jump straight to any exercise in the workout, without going back to the list.
+ *
+ * REPORTED FROM THE GYM, 21 December 2026: the rack was busy, the first lift
+ * was a deadlift and it could not be reached, so the session had to start
+ * somewhere else -- and moving between exercises meant backing out to the list
+ * and tapping in again, every single time.
+ *
+ * That is the whole problem. The detail view was a dead end: one way in, one
+ * way out. A busy gym makes the program's order a suggestion rather than an
+ * instruction, so the app has to let somebody work out of order without
+ * punishing them for it.
+ *
+ * So this sits pinned to the top of the detail view and never scrolls away:
+ *
+ *   - every exercise in the workout, in order, as a numbered chip
+ *   - a tick for finished, a dash for deliberately skipped, so the state of
+ *     the whole session is readable at a glance mid-set
+ *   - tap any chip to go straight there, no backing out
+ *   - arrows at each end for the common case of simply moving on
+ *
+ * Deliberately NOT a dropdown. A dropdown is two taps, needs precision, and
+ * closes if a sweaty thumb slips. Chips are one tap and forgiving, which is
+ * what matters when holding a phone between sets.
+ *
+ * The current chip is scrolled into view whenever it changes, so arriving at
+ * exercise nine does not leave the strip showing one to four.
+ */
+function ExerciseJumpBar({
+  items,
+  current,
+  onPick,
+}: {
+  items: { name: string; complete: boolean; skipped: boolean }[]
+  current: string
+  onPick: (name: string) => void
+}) {
+  const index = items.findIndex((i) => i.name === current)
+  const prev = index > 0 ? items[index - 1] : null
+  const next = index >= 0 && index < items.length - 1 ? items[index + 1] : null
+  const railRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    const rail = railRef.current
+    if (!rail) return
+    const chip = rail.querySelector<HTMLElement>('[data-current="true"]')
+    chip?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+  }, [current])
+
+  if (items.length < 2) return null
+
+  return (
+    <div className="sticky top-16 z-30 mb-3 bg-surface-raised/95 backdrop-blur-sm border border-white/[0.10] rounded-card">
+      <div className="flex items-center gap-2 px-3 py-2.5">
+        <button
+          type="button"
+          onClick={() => prev && onPick(prev.name)}
+          disabled={!prev}
+          aria-label={prev ? `Previous exercise, ${prev.name}` : 'No previous exercise'}
+          className="shrink-0 w-11 h-11 rounded-control flex items-center justify-center border border-white/[0.10] text-ink-2 disabled:opacity-25 enabled:hover:bg-white/[0.06] transition-colors duration-150"
+        >
+          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+          </svg>
+        </button>
+
+        <div ref={railRef} className="flex-1 flex items-center gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {items.map((it, i) => {
+            const isCurrent = it.name === current
+            return (
+              <button
+                key={it.name}
+                type="button"
+                data-current={isCurrent}
+                onClick={() => onPick(it.name)}
+                title={it.name}
+                aria-label={`${i + 1}. ${it.name}${it.complete ? ', done' : it.skipped ? ', skipped' : ''}`}
+                aria-current={isCurrent ? 'true' : undefined}
+                className={[
+                  'shrink-0 w-11 h-11 rounded-control flex items-center justify-center',
+                  'font-display font-bold text-label tabular-nums transition-colors duration-150',
+                  isCurrent
+                    ? 'bg-brand-orangefill text-white'
+                    : it.complete
+                      ? 'bg-state-success/20 text-state-success border border-state-success/30'
+                      : it.skipped
+                        ? 'bg-white/[0.04] text-ink-4 border border-white/[0.10] line-through'
+                        : 'bg-white/[0.06] text-ink-2 border border-white/[0.10]',
+                ].join(' ')}
+              >
+                {it.complete && !isCurrent ? (
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                  </svg>
+                ) : (
+                  i + 1
+                )}
+              </button>
+            )
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => next && onPick(next.name)}
+          disabled={!next}
+          aria-label={next ? `Next exercise, ${next.name}` : 'No next exercise'}
+          className="shrink-0 w-11 h-11 rounded-control flex items-center justify-center border border-white/[0.10] text-ink-2 disabled:opacity-25 enabled:hover:bg-white/[0.06] transition-colors duration-150"
+        >
+          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+          </svg>
+        </button>
+      </div>
+
+      {/* Where the next tap goes, spelled out. A bare arrow in a busy gym is a
+          guess; the name is not. */}
+      {next && (
+        <p className="px-3 pb-2 -mt-0.5 text-caption font-body text-ink-4 truncate">
+          Next: {next.name}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/**
+ * The start/end demonstration stills for one exercise.
+ *
+ * REPORTED FROM THE GYM, 21 December 2026: switching exercise kept showing the
+ * PREVIOUS exercise's picture.
+ *
+ * Three things caused it, and all three are fixed here.
+ *
+ * 1. The <img> elements had no key, so React reused the same DOM nodes across
+ *    exercises. Changing an <img> src does not clear it -- the browser keeps
+ *    painting the old frame until the new one has decoded. Over gym wifi that
+ *    is comfortably long enough to start the wrong lift. Keying by src forces
+ *    a fresh element, which paints nothing rather than something wrong.
+ *
+ * 2. `showEnd` was never reset, so a new exercise could open mid-cycle showing
+ *    its END position labelled as such while the first frame was still
+ *    loading.
+ *
+ * 3. The effect depended on `images`, a new array identity on every parent
+ *    render, so the interval was torn down and rebuilt constantly and the
+ *    cycle could stall. It now depends on the joined URLs.
+ *
+ * The guiding rule: when we do not yet have the right picture, show NO picture.
+ * A blank panel for 300ms is a smaller problem than confidently showing
+ * somebody the wrong movement while they are holding a loaded bar.
+ */
 function ExerciseImageCycler({ images, name }: { images: string[]; name: string }) {
   const [showEnd, setShowEnd] = useState(false)
+  const [loaded, setLoaded] = useState(false)
+
+  /* Identity that changes only when the pictures really change. */
+  const sig = images.join('|')
+
+  useEffect(() => {
+    setShowEnd(false)
+    setLoaded(false)
+  }, [sig])
 
   useEffect(() => {
     if (!images[1]) return
     const interval = setInterval(() => setShowEnd((p) => !p), 2500)
     return () => clearInterval(interval)
-  }, [images])
+  }, [sig, images])
 
   return (
     <div className="relative w-full h-56 rounded-card overflow-hidden bg-[#0A0A0A] border border-white/[0.10]">
       <img
+        key={images[0]}
         src={images[0]}
         alt={`${name}, start`}
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
         className="absolute inset-0 w-full h-full object-contain p-2 transition-opacity duration-[1500ms]"
-        style={{ opacity: showEnd && images[1] ? 0 : 1 }}
+        style={{ opacity: loaded && !(showEnd && images[1]) ? 1 : 0 }}
       />
       {images[1] && (
         <img
+          key={images[1]}
           src={images[1]}
           alt={`${name}, end`}
           className="absolute inset-0 w-full h-full object-contain p-2 transition-opacity duration-[1500ms]"
-          style={{ opacity: showEnd ? 1 : 0 }}
+          style={{ opacity: loaded && showEnd ? 1 : 0 }}
         />
       )}
-      <div className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/60 rounded-control text-badge font-display font-semibold text-ink-2 uppercase tracking-wide backdrop-blur-sm">
-        {showEnd && images[1] ? 'End' : 'Start'}
-      </div>
+      {/* Named, so a slow connection reads as "loading this lift" rather than
+          as a broken panel. */}
+      {!loaded && (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <span className="text-ink-4 text-caption font-body">Loading {name}…</span>
+        </div>
+      )}
+      {loaded && (
+        <div className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/60 rounded-control text-badge font-display font-semibold text-ink-2 uppercase tracking-wide backdrop-blur-sm">
+          {showEnd && images[1] ? 'End' : 'Start'}
+        </div>
+      )}
     </div>
   )
 }
@@ -6136,7 +6325,7 @@ function DemoSheet({
             <div className="mt-4">
 
 
-              <ExerciseImageCycler images={data.images} name={data.name} />
+              <ExerciseImageCycler key={data.name} images={data.images} name={data.name} />
 
 
             </div>
