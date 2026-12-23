@@ -55,7 +55,14 @@ export async function GET(request: Request) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const admin = createAdminClient() as any
 
-  const [{ data: allMsgRows }, { data: pending }, { data: settings }, { data: awaitingCi }, { data: activeUsers }] =
+  const [
+    { data: allMsgRows },
+    { data: pending },
+    { data: settings },
+    { data: awaitingCi },
+    { data: activeUsers },
+    { data: staleCheckouts },
+  ] =
     await Promise.all([
       /* ALL messages, both directions -- not just the unread ones.
          Until 23 Dec 2026 this asked `.is('read_at', null)`, which is "has he
@@ -93,6 +100,25 @@ export async function GET(request: Request) {
          filter is a no-op on a fresh database. See
          supabase/migrations/20261213_internal_accounts.sql. */
       admin.from('users').select('id, created_at').eq('status', 'active').eq('is_internal', false),
+      /* THE ALARM THAT WAS MISSING.
+         Every click on a buy button is recorded, and the webhook marks each
+         one 'paid' or 'expired'. A Stripe checkout session expires within 24
+         hours, so a row still 'open' two days later means the outcome never
+         came back -- which is a webhook that is not arriving, not a customer
+         who hesitated.
+         Measured 23 Dec 2026: 113 sessions older than 48h were still open,
+         63 of them created after recordOutcome shipped on 13 December, and
+         outcome_at had NEVER been written -- not one row, in ten days. The app
+         recorded 109 real-browser buy clicks and had no way to notice that it
+         had stopped hearing how any of them ended.
+         Bots excluded: a crawler hitting the link is not a lost sale. */
+      admin
+        .from('checkout_attempts')
+        .select('created_at')
+        .eq('outcome', 'open')
+        .eq('looks_like_bot', false)
+        .lt('created_at', new Date(Date.now() - 48 * 3600 * 1000).toISOString())
+        .order('created_at', { ascending: true }),
     ])
 
   /* Who is actually waiting: a client whose newest message has no reply from
@@ -114,6 +140,7 @@ export async function GET(request: Request) {
     (m) => !m.from_trainer && Date.parse(m.created_at) > (lastReplyAt.get(m.user_id) ?? -Infinity),
   )
   const pendingRows = (pending ?? []) as Array<{ user_id: string; tier: string; created_at: string }>
+  const staleCheckoutRows = (staleCheckouts ?? []) as Array<{ created_at: string }>
   const checkInRows = (awaitingCi ?? []) as Array<{
     user_id: string
     submitted_at: string
@@ -268,6 +295,7 @@ export async function GET(request: Request) {
      the thing that drifts when somebody stops computing the union. */
   if (
     !awaitingReplyRows.length &&
+    !staleCheckoutRows.length &&
     !pendingRows.length &&
     !checkInRows.length &&
     !neverTrained.length &&
@@ -351,6 +379,17 @@ export async function GET(request: Request) {
       ''
     )}${more}`
   }
+
+  /* Plain words, not "webhook". He is not a developer, and an alert he
+     cannot act on is the same as no alert. This says what was seen, what it
+     usually means, and where he can check it. */
+  const checkoutRows = staleCheckoutRows.length
+    ? [
+        `<div style="margin:0 0 6px;color:#1B2D50;font-size:14px;"><strong>${staleCheckoutRows.length} people clicked a buy button</strong> and the app never found out what happened next — the oldest was ${daysSince(staleCheckoutRows[0].created_at)} days ago.</div>` +
+          `<div style="margin:0 0 6px;color:#64748B;font-size:13px;">Stripe is meant to tell the app whether each click was paid or ran out of time. Nothing has come back at all, which usually means Stripe has lost its connection to the site. That does not by itself mean somebody was charged or missed — but until it is fixed, a real sale would not create an account.</div>` +
+          `<div style="margin:0 0 6px;color:#64748B;font-size:13px;">Worth a look in the Stripe dashboard, under Developers → Webhooks.</div>`,
+      ]
+    : []
 
   const messageRows = sorted.map((t) => {
     const u = byId.get(t.uid)
@@ -437,6 +476,11 @@ export async function GET(request: Request) {
   })()
 
   const headline = [
+    /* First on purpose. Everything else in this list is a person to get back
+       to; this one is the shop door not reporting whether it opened. */
+    staleCheckoutRows.length
+      ? `${staleCheckoutRows.length} buy ${staleCheckoutRows.length === 1 ? 'click' : 'clicks'} with no result recorded`
+      : '',
     duplicateHeadline(dupes) ?? '',
     checkInRows.length ? `${checkInRows.length} check-${checkInRows.length === 1 ? 'in' : 'ins'} to review` : '',
     sorted.length ? `${sorted.length} ${sorted.length === 1 ? 'client' : 'clients'} waiting on a reply` : '',
@@ -508,6 +552,7 @@ export async function GET(request: Request) {
       </td></tr>
       <tr><td style="padding:28px 32px 8px;">
         <h1 style="margin:0 0 4px;color:#1B2D50;font-size:20px;font-weight:800;">${escapeHtml(headline)}</h1>
+        ${section('Checkout needs a look', checkoutRows)}
         ${section('Check-ins to review', checkInSectionRows)}
         ${section('Waiting on a reply', messageRows)}
         ${section('Never trained', neverTrainedRows, NEVER_TRAINED_CAP)}

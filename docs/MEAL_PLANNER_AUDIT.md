@@ -1630,3 +1630,62 @@ correctly — but the digest section has never once had anything to show.
 This is a decision for the owner, not a bug to fix: a feature nobody opens is
 either not findable, not wanted, or not finished, and the three answers need
 different work.
+
+### The app has not heard how a single checkout ended, in ten days
+
+**This one needs Anthony, and it is the most serious thing in this document.**
+
+| Measured 23 December 2026 | |
+|---|---|
+| Buy-button clicks recorded since 16 Nov | 120 |
+| From real browsers (79 desktop, 30 mobile) | 109 |
+| Carrying a referer of ajmfit.com | 51 |
+| Declared crawlers, correctly flagged | 11 |
+| Sessions older than 48h still marked `open` | **113** |
+| Created after `recordOutcome` shipped on 13 Dec | **63** |
+| Rows where `outcome_at` has ever been written | **0** |
+| New clients since 23 November | **0** |
+
+A Stripe checkout session expires within 24 hours, and the webhook marks every
+one `paid` or `expired`. A row still `open` two days later is not a customer
+who hesitated — it is an outcome that never came back. Sixty-three sessions in
+ten days, not one recorded, and `outcome_at` has never been written at all.
+
+**What this does and does not prove.** It does *not* prove anyone was charged
+and lost. An abandoned cart and a broken connection both leave an open row, and
+only Stripe can tell them apart. What it proves is narrower and certain:
+
+- the app has no idea how any checkout ended, and
+- until today it had no way to notice that it had no idea.
+
+It recorded a hundred clicks and never once asked why none of them resolved.
+
+**The worrying reading**, which is unconfirmed and should be checked rather than
+assumed: if `checkout.session.completed` is not arriving either, then somebody
+who completes a purchase gets no account created and no invite email. Zero new
+clients since 23 November is consistent with that — and equally consistent with
+nobody having bought anything.
+
+**What was changed here (23 Dec):** the digest now counts non-bot sessions still
+open after 48 hours, puts them first in the subject line, and explains in plain
+words what it means and where to look. It deliberately does not claim a lost
+sale. `tools/verify-checkout-alarm.ts` pins the hedge so it cannot be rewritten
+into "you lost N sales".
+
+**What was NOT changed, on purpose:** nothing in Stripe. The fix lives in the
+Stripe dashboard under Developers → Webhooks, it needs live credentials, and it
+touches billing. That is the owner's, not mine.
+
+**For Anthony, in order:**
+
+1. Open Stripe → Developers → Webhooks. Is there an endpoint for
+   `ajmfit.com/api/stripe/webhook`, and is it enabled?
+2. If it is there, look at its recent deliveries — are they failing?
+3. If it is missing, that is the whole explanation, and
+   `node scripts/create-webhook.mjs --confirm` (already on the open list)
+   creates it.
+4. Either way, check Stripe → Payments for completed checkouts since 16
+   November that have no matching client in the app.
+
+Step 4 matters most. If anybody did buy and never got an account, they have
+been waiting since then with nothing.
