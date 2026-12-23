@@ -1477,3 +1477,42 @@ their usual range is 8–12, but that is an inference, not a measurement, and
 guessing it would be inventing training data. It is already barred from
 becoming a record by `MAX_CREDIBLE_REPS`, but it still inflates that session's
 volume. Anthony's call, or the client's memory.
+
+### The food screen's text was unreadable for eleven days, 12–23 December 2026
+
+Reported from use: *"when you actually type in into your food the lettering ends
+up being dark blue and when it's dark blue behind the black it's very hard to
+see the numbers."*
+
+Measured, not estimated: **1.25:1**. AA body text requires 4.5:1.
+
+| | |
+|---|---|
+| Born | 12 Dec 2026, commit `19228a7`, "the food screen finally went dark" |
+| Cause | That commit swapped `bg-white` → `bg-surface-raised` on 19 elements |
+| Why it was missed | The inputs' text colour was never written down. On white, the inherited navy was correct. A conversion cannot change a colour that does not exist, so the diff looked complete |
+| Controls affected | 11, including the food search box and the serving-amount box |
+| Fixed | 23 Dec 2026, commit `d914f8f` |
+
+**Did it stop anyone logging food? No.** Worth stating plainly, because the
+tempting story is that the bug suppressed usage, and the numbers do not support
+it:
+
+| | logs | people |
+|---|---|---|
+| 28 Nov – 11 Dec | 37 | 3 |
+| 12 Dec – 23 Dec | 38 | 2 |
+
+The week of 14 December was in fact the busiest in two months (34 logs). The box
+was painful to read, not impossible, so it annoyed rather than blocked.
+
+**Two things found while checking, neither a bug:**
+
+- `source` is null on 214 of 270 food logs. That is historical: the column only
+  began recording in December (56 of 62 December logs carry it). Not a write-path
+  failure.
+- The barcode scanner has been used **twice, ever** — 7 December and 22 December.
+  The second is almost certainly the scan that prompted this report.
+
+Food logging overall remains very small: 270 logs all time, 5 people who have
+ever logged anything, and 3 logs by 1 person in the most recent week.
