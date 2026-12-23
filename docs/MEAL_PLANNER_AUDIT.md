@@ -1404,11 +1404,26 @@ both more than 2.5× the previous best and more than 200 lb above it, or beyond
 only path to the table. The set itself is still always saved — that is the
 client's training history, and losing it would be worse than a wrong record.
 
-**NOT fixed, and waiting on Anthony.** The 1006 lb row is still there. Deleting
-it would edit a client's training history, which is his call and not a
-migration to run quietly. The options are: delete the PR row so their real best
-re-establishes itself next session, correct it to what they actually lifted if
-he knows, or leave it.
+**DELETED 23 December 2026, on Anthony's instruction.** One row, in a
+transaction with a row-count assertion. The heaviest record in the app is now a
+400 lb leg press, which is real.
+
+**What the deletion exposed.** The row carried `previous_weight = 125`, and that
+client has logged 165 lb x 10 since. So the typo did not only invent a record, it
+SUPPRESSED five months of genuine ones: every real bench PR from July onward was
+measured against 1006 and silently lost. That is the larger damage, and it is not
+recoverable -- those moments have passed.
+
+The record re-seeds by itself. `upsertPR` is guarded by `!best || ...`, not by
+whether a record was celebrated, so their next bench set writes a fresh row at the
+real weight. Verified in the code before deleting.
+
+**Still outstanding.** The 1006 lb SET remains in `workout_sets`. It is no longer
+a record, but it still inflates that client's volume and progress figures. Left
+alone: Anthony authorised deleting the record, not editing training history.
+
+Two Plank rows also remain in `exercise_prs` with 60 "reps" -- a 60-second hold in
+the rep field. Pre-existing and already described in the `commitSet` comment.
 
 ### Audited at the same time and found clean
 
