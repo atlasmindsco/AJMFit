@@ -1438,3 +1438,37 @@ the rep field. Pre-existing and already described in the `commitSet` comment.
 Two other odd rows, both minor and both user typos rather than code faults: a
 125-rep set (already blocked from becoming a record by the existing rep
 ceiling) and one intensity set with no weight and no reps.
+
+### The bad set was corrected, 23 December 2026
+
+Anthony authorised correcting it. The weight was evidenced, not guessed:
+
+| Set | Was | Now |
+|---|---|---|
+| 1 | 100 lb × 5 | unchanged |
+| 2 | 100 lb × 5 | unchanged |
+| 3 | **1006 lb × 6** | **100 lb × 6** |
+
+Both other sets of that exercise in that same session were 100.00 lb, so
+"1006" is 100 with the rep count appended to the weight box. The update ran in
+a transaction that re-proved the sibling weights before writing and would have
+rolled back if they had not all been 100. Reps were left alone.
+
+`workout_sets` now holds nothing over 1000 lb.
+
+### Two things still open
+
+**Their stored record is now missing, and will come back understated.** The PR
+row was deleted, so `upsertPR` reseeds from the next bench set they log. Their
+most recent bench is 140 lb, but their genuine all-time best is **165 lb × 10**
+on 12 October 2026. Unless the record is seeded from that real set, it will
+read 140 and they will be congratulated for "beating" weights they passed in
+October. Seeding it uses only a set they actually logged — it invents nothing.
+
+**One typo is NOT evidenced and was deliberately left alone.** The same client
+has a bench set logged at 125 lb × **125 reps** — the weight typed into the rep
+box. The true rep count cannot be recovered: set 2 that day was 12 reps and
+their usual range is 8–12, but that is an inference, not a measurement, and
+guessing it would be inventing training data. It is already barred from
+becoming a record by `MAX_CREDIBLE_REPS`, but it still inflates that session's
+volume. Anthony's call, or the client's memory.
