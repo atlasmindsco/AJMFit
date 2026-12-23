@@ -66,6 +66,62 @@ const round = (n: number) => Math.round(n * 10) / 10
 const MAX_CREDIBLE_REPS = 50
 
 /**
+ * Above this, a weight is a typo rather than a lift. A deliberately absurd
+ * backstop: nothing a human does in this app approaches it.
+ */
+const MAX_CREDIBLE_WEIGHT = 2000
+
+/**
+ * A new best this many times the old one, AND this many pounds above it, is a
+ * slipped digit rather than progress.
+ *
+ * MEASURED IN PRODUCTION, 23 December 2026. exercise_prs held a Barbell Bench
+ * Press at 1006 lb x 6 -- the heaviest record in the whole app, above a 400 lb
+ * leg press, and above the raw world record. Somebody typed an extra digit
+ * into 100 or 106. It was accepted as a record, which means that client can
+ * never beat their own bench again and the gold PR styling is celebrating a
+ * typo.
+ *
+ * WHY TWO CONDITIONS AND NOT ONE. A ratio alone punishes beginners: a first
+ * logged bench of 45 lb (the empty bar) followed by 135 is a tripling, and
+ * completely real. A slipped digit is different in kind -- it adds HUNDREDS.
+ * So a jump must be both disproportionate and enormous before we disbelieve
+ * it. 45 -> 135 is 3x but only +90, and is allowed. 225 -> 1006 is 4.5x and
+ * +781, and is not.
+ *
+ * WHAT THIS DELIBERATELY DOES NOT DO. It does not block the set from being
+ * saved. The set is the client's training record and losing it is worse than
+ * a wrong PR; only the RECORD is withheld. Nothing here deletes or edits the
+ * bad row already in production -- that is somebody's training history and
+ * Anthony's call, not a migration I run quietly.
+ */
+const TYPO_JUMP_RATIO = 2.5
+const TYPO_JUMP_MIN_GAIN = 200
+
+/**
+ * Why this lift cannot be believed as a record, or null if it can.
+ *
+ * Returns a reason rather than a boolean so the caller can log something
+ * useful instead of a silent no.
+ */
+export function implausibleLift(weight: number, bestWeight: number | null): string | null {
+  if (!Number.isFinite(weight)) return 'weight is not a number'
+  if (weight > MAX_CREDIBLE_WEIGHT) {
+    return `${weight} lb is beyond any human lift`
+  }
+  if (
+    bestWeight != null &&
+    Number.isFinite(bestWeight) &&
+    bestWeight > 0 &&
+    weight > bestWeight * TYPO_JUMP_RATIO &&
+    weight - bestWeight > TYPO_JUMP_MIN_GAIN
+  ) {
+    return `${weight} lb is ${(weight / bestWeight).toFixed(1)}x the previous best of ${bestWeight} lb`
+  }
+  return null
+}
+
+/**
  * Judge one completed set against what the client has done before.
  *
  * `best` is null the first time they meet a movement — that is a baseline,
@@ -82,6 +138,8 @@ export function judgeSet(set: Lift, best: PersonalBest | null): RecordHit | null
   // A bodyweight movement logged at 0 has nothing to compare.
   if (weight <= 0) return null
   if (!best) return null
+  // A slipped digit is not a record. See implausibleLift.
+  if (implausibleLift(weight, best.weight)) return null
 
   if (weight > best.weight) {
     return {

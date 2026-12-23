@@ -4,6 +4,7 @@ import { localDate, localWeekStart } from '@/lib/dates'
 import type { TrainedDay } from '@/lib/rotation'
 import type { SessionPoint } from '@/lib/progress-lines'
 import { STALE_AFTER_HOURS, type ActiveWorkout } from '@/lib/active-workout'
+import { implausibleLift } from '@/lib/records'
 
 export type IntensityTechnique = 'dropset' | 'restpause' | 'partial'
 
@@ -321,6 +322,16 @@ export async function upsertPR(input: UpsertPRInput) {
     .maybeSingle()
 
   if (existing && Number(existing.weight) >= input.weight) return
+
+  /* Defence in depth. judgeSet already refuses to celebrate a slipped digit,
+     but this is the only path to the table, so the rule is enforced where the
+     write happens rather than only where the banner is drawn. A 1006 lb bench
+     press reached production through here. */
+  const why = implausibleLift(input.weight, existing ? Number(existing.weight) : null)
+  if (why) {
+    console.warn(`[PR] Refused an implausible record for "${input.exerciseName}": ${why}`)
+    return
+  }
 
   if (existing) {
     const { error } = await db
