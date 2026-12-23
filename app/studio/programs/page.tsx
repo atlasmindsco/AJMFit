@@ -4124,14 +4124,49 @@ export default function ProgramsPage() {
                                           Timed work has no set rows at all, and
                                           these headers used to render above the
                                           nothing — "SET | WEIGHT (LBS) | REPS"
-                                          sitting over a 20-minute row. */}
+                                          sitting over a 20-minute row.
+
+                                          CENTRED, AND THE TWO COLUMNS ARE
+                                          DIFFERENT WIDTHS, for a reason. Two
+                                          production typos came from a number
+                                          going into the wrong box: a bench press
+                                          logged at 1006 lb (the rep count
+                                          appended to the weight) and another at
+                                          125 reps (the weight typed into the rep
+                                          box). Both are now refused as records,
+                                          but catching a mistake is not the same
+                                          as not inviting it.
+
+                                          The labels already existed. They were
+                                          left-aligned over centred numbers, in
+                                          the dimmest ink, so a label did not
+                                          visibly sit on its own box. Centring
+                                          ties each label to its column. Making
+                                          the weight column wider than the reps
+                                          column — which also matches the data,
+                                          three or four digits against one or
+                                          two — gives the boxes different SHAPES,
+                                          so they can be told apart without
+                                          reading. That cue survives both
+                                          scrolling the header away and the
+                                          placeholder vanishing the moment you
+                                          type, neither of which the words do.
+
+                                          Compared against the left-aligned
+                                          original on a 375px screen before this
+                                          shipped.
+
+                                          The header grid and the row grid must
+                                          stay the same template or the headers
+                                          stop lining up. verify-set-entry.ts
+                                          holds them together. */}
                                       {!explosive && currentLogs.length > 0 && (
-                                        <div className={`grid ${needsWeight ? 'grid-cols-[32px_1fr_1fr_44px]' : 'grid-cols-[32px_1fr_44px]'} gap-2 mb-2`}>
+                                        <div className={`grid ${needsWeight ? 'grid-cols-[32px_1.35fr_1fr_44px]' : 'grid-cols-[32px_1fr_44px]'} gap-2 mb-2`}>
                                           <span className="text-ink-4 text-caption font-display font-bold uppercase tracking-wide text-center">Set</span>
                                           {needsWeight && (
-                                            <span className="text-ink-4 text-caption font-display font-bold uppercase tracking-wide">Weight (lbs)</span>
+                                            <span className="text-ink-3 text-caption font-display font-bold uppercase tracking-wide text-center">Weight (lbs)</span>
                                           )}
-                                          <span className="text-ink-4 text-caption font-display font-bold uppercase tracking-wide">{hold ? 'Seconds' : explosive ? 'Efforts' : 'Reps'}</span>
+                                          <span className="text-ink-3 text-caption font-display font-bold uppercase tracking-wide text-center">{hold ? 'Seconds' : explosive ? 'Efforts' : 'Reps'}</span>
                                           <span />
                                         </div>
                                       )}
@@ -4342,7 +4377,7 @@ export default function ProgramsPage() {
 
                                         return (
                                           <div key={si} className={`rounded-control mb-1 ${isActive && !filled ? 'bg-white/[0.04] px-1.5 py-1.5' : ''}`}>
-                                            <div className={`grid ${needsWeight ? 'grid-cols-[32px_1fr_1fr_44px]' : 'grid-cols-[32px_1fr_44px]'} gap-2 items-center rounded-control px-1 py-0.5 ${setBeatsPR ? 'bg-brand-gold/[0.08]' : ''}`}>
+                                            <div className={`grid ${needsWeight ? 'grid-cols-[32px_1.35fr_1fr_44px]' : 'grid-cols-[32px_1fr_44px]'} gap-2 items-center rounded-control px-1 py-0.5 ${setBeatsPR ? 'bg-brand-gold/[0.08]' : ''}`}>
                                               <span className={`text-label font-display font-bold text-center ${setBeatsPR ? 'text-brand-gold' : 'text-ink-4'}`}>{si + 1}</span>
                                               {/* The suggestion is a PLACEHOLDER, not a value.
                                                   It used to be a real value, which meant tapping
@@ -4684,7 +4719,7 @@ export default function ProgramsPage() {
                                             </p>
                                             <div className="grid grid-cols-[32px_1fr_40px] gap-2 mb-1.5">
                                               <span className="text-ink-4 text-caption font-display font-bold uppercase tracking-wide text-center">Set</span>
-                                              <span className="text-ink-4 text-caption font-display font-bold uppercase tracking-wide">Weight (lbs)</span>
+                                              <span className="text-ink-4 text-caption font-display font-bold uppercase tracking-wide text-center">Weight (lbs)</span>
                                               <span className="text-ink-4 text-caption font-display font-bold uppercase tracking-wide text-center">Fail</span>
                                             </div>
                                             {currentIntensityLogs.map((iLog, idx) => {
