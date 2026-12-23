@@ -1568,3 +1568,65 @@ attention is how the one day that mattered gets lost.
 **Still the owner's call, not code:** whether ten days is the right ceiling, and
 whether the twelve dormant clients get a human message. A coach note being
 absent is not proof nobody was contacted — it only means the app has no record.
+
+### "Unread" was standing in for "unanswered", and it hid a six-month wait
+
+The digest's message query asked `.is('read_at', null)` — *has he opened it*.
+The check-in query four lines below it asks `.is('coach_response', null)` —
+*has he answered it*. Two queries side by side, asking different questions.
+
+Measured 23 December 2026, every client message ever sent:
+
+| | |
+|---|---|
+| Client messages, all time | 7, from 3 people |
+| Marked read | **7 of 7** |
+| What the digest reported as waiting | **0** |
+| Actually with no reply after them | 1 |
+| How long that one has waited | **186 days** (20 June 2026) |
+
+Six of the seven did get a reply — this is one client's follow-up, not a wholly
+ignored person. But the failure mode is the bad kind: *a read flag makes the
+alert go quietest exactly when somebody has been ignored longest*, because
+"ignored for six months" and "opened once in June" are the same state to it.
+
+**Fixed 23 Dec 2026.** The digest now compares each client's latest message
+against the latest reply from Anthony and ignores read state entirely. Run
+against live data: old logic reported 0, new logic reports *1 client waiting on
+a reply*, waiting since 20 June.
+
+The two digest fixes compound — because the headline now changes, tomorrow's
+email will not carry the `no change` prefix, so the one that finally says
+something new is the one that looks new.
+
+### What is actually used, versus what is built
+
+From `screen_views` (770 views):
+
+| Screen | Views | People | Last opened |
+|---|---|---|---|
+| `/studio` | 317 | 9 | 23 Dec |
+| `/studio/programs` | 199 | 8 | 23 Dec |
+| `/studio/nutrition` | 188 | 8 | 23 Dec |
+| `/studio/messages` | 29 | 5 | 23 Dec |
+| `/studio/setup-nutrition` | 15 | 5 | 15 Dec |
+| `/studio/progress` | 14 | 6 | 15 Dec |
+| `/studio/settings` | 6 | 4 | 12 Dec |
+| `/studio/schedule` | **1** | 1 | 30 Nov |
+| `/studio/check-in` | **1** | 1 | 29 Nov |
+
+Three screens carry the product. Everything else is a rounding error.
+
+**Ten built features have never been used once** — zero rows, ever:
+`check_ins`, `scheduled_sessions`, `meal_plans`, `coach_notes`, `daily_logs`,
+`nutrition_adjustments`, `notification_prefs`, `assistant_exchanges`,
+`meal_feedback`, `product_clicks`, plus the three community tables.
+
+Two of those are load-bearing elsewhere: the digest has a whole "check-ins to
+review" section for a table with no rows, and the quiet ladder reads
+`notification_prefs` where nobody has a row. Neither is broken — both fall back
+correctly — but the digest section has never once had anything to show.
+
+This is a decision for the owner, not a bug to fix: a feature nobody opens is
+either not findable, not wanted, or not finished, and the three answers need
+different work.

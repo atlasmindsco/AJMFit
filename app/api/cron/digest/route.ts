@@ -20,9 +20,12 @@ const daysSince = (iso: string) => Math.floor((Date.now() - new Date(iso).getTim
 const waitLabel = (d: number) => (d === 0 ? 'today' : d === 1 ? '1 day' : `${d} days`)
 
 /**
- * Daily digest of everyone waiting on the coach: unread client messages and
- * pending applications. The safety net behind the per-message email — if that
- * one gets missed, this keeps surfacing it until the thread is opened.
+ * Daily digest of everyone waiting on the coach: client messages he has not
+ * ANSWERED, and pending applications. The safety net behind the per-message
+ * email — if that one gets missed, this keeps surfacing it until he replies.
+ *
+ * "until he replies", not "until the thread is opened". It said the latter and
+ * did the latter until 23 Dec 2026, and opening a message is not answering it.
  *
  * Sends NOTHING when there is nothing waiting. A digest that arrives every day
  * saying "all clear" is one you stop opening.
@@ -52,13 +55,22 @@ export async function GET(request: Request) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const admin = createAdminClient() as any
 
-  const [{ data: unread }, { data: pending }, { data: settings }, { data: awaitingCi }, { data: activeUsers }] =
+  const [{ data: allMsgRows }, { data: pending }, { data: settings }, { data: awaitingCi }, { data: activeUsers }] =
     await Promise.all([
+      /* ALL messages, both directions -- not just the unread ones.
+         Until 23 Dec 2026 this asked `.is('read_at', null)`, which is "has he
+         OPENED it", and reading a message silenced it for good. Measured that
+         day: all seven client messages ever sent were marked read, so the
+         digest reported nobody waiting, while one client's last message had
+         sat 186 days without a reply. Opening a message is not answering it,
+         and the version that counts "opened" goes quietest exactly when
+         somebody has been ignored longest.
+         The check-in query four lines below had this right all along --
+         `.is('coach_response', null)` asks whether he ANSWERED. These two sat
+         side by side asking different questions. */
       admin
         .from('messages')
-        .select('user_id, body, created_at')
-        .eq('from_trainer', false)
-        .is('read_at', null)
+        .select('user_id, body, created_at, from_trainer')
         .order('created_at', { ascending: true }),
       admin
         .from('applications')
@@ -83,7 +95,24 @@ export async function GET(request: Request) {
       admin.from('users').select('id, created_at').eq('status', 'active').eq('is_internal', false),
     ])
 
-  const unreadRows = (unread ?? []) as Array<{ user_id: string; body: string; created_at: string }>
+  /* Who is actually waiting: a client whose newest message has no reply from
+     Anthony after it. Read state is not consulted at all.
+     Computed here rather than in the query because "no later row from the
+     other party" is not a filter PostgREST can express. The whole table is 18
+     rows; if it ever grows past a few thousand this becomes a view. */
+  const allMessages = (allMsgRows ?? []) as Array<{
+    user_id: string
+    body: string
+    created_at: string
+    from_trainer: boolean
+  }>
+  const lastReplyAt = new Map<string, number>()
+  for (const m of allMessages) {
+    if (m.from_trainer) lastReplyAt.set(m.user_id, Date.parse(m.created_at))
+  }
+  const awaitingReplyRows = allMessages.filter(
+    (m) => !m.from_trainer && Date.parse(m.created_at) > (lastReplyAt.get(m.user_id) ?? -Infinity),
+  )
   const pendingRows = (pending ?? []) as Array<{ user_id: string; tier: string; created_at: string }>
   const checkInRows = (awaitingCi ?? []) as Array<{
     user_id: string
@@ -238,7 +267,7 @@ export async function GET(request: Request) {
      covering two situations -- a guard that still speaks the old language is
      the thing that drifts when somebody stops computing the union. */
   if (
-    !unreadRows.length &&
+    !awaitingReplyRows.length &&
     !pendingRows.length &&
     !checkInRows.length &&
     !neverTrained.length &&
@@ -253,7 +282,7 @@ export async function GET(request: Request) {
   }
 
   const idSet: Record<string, true> = {}
-  for (const r of unreadRows) idSet[r.user_id] = true
+  for (const r of awaitingReplyRows) idSet[r.user_id] = true
   for (const r of pendingRows) idSet[r.user_id] = true
   for (const r of checkInRows) idSet[r.user_id] = true
   for (const id of quietIds) idSet[id] = true
@@ -264,7 +293,7 @@ export async function GET(request: Request) {
 
   // Oldest-first input means the first row per client is their longest wait.
   const threads: Record<string, { oldest: string; latest: string; count: number }> = {}
-  for (const m of unreadRows) {
+  for (const m of awaitingReplyRows) {
     const t = threads[m.user_id]
     if (t) {
       t.count++
