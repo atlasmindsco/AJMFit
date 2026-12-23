@@ -231,6 +231,29 @@ const LINES = [
   'One workout closer.',
 ]
 
+/**
+ * "Did anything go up today?", for the sessions that set no record.
+ *
+ * Most sessions set no PR, and most of those are the sessions that actually
+ * build somebody. Until now that case got a generic encouragement line, while
+ * the real answer — which lifts beat last time — was computed during the
+ * session and then buried two taps deep behind "Session details".
+ *
+ * The comment where it is built says it plainly: "the most reinforcing thing
+ * the app can show ... it just never survived to the end of it." This is it
+ * surviving.
+ *
+ * NOT gold, and not called a record. Gold belongs to PRs; an improvement is a
+ * smaller, truer thing — heavier than last time, or the same weight for more
+ * reps — and dressing it as a record would devalue both. A session with
+ * neither still gets the encouragement line, unchanged.
+ */
+export function improvementHeadline(improvements: string[]): string | null {
+  const n = improvements.length
+  if (n <= 0) return null
+  return n === 1 ? '1 lift up on last time' : `${n} lifts up on last time`
+}
+
 export function encouragement(seed: string): string {
   let h = 0
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0

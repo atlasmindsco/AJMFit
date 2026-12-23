@@ -462,6 +462,16 @@ export default function ClientDashboard() {
           <div className="min-w-0">
             <p className="font-display font-bold text-label text-white">My Plan</p>
             <p className="text-ink-3 text-label font-body mt-0.5 truncate">{myProgram.name}</p>
+            {/* What is actually through this door.
+                The card named the program and nothing else, so the only
+                advertised way into training was the big Start button above —
+                which goes straight into TODAY's session. A client who wanted
+                legs instead, because the bench was busy, had no signposted way
+                to choose: the week picker was through here, unmentioned.
+                One line, because the gap was never the feature. */}
+            <p className="text-ink-4 text-caption font-body mt-1">
+              Your week &middot; start any session
+            </p>
           </div>
           <span className="shrink-0 text-ink-3 group-hover:text-white text-lg leading-none transition-colors duration-200" aria-hidden="true">
             &rsaquo;

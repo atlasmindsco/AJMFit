@@ -1689,3 +1689,63 @@ touches billing. That is the owner's, not mine.
 
 Step 4 matters most. If anybody did buy and never got an account, they have
 been waiting since then with nothing.
+
+### Is the app actually easy to move around? Mostly yes — with one real gap
+
+Asked 23 December 2026. Answered by reading the journeys and measuring what
+clients open, not by guessing.
+
+**What already works, and should not be rebuilt:**
+
+| Journey | Taps |
+|---|---|
+| Open app → start today's session | **1** (Today → Start Workout) |
+| Open app → log food | **1** (Food tab) |
+| Open app → see the whole week and start any session | **2** (My Plan → tap a day) |
+| Open app → progress | 2 (avatar → Progress) |
+
+A workout overview already exists: the Today card shows muscles · exercise
+count · duration, and "What's in it" expands the full exercise list with sets
+and reps, collapsed by default and deliberately so. "Your week" lists every
+day with thumbnails and "N of M done", and each day is tappable. The navigation
+is three tabs with no More menu, and `lib/nav.ts` documents why — of the five
+features once hidden behind More, **three had never been opened by a single
+client**.
+
+**The real gap: a client cannot easily see they are moving forward.**
+
+`/studio/progress` has **14 views by 6 people, last opened 15 December**. It is
+behind the avatar menu — the same shape of mistake the More button made, and
+the file that removed More says so itself.
+
+Two things that already existed were simply never shown:
+
+1. **`improvements` — which lifts beat last session — was computed on every
+   workout and buried two taps deep** under "Session details". The comment
+   where it is built says it outright: *"the most reinforcing thing the app can
+   show … it just never survived to the end of it."* Meanwhile the
+   no-record case — which is **most** sessions — showed a canned encouragement
+   line. The improvement now takes that slot: *"3 lifts up on last time"*,
+   tappable to see which.
+
+   Deliberately **not gold** and never called a record. Gold is the PR slot; an
+   improvement is a smaller, truer thing, and dressing it as a record would
+   devalue both. A session where nothing went up still gets the encouragement
+   line, unchanged.
+
+   It stays an honest comparison — heavier than last time, or the same weight
+   for more reps. Never a rep or volume count, which rise whenever the program
+   adds a set. The verifier pins that.
+
+2. **The week picker was unsignposted.** Today's big button goes straight into
+   *today's* session, so a client who wanted a different day — because the
+   bench was busy, which is exactly what was reported from the gym — had no
+   advertised route. The My Plan card named the program and nothing else. It
+   now says "Your week · start any session".
+
+Checked at 375px in a browser across all three finish states before committing.
+
+**Still open, and the owner's call:** whether Progress deserves to leave the
+avatar menu. A fourth tab was *not* added — `lib/nav.ts` argues three
+destinations and no More button, and that reasoning still holds. Surfacing the
+progress at the moment it is earned is the cheaper answer, and this is it.
