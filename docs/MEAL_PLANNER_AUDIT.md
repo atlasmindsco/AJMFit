@@ -1375,3 +1375,51 @@ schedule page for enforcement.
 ### Still never seen
 
 No authenticated screen has been viewed. All of the above is code and database.
+
+## A typo is sitting in production as a personal record
+
+Audited 23 December 2026, by querying production directly rather than reading
+code.
+
+`exercise_prs` holds a **Barbell Bench Press at 1006 lb × 6**. It is the
+heaviest record in the whole app — above a 400 lb leg press, and above the raw
+world record. Somebody typed an extra digit into 100 or 106.
+
+Three things follow from that, all bad:
+
+- That client can never beat their own bench again. The PR feature is dead for
+  them on that lift.
+- The gold styling reserved for records is celebrating a typo.
+- Anything reading PRs — progression suggestions, the share card — is reading a
+  number that is not real.
+
+This had happened before. `MAX_CREDIBLE_REPS = 50` was added after a
+"125 lb × 125 reps" bench press got in the same way, and its comment names that
+row. Nobody added the equivalent for weight, so the same class of mistake
+walked straight through.
+
+**Fixed in code** (commit `eb30340`): a lift is refused as a record when it is
+both more than 2.5× the previous best and more than 200 lb above it, or beyond
+2000 lb outright. Enforced in `judgeSet` and again in `upsertPR`, which is the
+only path to the table. The set itself is still always saved — that is the
+client's training history, and losing it would be worse than a wrong record.
+
+**NOT fixed, and waiting on Anthony.** The 1006 lb row is still there. Deleting
+it would edit a client's training history, which is his call and not a
+migration to run quietly. The options are: delete the PR row so their real best
+re-establishes itself next session, correct it to what they actually lifted if
+he knows, or leave it.
+
+### Audited at the same time and found clean
+
+| Checked | Result |
+|---|---|
+| Orphaned sets (no parent workout) | 0 |
+| True duplicate sets | 0 — the 198 apparent ones were all legitimate normal+intensity pairs under the real unique key |
+| Future-dated workouts | 0 |
+| Offline set queue | Retries on `online` and on a 20s timer; correct |
+| Workouts with zero sets | 17 of 168, not worsening (1 in December) — looks like people starting a session and logging nothing |
+
+Two other odd rows, both minor and both user typos rather than code faults: a
+125-rep set (already blocked from becoming a record by the existing rep
+ceiling) and one intensity set with no weight and no reps.
