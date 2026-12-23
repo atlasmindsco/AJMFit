@@ -575,6 +575,8 @@ export default function ProgramsPage() {
   const [focusIndex, setFocusIndex] = useState(0)
   /** Exercises the client chose to skip this session. */
   const [skipped, setSkipped] = useState<Record<string, boolean>>({})
+  /** Exercise to bring on screen once React has committed the new layout. */
+  const [pendingScrollTo, setPendingScrollTo] = useState<string | null>(null)
   /**
    * A session cut down to the time available.
    *
@@ -1394,14 +1396,57 @@ export default function ProgramsPage() {
       : groupBySeries(selected?.exercises ?? [])
 
   /** Move to the next exercise that still needs doing, else just the next one. */
+/**
+   * Move focus to an exercise and put THAT EXERCISE on screen.
+   *
+   * REPORTED FROM THE GYM, 21 December 2026: tapping the "Exercise 1 of 5"
+   * progress bar, or Next, threw the page back to the very top every time, so
+   * the exercise you had just switched to was off-screen and had to be
+   * scrolled back down to. Every single tap.
+   *
+   * The old line was `window.scrollTo({ top: 0 })`. The intent was fair --
+   * after switching you should be looking at the new exercise -- but the top
+   * of the PAGE is the program header, not the exercise, so the one thing you
+   * wanted to see was the one thing scrolled out of view.
+   *
+   * HOW THIS IS DONE, AND WHY NOT THE OBVIOUS WAY. The first attempt measured
+   * the card and called window.scrollTo inside a double requestAnimationFrame,
+   * to let the newly expanded card settle first. Measured in a local harness:
+   * the click landed, the counter moved to "Exercise 4 of 5", and the page did
+   * not scroll at all, because rAF never fired -- it is throttled whenever the
+   * page is not actively compositing, and a phone screen dimming mid-set is
+   * exactly that. A scroll that silently does nothing is a poor trade for one
+   * that goes to the wrong place.
+   *
+   * So the target is handed to an effect instead. An effect runs after React
+   * has committed the DOM, which is precisely the moment the expanded card has
+   * its real height, and it does not depend on frame callbacks running. The
+   * nav offset lives in CSS as scroll-mt on the card, so the browser applies
+   * it and nothing here has to measure anything.
+   *
+   * If the card cannot be found we scroll NOWHERE. Falling back to top: 0
+   * would quietly restore exactly the bug being fixed here.
+   */
   const goToExercise = (i: number) => {
     if (!selected) return
     const clamped = Math.max(0, Math.min(selected.exercises.length - 1, i))
+    const target = selected.exercises[clamped].name
     setFocusIndex(clamped)
-    setExpandedWorkoutExercise(selected.exercises[clamped].name)
+    setExpandedWorkoutExercise(target)
     stopRestTimer()
-    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
+    setPendingScrollTo(target)
   }
+
+  useEffect(() => {
+    if (!pendingScrollTo) return
+    setPendingScrollTo(null)
+    if (typeof document === 'undefined') return
+    const card = document.querySelector<HTMLElement>(
+      `[data-exercise-card="${CSS.escape(pendingScrollTo)}"]`,
+    )
+    if (!card) return
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [pendingScrollTo])
 
   /**
    * Save a set, and keep it if the write fails.
@@ -3290,7 +3335,11 @@ export default function ProgramsPage() {
                                 ? 'bg-[#222] border-brand-blue/40'
                                 : 'bg-[#222] border-white/[0.10]'
                           return (
-                            <div key={exercise.name} className={`rounded-card border overflow-hidden transition-colors duration-200 ${cardTone}`}>
+                            <div
+                              key={exercise.name}
+                              data-exercise-card={exercise.name}
+                              className={`scroll-mt-20 rounded-card border overflow-hidden transition-colors duration-200 ${cardTone}`}
+                            >
                               {/* Exercise row */}
                               <div className="flex items-center gap-3 p-3">
                                 {/* Thumbnail, tap for exercise detail */}
