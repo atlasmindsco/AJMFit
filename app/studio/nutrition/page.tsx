@@ -937,7 +937,7 @@ export default function NutritionPage() {
                                                 value={editForm.quantity}
                                                 onChange={(e) => setEditForm({ ...editForm, quantity: e.target.value })}
                                                 placeholder="Portion size (e.g. 10 oz)"
-                                                className="px-2 py-1 border border-brand-blue/30 rounded text-label bg-surface-raised w-full"
+                                                className="text-ink px-2 py-1 border border-brand-blue/30 rounded text-label bg-surface-raised w-full"
                                               />
                                               <div className="flex gap-1">
                                                 <button
@@ -1000,7 +1000,7 @@ export default function NutritionPage() {
                                               value={editForm.calories}
                                               onChange={(e) => setEditForm({ ...editForm, calories: e.target.value })}
                                               placeholder="0"
-                                              className="px-2 min-h-tap border border-brand-blue/30 rounded text-body bg-surface-raised w-20 text-right"
+                                              className="text-ink px-2 min-h-tap border border-brand-blue/30 rounded text-body bg-surface-raised w-20 text-right"
                                             />
                                           ) : (
                                             item.calories
@@ -1013,7 +1013,7 @@ export default function NutritionPage() {
                                               value={editForm.protein}
                                               onChange={(e) => setEditForm({ ...editForm, protein: e.target.value })}
                                               placeholder="0"
-                                              className="px-2 min-h-tap border border-brand-blue/30 rounded text-body bg-surface-raised w-16 text-right"
+                                              className="text-ink px-2 min-h-tap border border-brand-blue/30 rounded text-body bg-surface-raised w-16 text-right"
                                             />
                                           ) : (
                                             `${item.protein}g`
@@ -1026,7 +1026,7 @@ export default function NutritionPage() {
                                               value={editForm.carbs}
                                               onChange={(e) => setEditForm({ ...editForm, carbs: e.target.value })}
                                               placeholder="0"
-                                              className="px-2 min-h-tap border border-brand-blue/30 rounded text-body bg-surface-raised w-16 text-right"
+                                              className="text-ink px-2 min-h-tap border border-brand-blue/30 rounded text-body bg-surface-raised w-16 text-right"
                                             />
                                           ) : (
                                             `${item.carbs}g`
@@ -1039,7 +1039,7 @@ export default function NutritionPage() {
                                               value={editForm.fats}
                                               onChange={(e) => setEditForm({ ...editForm, fats: e.target.value })}
                                               placeholder="0"
-                                              className="px-2 min-h-tap border border-brand-blue/30 rounded text-body bg-surface-raised w-16 text-right"
+                                              className="text-ink px-2 min-h-tap border border-brand-blue/30 rounded text-body bg-surface-raised w-16 text-right"
                                             />
                                           ) : (
                                             `${item.fats}g`
@@ -1156,7 +1156,7 @@ export default function NutritionPage() {
                                           }
                                           runTypedLookup(next)
                                         }}
-                                        className="w-full px-3 py-2 pr-9 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body focus:outline-none focus:border-brand-blueink"
+                                        className="text-ink w-full px-3 py-2 pr-9 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body focus:outline-none focus:border-brand-blueink"
                                       />
                                       {typedLookupActive && (
                                         <span className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 border-2 border-brand-blue/20 border-t-brand-blue rounded-full animate-spin" />
@@ -1190,7 +1190,7 @@ export default function NutritionPage() {
                                             applyServing(formatServing(n, servingUnit))
                                           }
                                         }}
-                                        className="w-20 shrink-0 px-2.5 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body text-center focus:outline-none focus:border-brand-blueink [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                        className="text-ink w-20 shrink-0 px-2.5 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body text-center focus:outline-none focus:border-brand-blueink [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                       />
                                       {/* Opens a readable list rather than the
                                           phone's scrolling wheel of truncated
@@ -1239,7 +1239,7 @@ export default function NutritionPage() {
                                         macroFieldsTouchedRef.current = true
                                         setAddForm((prev) => ({ ...prev, calories: e.target.value }))
                                       }}
-                                      className="w-full px-3 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body focus:outline-none focus:border-brand-blueink"
+                                      className="text-ink w-full px-3 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body focus:outline-none focus:border-brand-blueink"
                                     />
                                   </label>
                                 </div>
@@ -1255,7 +1255,7 @@ export default function NutritionPage() {
                                         macroFieldsTouchedRef.current = true
                                         setAddForm((prev) => ({ ...prev, protein: e.target.value }))
                                       }}
-                                      className="w-full px-3 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body focus:outline-none focus:border-brand-blueink"
+                                      className="text-ink w-full px-3 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body focus:outline-none focus:border-brand-blueink"
                                     />
                                   </label>
                                   <label className="block">
@@ -1269,7 +1269,7 @@ export default function NutritionPage() {
                                         macroFieldsTouchedRef.current = true
                                         setAddForm((prev) => ({ ...prev, carbs: e.target.value }))
                                       }}
-                                      className="w-full px-3 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body focus:outline-none focus:border-brand-blueink"
+                                      className="text-ink w-full px-3 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body focus:outline-none focus:border-brand-blueink"
                                     />
                                   </label>
                                   <label className="block">
@@ -1283,7 +1283,7 @@ export default function NutritionPage() {
                                         macroFieldsTouchedRef.current = true
                                         setAddForm((prev) => ({ ...prev, fats: e.target.value }))
                                       }}
-                                      className="w-full px-3 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body focus:outline-none focus:border-brand-blueink"
+                                      className="text-ink w-full px-3 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body focus:outline-none focus:border-brand-blueink"
                                     />
                                   </label>
                                 </div>
