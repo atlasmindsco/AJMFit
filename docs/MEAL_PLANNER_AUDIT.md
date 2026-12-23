@@ -1516,3 +1516,55 @@ was painful to read, not impossible, so it annoyed rather than blocked.
 
 Food logging overall remains very small: 270 logs all time, 5 people who have
 ever logged anything, and 3 logs by 1 person in the most recent week.
+
+### The nudges stop at ten days, and the handoff after that goes nowhere
+
+**The scheduled jobs are healthy.** All four have run with zero failures:
+`digest` (51 runs since 14 Oct), `reminders` (51), `close-workouts` (24),
+`nutrition-review` (6). Nothing is silently broken.
+
+**The quiet ladder is deliberate, not neglect.** `QUIET_CEILING_DAYS = 10`:
+a nudge on day 4, a fuller one on day 7, then the app stops. The code says why
+— past that it is "an app shouting into an empty room" and the client becomes
+the coach's conversation. That is a defensible design.
+
+**But the conversation it hands off to has not happened.** Of the active
+clients the app has gone silent on:
+
+| | |
+|---|---|
+| Clients past the ceiling | 12 |
+| Ever received any app email | 1 |
+| Ever had a coach note recorded | **0** |
+
+Gone for: five have never trained at all; the rest 126, 107, 79, 79, 45, 26
+and 25 days.
+
+**Why the handoff is being missed.** The daily digest is the handoff, and it
+has been sending the identical subject line over and over:
+
+| Subject | Times | Period |
+|---|---|---|
+| `3 clients are paying more than once (4 extra subscriptions) · 6 have never trained · 6 gone quiet` | **20** | 14–23 Dec |
+| `…(4 extra subscriptions) · 12 gone quiet` | 9 | 9–13 Dec |
+| `…(4 extra subscriptions) · 11 gone quiet` | 8 | 28 Nov–8 Dec |
+
+Roughly fifty runs since 28 November produced four distinct messages, and the
+duplicate-subscription clause has not changed in any of them. Twenty identical
+subjects in an inbox are not twenty reports.
+
+**What was changed (23 Dec 2026):** the subject now carries `no change in Nd ·`
+when the headline repeats. Nothing is suppressed — the mail still goes every
+run with the full body. Deciding on the coach's behalf which days are worth his
+attention is how the one day that mattered gets lost.
+
+**Checked and cleared, not bugs:**
+
+- The notification dedupe keys are dated, so a client can be nudged again in a
+  later quiet spell. Only `first_workout` is keyed once-ever, correctly.
+- `get_started` has never fired. Correct: nobody has joined since 23 November,
+  and no client is both never-trained and inside the 12-day window.
+
+**Still the owner's call, not code:** whether ten days is the right ceiling, and
+whether the twelve dormant clients get a human message. A coach note being
+absent is not proof nobody was contacted — it only means the app has no record.

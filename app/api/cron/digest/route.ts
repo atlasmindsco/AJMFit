@@ -422,14 +422,53 @@ export async function GET(request: Request) {
     .filter(Boolean)
     .join(' · ')
 
+  /* IS THIS EMAIL NEWS, OR YESTERDAY AGAIN?
+     `headline` is the subject line. On 23 Dec 2026 the same subject had gone
+     out 20 times in a row, 14-23 Dec, and the duplicate-subscription clause in
+     it had not changed since 28 November. Twenty identical subject lines in an
+     inbox do not read as twenty reports; they read as one, already seen. Zero
+     of the twelve clients it names had a coach note against them.
+
+     So the subject now says when nothing has moved. Nothing is removed and
+     nothing is suppressed -- the mail still goes out every run with the full
+     body, because deciding on his behalf which days are worth hearing about is
+     exactly the wrong fix. It just stops a static report from impersonating a
+     fresh one. cron_runs already stores each headline, so the history is free.
+
+     Any failure here is swallowed: a missing comparison must never stop the
+     digest going out. */
+  let subjectPrefix = ''
+  try {
+    const { data: priorRuns } = await admin
+      .from('cron_runs')
+      .select('summary, ran_at')
+      .eq('job', 'digest')
+      .eq('ok', true)
+      .order('ran_at', { ascending: false })
+      .limit(60)
+    const rows = (priorRuns ?? []) as Array<{ summary: string | null; ran_at: string }>
+    if (rows.length && rows[0].summary === headline) {
+      // Walk back while the headline is the same; the last match began the run.
+      let streakStart = rows[0].ran_at
+      for (const row of rows) {
+        if (row.summary !== headline) break
+        streakStart = row.ran_at
+      }
+      const days = Math.floor((Date.now() - Date.parse(streakStart)) / 86400000)
+      subjectPrefix = days >= 1 ? `no change in ${days}d · ` : 'no change · '
+    }
+  } catch {
+    // Comparison is a nicety. The digest matters more.
+  }
+
   if (dryRun) {
-    return NextResponse.json({ ok: true, dryRun: true, wouldSend: headline, applications: pendingRows.length })
+    return NextResponse.json({ ok: true, dryRun: true, wouldSend: `${subjectPrefix}${headline}`, applications: pendingRows.length })
   }
 
   try {
     await sendMail({
       to: (settings?.email as string) || FALLBACK_COACH_EMAIL,
-      subject: `AJM Fit — ${headline}`,
+      subject: `AJM Fit — ${subjectPrefix}${headline}`,
       text: headline,
       html: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0f1420;padding:32px 0;font-family:Arial,Helvetica,sans-serif;">
   <tr><td align="center">
