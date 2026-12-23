@@ -1456,14 +1456,19 @@ rolled back if they had not all been 100. Reps were left alone.
 
 `workout_sets` now holds nothing over 1000 lb.
 
-### Two things still open
+### One thing still open
 
-**Their stored record is now missing, and will come back understated.** The PR
-row was deleted, so `upsertPR` reseeds from the next bench set they log. Their
-most recent bench is 140 lb, but their genuine all-time best is **165 lb × 10**
-on 12 October 2026. Unless the record is seeded from that real set, it will
-read 140 and they will be congratulated for "beating" weights they passed in
-October. Seeding it uses only a set they actually logged — it invents nothing.
+**Their record was seeded, 23 December 2026, on Anthony's instruction.** It now
+reads **165 lb x 10**, with a previous best of 155 lb, dated **12 October 2026**.
+
+Every one of those figures comes from a set the client actually logged. The
+weight, the reps, the workout and the date were read from the existing row rather
+than chosen, and the previous best was computed from what they had lifted before
+that set. Nothing was invented. The insert refused to run if a record already
+existed, so a session logged in the meantime could not have been overwritten.
+
+Final state: no set over 1000 lb, no record over 600 lb, no record dated in the
+future, 122 records, the same count as before this began.
 
 **One typo is NOT evidenced and was deliberately left alone.** The same client
 has a bench set logged at 125 lb × **125 reps** — the weight typed into the rep
