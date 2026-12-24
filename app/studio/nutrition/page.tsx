@@ -164,6 +164,21 @@ export default function NutritionPage() {
   // each meal so re-logging a staple is one tap, with no sheet and no keyboard.
   const [usualFoods, setUsualFoods] = useState<RecentFood[]>([])
   const [loggingUsual, setLoggingUsual] = useState<string | null>(null)
+  /**
+   * A food write that did not land, named so the client can see it.
+   *
+   * Found 24 December 2026. The workout screen queues a failed set, retries it
+   * and shows a pending count. The food screen, used by the same person on the
+   * same phone in the same gym, caught the error, wrote it to the console and
+   * stopped the spinner. Nothing appeared and nothing was said, so a tap that
+   * silently did nothing looked exactly like a tap that worked.
+   *
+   * Deliberately NOT a second retry queue. Saying so plainly is most of the
+   * value and all of the honesty; a queue for food is a bigger piece of work
+   * and it should not be bolted on while the screen is still lying about the
+   * failure. This at least stops the lie.
+   */
+  const [logError, setLogError] = useState<string | null>(null)
 
   useEffect(() => {
     try {
@@ -341,6 +356,7 @@ export default function NutritionPage() {
   const handleLogUsual = async (mealId: string, food: RecentFood) => {
     if (!userId) return
     const key = `${mealId}-${food.food_name}`
+    setLogError(null)
     setLoggingUsual(key)
     try {
       const newLog = await addFoodLog({
@@ -361,6 +377,7 @@ export default function NutritionPage() {
       fetchRecentFoods(userId, 10).then(setUsualFoods).catch(() => {})
     } catch (err) {
       console.error('[Usual food] Failed to log:', err)
+      setLogError(`"${food.food_name}" didn't save. Check your signal and tap it again.`)
     } finally {
       setLoggingUsual(null)
     }
@@ -410,7 +427,10 @@ export default function NutritionPage() {
       await deleteFoodLog(id)
     } catch (err) {
       console.error('[Delete food] Failed:', err)
+      // The row reappears. Without a word that reads as the app undoing the
+      // client's tap for no reason, which is worse than the failure itself.
       setLogs(prevLogs)
+      setLogError("That didn't delete. Check your signal and try again.")
     }
   }
 
@@ -1309,6 +1329,14 @@ export default function NutritionPage() {
                                   often. One tap logs it with the same portion
                                   as last time -- no sheet, no keyboard, no
                                   second trip to the barcode scanner. */}
+                              {logError && (
+                                <div className="mt-3 flex items-start gap-2 px-3 py-2 rounded-control bg-state-danger/10 border border-state-danger/30">
+                                  <svg className="w-4 h-4 shrink-0 mt-0.5 text-state-dangerlight" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" aria-hidden="true">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+                                  </svg>
+                                  <p className="text-state-dangerlight text-caption font-body">{logError}</p>
+                                </div>
+                              )}
                               {usualFoods.length > 0 && (
                                 <div className="mt-3">
                                   <p className="text-ink-3 text-caption font-display font-bold uppercase tracking-wide mb-1.5">

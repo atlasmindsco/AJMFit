@@ -158,6 +158,27 @@ const config: Config = {
              4.79:1 on the off-white band. Same relationship as
              bluefill/blueink and orange/orangefill. */
           dangerink: '#D32424',
+          /* THE RED FOR DARK SURFACES. Added 24 December 2026.
+
+             dangerink above goes DEEPER, for white and the off-white band.
+             There was no variant going the other way, so every error on a
+             studio screen used `danger` itself. On plain --studio-raised that
+             is 4.53:1 -- a pass by three hundredths. Put it on the tinted
+             background these messages actually use and it drops below:
+
+               #EF4444 on raised + 10% danger tint ... 4.11:1  FAILS
+               #EF4444 on raised + 20% danger tint ... 3.63:1  FAILS
+
+             The 20% case was the "End session" button on the active workout
+             bar, which is tapped at the end of every session, in a gym, by
+             someone who has just finished lifting.
+
+             #F87171 is the same hue one step lighter: 5.59:1 and 4.94:1 on
+             those two backgrounds. Measured, not estimated. Use it for danger text and icons on any
+             dark surface. Keep `danger` for fills and borders, where the
+             3:1 bar for non-text applies and the stronger colour reads
+             better. */
+          dangerlight: '#F87171',
           // Achievement gold is NOT here. It is `brand.gold` — see the note
           // on it. A personal record is not a state the app is reporting.
         },

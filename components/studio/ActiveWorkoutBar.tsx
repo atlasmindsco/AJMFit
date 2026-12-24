@@ -81,7 +81,7 @@ export default function ActiveWorkoutBar({
             <button
               onClick={() => void abandon()}
               disabled={busy}
-              className="flex-1 h-12 rounded-control bg-state-danger/20 border border-state-danger/40 text-state-danger text-label font-display font-bold uppercase tracking-wide active:scale-[0.98] transition-transform duration-150 disabled:opacity-50"
+              className="flex-1 h-12 rounded-control bg-state-danger/20 border border-state-danger/40 text-state-dangerlight text-label font-display font-bold uppercase tracking-wide active:scale-[0.98] transition-transform duration-150 disabled:opacity-50"
             >
               {busy ? 'Ending…' : 'End session'}
             </button>

@@ -304,7 +304,7 @@ export default function CoachingAssessmentPage() {
         </div>
 
         {error && (
-          <p className="px-3.5 py-2.5 rounded-control bg-state-danger/10 border border-state-danger/25 text-state-danger text-label font-body">
+          <p className="px-3.5 py-2.5 rounded-control bg-state-danger/10 border border-state-danger/25 text-state-dangerlight text-label font-body">
             {error}
           </p>
         )}

@@ -2018,3 +2018,59 @@ right; quietly emailing five people who signed up in April would not be.
 **Both defects found today are real and worth fixing on their own.** They
 would hide exactly this kind of failure next time. But they did not cause this
 one, and saying otherwise would have been the tidier story.
+
+### The food screen failed silently. The red it failed in was unreadable.
+
+**24 December 2026.** Asked what the gym actually does to this app.
+
+**The workout screen handles it properly.** A failed set goes into a
+localStorage queue, is retried on reconnect, and a pending count is shown.
+Someone thought hard about one bar of signal.
+
+**The food screen, same person, same phone, same gym, did this:**
+
+```js
+} catch (err) {
+  console.error('[Usual food] Failed to log:', err)
+} finally {
+  setLoggingUsual(null)
+}
+```
+
+The spinner stopped. No row, no message. A tap that silently did nothing was
+indistinguishable from one that worked. Delete was worse: it removed the row,
+put it back on failure, and said nothing — a row that reappears on its own
+reads as the app undoing your tap for no reason.
+
+Both now say what happened and what to do. **This is deliberately not a second
+retry queue** — food logging deserves one, but building it while the screen was
+still lying about failing would have been the wrong order.
+
+**Then the message itself turned out to be unreadable.**
+
+It was written with `text-state-danger`, the obvious token. Measured against
+the tinted background these messages actually sit on:
+
+| | |
+|---|---|
+| `#EF4444` on plain dark | 4.53:1 — passes by three hundredths |
+| `#EF4444` on a **10% danger tint** | **4.11:1 — fails** |
+| `#EF4444` on a **20% danger tint** | **3.63:1 — fails** |
+
+Sweeping for that combination rather than looking at one screen found **two
+places already failing**:
+
+- **the "End session" button on the active workout bar** — 20% tint, 3.63:1,
+  tapped at the end of every session by someone who has just finished lifting
+- the error message on the onboarding screen
+
+New token `state.dangerlight` (`#F87171`): **5.59:1** and **4.94:1** on those
+backgrounds. The other **19** uses of `text-state-danger` on dark screens sit
+on untinted backgrounds, pass, and were **left alone** — a blanket sweep is the
+tempting fix that breaks the light-background cases.
+
+**A missing token does not error.** The first render after adding it read
+`rgb(27,45,80)` — the navy — because the dev server had not reloaded the
+Tailwind config. Navy on near-black, silently. That is the same inherit trap as
+the input-contrast bug, reached by a different road, and it is only visible in
+a browser.
