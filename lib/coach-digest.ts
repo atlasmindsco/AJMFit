@@ -47,6 +47,20 @@ export interface QuietClient {
    * trained · no program yet" and knows which half of it is his.
    */
   hasProgram: boolean
+  /**
+   * Have they ever opened the app at all?
+   *
+   * Added 23 December 2026. Until now a client who had signed in thirty times
+   * and not trained read EXACTLY the same as one who had never got in: both
+   * said "joined N days ago, never trained". They are opposite problems. The
+   * first is a conversation about what is in the way. The second is a client
+   * who never reached the door -- a login that never arrived, an email that
+   * went nowhere -- and no amount of coaching fixes it.
+   *
+   * On the day this was added, five clients with active subscriptions had
+   * never opened a single screen. The oldest signed up 250 days earlier.
+   */
+  hasOpenedApp: boolean
 }
 
 export interface NeverTrained extends QuietClient {
@@ -114,6 +128,16 @@ export function neverTrainedLabel(c: NeverTrained): string {
       : c.daysSinceJoining === 0
         ? 'joined today, never trained'
         : `joined ${c.daysSinceJoining} ${c.daysSinceJoining === 1 ? 'day' : 'days'} ago, never trained`
+  /* Never having opened the app outranks everything else on the row. If they
+     have not got in, nothing assigned to them and nothing said to them can
+     land, so the coach should be asking whether their login ever worked
+     rather than how to motivate them. It replaces the "never trained" phrase
+     instead of joining it, because never opening already says that. */
+  if (!c.hasOpenedApp) {
+    return c.daysSinceJoining < 0
+      ? 'never opened the app'
+      : `joined ${c.daysSinceJoining} ${c.daysSinceJoining === 1 ? 'day' : 'days'} ago, never opened the app`
+  }
   /* The second half is about US, not them. A client with nothing assigned
      cannot train no matter how motivated they are, and the coach reading this
      should not be deciding how to motivate somebody who has nothing to open. */

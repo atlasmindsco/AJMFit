@@ -42,6 +42,14 @@ const who = (over: Partial<QuietClient> = {}): QuietClient => ({
   lastWorkoutDate: null,
   signedUpAt: '2026-12-01T00:00:00.000Z',
   hasProgram: true,
+  /* These cases are all about a client who HAS reached the app and still has
+     not trained -- the coaching conversation. The one who never got in is a
+     different row with a different sentence, covered by
+     verify-never-opened.ts. Left explicit rather than defaulted, because
+     undefined here reads as "never opened" and would quietly rewrite every
+     label below. tsc did not catch that: a Partial spread satisfies the type
+     without the field. */
+  hasOpenedApp: true,
   ...over,
 })
 

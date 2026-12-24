@@ -204,6 +204,18 @@ export async function GET(request: Request) {
     ((assignedRows ?? []) as Array<{ user_id: string }>).map((r) => r.user_id)
   )
 
+  /* Whether they have ever opened the app, which is a different question from
+     whether they have ever trained. A client who signs in and looks around has
+     found the door; one with no screen view ever has not. The digest said the
+     same sentence about both until 23 Dec 2026. */
+  const { data: viewRows } = await admin
+    .from('screen_views')
+    .select('user_id')
+    .in('user_id', quietIds.length ? quietIds : ['00000000-0000-0000-0000-000000000000'])
+  const everOpened = new Set(
+    ((viewRows ?? []) as Array<{ user_id: string }>).map((r) => r.user_id)
+  )
+
   const today = new Date().toISOString().slice(0, 10)
   const { neverTrained, lapsed } = splitQuiet(
     quietIds.map((id) => ({
@@ -211,6 +223,7 @@ export async function GET(request: Request) {
       lastWorkoutDate: lastWorkoutOf.get(id) ?? null,
       signedUpAt: joinedOf.get(id) ?? null,
       hasProgram: everAssigned.has(id),
+      hasOpenedApp: everOpened.has(id),
     })),
     today
   )

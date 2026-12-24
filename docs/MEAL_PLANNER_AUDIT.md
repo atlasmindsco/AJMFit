@@ -1899,3 +1899,70 @@ tested by restoring the original bug verbatim.
 **Still unknown and worth Anthony's eye:** the barcode path has been used twice
 ever (7 and 22 December). If a wrong food was logged on either day it is still
 in the log, and this fix does not go back and find it.
+
+### Row-level security is sound. Five clients have never opened the app.
+
+**23 December 2026.** After finding an unguarded admin endpoint, the
+assumption underneath everything deserved checking: is row-level security
+actually *enforcing*, or just switched on?
+
+**It is enforcing.** This is the first area audited that came back clean:
+
+| Check | Result |
+|---|---|
+| Tables in `public` | 39 |
+| RLS switched off | **0** |
+| Policies with `USING (true)` | **0** |
+| Tables readable by an anonymous visitor | **0 of 39** |
+| Auth users holding `role=trainer` | **1** |
+| Holding it in client-writable `user_metadata` | **0** |
+| `auth_id` mapped to more than one app user | **0** |
+
+Probed with the public anon key that already ships in the browser bundle —
+exactly what any visitor to ajmfit.com holds. Every one of the 39 tables
+refused.
+
+The two helper functions everything rests on are correctly built:
+
+- `current_user_id()` — `SECURITY DEFINER`, `search_path` pinned to `public`,
+  maps `auth.uid()` to the app's user id.
+- `is_trainer()` — reads **`app_metadata`**, which a client cannot write, not
+  `user_metadata`, which they can. That one word is the difference between
+  this system and every client being able to promote themselves to coach. It
+  also `coalesce`s to `false`, so a missing role fails closed.
+
+**But the query that proved all this showed something else.**
+
+Of the eight clients who have never logged a workout:
+
+| | |
+|---|---|
+| Have **never opened a single screen** | **6** |
+| Of those, with an **active subscription** | **5** |
+| Longest, signed up 18 April 2026 | **250 days** |
+| Cannot log in at all (no auth account) | 1 — *declined application, cancelled; explained* |
+
+Five people were accepted, have a subscription, and **have never seen the
+inside of the app once.**
+
+**The digest could not tell.** Its row for a client who had signed in thirty
+times and not trained was word for word the row for one who had never got in:
+*"joined N days ago, never trained"*. It knew about workouts, signup dates and
+assigned programs — nothing about whether the person ever reached the app.
+
+Those need opposite responses. One is a conversation about what is in the way.
+The other is somebody who never reached the door, and no coaching fixes it.
+
+Fixed: `hasOpenedApp` now rides on the row, sourced from `screen_views`, and
+replaces the sentence rather than lengthening it:
+
+> `joined 250 days ago, never opened the app`
+
+**This is the same mistake as counting unread messages instead of unanswered
+ones, made twice.** Measuring the signal that is easy to collect rather than
+the one that means something. Said out loud here rather than quietly fixed
+again.
+
+**For Anthony:** the nudge ladder fires on day 2 and day 6 after signup and
+never again. Everyone above is months past that. The first question for each
+is not motivation — it is whether their login ever worked.
