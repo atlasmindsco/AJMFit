@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import { resolveTargets } from '@/lib/macro-targets'
+import { enqueueFood } from '@/lib/food-queue'
 import { localDate, localDateDaysAgo } from '@/lib/dates'
 import { trustOf, type FoodLogSource } from '@/lib/food-log-quality'
 
@@ -192,6 +193,31 @@ export async function fetchTodaysLogs(userId: string): Promise<FoodLogRow[]> {
 export interface AddFoodInput {
   userId: string
   mealId: string | null
+  /**
+   * The row's id, decided by the caller rather than the database.
+   *
+   * Added 24 December 2026 so a write can be retried safely. A queued food
+   * log replayed after signal returns must not become a second helping, and
+   * food has no natural key to upsert on -- eating the same thing twice is a
+   * real thing a person does, unlike logging the same set twice. An id the
+   * client picked before the first attempt is the only thing that can tell
+   * "this is the write that failed" from "this is another banana".
+   *
+   * Optional, and generated here when absent, so every existing caller is
+   * unchanged and every write is replay-safe whether or not it ever needs to
+   * be replayed.
+   */
+  id?: string
+  /**
+   * The day this was eaten, not the day it reached the server.
+   *
+   * A log made at 11pm on one bar of signal and flushed at 7am the next
+   * morning belongs to the night before. Without this the retry would stamp
+   * the morning's date and the entry would vanish from the day it was eaten
+   * -- the same class of bug as the UTC default noted below, which this file
+   * has already been bitten by once.
+   */
+  date?: string
   foodName: string
   calories: number
   protein: number
@@ -223,7 +249,7 @@ export interface AddFoodInput {
  * 'estimated' or 'partial' -- a model composing a dish, or a half-looked-up
  * entry -- can carry one.
  */
-function confidenceFor(
+export function confidenceFor(
   source: FoodLogSource,
   confidence: AddFoodInput['confidence']
 ): 'high' | 'medium' | 'low' | null {
@@ -232,10 +258,35 @@ function confidenceFor(
   return trust === 'estimated' || trust === 'partial' ? confidence : null
 }
 
+/**
+ * A uuid, from the platform where it offers one.
+ *
+ * crypto.randomUUID needs a secure context and Safari 15.4. The fallback is
+ * not cryptographically anything and does not need to be: it only has to be
+ * unique enough that two food logs from one phone never collide.
+ */
+export function newFoodLogId(): string {
+  const c = typeof globalThis !== 'undefined' ? (globalThis.crypto as Crypto | undefined) : undefined
+  if (c && typeof c.randomUUID === 'function') return c.randomUUID()
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
+    const r = (Math.random() * 16) | 0
+    const v = ch === 'x' ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
+
 export async function addFoodLog(input: AddFoodInput): Promise<FoodLogRow> {
+  /* UPSERT, not insert, and always with an id we chose.
+   *
+   * The id makes a replay land on the same row instead of creating a second
+   * one. Every write goes through this path, so a write that turns out to
+   * need retrying is already safe to retry -- there is no separate "offline
+   * write" that behaves differently from a normal one, which is the kind of
+   * difference that rots. */
   const { data, error } = await db
     .from('food_logs')
-    .insert({
+    .upsert({
+      id: input.id ?? newFoodLogId(),
       user_id: input.userId,
       meal_id: input.mealId,
       food_name: input.foodName,
@@ -264,12 +315,61 @@ export async function addFoodLog(input: AddFoodInput): Promise<FoodLogRow> {
       // database default current_date, which is UTC on Supabase — so an
       // evening entry was filed under tomorrow and vanished from today the
       // moment it was saved.
-      date: localDate(),
-    })
+      date: input.date ?? localDate(),
+    }, { onConflict: 'id' })
     .select(FOOD_LOG_COLUMNS)
     .single()
   if (error || !data) throw error ?? new Error('Failed to add food')
   return data as FoodLogRow
+}
+
+/**
+ * Log food, and keep it if the write does not land.
+ *
+ * THE ONLY WAY THE APP SHOULD WRITE FOOD. All three call sites -- the add
+ * form, the one-tap usual, and the search sheet -- go through here, so there
+ * is no "offline path" sitting beside a normal one waiting to drift from it.
+ *
+ * Never throws for a failed write. It returns the row either way and says
+ * whether it is still waiting, because from the client's side a logged
+ * banana is a logged banana: it is in their day, the number moved, and the
+ * only honest difference is whether it has reached the server yet.
+ *
+ * The id and the date are decided HERE, before the first attempt, and travel
+ * with the queued payload. The id is what makes a replay land on the same row
+ * instead of becoming a second banana. The date is what stops an 11pm log
+ * flushed at 7am being filed under the wrong day.
+ */
+export async function addFoodLogSafely(
+  input: AddFoodInput
+): Promise<{ row: FoodLogRow; queued: boolean }> {
+  const id = input.id ?? newFoodLogId()
+  const date = input.date ?? localDate()
+  const full: AddFoodInput = { ...input, id, date }
+  try {
+    return { row: await addFoodLog(full), queued: false }
+  } catch (err) {
+    console.error('[food] write failed, holding it on the phone:', err)
+    enqueueFood(id, full)
+    /* Built to match what the table will hold once it lands, confidenceFor
+       included -- a row that changes its own badge on refresh looks like a
+       bug even when the numbers are right. */
+    return {
+      row: {
+        id,
+        meal_id: input.mealId,
+        food_name: input.foodName,
+        calories: input.calories,
+        protein: input.protein,
+        carbs: input.carbs,
+        fats: input.fats,
+        serving_size: input.servingSize ?? null,
+        source: input.source,
+        confidence: confidenceFor(input.source, input.confidence),
+      },
+      queued: true,
+    }
+  }
 }
 
 export async function deleteFoodLog(id: string) {

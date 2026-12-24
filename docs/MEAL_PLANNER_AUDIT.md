@@ -2074,3 +2074,51 @@ tempting fix that breaks the light-background cases.
 Tailwind config. Navy on near-black, silently. That is the same inherit trap as
 the input-contrast bug, reached by a different road, and it is only visible in
 a browser.
+
+### Food logging now survives a dead signal
+
+**24 December 2026.** The queue the workout screen has always had, built for
+the food screen. Earlier today that screen was made to *say* when a write
+failed; this is the part that stops it failing.
+
+**The queue was the easy half. Idempotency was the problem.**
+
+A set upserts on (workout, exercise, set number, intensity). Those four *are*
+the set, so replaying one that already landed overwrites it with itself.
+**Food has no such key.** Eating two bananas is ordinary, and two identical
+rows are the correct record of it — so nothing in the payload can tell "the
+write that failed" from "another banana".
+
+So the id is now chosen **on the phone, before the first attempt**, travels
+with the queued payload, and `addFoodLog` upserts on it. The date travels too:
+a log made at 11pm on one bar and flushed at 7am belongs to the night before,
+and this file has already been bitten once by a date default.
+
+**One safe write.** All three call sites — the add form, the one-tap usual, and
+the search sheet — now go through `addFoodLogSafely`. There is no "offline
+path" sitting beside a normal one waiting to drift from it. It never throws for
+a failed write; it returns the row and says whether it is still waiting.
+
+**What the client sees:** the food appears immediately and the totals count it.
+A line at the top says *"3 foods are saved on this phone and will upload on
+their own when you have signal. Your totals already count them."* Each waiting
+row is marked `· on this phone`, because "three waiting" with no way to tell
+which three is a worry rather than information. Deleting a waiting row takes it
+out of the queue — otherwise the next flush would resurrect something already
+deleted, silently, counted in their day.
+
+**Running the queue found a bug that reading it would not have.** `enqueueFood`
+was copied from `set-queue`, which filters the old entry out and pushes the new
+one on the end. Harmless for sets, where every slot is independent. For food it
+meant **an entry that failed twice went to the back of the line**, behind
+everything logged since — so on a genuinely bad connection it could drift
+backwards indefinitely while newer food sailed past. It now replaces in place
+and keeps its age.
+
+Checked at 375px: 343×80, three lines, no overflow, singular and plural both
+correct. 10/10 mutations caught, including losing the queue on a failed flush
+and letting the retry date overwrite the eaten date.
+
+**Noted and deliberately not changed:** `lib/set-queue.ts` has the same
+back-of-the-line behaviour. It is working in production, the consequence there
+is far milder, and changing it was not part of this.

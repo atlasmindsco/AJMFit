@@ -264,7 +264,11 @@ console.log('\nEVERY WRITE PATH RECORDS WHERE THE NUMBERS CAME FROM\n')
   let sites = 0
   for (const f of callers) {
     const src = readFileSync(f, 'utf8')
-    for (const call of src.split('addFoodLog({').slice(1)) {
+    /* addFoodLogSafely since 24 Dec 2026, when the food queue landed and
+       every screen moved to the one write that cannot lose the row. The rule
+       below is unchanged and still the point: a call that forgets `source`
+       writes a row whose numbers have no provenance. */
+    for (const call of src.split('addFoodLogSafely({').slice(1)) {
       sites++
       // A fixed window rather than a search for the closing brace. The first
       // attempt cut at the first `})`, which in FoodSearchSheet falls inside

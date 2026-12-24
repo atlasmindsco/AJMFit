@@ -8,7 +8,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { addFoodLog, fetchRecentFoods, type FoodLogRow, type MealRow, type RecentFood } from '@/lib/nutrition'
+import { addFoodLogSafely, fetchRecentFoods, type FoodLogRow, type MealRow, type RecentFood } from '@/lib/nutrition'
 import { servingChoices, formatServing, type ServingChoice } from '@/lib/servings'
 import UnitPickerSheet from '@/components/studio/UnitPickerSheet'
 
@@ -218,7 +218,7 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
           : qty === 1
             ? choice.label
             : `${qty} × ${choice.label}`
-      const log = await addFoodLog({
+      const { row: log } = await addFoodLogSafely({
         userId,
         mealId: meal.id,
         foodName: selected.brand ? `${selected.name} (${selected.brand})` : selected.name,

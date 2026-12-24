@@ -1,7 +1,7 @@
 'use client'
 
 import { motion, AnimatePresence } from 'framer-motion'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { getCurrentUserId } from '@/lib/current-user'
 import { needsEstimateMark, sourceLabel, type FoodLogSource } from '@/lib/food-log-quality'
@@ -23,7 +23,8 @@ import {
   fetchLatestTargetChange,
   fetchRecentFoods,
   ensureDefaultMeals,
-  addFoodLog,
+  addFoodLogSafely,
+  addFoodLog as addFoodLogSafelyRaw,
   updateFoodLog,
   deleteFoodLog,
   setWater,
@@ -35,6 +36,7 @@ import {
   type TargetChangeNote,
   type RecentFood,
 } from '@/lib/nutrition'
+import { flushFoodQueue, pendingFoodCount, dropPendingFood } from '@/lib/food-queue'
 import FoodGuide, { type FoodGuideTab } from '@/components/studio/nutrition/FoodGuide'
 import MyPlan from '@/components/studio/nutrition/MyPlan'
 import Recommends from '@/components/studio/nutrition/Recommends'
@@ -179,6 +181,57 @@ export default function NutritionPage() {
    * failure. This at least stops the lie.
    */
   const [logError, setLogError] = useState<string | null>(null)
+  /**
+   * Food logged on this phone that has not reached the server yet.
+   *
+   * The count drives the line at the top of the day; the id set marks the
+   * individual rows, because "three waiting" with no way to tell which three
+   * is a worry rather than information.
+   */
+  const [pendingCount, setPendingCount] = useState(0)
+  const [queuedIds, setQueuedIds] = useState<Set<string>>(new Set())
+
+  /** Record the outcome of one write. Called for successes too, deliberately:
+   *  a row that lands immediately must be able to shed a pending mark it
+   *  picked up on an earlier attempt. */
+  const noteQueued = useCallback((id: string, queued: boolean) => {
+    setQueuedIds((prev) => {
+      const next = new Set(prev)
+      if (queued) next.add(id)
+      else next.delete(id)
+      return next
+    })
+    setPendingCount(pendingFoodCount())
+  }, [])
+
+  /**
+   * Push whatever is waiting, and say what is left.
+   *
+   * Runs on mount, when the browser says the connection is back, and after
+   * any successful write -- a write that lands is the best evidence there is
+   * that the queue is worth trying again.
+   */
+  const flushPending = useCallback(async () => {
+    if (pendingFoodCount() === 0) return
+    const { sentIds, remaining } = await flushFoodQueue((p) =>
+      addFoodLogSafelyRaw(p as Parameters<typeof addFoodLogSafelyRaw>[0]),
+    )
+    if (sentIds.length) {
+      setQueuedIds((prev) => {
+        const next = new Set(prev)
+        for (const id of sentIds) next.delete(id)
+        return next
+      })
+    }
+    setPendingCount(remaining)
+  }, [])
+
+  useEffect(() => {
+    void flushPending()
+    const onOnline = () => void flushPending()
+    window.addEventListener('online', onOnline)
+    return () => window.removeEventListener('online', onOnline)
+  }, [flushPending])
 
   useEffect(() => {
     try {
@@ -324,7 +377,7 @@ export default function NutritionPage() {
 
     setSubmitting(true)
     try {
-      const newLog = await addFoodLog({
+      const { row: newLog, queued } = await addFoodLogSafely({
         userId,
         mealId,
         foodName: addForm.name.trim(),
@@ -337,9 +390,11 @@ export default function NutritionPage() {
         confidence: analysisConfidence,
       })
       setLogs((prev) => [...prev, newLog])
+      noteQueued(newLog.id, queued)
       resetAddState()
     } catch (err) {
       console.error('[Add food] Failed:', err)
+      setLogError("That didn't save. Check your signal and try again.")
     } finally {
       setSubmitting(false)
     }
@@ -359,7 +414,7 @@ export default function NutritionPage() {
     setLogError(null)
     setLoggingUsual(key)
     try {
-      const newLog = await addFoodLog({
+      const { row: newLog, queued } = await addFoodLogSafely({
         userId,
         mealId,
         foodName: food.food_name,
@@ -374,8 +429,11 @@ export default function NutritionPage() {
         source: 'repeat',
       })
       setLogs((prev) => [...prev, newLog])
+      noteQueued(newLog.id, queued)
       fetchRecentFoods(userId, 10).then(setUsualFoods).catch(() => {})
     } catch (err) {
+      // addFoodLogSafely does not throw for a failed write -- it queues. So
+      // this is something else entirely, and it really did not land.
       console.error('[Usual food] Failed to log:', err)
       setLogError(`"${food.food_name}" didn't save. Check your signal and tap it again.`)
     } finally {
@@ -423,6 +481,19 @@ export default function NutritionPage() {
   const handleDeleteFood = async (id: string) => {
     const prevLogs = logs
     setLogs(logs.filter((l) => l.id !== id))
+    /* If it never reached the server, deleting it is just dropping it from
+       the queue. Without this the next flush would upload a row the client
+       had already deleted -- the worst kind of resurrection: silent, and
+       counted in their day. */
+    if (queuedIds.has(id)) {
+      setPendingCount(dropPendingFood(id))
+      setQueuedIds((prev) => {
+        const next = new Set(prev)
+        next.delete(id)
+        return next
+      })
+      return
+    }
     try {
       await deleteFoodLog(id)
     } catch (err) {
@@ -672,6 +743,26 @@ export default function NutritionPage() {
       })()}
 
       <NutritionTabs section={section} onSection={setSection} />
+
+      {/* Food logged on this phone that has not reached the server yet.
+          Written to reassure rather than alarm: the data is safe, the totals
+          below already count it, and there is nothing for them to do. The
+          failure this replaces was silence; the overcorrection would be an
+          alarm about something working exactly as designed. */}
+      {pendingCount > 0 && (
+        <div className="mb-4 flex items-start gap-2.5 px-card py-3 rounded-card bg-surface-raised border border-white/[0.10]">
+          <svg className="w-4 h-4 shrink-0 mt-0.5 text-ink-3" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+          </svg>
+          <p className="text-ink-2 text-caption font-body">
+            <span className="text-ink font-semibold">
+              {pendingCount === 1 ? '1 food is saved on this phone' : `${pendingCount} foods are saved on this phone`}
+            </span>{' '}
+            and will upload on their own when you have signal. Your totals already
+            count {pendingCount === 1 ? 'it' : 'them'}.
+          </p>
+        </div>
+      )}
 
       <div className="mb-4 flex items-center justify-end">
         <a
@@ -991,6 +1082,14 @@ export default function NutritionPage() {
                                               {item.food_name}
                                               {item.serving_size && (
                                                 <span className="text-ink-3 text-caption ml-1">({item.serving_size})</span>
+                                              )}
+                                              {queuedIds.has(item.id) && (
+                                                <span
+                                                  className="text-ink-4 text-caption ml-1.5"
+                                                  title="Saved on this phone, not uploaded yet"
+                                                >
+                                                  · on this phone
+                                                </span>
                                               )}
                                               {/*
                                                 Say so when a number is an estimate.
