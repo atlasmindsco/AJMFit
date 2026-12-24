@@ -2180,3 +2180,47 @@ gathering call sits behind the guard, not that *every* one does — a second
 call added outside the guard passed clean. One unguarded call is the whole
 leak, since nothing in a chat message says which client a coach means. The
 call count is now pinned.
+
+### The 14 misfiled rows, corrected
+
+**24 December 2026, authorised by Anthony.** The rows described in the section
+above have been moved back to the day they were actually entered. No code
+changed; this was a data correction.
+
+**7 workouts and 7 food logs**, all evening entries between 11 July and 22
+September 2026, each filed one day late by a UTC server clock before the
+browser-side date fix landed. Both tables now read **0 rows filed under the
+wrong day**.
+
+**Checked before touching anything:**
+
+- **One apparent collision, which turned out not to be one.** A workout moving
+  to 17 September landed on a day that already had one for that client — both
+  "Upper A". Reading them: the first started 19:04 and was never finished, left
+  open until the close-workouts cron swept it five days later with 5 sets. The
+  second started 20:12 and ran a full 50 minutes, 6 sets. They abandoned a
+  session and restarted it. Both belong to the 17th, and that is now what the
+  record says.
+- **No unique constraints** on either table that a date change could violate.
+- **85 sets and 10 PRs** attached to the moved workouts are linked by workout
+  id, not by date, so they followed automatically. `exercise_prs.set_at` is a
+  timestamp, an absolute instant, so it was never wrong.
+- **No cached totals to rebuild** — `daily_logs` holds one row in all.
+
+**It is reversible.** The whole before-state — every row id with its old and
+new date — was written to `ops_action_log` inside the same transaction that
+moved the rows, so there is no moment where the data had changed and nothing
+recorded it. The update ran row by row against both id and old value, verified
+0 remaining mismatches *before* committing, and would have rolled back on any
+count other than 14.
+
+**What clients will see:** four days that showed no food now show their meals
+(1650 kcal on 3 August for one client, smaller amounts on three other days),
+and the days that wrongly held them are empty again. Seven workouts moved a
+day earlier, which can only lengthen a streak, never break one.
+
+**One unrelated thing noticed and not fixed:** barcode lookups can double a
+brand in the name — `"Coca-Cola Coca-Cola Zero Sugar Cola"` — where the brand
+is prepended to a product name that already contains it. Cosmetic.
+A sweep for the serious version of that class, entries with macros but no
+calories, found **0 of 272**.
