@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { confirmScan } from '@/lib/barcode'
 
 interface Props {
   onDetect: (barcode: string) => void
@@ -22,6 +23,9 @@ export default function BarcodeScanner({ onDetect, onClose }: Props) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const stoppedRef = useRef(false)
+  /* The last code read. A scan is accepted only when a second frame agrees
+     with it -- see confirmScan in lib/barcode.ts for why. */
+  const lastSeenRef = useRef<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [status, setStatus] = useState<'starting' | 'scanning'>('starting')
 
@@ -59,9 +63,17 @@ export default function BarcodeScanner({ onDetect, onClose }: Props) {
               if (codes.length > 0) {
                 const value = codes[0].rawValue
                 if (value) {
-                  stoppedRef.current = true
-                  onDetect(value)
-                  return
+                  // A misread digit is still a number, so the lookup would
+                  // answer for whatever product that number belongs to. Check
+                  // the code against its own check digit, then wait for a
+                  // second frame that reads the same thing.
+                  const { accept, remember } = confirmScan(lastSeenRef.current, value)
+                  lastSeenRef.current = remember
+                  if (accept) {
+                    stoppedRef.current = true
+                    onDetect(value)
+                    return
+                  }
                 }
               }
             } catch {
@@ -77,8 +89,12 @@ export default function BarcodeScanner({ onDetect, onClose }: Props) {
           if (stoppedRef.current || !videoRef.current) return
           const controls = await reader.decodeFromStream(stream, videoRef.current, (result) => {
             if (result && !stoppedRef.current) {
-              stoppedRef.current = true
               const text = result.getText()
+              // Same two-readings rule as the native path above.
+              const { accept, remember } = confirmScan(lastSeenRef.current, text)
+              lastSeenRef.current = remember
+              if (!accept) return
+              stoppedRef.current = true
               controls.stop()
               onDetect(text)
             }

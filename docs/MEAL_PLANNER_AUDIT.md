@@ -1845,3 +1845,57 @@ hand-wave (caught).
 through it before today is not visible from here. Worth a look in Supabase →
 Authentication for users whose password or email-confirmation changed
 unexpectedly since 3 August.
+
+### The barcode scanner was trusting one blurry frame
+
+**Reported from the gym, 23 December 2026:** *"the bar code scanner isn't
+scanning food accurately it's off by a few numbers."*
+
+The scanner took the **first camera frame that decoded to anything** and handed
+it straight to the lookup. Nothing checked it:
+
+```js
+const value = codes[0].rawValue
+if (value) { stoppedRef.current = true; onDetect(value); return }
+```
+
+A phone camera on a curved, glossy or badly lit packet misreads digits. A
+misread barcode does not look wrong — it is just a number. Open Food Facts then
+answers for whatever product that number happens to belong to, and the client
+logs somebody else's macros with no way to tell. "Off by a few numbers" is
+exactly what a misread looks like from the outside.
+
+**Every UPC and EAN already carries the answer.** The last digit is computed
+from the others precisely so that a single wrong digit fails. Nothing was
+checking it.
+
+Two things now stand between a camera and a food log:
+
+1. **The check digit.** Verified against four real products fetched from the
+   live API. All four pass. Every one of the **432** possible single-digit
+   misreads of those four codes is rejected.
+2. **A second reading that agrees.** A check digit catches most single-digit
+   misreads but not all of them, and a barcode genuinely on the packet reads
+   the same way twice. This costs a fraction of a second on a good scan.
+
+Both scan paths were fixed — the native detector and the iOS Safari fallback —
+and the lookup route checks too, so a typed or replayed code cannot go round
+the camera. A failed code now says *"That barcode didn't scan cleanly. Try
+again."* rather than returning a confident wrong answer.
+
+**A wrong first guess, recorded because it is plausible enough to be tried
+again.** The obvious theory was that US 12-digit UPC-A codes needed padding to
+13-digit EAN before lookup. Tested against the live API with four real
+products: it resolves **both** forms itself. The padding theory was wrong and
+would have been a pointless change masking the real one.
+
+**A check that was also wrong.** The first version of the verifier asserted
+that `stoppedRef.current = true` and `onDetect(...)` were not adjacent lines.
+The fixed code still has them adjacent — inside an `if (accept)` guard — so the
+check failed on correct code. Spacing was never the property; the guard is. It
+now requires every hand-off to sit behind `confirmScan`, and was mutation-
+tested by restoring the original bug verbatim.
+
+**Still unknown and worth Anthony's eye:** the barcode path has been used twice
+ever (7 and 22 December). If a wrong food was logged on either day it is still
+in the log, and this fix does not go back and find it.

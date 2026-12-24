@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { lookupBarcode, BarcodeNotFoundError, BarcodeNoNutritionError } from '@/lib/food-recognition'
+import { isPlausibleBarcode } from '@/lib/barcode'
 
 export const runtime = 'nodejs'
 export const maxDuration = 15
@@ -10,6 +11,16 @@ export async function POST(req: Request) {
     const barcode = typeof body?.barcode === 'string' ? body.barcode.trim() : ''
     if (!barcode || !/^\d{6,14}$/.test(barcode)) {
       return NextResponse.json({ error: 'Invalid barcode' }, { status: 400 })
+    }
+    // The scanner already checks this, but a typed or replayed code does not
+    // come through the scanner. A barcode that fails its own check digit is a
+    // misread, and looking it up would answer for some other product -- which
+    // is worse than saying so, because the wrong macros look like right ones.
+    if (!isPlausibleBarcode(barcode)) {
+      return NextResponse.json(
+        { error: "That barcode didn't scan cleanly. Try again." },
+        { status: 400 }
+      )
     }
     const result = await lookupBarcode(barcode)
     return NextResponse.json(result)
