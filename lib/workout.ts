@@ -720,10 +720,25 @@ export async function fetchLastSets(userId: string): Promise<Record<string, Last
  * so nobody watches it reset on a Monday morning.
  */
 export async function fetchWeekStreak(userId: string): Promise<number> {
+  /* Finished, and with something logged in it.
+     The line above this function says "weeks in which this client logged at
+     least one workout", and the query checked neither. A row exists the
+     moment a session is opened, so opening the app and logging nothing kept a
+     streak alive -- the one number in here a client is most likely to care
+     about, and the easiest to award for nothing.
+
+     Nobody is currently affected: every empty session on file falls in a week
+     that also holds real training, so no streak on the board today is wrong.
+     It was waiting for a quiet week. Checked 24 Dec 2026.
+
+     !inner keeps only workouts with a set; the nested limit caps what comes
+     back to one row each, since its presence is all that is being asked. */
   const { data, error } = await db
     .from('workouts')
-    .select('date')
+    .select('date, workout_sets!inner(id)')
     .eq('user_id', userId)
+    .not('ended_at', 'is', null)
+    .limit(1, { foreignTable: 'workout_sets' })
     .order('date', { ascending: false })
     .limit(400)
   if (error || !data?.length) return 0

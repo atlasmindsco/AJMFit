@@ -2224,3 +2224,54 @@ brand in the name — `"Coca-Cola Coca-Cola Zero Sugar Cola"` — where the bran
 is prepended to a product name that already contains it. Cosmetic.
 A sweep for the serious version of that class, entries with macros but no
 calories, found **0 of 272**.
+
+### A workout counts only if something was logged in it
+
+**24 December 2026.** A `workouts` row appears the moment somebody opens a
+session. That is the right design — sets need a workout to attach to, and the
+resume bar needs to know one is live — but it means **the row is not evidence
+that anybody trained**. On 24 December, **18 of the 171 rows counted as
+completed held zero sets**, across 8 of the 10 training clients.
+
+Two places turned those rows into achievement, and neither checked anything.
+
+**The leaderboard, which was wrong on screen.** It counted every row in the
+month — open sessions included. December's board showed d489 third with 6
+against 3629's 5. Two of those six were a session with no sets and one still
+running, so the true order was **3629 third with 5, d489 fourth with 4**. One
+client was ranked above another, by name in front of all eighteen, on two
+sessions in which nothing was lifted.
+
+**The streak, which was not wrong yet.** `fetchWeekStreak` described itself as
+"weeks in which this client logged at least one workout" and then asked only
+for rows, so opening the app and logging nothing kept a streak alive. **No
+client's streak was actually inflated** — every empty session falls in a week
+that also holds real training. It was waiting for a quiet week.
+
+Both now require a finished session with at least one set. Verified against
+the live API rather than assumed: the leaderboard query returns the four
+clients in the corrected order, and the streak query returns 82 workouts for
+the busiest client instead of 85, with the same streak of 14.
+
+**What I expected to find and did not.** I started from the fact that 11% of
+sessions are never ended by the client, and guessed the Finish button was
+unreachable — it only appears on the last exercise. **That was wrong.** There
+is an "End" button in the fixed bottom bar, visible throughout a session from
+any exercise. I had written a redundant second button before checking, and
+reverted it. The unfinished-session handling is sound in every layer that
+matters: sets save as they are logged, PRs are written per set rather than at
+the end (15 of them survive in abandoned sessions), the cron closes what is
+left, duration is left null rather than invented, and `paceFor` excludes
+nulls.
+
+`app/api/studio/first-workout-notify` already had this rule, and its comment
+says exactly why: congratulating a coach on a first workout that was an opened
+screen sends him to praise nothing. That guard is now covered by the verifier
+too — and mutating the verifier showed it had been passing on a file-wide
+match that stayed true while the first guard was deleted. It counts both
+queries now.
+
+8/8 mutations caught, including both original bugs restored verbatim.
+
+**Not changed:** the 18 historical empty rows are still counted as workouts in
+places other than these two. Clearing them is a data decision, not a code one.

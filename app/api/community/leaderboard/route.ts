@@ -19,7 +19,27 @@ export async function GET() {
 
   const TOP_N = 8
 
-  const { data: workouts } = await db.from('workouts').select('user_id').gte('date', monthStart)
+  /* A workout counts when it FINISHED and something was logged in it.
+     Neither was checked, and this is a ranking shown by name to everybody.
+
+     Measured on 24 Dec 2026, this month's board: d489 sat third with 6 to
+     3629's 5. Two of those six were a session with zero sets and one still
+     open, so the real order was 3629 third with 5 and d489 fourth with 4. A
+     client was placed above another on two sessions in which nothing was
+     lifted.
+
+     A row appears the moment somebody opens a session, which is why the
+     unfiltered count was never a count of workouts. first-workout-notify
+     already learned this -- it refuses to congratulate an empty session -- and
+     the rule belongs here too, where the output is public.
+
+     !inner keeps only workouts with at least one set, and still returns one
+     row per workout rather than one per set, so the tally below is unchanged. */
+  const { data: workouts } = await db
+    .from('workouts')
+    .select('user_id, workout_sets!inner(id)')
+    .gte('date', monthStart)
+    .not('ended_at', 'is', null)
   const counts = new Map<string, number>()
   for (const w of (workouts ?? []) as { user_id: string }[]) counts.set(w.user_id, (counts.get(w.user_id) ?? 0) + 1)
 
