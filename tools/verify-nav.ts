@@ -16,6 +16,7 @@
  * list is a second opinion, so a route that quietly stops being reachable
  * fails here rather than in front of a client.
  */
+import { readFileSync } from 'node:fs'
 import { NAV_TABS, PROFILE_LINKS, owns, activeTab } from '@/lib/nav'
 
 let failed = 0
@@ -42,20 +43,32 @@ const EVERY_STUDIO_ROUTE = [
 
 /** Reached from the avatar, or from inside a screen. No tab owns these. */
 const DELIBERATELY_UNOWNED = [
-  '/studio/progress', // avatar menu
+  /* /studio/progress left this list on 23 Dec 2026 when it became a tab. */
   '/studio/settings', // avatar menu
   '/studio/community', // off the navigation until there is a community
   '/studio/onboarding', // a nudge on Today, coached tiers only
   '/studio/food', // a redirect kept for old links
 ]
 
-console.log('THREE TABS\n')
-ok(NAV_TABS.length === 3, 'there are three', String(NAV_TABS.length))
+console.log('FOUR TABS\n')
+ok(NAV_TABS.length === 4, 'there are four', String(NAV_TABS.length))
 ok(
-  NAV_TABS.map((t) => t.label).join(' · ') === 'Today · Food · Coach',
-  'Today, Food, Coach, in that order',
+  NAV_TABS.map((t) => t.label).join(' · ') === 'Today · Food · Coach · Progress',
+  'Today, Food, Coach, Progress, in that order',
   NAV_TABS.map((t) => t.label).join(' · ')
 )
+/* The bar's column count is a literal, because Tailwind cannot build a class
+   from a variable. Two places, one number: this is the join. A mismatch is
+   invisible in a diff and obvious on a phone. */
+const layoutSrc = readFileSync('app/studio/layout.tsx', 'utf8')
+ok(
+  layoutSrc.indexOf(`grid grid-cols-${NAV_TABS.length}`) !== -1,
+  `the mobile bar has ${NAV_TABS.length} columns, matching the tabs`,
+  (layoutSrc.match(/grid grid-cols-\d/) ?? ['none'])[0]
+)
+/* Five is where this stops. Five labels do not fit a 375px phone, and the
+   answer to "we need another" would be a More button wearing a new hat. */
+ok(NAV_TABS.length <= 4, 'and no more than four — five would need a More button')
 ok(!NAV_TABS.some((t) => t.label === 'Train'), 'Train is not one of them')
 ok(!NAV_TABS.some((t) => t.label === 'More'), 'and there is still no More button')
 
@@ -131,7 +144,12 @@ for (const tab of NAV_TABS) {
 ok(ghosts === 0, 'every owned route is a real page', `${ghosts} ghosts`)
 
 console.log('\nTHE AVATAR MENU HOLDS WHAT IT SHOULD, AND NOT MY PLAN\n')
-ok(PROFILE_LINKS.length === 2, 'two items', String(PROFILE_LINKS.length))
+ok(PROFILE_LINKS.length === 1, 'one item, since Progress became a tab', String(PROFILE_LINKS.length))
+ok(
+  !PROFILE_LINKS.some((l) => l.href === '/studio/progress'),
+  'Progress is NOT also in the avatar menu — one screen, one route',
+  PROFILE_LINKS.map((l) => l.label).join(', ')
+)
 ok(
   !PROFILE_LINKS.some((l) => l.href === '/studio/programs'),
   'the program is NOT behind the avatar',

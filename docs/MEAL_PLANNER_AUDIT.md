@@ -1749,3 +1749,39 @@ Checked at 375px in a browser across all three finish states before committing.
 avatar menu. A fourth tab was *not* added — `lib/nav.ts` argues three
 destinations and no More button, and that reasoning still holds. Surfacing the
 progress at the moment it is earned is the cheaper answer, and this is it.
+
+### Progress became a tab, 23 December 2026
+
+The owner's decision, after the measurement above. The case against a fourth
+tab was real and is kept in `lib/nav.ts` rather than deleted — three
+destinations and no More button was a considered position, not an accident.
+What settled it was that **the avatar menu was doing to Progress exactly what
+the More button had done to five features before it**: 14 views, 6 people, last
+opened eight days earlier.
+
+| Measured at 375px, in a browser | |
+|---|---|
+| Tabs | 4 |
+| Width each | **94px** (minimum comfortable target is 44) |
+| Height each | 66px |
+| Widest label ("Progress") | 50px inside a 94px column |
+| Labels clipped | **none** |
+
+Three things were done rather than one:
+
+1. **Progress left the avatar menu**, it was not added in both places. An
+   avatar item that lights a tab breaks the one rule that makes the bar
+   readable — where you are is where the bar says you are — and two routes to
+   one screen is the Train-tab mistake that file already made once.
+2. **The bar's column count is a literal** (`grid-cols-4`), because Tailwind
+   cannot build a class from a variable: `grid-cols-${NAV_TABS.length}`
+   compiles to nothing and the bar silently collapses to a single column. So
+   the number lives in two places. `verify-nav.ts` now holds them equal —
+   drift there is invisible in a diff and obvious on a phone.
+3. **A ceiling at four.** Five labels do not fit a 375px phone, and the answer
+   to "we need another" would be a More button wearing a new hat. The verifier
+   fails at five.
+
+The tab uses the same trending-up arrow as the new "3 lifts up on last time"
+badge on the finish screen, deliberately: they are the same idea at two
+moments, and a client should not have to learn two symbols for one thing.

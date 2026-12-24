@@ -297,10 +297,16 @@ export default function ClientPortalLayout({
 
       {/* Mobile tab bar. This app gets used between sets, one-handed, so the
           destinations sit under the thumb rather than behind a menu at the
-          top of the screen. Three slots and no More button: wider targets
-          still, and nothing left to wonder about. */}
+          top of the screen. Four slots and no More button: still nothing left
+          to wonder about.
+
+          grid-cols-4 is written out because Tailwind cannot generate a class
+          from a variable — grid-cols-${NAV_TABS.length} compiles to nothing and
+          the bar silently collapses to one column. So the number lives in two
+          places, which is exactly the drift that is invisible in a diff and
+          obvious on a phone. verify-nav.ts holds them equal. */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface-base/95 backdrop-blur border-t border-white/[0.08] pb-[env(safe-area-inset-bottom)]">
-        <div className="grid grid-cols-3">
+        <div className="grid grid-cols-4">
           {NAV_TABS.map((tab) => {
             const isActive = owns(tab, pathname)
             return (
