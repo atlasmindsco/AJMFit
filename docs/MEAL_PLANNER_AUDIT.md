@@ -1785,3 +1785,63 @@ Three things were done rather than one:
 The tab uses the same trending-up arrow as the new "3 lifts up on last time"
 badge on the finish screen, deliberately: they are the same idea at two
 moments, and a client should not have to learn two symbols for one thing.
+
+### Anyone on the internet could set any user's password
+
+**Found and closed 23 December 2026. This was the most serious defect in the
+app, and it had been live for 142 days.**
+
+`POST /api/admin/activate-user` took an email and a password from the request
+body, called `createAdminClient()` — the service-role key, which bypasses every
+row-level security policy — and ran `auth.admin.updateUserById()` to set that
+password and confirm the email.
+
+It had **no authentication of any kind.** Its own comment said "Admin-only
+route". Nothing enforced it. `middleware.ts` matches only `/studio` and
+`/luffy`, so `/api` was never covered.
+
+Probed on the live site with an empty body, which fails validation *before* the
+admin client is built, so nothing was read or changed:
+
+```
+POST https://ajmfit.com/api/admin/activate-user  {}
+→ HTTP 400 {"error":"Invalid email"}
+```
+
+Not 404. Not 401. **Deployed, reachable and open**, since 3 August 2026.
+
+**Why it was worse than it looks.** The repository is public, so the endpoint
+was documented for anyone who looked. And client email addresses were committed
+to that same public repo and remain in its git history. Endpoint and target
+list, one place. Any of those accounts — or the coach's — could have been taken
+over by one request.
+
+`admin/send-password-reset-email` was the same shape: unauthenticated,
+service-role, `generateLink`. It mails the link to the real address, so it is a
+spam and phishing-assist vector rather than takeover.
+
+**Both were deleted, not guarded.** Nothing in the app, scripts or docs called
+either; the members page already offers a proper self-serve reset; and the
+Supabase dashboard does this safely. An account-takeover primitive with no
+caller is not a feature to secure.
+
+**The lasting part** is `tools/verify-service-role-exposure.ts`: no route may
+reach `createAdminClient()` unless it checks a caller, a cron secret or a
+webhook signature, or sits in an allowlist with a written reason. The four
+allowlisted routes were each read and justified:
+
+| Route | Why it is safe |
+|---|---|
+| `apply` | public application form; only inserts |
+| `blueprint/claim` | the Stripe session id is the bearer token, verified against Stripe |
+| `blueprint/resend-invite` | requires a valid **paid** `cs_…` id; mails only that session's own customer |
+| `calendly/webhook` | HMAC verified with `crypto.timingSafeEqual` |
+
+Mutation-tested by restoring the actual vulnerable file (caught), adding a new
+unguarded service-role route (caught), and replacing an allowlist reason with a
+hand-wave (caught).
+
+**For Anthony:** the hole is closed, but anything that may have been done
+through it before today is not visible from here. Worth a look in Supabase →
+Authentication for users whose password or email-confirmation changed
+unexpectedly since 3 August.
