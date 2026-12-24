@@ -22,8 +22,26 @@ export async function sendMail(opts: {
 }): Promise<boolean> {
   const transport = getTransport()
   if (!transport) {
-    console.warn('[email] SMTP not configured, skipping send')
-    return false
+    /* THROW, do not return false. Found 24 December 2026.
+     *
+     * This used to warn and return false, and 13 of the 15 call sites never
+     * looked at the return value. Worse, the two that DO check -- the invite
+     * email and the decline email -- only catch throws, so they reported
+     * "sent" for the one failure mode that produces no exception. The invite
+     * route would hand back { sent: true } having sent nothing.
+     *
+     * The client nudges were the sharp end: lib/notify-client.ts called this,
+     * ignored the answer, then wrote a notifications_sent row and returned
+     * true. The database would record that a client had been emailed when no
+     * email existed, which is worse than no record at all -- it is a record
+     * that argues against looking.
+     *
+     * Missing SMTP config is not a normal outcome to report quietly. It is a
+     * broken deployment. Every caller already sits inside a try/catch that
+     * handles a throw correctly: the digest returns ok:false, notify-client
+     * skips its record() and returns false, invite and decline report not
+     * sent. Checked each one before changing this. */
+    throw new Error('SMTP is not configured, so no email was sent')
   }
   const from = process.env.SMTP_FROM ?? `AJM Fit <${process.env.SMTP_USER}>`
   await transport.sendMail({

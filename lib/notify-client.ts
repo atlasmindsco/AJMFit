@@ -62,6 +62,44 @@ async function claim(
   return true
 }
 
+/**
+ * Give a claimed slot back when the email never happened.
+ *
+ * Found 24 December 2026. Claiming before sending is right -- it is what stops
+ * two cron runs sending the same nudge twice. But two paths returned false
+ * AFTER claiming: a client with no email address, and a send that threw. In
+ * both the row stayed, so notifications_sent said the client had been emailed,
+ * and because occurrence_key is unique that nudge could never be retried. One
+ * failed send meant a client silently never heard from us again.
+ *
+ * A ledger that records emails which do not exist is worse than no ledger: it
+ * is evidence that argues against going to look.
+ *
+ * Only the run holding the claim can reach this, because the unique index let
+ * exactly one in, so there is no race to lose.
+ */
+async function unclaim(
+  userId: string,
+  kind: NotifyKind,
+  channel: 'email' | 'push' | 'in_app',
+  occurrenceKey: string | null
+): Promise<void> {
+  if (!occurrenceKey) return
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const admin = createAdminClient() as any
+    await admin
+      .from('notifications_sent')
+      .delete()
+      .eq('user_id', userId)
+      .eq('kind', kind)
+      .eq('channel', channel)
+      .eq('occurrence_key', occurrenceKey)
+  } catch {
+    console.warn('[notify-client] could not release the claim for', kind)
+  }
+}
+
 /** Mark a send that has no natural occurrence to group by. */
 async function record(userId: string, kind: NotifyKind, channel: 'email' | 'push' | 'in_app') {
   try {
@@ -173,7 +211,11 @@ export async function sendReminder(input: {
     const admin = createAdminClient() as any
     const { data: u } = await admin.from('users').select('name, email').eq('id', input.userId).maybeSingle()
     const email = (u?.email as string) || ''
-    if (!email) return false
+    if (!email) {
+      // Claimed, but there is nobody to send to. Give it back.
+      await unclaim(input.userId, input.kind, 'email', input.occurrenceKey)
+      return false
+    }
     const first = String(u?.name ?? '').split(' ')[0]
     const hi = first ? `${escapeHtml(first)}, ` : ''
     const session = input.nextSession ? escapeHtml(input.nextSession) : 'Your next session'
@@ -273,6 +315,9 @@ export async function sendReminder(input: {
     return true
   } catch (err) {
     console.error('[notify-client] reminder failed:', err)
+    // The slot was claimed and no email went out. Release it so the next run
+    // can try again, rather than marking this client done forever.
+    await unclaim(input.userId, input.kind, 'email', input.occurrenceKey)
     return false
   }
 }

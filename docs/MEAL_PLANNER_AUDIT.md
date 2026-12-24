@@ -1966,3 +1966,55 @@ again.
 **For Anthony:** the nudge ladder fires on day 2 and day 6 after signup and
 never again. Everyone above is months past that. The first question for each
 is not motivation — it is whether their login ever worked.
+
+### The email ledger could lie, but it is not why five clients never got in
+
+**24 December 2026.** Having found five clients who have never opened the app,
+the obvious suspect was the email meant to let them in. The sending path was
+read rather than assumed. Two real defects turned up — and then the data said
+neither of them caused what I was investigating.
+
+**Defect one: an unsent email reported as sent.** `sendMail()` warned and
+returned `false` when SMTP was not configured. **Thirteen of its fifteen call
+sites never looked at the return value.** The two that did — the invite and
+the decline — only catch *throws*, so for the one failure mode that raises no
+exception they reported success. The invite route would answer `{ sent: true }`
+having sent nothing. Missing SMTP config is a broken deployment, not a quiet
+outcome; it throws now. Every caller was read first.
+
+**Defect two: a failed nudge consumed forever.** The reminder path claims a
+slot in `notifications_sent` *before* sending, which is right — it is what
+stops two cron runs sending the same nudge twice. But two paths returned false
+**after** claiming: a client with no email address, and a send that threw. The
+row stayed, and because `occurrence_key` is unique that nudge could never be
+retried. **One failed send meant a client silently never heard from us again.**
+The claim is now released on both paths.
+
+A ledger that records emails which do not exist is worse than no ledger — it
+is evidence that argues against going to look.
+
+**And then the data disproved the theory.**
+
+| Client, never opened the app | Joined | Nudges the ledger claims |
+|---|---|---|
+| S… | 18 Apr 2026 | **0** |
+| R… | 14 Jul 2026 | **0** |
+| L… | 30 Jul 2026 | **0** |
+| T… | 4 Aug 2026 | **0** |
+| A… | 12 Oct 2026 | **0** |
+
+Not "recorded but never sent". **No record at all.** The earliest notification
+of any kind in the entire table is **26 November 2026** — the whole system is
+22 rows old. All five joined *before it existed*.
+
+So the cause is not a broken email. It is that **the nudge ladder only ever
+looks at new signups** — day 2 and day 6 after joining — and these five predate
+it. Nothing has ever gone looking backwards.
+
+The fix for that is the digest row shipped the day before, which now says
+*"joined 250 days ago, never opened the app"*. Surfacing them to Anthony is
+right; quietly emailing five people who signed up in April would not be.
+
+**Both defects found today are real and worth fixing on their own.** They
+would hide exactly this kind of failure next time. But they did not cause this
+one, and saying otherwise would have been the tidier story.
