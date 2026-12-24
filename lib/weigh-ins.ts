@@ -33,7 +33,7 @@
  * them would be fabricating the measurements the engine reasons from. This
  * makes the engine work from the next time anybody updates their weight.
  */
-import { localDate } from '@/lib/dates'
+import { localDateFor } from '@/lib/reminders'
 
 /**
  * Record a weight as a dated weigh-in, so it joins the trend.
@@ -51,7 +51,8 @@ export async function recordWeighIn(
   admin: any,
   userId: string,
   weightLb: number | null | undefined,
-  recordedOn?: string
+  recordedOn?: string,
+  timezone?: string | null
 ): Promise<void> {
   const w = Number(weightLb)
   if (!Number.isFinite(w) || w <= 0) return
@@ -62,7 +63,17 @@ export async function recordWeighIn(
     const { error } = await admin
       .from('body_metrics')
       .upsert(
-        { user_id: userId, recorded_on: recordedOn ?? localDate(), weight_lb: w },
+        // localDateFor, NOT localDate. Both callers are API routes, so this
+        // runs on a server and localDate() would be UTC -- filing an evening
+        // weigh-in under tomorrow and, worse, letting one real day hold two
+        // rows, which is the single thing the upsert above exists to stop.
+        // Nothing has hit it yet: all six weigh-ins on file were entered
+        // before 7pm Eastern. It was waiting, not absent.
+        {
+          user_id: userId,
+          recorded_on: recordedOn ?? localDateFor(timezone ?? null),
+          weight_lb: w,
+        },
         { onConflict: 'user_id,recorded_on' }
       )
     if (error) console.error('[weigh-ins] upsert failed', error)

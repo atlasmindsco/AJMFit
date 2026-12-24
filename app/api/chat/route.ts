@@ -16,7 +16,7 @@ import {
   renderClientAuthored,
   renderClientFacts,
 } from '@/lib/assistant-context'
-import { localDate } from '@/lib/dates'
+import { localDateFor } from '@/lib/reminders'
 
 /**
  * Chea, the in-app assistant.
@@ -107,13 +107,24 @@ export async function POST(req: NextRequest) {
       adminClient = createAdminClient() as any
       const { data: row } = await adminClient
         .from('users')
-        .select('id')
+        .select('id, timezone')
         .eq('auth_id', user.id)
         .maybeSingle()
       usersRowId = row?.id ?? null
 
       if (!isTrainer && usersRowId) {
-        const raw = await gatherClientFacts(adminClient, usersRowId, localDate())
+        // localDateFor, NOT localDate. This runs on a server, so localDate()
+        // is the server's date -- UTC on Vercel -- and lib/plan-logging.ts
+        // already spells out what that costs. Here it cost the assistant its
+        // grip on the day: a client who logged dinner at 8pm Eastern had it
+        // filed correctly under today, then asked how they were doing and was
+        // told "nothing logged today", because this line had already rolled
+        // over to tomorrow and was reading an empty day. Every fact built
+        // below is dated from this one string -- loggedToday, days since the
+        // last session, how far into the program they are -- so all of them
+        // moved together and none looked wrong on its own.
+        const today = localDateFor((row as { timezone?: string | null } | null)?.timezone ?? null)
+        const raw = await gatherClientFacts(adminClient, usersRowId, today)
         const facts = buildClientFacts(raw)
         const rendered = renderClientFacts(facts)
         // The privacy floor, checked rather than trusted. Nothing here should

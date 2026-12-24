@@ -155,7 +155,17 @@ console.log('\nTHE MODULE STAYS SERVER-SAFE\n')
   // and an unanchored pattern failed on that comment.
   ok_('imports no browser Supabase client', !/^import .*'@\/lib\/supabase'/m.test(src), 'no browser client')
   const imports = [...src.matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1])
-  ok_('imports only what it needs', imports.join(',') === '@/lib/dates', imports.join(',') || '(none)')
+  // A set, not one hardcoded string. @/lib/reminders replaced @/lib/dates on
+  // 24 Dec: this module runs only from API routes, so localDate() was giving
+  // it the server's UTC day and filing evening weigh-ins under tomorrow.
+  // reminders is the safer dependency of the two -- it imports nothing at all.
+  // Membership is still exact, so an unexpected import fails here as before.
+  const PURE = ['@/lib/dates', '@/lib/reminders']
+  ok_(
+    'imports only what it needs',
+    imports.length > 0 && imports.every((i) => PURE.includes(i)),
+    imports.join(',') || '(none)'
+  )
   ok_(
     'body-metrics still points here',
     /lib\/weigh-ins\.ts/.test(readFileSync('lib/body-metrics.ts', 'utf8')),

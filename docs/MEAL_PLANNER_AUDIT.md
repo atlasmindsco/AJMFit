@@ -2122,3 +2122,61 @@ and letting the retry date overwrite the eaten date.
 **Noted and deliberately not changed:** `lib/set-queue.ts` has the same
 back-of-the-line behaviour. It is working in production, the consequence there
 is far milder, and changing it was not part of this.
+
+### The assistant was asking about the wrong day
+
+**24 December 2026.** `localDate()` reads the clock of whatever machine runs
+it. In a browser that is the client's own day, which is the entire point of
+`lib/dates.ts`. On Vercel it is UTC — and every client of this business is
+Eastern, so from 7pm to midnight the server's "today" is already tomorrow.
+
+**This rule was already known and written down twice.** `lib/plan-logging.ts`
+states it in its header and carefully avoids it. `lib/nutrition.ts` explains
+the same trap for the `current_date` column default. It was stated twice and
+**enforced nowhere**, so two call sites drifted in anyway.
+
+**The one clients could feel.** `/api/chat` dated every fact it gave the
+assistant from the server's day. A client logs dinner at 8pm Eastern — filed
+correctly under today, because that write happens in the browser — then asks
+the assistant how they are doing and is told **"nothing logged today"**. The
+log was fine; the question was asked about tomorrow. Everything built from
+that one date moved with it: days logged out of 14, days since the last
+session, how far into the program they are. None looked wrong on its own.
+
+**The one that was still loaded.** `recordWeighIn` stamped `recorded_on` from
+the server, so an evening weigh-in would go down as tomorrow's and one real
+day could hold two rows — which is precisely what its upsert exists to stop.
+It had not fired: all six weigh-ins on file were entered before 7pm.
+
+Both now use `localDateFor(timezone)`, which already existed in
+`lib/reminders.ts` and defaults to Eastern.
+
+**What the data says.** Four day-keyed columns default to `CURRENT_DATE`.
+Across `workouts` and `food_logs`, **14 rows are filed one day late** — all
+evening entries between July and September, all from before those two tables
+were fixed. **Since 1 October: 47 evening rows, 0 misfiled.** The earlier
+fixes hold.
+
+**Those 14 rows are still wrong and this change does not touch them.**
+Correcting them is a production data edit on real client history — it moves
+workouts and meals between days, which moves streaks. That is Anthony's call,
+not mine.
+
+`tools/verify-server-local-date.ts` is the tripwire that was missing. It
+**computes** the server set — every API route plus everything they import,
+following value imports and ignoring `import type` — so a new route that
+reaches a `localDate()` fails without anyone remembering to add it. 6/6
+mutations caught, including both original bugs restored verbatim.
+
+**Two existing checks failed and both were right to.** `verify-weigh-in-path`
+whitelists this module's imports by exact string; `@/lib/reminders` is the
+safer of the two dependencies — it imports nothing at all. `verify-assistant-
+context` measured the gap between the `!isTrainer` guard and the gathering
+call in characters, and my comment pushed it past 400; it now strips comments
+first, because the property is the guard, not the spacing.
+
+**Mutating that second check found a hole it had always had.** It proved *a*
+gathering call sits behind the guard, not that *every* one does — a second
+call added outside the guard passed clean. One unguarded call is the whole
+leak, since nothing in a chat message says which client a coach means. The
+call count is now pinned.

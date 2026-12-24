@@ -274,11 +274,29 @@ console.log('\nTHE ROUTE STILL WIRES IT UP\n')
   // records must sit behind a !isTrainer check, because nothing in a chat
   // message says which client a coach means and guessing is a cross-customer
   // leak.
+  // Comments stripped FIRST, then the proximity rule. The window is there to
+  // stop a match across unrelated code, but it was counting prose: on 24 Dec a
+  // comment explaining the timezone fix sat between the guard and the call,
+  // pushed it past 400 characters and failed a route whose guard was intact.
+  // The property being checked is the guard, not the gap.
+  const codeOnly = src
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:])\/\/.*$/gm, '$1')
   ok_(
     '  and the coach branch gathers nothing',
-    /if \(!isTrainer[^)]*\) \{[\s\S]{0,400}?gatherClientFacts\(/.test(src),
+    /if \(!isTrainer[^)]*\) \{[\s\S]{0,400}?gatherClientFacts\(/.test(codeOnly),
     'gathering sits behind !isTrainer'
   )
+  ok_('    (and there is a guard to find)', /if \(!isTrainer/.test(codeOnly), 'guard present')
+  // EVERY call, not just one. The rule above finds a gathering call behind the
+  // guard and stops looking, so a SECOND call added outside it passed clean --
+  // found on 24 Dec by mutating this very check. One unguarded call is the
+  // whole leak: nothing in a chat message says which client a coach means, so
+  // gathering without the guard hands one client's records to another's
+  // conversation. Pinning the count is what makes "behind the guard" mean all
+  // of them.
+  const invocations = (codeOnly.match(/gatherClientFacts\(/g) ?? []).length
+  ok_('    and there is exactly one gathering call in the route', invocations === 1, `${invocations} call(s)`)
   // The CALL, not the import at the top of the file, which is what the first
   // version of this check found and compared against.
   const gatherAt = src.indexOf('gatherClientFacts(admin')
