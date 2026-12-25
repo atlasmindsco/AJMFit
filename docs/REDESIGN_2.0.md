@@ -526,3 +526,93 @@ still white. The first is a **full-screen** white sheet that opens whenever a
 client searches for a food, which makes it the one worth doing next. The
 verifier asserts all three are still light, so the list cannot go stale
 without a test failing.
+
+---
+
+## The food logging sheets are dark
+
+The last two white screens in the food flow. `FoodSearchSheet.tsx` was the
+worst thing left in the app: a **full-screen** white sheet that opened every
+time a client looked up a food, and `UnitPickerSheet.tsx` opened on top of it
+to choose the serving unit. Darkening one without the other would have been a
+dark screen that opens a white one.
+
+### What a token table could not see
+
+The guide tabs converted cleanly from a table of light utilities. This pair
+did not, because the 1.0 off-white here was written as a **raw hex**:
+
+| Hidden as | Count | Now |
+|---|---|---|
+| `bg-[#FAFBFD]` | 4 | `bg-white/[0.04]` |
+| `hover:bg-[#FAFBFD]` | 7 | `hover:bg-white/[0.06]` |
+| `placeholder:text-[#94A3B8]` | 1 | `placeholder:text-ink-4` |
+
+A sweep over `brand-*` tokens would have reported both files clean and left
+twelve light surfaces in place. The converter now fails on a raw light hex as
+well as on an unmapped token, and the verifier checks for both.
+
+Three `bg-white` were decided one at a time rather than mapped:
+
+- Both **sheets** take `bg-surface-overlay`. They sit above everything.
+- The **unselected serving chip** takes `bg-white/[0.05]`. Given the sheet's
+  own colour it would have vanished into the sheet.
+
+### The chip border
+
+Converted straight across, the unselected chip's border measured **1.46:1**
+against the sheet. Better than the 1.13:1 it had on white, but a chip is a
+**control**, and its boundary is the only thing saying so — WCAG asks 3:1
+there. Raised to `border-white/[0.35]`, which measures **3.15:1**. It is the
+one place in these files that does not use the 0.06–0.12 hairline, and the
+verifier pins the value with the reason written next to it.
+
+### Read back in the browser
+
+Both sheets were rendered on the dark base at 375px with the search API
+stubbed in the harness, so the results list and the serving screen actually
+painted. **That serving screen is the one reported in the gym as "dark blue
+on black and hard to read."**
+
+| | Text nodes | Navy | Solid light backgrounds |
+|---|---|---|---|
+| Both sheets, empty | 9 | **0** | **0** |
+| Search results | 30 | **0** | **0** |
+| Serving size + quantity | 30 | **0** | **0** |
+
+Both dialogs resolve to `rgb(32,37,45)`. The search input is
+`rgba(255,255,255,0.95)` on `rgba(255,255,255,0.04)`. Chip text 8.68:1
+unselected, 5.62:1 on the blue fill. Document width 375 — nothing overflows.
+
+### Verified
+
+- 141 verifiers pass, local and UTC; `tsc` exit 0
+- `tools/verify-dark-nutrition-tabs.ts` renamed to
+  `tools/verify-dark-studio-surfaces.ts` and widened to all four components:
+  53 checks
+- 17/17 mutations caught
+
+Two of those mutations were my own test's fault before they were the code's.
+A `<select>` match came from **prose** — the unit picker's doc comment opens
+by explaining why a native select is wrong on a phone — so the scan read a
+comment as JSX, found no className and failed the file. Comments are stripped
+before the scan now. And a mutation that darkened *one of four* inputs in a
+still-light file was reported as a miss when the verifier was right: a
+part-darkened file is still light. Re-run darkening the file completely, it
+is caught.
+
+### Not changed, on purpose
+
+Five touch targets in these two files are under the 44px the design system
+asks for: the quantity steppers are **40 × 40**, the sheet close buttons 36
+and 32. Real, and worth a pass of its own — but sizing is not a colour change
+and mixing the two would make this diff hard to check. The Add button
+measures 44 and the search input 48.
+
+### Still light
+
+`components/studio/ResumeSession.tsx`, and a fourth found by scanning all 64
+studio form controls for ones with no colour of their own:
+`components/studio/CoachNutritionOverride.tsx`, the coach's macro override
+form — four inputs on `bg-white` with `border-gray-300`. Both are asserted
+still-light, so the list cannot go stale.

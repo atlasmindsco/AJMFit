@@ -41,21 +41,21 @@ export default function UnitPickerSheet({
 }) {
   return (
     <div className="fixed inset-0 z-[80] flex items-end sm:items-center sm:justify-center">
-      <div className="absolute inset-0 bg-brand-navy/40 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
       <motion.div
         initial={{ y: 40, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 20, opacity: 0 }}
         transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-        className="relative w-full sm:max-w-sm max-h-[70vh] flex flex-col bg-white border-t sm:border border-brand-navy/[0.08] rounded-t-card sm:rounded-card shadow-2xl shadow-brand-navy/20"
+        className="relative w-full sm:max-w-sm max-h-[70vh] flex flex-col bg-surface-overlay border-t sm:border border-white/[0.12] rounded-t-card sm:rounded-card shadow-2xl shadow-black/50"
         role="dialog"
         aria-label={title}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-brand-navy/[0.06] shrink-0">
-          <p className="font-display font-bold text-brand-navy">{title}</p>
+        <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06] shrink-0">
+          <p className="font-display font-bold text-ink">{title}</p>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-brand-slate hover:bg-[#FAFBFD] active:scale-95 transition-all duration-150"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-ink-3 hover:bg-white/[0.06] active:scale-95 transition-all duration-150"
             aria-label="Close"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -73,15 +73,15 @@ export default function UnitPickerSheet({
                 onClick={() => onPick(o.key)}
                 // 56px tall: a thumb target that survives a sweaty hand.
                 className={`w-full flex items-center gap-3 px-5 py-4 text-left transition-colors duration-150 ${
-                  on ? 'bg-brand-blue/[0.06]' : 'hover:bg-[#FAFBFD]'
+                  on ? 'bg-brand-blue/[0.06]' : 'hover:bg-white/[0.06]'
                 }`}
               >
                 <div className="min-w-0 flex-1">
-                  <p className={`font-body text-base ${on ? 'text-brand-blueink font-semibold' : 'text-brand-navy'}`}>
+                  <p className={`font-body text-base ${on ? 'text-brand-blueink font-semibold' : 'text-ink'}`}>
                     {o.label}
                   </p>
                   {(o.detail || o.calories) && (
-                    <p className="text-brand-slate text-label font-body mt-0.5">
+                    <p className="text-ink-3 text-label font-body mt-0.5">
                       {[o.detail, o.calories].filter(Boolean).join('  ·  ')}
                     </p>
                   )}

@@ -251,21 +251,21 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
 
   return (
     <div className="fixed inset-0 z-[70] flex sm:items-center sm:justify-center">
-      <div className="absolute inset-0 bg-brand-navy/40 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
       <motion.div
         initial={{ y: 48, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-        className="relative w-full h-full sm:h-[85vh] sm:max-w-md bg-white sm:rounded-card shadow-2xl shadow-brand-navy/20 flex flex-col overflow-hidden"
+        className="relative w-full h-full sm:h-[85vh] sm:max-w-md bg-surface-overlay sm:rounded-card shadow-2xl shadow-black/50 flex flex-col overflow-hidden"
         role="dialog"
         aria-label={`Add food to ${meal.name}`}
       >
         {/* Header */}
-        <div className="px-4 pt-4 pb-3 border-b border-brand-navy/[0.06] shrink-0">
+        <div className="px-4 pt-4 pb-3 border-b border-white/[0.06] shrink-0">
           <div className="flex items-center gap-3 mb-3">
             <button
               onClick={() => (selected ? setSelected(null) : onClose())}
-              className="w-9 h-9 rounded-full flex items-center justify-center text-brand-navy hover:bg-[#FAFBFD] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue active:scale-95 transition-colors duration-150"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-ink hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue active:scale-95 transition-colors duration-150"
               aria-label={selected ? 'Back to results' : 'Close'}
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -273,14 +273,14 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
               </svg>
             </button>
             <div>
-              <p className="font-display font-bold text-label text-brand-navy">{selected ? 'Serving size' : 'Add food'}</p>
-              <p className="text-brand-slate text-label font-body">to {meal.name}</p>
+              <p className="font-display font-bold text-label text-ink">{selected ? 'Serving size' : 'Add food'}</p>
+              <p className="text-ink-3 text-label font-body">to {meal.name}</p>
             </div>
           </div>
 
           {!selected && (
             <div className="relative">
-              <svg className="w-4 h-4 text-brand-slate absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg className="w-4 h-4 text-ink-3 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
               </svg>
               <input
@@ -290,13 +290,13 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search foods, e.g. chicken noodle soup"
-                className="w-full pl-9 pr-9 py-2.5 bg-[#FAFBFD] border border-brand-navy/[0.08] rounded-control text-body font-body text-brand-navy placeholder:text-[#94A3B8] focus:outline-none focus:border-brand-blueink focus:ring-2 focus:ring-brand-blue/20"
+                className="w-full pl-9 pr-9 py-2.5 bg-white/[0.04] border border-white/[0.08] rounded-control text-body font-body text-ink placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink focus:ring-2 focus:ring-brand-blue/20"
                 aria-label="Search foods"
               />
               {query && (
                 <button
                   onClick={() => setQuery('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-brand-slate hover:bg-brand-navy/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue transition-colors duration-150"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-ink-3 hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue transition-colors duration-150"
                   aria-label="Clear search"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -333,32 +333,32 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
             <div className="p-4 space-y-5">
               <div>
                 <div className="flex items-center gap-1.5">
-                  <h2 className="font-display font-bold text-lg text-brand-navy leading-tight">{selected.name}</h2>
+                  <h2 className="font-display font-bold text-lg text-ink leading-tight">{selected.name}</h2>
                   {selected.verified && <VerifiedShield />}
                 </div>
-                {selected.brand && <p className="text-brand-slate text-body font-body mt-0.5">{selected.brand}</p>}
+                {selected.brand && <p className="text-ink-3 text-body font-body mt-0.5">{selected.brand}</p>}
               </div>
 
               <div className="space-y-3">
                 {/* Tapping this opens a list you can read, rather than the
                     operating system's scrolling wheel of truncated labels. */}
                 <div>
-                  <span className="text-brand-slate text-label font-display font-bold uppercase tracking-wide">Serving size</span>
+                  <span className="text-ink-3 text-label font-display font-bold uppercase tracking-wide">Serving size</span>
                   <button
                     onClick={() => setUnitSheetOpen(true)}
                     disabled={choices.length < 2}
-                    className="mt-1.5 w-full flex items-center justify-between gap-3 px-3 py-3 bg-[#FAFBFD] border border-brand-navy/[0.08] rounded-control text-left hover:border-brand-navy/20 focus:outline-none focus:border-brand-blueink focus:ring-2 focus:ring-brand-blue/20 disabled:opacity-60 transition-colors duration-150"
+                    className="mt-1.5 w-full flex items-center justify-between gap-3 px-3 py-3 bg-white/[0.04] border border-white/[0.08] rounded-control text-left hover:border-white/[0.20] focus:outline-none focus:border-brand-blueink focus:ring-2 focus:ring-brand-blue/20 disabled:opacity-60 transition-colors duration-150"
                   >
                     <span className="min-w-0">
-                      <span className="block text-base font-body text-brand-navy truncate">{choice?.label ?? '—'}</span>
+                      <span className="block text-base font-body text-ink truncate">{choice?.label ?? '—'}</span>
                       {choice && choice.gramsPerUnit > 0 && choice.unit !== 'g' && (
-                        <span className="block text-brand-slate text-label font-body mt-0.5">
+                        <span className="block text-ink-3 text-label font-body mt-0.5">
                           {Math.round(choice.gramsPerUnit)} g each
                         </span>
                       )}
                     </span>
                     {choices.length > 1 && (
-                      <svg className="w-4 h-4 text-brand-slate shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <svg className="w-4 h-4 text-ink-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
                       </svg>
                     )}
@@ -366,13 +366,13 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
                 </div>
 
                 <div>
-                  <span className="text-brand-slate text-label font-display font-bold uppercase tracking-wide">
+                  <span className="text-ink-3 text-label font-display font-bold uppercase tracking-wide">
                     How {choice?.unit === 'g' || choice?.unit === 'oz' ? 'much' : 'many'}
                   </span>
                   <div className="mt-1.5 flex items-center gap-2">
                     <button
                       onClick={() => stepQty(-0.5)}
-                      className="w-10 h-10 rounded-control border border-brand-navy/10 text-brand-navy font-display font-bold hover:bg-[#FAFBFD] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue active:scale-95 transition-colors duration-150"
+                      className="w-10 h-10 rounded-control border border-white/[0.10] text-ink font-display font-bold hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue active:scale-95 transition-colors duration-150"
                       aria-label="Decrease amount"
                     >
                       −
@@ -384,12 +384,12 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
                       step={choice?.unit === 'g' ? 1 : 0.25}
                       value={qtyText}
                       onChange={(e) => setQtyText(e.target.value)}
-                      className="flex-1 px-3 py-2.5 bg-[#FAFBFD] border border-brand-navy/[0.08] rounded-control text-body font-body text-brand-navy text-center focus:outline-none focus:border-brand-blueink focus:ring-2 focus:ring-brand-blue/20"
+                      className="flex-1 px-3 py-2.5 bg-white/[0.04] border border-white/[0.08] rounded-control text-body font-body text-ink text-center focus:outline-none focus:border-brand-blueink focus:ring-2 focus:ring-brand-blue/20"
                       aria-label={`Amount in ${choice?.unit ?? 'servings'}`}
                     />
                     <button
                       onClick={() => stepQty(0.5)}
-                      className="w-10 h-10 rounded-control border border-brand-navy/10 text-brand-navy font-display font-bold hover:bg-[#FAFBFD] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue active:scale-95 transition-colors duration-150"
+                      className="w-10 h-10 rounded-control border border-white/[0.10] text-ink font-display font-bold hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue active:scale-95 transition-colors duration-150"
                       aria-label="Increase amount"
                     >
                       +
@@ -406,7 +406,7 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
                           className={`px-2.5 py-1 rounded-full text-label font-body border transition-colors duration-150 ${
                             qty === n
                               ? 'bg-brand-bluefill text-white border-brand-blue'
-                              : 'bg-white text-brand-slate border-brand-navy/10 hover:bg-[#FAFBFD]'
+                              : 'bg-white/[0.05] text-ink-2 border-white/[0.35] hover:bg-white/[0.08] hover:text-ink'
                           }`}
                         >
                           {formatServing(n, choice.unit)}
@@ -417,7 +417,7 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
 
                   {/* What that works out to on a scale. */}
                   {choice && choice.gramsPerUnit > 0 && choice.unit !== 'g' && qty > 0 && (
-                    <p className="mt-2 text-brand-slate text-label font-body">
+                    <p className="mt-2 text-ink-3 text-label font-body">
                       ≈ {Math.round(qty * choice.gramsPerUnit)} g
                     </p>
                   )}
@@ -425,23 +425,23 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
               </div>
 
               {preview && (
-                <div className="bg-[#FAFBFD] rounded-card border border-brand-navy/[0.06] p-4">
+                <div className="bg-white/[0.04] rounded-card border border-white/[0.06] p-4">
                   <div className="flex items-baseline justify-center gap-1.5 mb-4">
-                    <span className="font-display font-bold text-3xl text-brand-navy">{preview.calories}</span>
-                    <span className="text-brand-slate text-body font-body">kcal</span>
+                    <span className="font-display font-bold text-3xl text-ink">{preview.calories}</span>
+                    <span className="text-ink-3 text-body font-body">kcal</span>
                   </div>
                   <div className="grid grid-cols-3 gap-2 text-center">
                     <div>
                       <p className="font-display font-bold text-base text-brand-blueink">{preview.protein}g</p>
-                      <p className="text-brand-slate text-caption font-body uppercase tracking-wide">Protein</p>
+                      <p className="text-ink-3 text-caption font-body uppercase tracking-wide">Protein</p>
                     </div>
                     <div>
                       <p className="font-display font-bold text-base text-brand-orange">{preview.carbs}g</p>
-                      <p className="text-brand-slate text-caption font-body uppercase tracking-wide">Carbs</p>
+                      <p className="text-ink-3 text-caption font-body uppercase tracking-wide">Carbs</p>
                     </div>
                     <div>
-                      <p className="font-display font-bold text-base text-brand-slate">{preview.fats}g</p>
-                      <p className="text-brand-slate text-caption font-body uppercase tracking-wide">Fats</p>
+                      <p className="font-display font-bold text-base text-ink-3">{preview.fats}g</p>
+                      <p className="text-ink-3 text-caption font-body uppercase tracking-wide">Fats</p>
                     </div>
                   </div>
                 </div>
@@ -458,35 +458,35 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
           ) : (
             <div className="p-4">
               {showRecentsHeading && (
-                <p className="text-brand-slate text-label font-display font-bold uppercase tracking-wide mb-2">
+                <p className="text-ink-3 text-label font-display font-bold uppercase tracking-wide mb-2">
                   Your usual
                 </p>
               )}
               {error && <p className="text-red-500 text-label font-body mb-3">{error}</p>}
               {searching && (
-                <div className="flex items-center gap-2 py-3 text-brand-slate text-label font-body">
+                <div className="flex items-center gap-2 py-3 text-ink-3 text-label font-body">
                   <span className="w-3.5 h-3.5 border-2 border-brand-blue/30 border-t-brand-blue rounded-full animate-spin" />
                   Searching…
                 </div>
               )}
               {!searching && query.trim().length >= 2 && results.length === 0 && !error && (
-                <p className="text-brand-slate text-label font-body py-3">
+                <p className="text-ink-3 text-label font-body py-3">
                   No matches. Try fewer words (brand + food works best), or use Photo, Barcode, or Manual entry instead.
                 </p>
               )}
-              <ul className="divide-y divide-brand-navy/[0.05]">
+              <ul className="divide-y divide-white/[0.06]">
                 {listShown.map((hit) => (
                   <li key={hit.id}>
                     <button
                       onClick={() => pick(hit)}
-                      className="w-full py-3 flex items-center justify-between gap-3 text-left hover:bg-[#FAFBFD] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue rounded-control px-2 -mx-2 transition-colors duration-150"
+                      className="w-full py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue rounded-control px-2 -mx-2 transition-colors duration-150"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <p className="font-body font-semibold text-label text-brand-navy truncate">{hit.name}</p>
+                          <p className="font-body font-semibold text-label text-ink truncate">{hit.name}</p>
                           {hit.verified && <VerifiedShield />}
                         </div>
-                        <p className="text-brand-slate text-label font-body truncate">
+                        <p className="text-ink-3 text-label font-body truncate">
                           {hit.per100
                             ? `${Math.round((hit.per100.calories * hit.servings[0].grams) / 100)} cal, ${hit.servings[0].label}`
                             : `${hit.fixed?.calories ?? 0} cal, ${hit.servings[0].label}`}
