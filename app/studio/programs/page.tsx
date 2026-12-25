@@ -68,7 +68,8 @@ import { emptyWeek, genericWeek, type BuilderTemplate } from '@/lib/builder-temp
 import { alertRestOver, primeRestAudio, primeRestNotifications } from '@/lib/rest-alert'
 import { enqueue, flushQueue, queueSize } from '@/lib/set-queue'
 import { acquireWakeLock, releaseWakeLock, hasWakeLock } from '@/lib/wake-lock'
-import { judgeSet, type RecordHit } from '@/lib/records'
+import { judgeSet, judgeHold, formatRecord, type RecordHit } from '@/lib/records'
+import { measureOf } from '@/lib/record-measures'
 import { cuesFor } from '@/lib/cues'
 import { boxPlaceholder, canLogSet, toLog } from '@/lib/set-entry'
 import { REP_STEP, WEIGHT_STEP_LB, stepReps, stepWeight } from '@/lib/set-stepper'
@@ -658,7 +659,7 @@ export default function ProgramsPage() {
   const restShape = todayShape(block?.training_days ?? null)
   /* Is the next-up card showing its exercise list? Collapsed by default. */
   const [peek, setPeek] = useState(false)
-  const [prCelebration, setPrCelebration] = useState<{ name: string; weight: number } | null>(null)
+  const [prCelebration, setPrCelebration] = useState<{ name: string; achievement: string } | null>(null)
   // Shown after End Workout. Finishing a session used to clear the screen with
   // no acknowledgement at all — the one behaviour the product most wants to
   // reinforce got less feedback than logging a single set.
@@ -2359,7 +2360,7 @@ export default function ProgramsPage() {
         {prCelebration && (
           <PRCelebration
             name={prCelebration.name}
-            weight={prCelebration.weight}
+            achievement={prCelebration.achievement}
             onDone={() => setPrCelebration(null)}
           />
         )}
@@ -4298,17 +4299,19 @@ export default function ProgramsPage() {
                                               completed: true,
                                             })
 
-                                            if (w && r && needsWeight) {
+                                            if (r && (hold || (w && needsWeight))) {
                                               const best = pr ? { weight: pr.weight, reps: pr.reps } : null
-                                              // A held exercise has no record here. The rep field is
-                                              // seconds on a plank, so "25 lb × 10" is not ten reps,
-                                              // it is a ten-second hold — and exercise_prs stores a
-                                              // record as weight × reps with nowhere to put a
-                                              // duration. Three plank PRs reached production this
-                                              // way before the hold fix, one of them a client's most
-                                              // recent. A record for a hold is a real feature and
-                                              // this is not it.
-                                              const hit = hold ? null : judgeSet({ weight: w, reps: r }, best)
+                                              // A held exercise IS judged here now, on seconds. The
+                                              // rep field is seconds on a plank, so "25 lb × 10" is
+                                              // not ten reps, it is a ten-second hold. Suppressing
+                                              // the banner and writing the row anyway -- which is
+                                              // what stood here -- is how a 130 lb plank record
+                                              // reached production on 22 December. A record for a
+                                              // hold is a real feature, and this is it: the longest
+                                              // one, with the weight column left out of it.
+                                              const hit = hold
+                                                ? judgeHold(r, best ? best.reps : null)
+                                                : judgeSet({ weight: w as number, reps: r }, best)
                                               if (hit) {
                                                 setSessionRecords((prevRecs) => {
                                                   const rest = prevRecs.filter((x) => x.exerciseName !== displayName)
@@ -4319,14 +4322,16 @@ export default function ProgramsPage() {
                                               // what the next session's target is built from. A
                                               // rep record at the same weight updates the reps
                                               // beside it so the comparison stays honest.
-                                              const beatsStored = !best || w > best.weight || (w === best.weight && r > best.reps)
+                                              const beatsStored = hold
+                                                ? !best || r > best.reps
+                                                : !best || (w as number) > best.weight || (w === best.weight && r > best.reps)
                                               if (beatsStored) {
-                                                dbUpsertPR({ userId, exerciseName: displayName, weight: w, reps: r, workoutId: wid })
+                                                dbUpsertPR({ userId, exerciseName: displayName, weight: w ?? 0, reps: r, workoutId: wid, measure: hold ? 'hold' : measureOf(displayName) })
                                                   .then(() => {
                                                     setDbPRs((prevPRs) => ({
                                                       ...prevPRs,
                                                       [displayName]: {
-                                                        weight: w,
+                                                        weight: w ?? 0,
                                                         reps: r,
                                                         previous: best?.weight || undefined,
                                                         date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
@@ -4339,11 +4344,17 @@ export default function ProgramsPage() {
                                               // and only once per record.
                                               if (hit?.celebrate && prNotifiedRef.current[displayName] !== hit.value) {
                                                 prNotifiedRef.current[displayName] = hit.value
-                                                setPrCelebration({ name: displayName, weight: w })
+                                                setPrCelebration({
+                                                  name: displayName,
+                                                  achievement: formatRecord(
+                                                    { exercise_name: displayName, weight: w ?? 0, reps: r },
+                                                    hold ? 'hold' : measureOf(displayName),
+                                                  ).headline,
+                                                })
                                                 fetch('/api/studio/pr-notify', {
                                                   method: 'POST',
                                                   headers: { 'Content-Type': 'application/json' },
-                                                  body: JSON.stringify({ exerciseName: displayName, weight: w, reps: r, previousWeight: hit.previous }),
+                                                  body: JSON.stringify({ exerciseName: displayName, weight: w ?? 0, reps: r, previousWeight: hit.previous }),
                                                 }).catch(() => {})
                                               }
                                             }
@@ -5598,7 +5609,12 @@ export default function ProgramsPage() {
 /* ── Sub-components ── */
 
 /* ── PR Celebration — confetti + trophy badge when a client beats a record ── */
-function PRCelebration({ name, weight, onDone }: { name: string; weight: number; onDone: () => void }) {
+/**
+ * Said "185 lbs" whatever the record was. A minute-long plank is not "60",
+ * and a 40-rep push-up set is not 170 lb on the bar, so the phrase is built
+ * by formatRecord from what the movement is measured in.
+ */
+function PRCelebration({ name, achievement, onDone }: { name: string; achievement: string; onDone: () => void }) {
   useEffect(() => {
     const t = setTimeout(onDone, 3400)
     return () => clearTimeout(t)
@@ -5657,7 +5673,7 @@ function PRCelebration({ name, weight, onDone }: { name: string; weight: number;
         </motion.div>
         <p className="font-display font-extrabold text-2xl uppercase tracking-tight text-brand-gold">New PR!</p>
         <p className="text-white font-body font-semibold text-label mt-1">{name}</p>
-        <p className="text-ink-2 font-display font-bold text-lg mt-0.5">{weight} lbs</p>
+        <p className="text-ink-2 font-display font-bold text-lg mt-0.5">{achievement}</p>
       </motion.div>
     </div>
   )

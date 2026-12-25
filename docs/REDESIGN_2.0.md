@@ -977,3 +977,133 @@ that was being rebuilt: the intensity weight box, at 43.6px.
 Inputs are not buttons and were never in this rule's scope. Counting them is
 not the same as measuring them, so an unknown share already clear 44 on
 padding. It is a pass of its own.
+
+---
+
+## Phase 5 — progress, charts and records
+
+### The screen was fetching data it never drew
+
+Every load of the progress screen fetched **122 personal records** and **300
+workout rows**. The records were used to decide which milestone sentences to
+print. The workouts were used for `.length`. Neither was ever shown.
+
+That is the richest training data in the app — eight clients, one with 32
+records and 83 finished sessions — and the screen showed bodyweight.
+
+So the five sections the brief asks for are five sections whose data was
+already in memory.
+
+### The 130 lb plank
+
+§8 asked me to investigate it. Here are all three plank records, exactly as
+stored:
+
+| weight | reps | set |
+|---|---|---|
+| 130 | 20 | 22 Dec 2026 |
+| 45 | 60 | 30 Nov 2026 |
+| 1 | 60 | 21 Oct 2026 |
+
+**The weight is noise and the rep count is seconds.** A client typed
+something into the weight box so the set would save — 1, 45, whatever —
+and `exercise_prs` stored it as if a plank were a lift.
+
+**The fix had already been half-applied, and that is the real finding.** The
+logger knew: there is a comment saying a held exercise has no record here,
+and `hit` is set to null for one. But `dbUpsertPR` was called *outside* that
+guard, on a weight comparison. **The banner was suppressed and the row was
+written anyway** — which is how a 130 lb plank record was created on 22
+December, after the "fix". Suppressing a symptom is not fixing a cause.
+
+### Records now know what they measure
+
+`lib/record-measures.ts` answers one question: what is a record on this
+movement measured in?
+
+- **hold** — seconds. `force === 'static'` in the library: 104 movements.
+- **bodyweight** — reps. `equipment === 'body only'`: 125 more.
+- **load** — weight × reps, plus an estimated max. Everything else.
+
+**No migration, and that is deliberate.** The brief warns against
+overwriting historical data, and nothing here is overwritten: the measure is
+derived from the library at read time, so all 122 rows stay exactly as
+they were written. A hold *update* does not touch the weight column either —
+it is noise, but it is recorded noise.
+
+**The library already knew**, which is the same trick `lib/holds.ts` used:
+`force` was sitting there unread. But `exercises.json` is 1.18 MB and the
+progress screen has no other reason to download it, so the two lists are
+generated into an 8 KB module, and `tools/verify-record-measures.ts`
+re-derives both from the library on every run so the copy cannot drift.
+
+**No distance record.** `workout_sets` has a `distance_mi` column and
+nothing has ever written one. A record type with no data behind it is a
+claim the app cannot keep.
+
+### How they read now, measured on screen
+
+| stored | reads as |
+|---|---|
+| Plank 130 × 20 | **20 sec** |
+| Plank 45 × 60 | **1 min** |
+| Decline Push-Up 170 × 40 | **40 reps** · 170 lb logged |
+| Barbell Squat 225 × 8 | **225 lb × 8** · 285 lb estimated max |
+| Calf Raise 60 × 30 | 60 lb × 30, **no estimate** |
+
+A held record never shows pounds. A bodyweight record says "170 lb logged"
+and **not** "bodyweight" — nobody can tell from the row whether 170 was the
+client or a dip belt. A 30-rep set gets no estimated max rather than a bad
+one, because Epley drifts badly past about 12.
+
+The mid-workout celebration printed `{weight} lbs` whatever the record was.
+It now prints the same phrase, so a minute-long plank reads as a minute.
+
+### The five sections
+
+**Overview · Strength · History · Body · Photos**, with 30 / 90 / all-time
+filters. All chips measure exactly 44px at 375px and the strip scrolls
+(463px of chips in a 375px window).
+
+**Strength** is the new one: every record, most recent first, the figure in
+gold — #F5C451 at 10.6:1 on the raised surface, and the only gold on the
+screen.
+
+**History** is the second: finished sessions with their set counts. It
+filters `ended_at != null && set_count > 0`, because a workout row is created
+the moment a session is *opened*. The old code passed the unfiltered
+`hist.length` into the milestone engine, so abandoned sessions were being
+counted as training.
+
+### What is deliberately not here
+
+`body_metrics` holds **six rows**. All six are bodyweight. **Not one waist,
+chest, hip, arm or thigh measurement has ever been recorded by anybody**, and
+one client has three weigh-ins while the rest have one.
+
+So: no body-fat percentage, no lean mass, no percent-to-goal, no projection
+of where the weight is heading. Each would have to be invented. The
+measurement section says in words that nothing is recorded instead of drawing
+an empty chart, a single weigh-in is called a single weigh-in, and the weight
+line needs two points to exist at all.
+
+The verifier scans the rendered markup for those words with **comments
+blanked out first** — the page's own doc comment explains why there is no
+lean-mass figure, and the first run failed on its own explanation.
+
+### Verified
+
+- 144 verifiers pass, local and UTC; `tsc` exit 0
+- `verify-record-measures.ts`: 23 checks · `verify-progress-records.ts`: 74
+- **25 of 25 valid mutations caught**, one negative control correctly ignored
+
+One real hole found and closed: dropping a section from the switcher passed,
+because the render block below still contained `section === 'History'`. The
+check now reads the `SECTIONS` array itself, and additionally requires every
+section in it to render something.
+
+Two mutations were discarded as invalid — both changed code with no
+observable effect, protected by a separately tested invariant (the two
+measure lists are disjoint by construction, so the order they are checked in
+cannot matter). The valid form of that mutation — making the exported lists
+actually overlap — is caught.

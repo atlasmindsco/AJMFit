@@ -65,7 +65,7 @@ const floored = (cls: string) => {
  */
 const REACH: Record<string, number[]> = {
   // the 6px exercise progress strip: padding above, label text below
-  'app/studio/programs/page.tsx': [3126],
+  'app/studio/programs/page.tsx': [3127],
   // a 24px switch in settings rows that sit ~60px apart
   'app/studio/settings/page.tsx': [262],
 }

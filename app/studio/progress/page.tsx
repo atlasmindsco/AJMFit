@@ -1,11 +1,19 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { getCurrentUserId } from '@/lib/current-user'
 import EmptyState from '@/components/ui/EmptyState'
-import { fetchPRs, fetchWorkoutHistory, fetchWeekStreak } from '@/lib/workout'
+import {
+  fetchPRs,
+  fetchWorkoutHistory,
+  fetchWeekStreak,
+  type PRRow,
+  type WorkoutHistoryRow,
+} from '@/lib/workout'
 import { milestones, type Milestone } from '@/lib/milestones'
+import { formatRecord } from '@/lib/records'
+import { measureOf } from '@/lib/record-measures'
 import ProgressPhotos from '@/components/studio/ProgressPhotos'
 import {
   fetchBodyMetrics,
@@ -15,26 +23,58 @@ import {
 } from '@/lib/body-metrics'
 
 const inputCls =
-  'w-full px-3 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-white text-base font-body text-center placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink transition-colors duration-200 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none'
+  'min-h-tap w-full px-3 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-white text-base font-body text-center placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink transition-colors duration-200 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none'
 
 const labelCls = 'text-ink-4 text-caption font-display font-bold uppercase tracking-[0.15em]'
+const cardCls = 'bg-surface-raised rounded-card border border-white/[0.10] p-5'
+
+const SECTIONS = ['Overview', 'Strength', 'History', 'Body', 'Photos'] as const
+type Section = (typeof SECTIONS)[number]
+
+const RANGES = [
+  { key: '30', label: '30 days', days: 30 },
+  { key: '90', label: '90 days', days: 90 },
+  { key: 'all', label: 'All time', days: null },
+] as const
+type RangeKey = (typeof RANGES)[number]['key']
+
+/** Sections where the range filter changes what you see. */
+const RANGED: Section[] = ['Overview', 'Strength', 'History', 'Body']
 
 /**
- * Where a client logs bodyweight and measurements and sees them move.
+ * Where a client sees whether anything is moving.
  *
- * Weight previously lived on a single overwritten column, so no trend existed
- * for anyone to look at. Measurements are optional — waist alone carries most
- * of the signal, and asking for six numbers every week is how logging stops.
+ * This screen held one thing: bodyweight. Personal records were fetched on
+ * every load and used only to decide which milestone sentences to print --
+ * 122 records across eight clients, the richest training data in the app,
+ * and not one of them was ever drawn. The workout history was fetched too,
+ * three hundred rows of it, and used for `.length`.
+ *
+ * So the five sections the brief asks for are five sections that already had
+ * their data sitting in memory.
+ *
+ * WHAT IS NOT HERE, AND WHY. No body-fat percentage, no lean mass, no
+ * "percent to goal": body_metrics has six rows in it, all of them bodyweight,
+ * and not one waist, chest, hip, arm or thigh measurement has ever been
+ * recorded by anybody. A composition figure would have to be invented. No
+ * projection of where the weight is heading either -- one client has three
+ * weigh-ins and the rest have one, which is not a trend, and a line drawn
+ * through it would be a guess wearing a chart's clothes.
  */
 export default function ProgressPage() {
   const [userId, setUserId] = useState<string | null>(null)
   const [rows, setRows] = useState<BodyMetric[]>([])
+  const [prs, setPRs] = useState<PRRow[]>([])
+  const [history, setHistory] = useState<WorkoutHistoryRow[]>([])
+  const [streak, setStreak] = useState(0)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [showMeasurements, setShowMeasurements] = useState(false)
   const [form, setForm] = useState({ weight: '', waist: '', hips: '', chest: '', arm: '', thigh: '' })
   const [earned, setEarned] = useState<Milestone[]>([])
+  const [section, setSection] = useState<Section>('Overview')
+  const [range, setRange] = useState<RangeKey>('90')
 
   useEffect(() => {
     let active = true
@@ -47,20 +87,31 @@ export default function ProgressPage() {
         return
       }
       try {
-        const [data, prs, hist, streak] = await Promise.all([
+        const [data, prRows, hist, wk] = await Promise.all([
           fetchBodyMetrics(id),
-          fetchPRs(id).catch(() => []),
-          fetchWorkoutHistory(id, 300).catch(() => []),
+          fetchPRs(id).catch(() => [] as PRRow[]),
+          fetchWorkoutHistory(id, 300).catch(() => [] as WorkoutHistoryRow[]),
           fetchWeekStreak(id).catch(() => 0),
         ])
         if (!active) return
         setRows(data)
+        setPRs(prRows)
+        /*
+         * A workout row is created the moment a session is OPENED, so this
+         * list arrives with sessions that were started and abandoned in it.
+         * Counting those as training is how 18 of 171 "completed" workouts
+         * turned out to have no sets. Ended, and at least one set -- the same
+         * bar the leaderboard and the week streak use.
+         */
+        const real = hist.filter((w) => w.ended_at != null && w.set_count > 0)
+        setHistory(real)
+        setStreak(wk)
         setEarned(
           milestones({
-            workoutCount: hist.length,
-            firstWorkoutAt: hist.length ? hist[hist.length - 1].date ?? null : null,
-            prs,
-            weekStreak: streak,
+            workoutCount: real.length,
+            firstWorkoutAt: real.length ? real[real.length - 1].date ?? null : null,
+            prs: prRows,
+            weekStreak: wk,
             metrics: data,
           })
         )
@@ -79,23 +130,44 @@ export default function ProgressPage() {
     if (userId) setRows(await fetchBodyMetrics(userId))
   }
 
+  const days = RANGES.find((r) => r.key === range)?.days ?? null
+  const cutoff = useMemo(() => {
+    if (days == null) return null
+    const d = new Date()
+    d.setDate(d.getDate() - days)
+    return d
+  }, [days])
+
+  const inRange = (iso: string | null | undefined) => {
+    if (cutoff == null) return true
+    if (!iso) return false
+    return new Date(iso) >= cutoff
+  }
+
+  const prsShown = useMemo(
+    () => prs.filter((p) => inRange(p.set_at)).sort((a, b) => (a.set_at < b.set_at ? 1 : -1)),
+    [prs, cutoff] // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  const historyShown = useMemo(
+    () => history.filter((w) => inRange(w.date)),
+    [history, cutoff] // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  const metricsShown = useMemo(
+    () => rows.filter((r) => inRange(r.recorded_on)),
+    [rows, cutoff] // eslint-disable-line react-hooks/exhaustive-deps
+  )
+
   const trend = weightTrend(rows)
-
   const num = (v: string) => (v.trim() === '' ? null : Number(v))
-
-  /**
-   * Anything at all is worth saving.
-   *
-   * This used to require weight or waist specifically. Now that waist sits
-   * with the other measurements behind the toggle, that rule would leave
-   * somebody who opened them and recorded only their chest looking at a dead
-   * Save button with nothing saying why.
-   */
   const hasSomething = Object.keys(form).some((k) => form[k as keyof typeof form].trim() !== '')
 
+  /** Has anyone ever recorded a tape measure? Six rows in, nobody has. */
+  const anyMeasurement = rows.some(
+    (r) => r.waist_in != null || r.hips_in != null || r.chest_in != null || r.arm_in != null || r.thigh_in != null
+  )
+
   const save = async () => {
-    if (!userId) return
-    if (!hasSomething) return
+    if (!userId || !hasSomething) return
     setSaving(true)
     try {
       await saveBodyMetric(userId, {
@@ -117,7 +189,7 @@ export default function ProgressPage() {
     }
   }
 
-  // Simple sparkline over the last 12 weigh-ins.
+  /** The last twelve weigh-ins as a line. Two points minimum, or nothing. */
   const spark = () => {
     const pts = trend.points.slice(-12)
     if (pts.length < 2) return null
@@ -134,11 +206,14 @@ export default function ProgressPage() {
       })
       .join(' ')
     return (
-      <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-14 mt-3" preserveAspectRatio="none">
+      <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-14 mt-3" preserveAspectRatio="none" aria-hidden="true">
         <path d={d} fill="none" stroke="#FF7825" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
       </svg>
     )
   }
+
+  const dayLabel = (iso: string) =>
+    new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
 
   if (loading) {
     return (
@@ -150,157 +225,291 @@ export default function ProgressPage() {
 
   return (
     <div className="max-w-2xl mx-auto">
-      <header className="mb-6">
+      <header className="mb-4">
         <h1 className="font-display font-extrabold text-2xl text-white tracking-tight">Progress</h1>
         <p className="text-ink-3 text-body font-body mt-1">
-          Weigh in once a week, same day, same time. One number on its own means nothing — the direction is what counts.
+          Weigh in once a week, same day, same time. One number on its own means nothing &mdash; the direction is what counts.
         </p>
       </header>
 
-      {/* Trend */}
-      <div className="bg-surface-raised rounded-card border border-white/[0.10] p-5 mb-4">
-        {trend.latest == null ? (
-          <EmptyState
-            title="No weigh-ins yet"
-            line="Log your first below. After a few weeks this turns into a line you can actually read."
-          />
-        ) : (
-          <>
-            <div className="flex items-end gap-6">
-              <div>
-                <p className={labelCls}>Current</p>
-                <p className="font-display font-extrabold text-3xl text-white tabular-nums mt-1">
-                  {trend.latest}
-                  <span className="text-ink-4 text-base font-body ml-1">lbs</span>
-                </p>
-              </div>
-              {trend.change28dLb != null && (
-                <div>
-                  <p className={labelCls}>Last 28 days</p>
-                  <p
-                    className={`font-display font-extrabold text-2xl tabular-nums mt-1 ${
-                      trend.change28dLb === 0 ? 'text-ink-2' : 'text-brand-orange'
-                    }`}
-                  >
-                    {trend.change28dLb > 0 ? '+' : ''}
-                    {trend.change28dLb}
-                    <span className="text-ink-4 text-body font-body ml-1">lbs</span>
-                  </p>
-                </div>
-              )}
-            </div>
-            {spark()}
-          </>
-        )}
+      {/* Five places to look, rather than one scroll. */}
+      <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1 mb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {SECTIONS.map((s) => (
+          <button
+            key={s}
+            onClick={() => setSection(s)}
+            aria-pressed={section === s}
+            className={`min-h-tap inline-flex items-center justify-center shrink-0 px-4 rounded-control text-label font-display font-bold uppercase tracking-wide transition-colors duration-200 ${
+              section === s
+                ? 'bg-brand-bluefill text-white'
+                : 'bg-white/[0.05] text-ink-3 hover:bg-white/[0.08] hover:text-ink-2'
+            }`}
+          >
+            {s}
+          </button>
+        ))}
       </div>
 
-      {/* Milestones. Derived from real training outcomes rather than stored,
-          and deliberately not gamified — a reward for something that did not
-          matter teaches the client that none of the rewards mean anything. */}
-      {earned.length > 0 && (
-        <div className="bg-surface-raised rounded-card border border-white/[0.10] p-5 mb-4">
-          <p className="font-display font-bold text-white text-label mb-3">What you&rsquo;ve done so far</p>
-          <div className="space-y-2.5">
-            {earned.map((m) => (
-              <div key={m.key} className="flex items-start gap-3">
-                <span className="mt-1 w-1.5 h-1.5 rounded-full bg-brand-orange shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-white text-label font-display font-bold">{m.label}</p>
-                  <p className="text-ink-3 text-label font-body mt-0.5 leading-relaxed">{m.detail}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+      {RANGED.includes(section) && (
+        <div className="flex gap-2 mb-4">
+          {RANGES.map((r) => (
+            <button
+              key={r.key}
+              onClick={() => setRange(r.key)}
+              aria-pressed={range === r.key}
+              className={`min-h-tap inline-flex items-center justify-center px-3 rounded-control text-label font-body transition-colors duration-200 ${
+                range === r.key
+                  ? 'bg-white/[0.12] text-white'
+                  : 'bg-white/[0.04] text-ink-3 hover:bg-white/[0.08]'
+              }`}
+            >
+              {r.label}
+            </button>
+          ))}
         </div>
       )}
 
-      {/* Log */}
-      <div className="bg-surface-raised rounded-card border border-white/[0.10] p-5 mb-4">
-        <p className="font-display font-bold text-white text-label mb-3">Log today</p>
-
-        {/* One field.
-            Weight used to sit beside Waist, which made the screen read as two
-            things to fill in before you could save — and waist is a tape
-            measure, which most people do not own and nobody carries. It has
-            joined the other measurements behind the toggle, where it is an
-            offer rather than a gap. */}
-        <div>
-          <p className={`${labelCls} mb-1.5`}>Weight (lbs)</p>
-          <input
-            type="number"
-            inputMode="decimal"
-            value={form.weight}
-            onChange={(e) => setForm({ ...form, weight: e.target.value })}
-            placeholder={trend.latest != null ? String(trend.latest) : '185'}
-            className={inputCls}
-          />
-        </div>
-
-        <button
-          onClick={() => setShowMeasurements((v) => !v)}
-          className="min-h-tap inline-flex items-center justify-center text-ink-3 hover:text-ink-2 text-label font-body mt-3 transition-colors duration-200"
-        >
-          {showMeasurements ? '− Hide measurements' : '+ Add measurements (optional)'}
-        </button>
-
-        {showMeasurements && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3 overflow-hidden"
-          >
-            {(['waist', 'hips', 'chest', 'arm', 'thigh'] as const).map((k) => (
-              <div key={k}>
-                <p className={`${labelCls} mb-1.5`}>{k} (in)</p>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  value={form[k]}
-                  onChange={(e) => setForm({ ...form, [k]: e.target.value })}
-                  className={inputCls}
-                />
-              </div>
-            ))}
-          </motion.div>
-        )}
-
-        <button
-          onClick={save}
-          disabled={saving || !hasSomething}
-          className="min-h-tap flex items-center justify-center w-full mt-4 py-3.5 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-40"
-        >
-          {saving ? 'Saving…' : saved ? 'Saved' : 'Save'}
-        </button>
-      </div>
-
-      {userId && <ProgressPhotos userId={userId} latest={rows[0] ?? null} onSaved={reload} />}
-
-      {/* History */}
-      {rows.length > 0 && (
-        <div className="bg-surface-raised rounded-card border border-white/[0.10] overflow-hidden">
-          <div className="px-5 py-4 border-b border-white/[0.10]">
-            <p className="font-display font-bold text-white text-label">History</p>
-          </div>
-          <div className="divide-y divide-white/[0.06]">
-            {rows.slice(0, 12).map((r) => (
-              <div key={r.id} className="px-5 py-3 flex items-center justify-between">
-                <span className="text-ink-2 text-body font-body">
-                  {new Date(r.recorded_on + 'T00:00:00').toLocaleDateString('en-US', {
-                    weekday: 'short',
-                    month: 'short',
-                    day: 'numeric',
-                  })}
-                </span>
-                <span className="text-white text-body font-body tabular-nums">
-                  {r.weight_lb != null && <>{Number(r.weight_lb)} lbs</>}
-                  {r.waist_in != null && (
-                    <span className="text-ink-3 ml-3">waist {Number(r.waist_in)}&quot;</span>
+      {section === 'Overview' && (
+        <>
+          <div className={`${cardCls} mb-4`}>
+            {trend.latest == null ? (
+              <EmptyState
+                title="No weigh-ins yet"
+                line="Log your first under Body. After a few weeks this turns into a line you can actually read."
+              />
+            ) : (
+              <>
+                <div className="flex items-end gap-6">
+                  <div>
+                    <p className={labelCls}>Current</p>
+                    <p className="font-display font-extrabold text-3xl text-white tabular-nums mt-1">
+                      {trend.latest}
+                      <span className="text-ink-4 text-base font-body ml-1">lbs</span>
+                    </p>
+                  </div>
+                  {trend.change28dLb != null && (
+                    <div>
+                      <p className={labelCls}>Last 28 days</p>
+                      <p
+                        className={`font-display font-extrabold text-2xl tabular-nums mt-1 ${
+                          trend.change28dLb === 0 ? 'text-ink-2' : 'text-brand-orange'
+                        }`}
+                      >
+                        {trend.change28dLb > 0 ? '+' : ''}
+                        {trend.change28dLb}
+                        <span className="text-ink-4 text-body font-body ml-1">lbs</span>
+                      </p>
+                    </div>
                   )}
-                </span>
+                </div>
+                {spark()}
+                {trend.points.length < 2 && (
+                  <p className="text-ink-4 text-label font-body mt-3">
+                    One weigh-in so far. A second one is what turns this into a direction.
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* Counted, not estimated. Every figure here is a row someone logged. */}
+          <div className="grid grid-cols-3 gap-3 mb-4">
+            {[
+              { label: 'Workouts', value: historyShown.length },
+              { label: 'Records', value: prsShown.length },
+              { label: 'Week streak', value: streak },
+            ].map((s) => (
+              <div key={s.label} className="bg-surface-raised rounded-card border border-white/[0.10] px-4 py-4 text-center">
+                <p className="font-display font-extrabold text-2xl text-white tabular-nums">{s.value}</p>
+                <p className={`${labelCls} mt-1`}>{s.label}</p>
               </div>
             ))}
           </div>
+
+          {earned.length > 0 && (
+            <div className={cardCls}>
+              <p className="font-display font-bold text-white text-label mb-3">What you&rsquo;ve done so far</p>
+              <div className="space-y-2.5">
+                {earned.map((m) => (
+                  <div key={m.key} className="flex items-start gap-3">
+                    <span className="mt-1 w-1.5 h-1.5 rounded-full bg-brand-orange shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-white text-label font-display font-bold">{m.label}</p>
+                      <p className="text-ink-3 text-label font-body mt-0.5 leading-relaxed">{m.detail}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {section === 'Strength' && (
+        <div className="bg-surface-raised rounded-card border border-white/[0.10] overflow-hidden">
+          {prsShown.length === 0 ? (
+            <div className="p-5">
+              <EmptyState
+                title={prs.length === 0 ? 'No records yet' : 'None in this stretch'}
+                line={
+                  prs.length === 0
+                    ? 'Beat a logged set on any movement and it lands here. Nothing counts on the first attempt — there is nothing to beat yet.'
+                    : 'You have records, just none set in this window. Try All time.'
+                }
+              />
+            </div>
+          ) : (
+            <div className="divide-y divide-white/[0.06]">
+              {prsShown.map((p) => {
+                const measure = measureOf(p.exercise_name)
+                const { headline, detail } = formatRecord(p, measure)
+                return (
+                  <div key={`${p.exercise_name}-${p.set_at}`} className="px-5 py-3.5 flex items-center gap-4">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-white text-body font-body truncate">{p.exercise_name}</p>
+                      <p className="text-ink-4 text-label font-body mt-0.5">
+                        {new Date(p.set_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                        {measure === 'hold' && <span className="ml-2">held</span>}
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      {/* Gold, and only here. A record is the one thing on this
+                          screen that is unambiguously an achievement. */}
+                      <p className="font-display font-extrabold text-brand-gold text-lg tabular-nums">{headline}</p>
+                      {detail && <p className="text-ink-4 text-label font-body tabular-nums">{detail}</p>}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
         </div>
+      )}
+
+      {section === 'History' && (
+        <div className="bg-surface-raised rounded-card border border-white/[0.10] overflow-hidden">
+          {historyShown.length === 0 ? (
+            <div className="p-5">
+              <EmptyState
+                title={history.length === 0 ? 'No finished sessions yet' : 'Nothing in this stretch'}
+                line={
+                  history.length === 0
+                    ? 'A session shows up here once it is finished with at least one set logged. Opening one does not count.'
+                    : 'You have finished sessions, just none in this window. Try All time.'
+                }
+              />
+            </div>
+          ) : (
+            <div className="divide-y divide-white/[0.06]">
+              {historyShown.map((w) => (
+                <div key={w.id} className="px-5 py-3.5 flex items-center gap-4">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-white text-body font-body truncate">{w.day_name}</p>
+                    <p className="text-ink-4 text-label font-body mt-0.5">{dayLabel(w.date)}</p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-ink-2 text-label font-body tabular-nums">
+                      {w.set_count} {w.set_count === 1 ? 'set' : 'sets'}
+                    </p>
+                    {w.duration_seconds != null && w.duration_seconds > 0 && (
+                      <p className="text-ink-4 text-label font-body tabular-nums">
+                        {Math.round(w.duration_seconds / 60)} min
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {section === 'Body' && (
+        <>
+          <div className={`${cardCls} mb-4`}>
+            <p className="font-display font-bold text-white text-label mb-3">Log today</p>
+            <div>
+              <p className={`${labelCls} mb-1.5`}>Weight (lbs)</p>
+              <input
+                type="number"
+                inputMode="decimal"
+                value={form.weight}
+                onChange={(e) => setForm({ ...form, weight: e.target.value })}
+                placeholder={trend.latest != null ? String(trend.latest) : '185'}
+                className={inputCls}
+              />
+            </div>
+
+            <button
+              onClick={() => setShowMeasurements((v) => !v)}
+              className="min-h-tap inline-flex items-center justify-center text-ink-3 hover:text-ink-2 text-label font-body mt-3 transition-colors duration-200"
+            >
+              {showMeasurements ? '− Hide measurements' : '+ Add measurements (optional)'}
+            </button>
+
+            {showMeasurements && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3 overflow-hidden"
+              >
+                {(['waist', 'hips', 'chest', 'arm', 'thigh'] as const).map((k) => (
+                  <div key={k}>
+                    <p className={`${labelCls} mb-1.5`}>{k} (in)</p>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      value={form[k]}
+                      onChange={(e) => setForm({ ...form, [k]: e.target.value })}
+                      className={inputCls}
+                    />
+                  </div>
+                ))}
+              </motion.div>
+            )}
+
+            <button
+              onClick={save}
+              disabled={saving || !hasSomething}
+              className="min-h-tap flex items-center justify-center w-full mt-4 py-3.5 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-40"
+            >
+              {saving ? 'Saving…' : saved ? 'Saved' : 'Save'}
+            </button>
+          </div>
+
+          {/* Said plainly rather than drawn as an empty chart. */}
+          {!anyMeasurement && (
+            <div className={`${cardCls} mb-4`}>
+              <p className="text-ink-2 text-body font-body leading-relaxed">
+                No tape-measure readings recorded yet. Waist carries most of the signal on its own &mdash; the scale can sit
+                still for a month while your waist keeps moving.
+              </p>
+            </div>
+          )}
+
+          {metricsShown.length > 0 && (
+            <div className="bg-surface-raised rounded-card border border-white/[0.10] overflow-hidden">
+              <div className="px-5 py-4 border-b border-white/[0.10]">
+                <p className="font-display font-bold text-white text-label">History</p>
+              </div>
+              <div className="divide-y divide-white/[0.06]">
+                {metricsShown.slice(0, 24).map((r) => (
+                  <div key={r.id} className="px-5 py-3 flex items-center justify-between gap-4">
+                    <span className="text-ink-2 text-body font-body">{dayLabel(r.recorded_on)}</span>
+                    <span className="text-white text-body font-body tabular-nums text-right">
+                      {r.weight_lb != null && <>{Number(r.weight_lb)} lbs</>}
+                      {r.waist_in != null && <span className="text-ink-3 ml-3">waist {Number(r.waist_in)}&quot;</span>}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {section === 'Photos' && userId && (
+        <ProgressPhotos userId={userId} latest={rows[0] ?? null} onSaved={reload} />
       )}
     </div>
   )

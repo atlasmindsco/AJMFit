@@ -172,6 +172,8 @@ export function recordKindLabel(kind: RecordHit['kind']): string {
       return 'Most reps at this weight'
     case 'e1rm':
       return 'Strongest set'
+    case 'hold':
+      return 'Longest hold'
   }
 }
 

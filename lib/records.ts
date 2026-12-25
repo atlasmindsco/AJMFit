@@ -11,9 +11,13 @@
  * gold — the meaningless-record case, live in production until Phase 1.
  *
  * So: four kinds, each with its own bar, and nothing celebrates a baseline.
+ *
+ * And a fifth, added in phase 5: a HOLD, measured in seconds. See judgeHold.
  */
+import { formatHold } from '@/lib/holds'
+import type { Measure } from '@/lib/record-measures'
 
-export type RecordKind = 'weight' | 'reps' | 'e1rm'
+export type RecordKind = 'weight' | 'reps' | 'e1rm' | 'hold'
 
 export interface Lift {
   weight: number
@@ -184,6 +188,87 @@ export function judgeSet(set: Lift, best: PersonalBest | null): RecordHit | null
 
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Above this, a hold is a forgotten timer rather than a plank.
+ *
+ * Thirty minutes. The longest hold anyone here has logged is sixty seconds,
+ * so this only catches a client who started the clock and walked away.
+ */
+const MAX_CREDIBLE_HOLD_SECONDS = 1800
+
+/** Below this, a hold is a mis-tap. */
+const MIN_CREDIBLE_HOLD_SECONDS = 3
+
+/**
+ * A record on something you hold.
+ *
+ * Production holds three Plank records, written as weight x reps: "130 lb x
+ * 20", "45 x 60" and "1 x 60". The weight is noise -- a client typed
+ * something into the box so the set would save -- and the rep count is
+ * SECONDS. The logger already knew, and stopped SHOWING a record banner for
+ * a held exercise; it went on writing the row anyway, which is how a 130 lb
+ * plank was recorded on 22 December. Suppressing the celebration was never
+ * the fix. A hold has a record: the longest one.
+ *
+ * Compared on seconds alone. There is no weight to beat and no 1RM to
+ * estimate, and a heavier body held for the same time is not a stronger hold
+ * that this app could prove.
+ */
+export function judgeHold(seconds: number, bestSeconds: number | null): RecordHit | null {
+  if (!Number.isFinite(seconds)) return null
+  if (seconds < MIN_CREDIBLE_HOLD_SECONDS || seconds > MAX_CREDIBLE_HOLD_SECONDS) return null
+  // Nothing celebrates a baseline -- the same rule the weight records follow.
+  if (bestSeconds == null || !Number.isFinite(bestSeconds) || bestSeconds <= 0) return null
+  if (seconds <= bestSeconds) return null
+  return {
+    kind: 'hold',
+    celebrate: true,
+    value: seconds,
+    previous: bestSeconds,
+    text: `${formatHold(seconds)} — your longest hold, up from ${formatHold(bestSeconds)}.`,
+  }
+}
+
+/** Is this duration one a person actually held? */
+export function implausibleHold(seconds: number): string | null {
+  if (!Number.isFinite(seconds)) return 'duration is not a number'
+  if (seconds > MAX_CREDIBLE_HOLD_SECONDS) return `${seconds}s is a timer left running`
+  if (seconds < MIN_CREDIBLE_HOLD_SECONDS) return `${seconds}s is a mis-tap`
+  return null
+}
+
+/**
+ * How a stored record reads, given what the movement is measured in.
+ *
+ * The row is the same shape for all three -- weight and reps -- so this is
+ * the only place that decides what those two numbers MEAN. A held movement
+ * never shows its weight, because the weight is noise. A movement done with
+ * your own body shows reps first and the logged weight plainly, without
+ * calling it bodyweight: nobody can tell from the row whether 170 was the
+ * client or a dip belt.
+ */
+export function formatRecord(
+  row: { exercise_name: string; weight: number; reps: number },
+  measure: Measure,
+): { headline: string; detail: string | null } {
+  const weight = Number(row.weight)
+  const reps = Number(row.reps)
+  if (measure === 'hold') {
+    return { headline: formatHold(reps), detail: null }
+  }
+  if (measure === 'bodyweight') {
+    return {
+      headline: `${reps} ${reps === 1 ? 'rep' : 'reps'}`,
+      detail: weight > 0 ? `${weight} lb logged` : null,
+    }
+  }
+  const e1rm = estimate1RM(weight, reps)
+  return {
+    headline: `${weight} lb × ${reps}`,
+    detail: e1rm == null ? null : `${e1rm} lb estimated max`,
+  }
+}
+
 export interface TimedEffort {
   durationSeconds: number
   /** Null when the client only logged time. */
@@ -250,7 +335,9 @@ export function sessionRecords(
   bests: Record<string, PersonalBest | null>
 ): Array<{ exerciseName: string } & RecordHit> {
   const out: Array<{ exerciseName: string } & RecordHit> = []
-  const rank: Record<RecordKind, number> = { weight: 3, reps: 2, e1rm: 1 }
+  /* A hold ranks with the heaviest lift: it is the only record a held
+     movement can set, so there is never a second kind to outrank it. */
+  const rank: Record<RecordKind, number> = { weight: 3, hold: 3, reps: 2, e1rm: 1 }
 
   for (const set of sets) {
     const hit = judgeSet(set, bests[set.exerciseName] ?? null)

@@ -4,7 +4,8 @@ import { localDate, localWeekStart } from '@/lib/dates'
 import type { TrainedDay } from '@/lib/rotation'
 import type { SessionPoint } from '@/lib/progress-lines'
 import { STALE_AFTER_HOURS, type ActiveWorkout } from '@/lib/active-workout'
-import { implausibleLift } from '@/lib/records'
+import { implausibleLift, implausibleHold } from '@/lib/records'
+import { measureOf, type Measure } from '@/lib/record-measures'
 
 export type IntensityTechnique = 'dropset' | 'restpause' | 'partial'
 
@@ -311,15 +312,62 @@ export interface UpsertPRInput {
   weight: number
   reps: number
   workoutId?: string
+  /**
+   * What a record on this movement is measured in. Defaults to the library.
+   * Passed explicitly by the logger, which already knows.
+   */
+  measure?: Measure
 }
 
 export async function upsertPR(input: UpsertPRInput) {
+  const measure = input.measure ?? measureOf(input.exerciseName)
   const { data: existing } = await db
     .from('exercise_prs')
-    .select('id, weight')
+    .select('id, weight, reps')
     .eq('user_id', input.userId)
     .eq('exercise_name', input.exerciseName)
     .maybeSingle()
+
+  /*
+   * A HELD movement is judged on seconds, which live in the reps column.
+   *
+   * The logger stopped SHOWING a record banner for a hold and went on calling
+   * this function anyway, so plank rows kept being written on a weight
+   * comparison that means nothing -- a 130 lb plank on 22 December. The
+   * weight column is left exactly as it was found on an update: it is noise,
+   * but it is recorded noise, and nothing reads it for a hold.
+   */
+  if (measure === 'hold') {
+    const seconds = input.reps
+    const why = implausibleHold(seconds)
+    if (why) {
+      console.warn(`[PR] Refused an implausible hold for "${input.exerciseName}": ${why}`)
+      return
+    }
+    if (existing && Number(existing.reps) >= seconds) return
+    if (existing) {
+      const { error } = await db
+        .from('exercise_prs')
+        .update({
+          reps: seconds,
+          set_at: new Date().toISOString(),
+          workout_id: input.workoutId ?? null,
+        })
+        .eq('id', existing.id)
+      if (error) throw error
+      return
+    }
+    const { error } = await db.from('exercise_prs').insert({
+      user_id: input.userId,
+      exercise_name: input.exerciseName,
+      // No weight to record on a hold, and 0 says so.
+      weight: 0,
+      reps: seconds,
+      workout_id: input.workoutId ?? null,
+    })
+    if (error) throw error
+    return
+  }
 
   if (existing && Number(existing.weight) >= input.weight) return
 
