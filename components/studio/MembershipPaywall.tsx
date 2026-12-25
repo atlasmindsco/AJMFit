@@ -92,7 +92,7 @@ export default function MembershipPaywall() {
           <button
             onClick={start}
             disabled={loading}
-            className="mt-7 w-full py-4 rounded-control bg-brand-orangefill text-white font-display font-bold text-label uppercase tracking-[0.12em] hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-60"
+            className="min-h-tap flex items-center justify-center mt-7 w-full py-4 rounded-control bg-brand-orangefill text-white font-display font-bold text-label uppercase tracking-[0.12em] hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-60"
           >
             {loading ? 'Starting…' : 'Start 7-day free trial'}
           </button>
@@ -104,7 +104,7 @@ export default function MembershipPaywall() {
 
         <button
           onClick={handleSignOut}
-          className="mt-6 text-ink-3 hover:text-ink-2 text-body font-body transition-colors duration-200"
+          className="min-h-tap inline-flex items-center justify-center mt-6 text-ink-3 hover:text-ink-2 text-body font-body transition-colors duration-200"
         >
           Sign out
         </button>

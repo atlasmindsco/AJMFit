@@ -238,7 +238,7 @@ export default function ProgressPage() {
 
         <button
           onClick={() => setShowMeasurements((v) => !v)}
-          className="text-ink-3 hover:text-ink-2 text-label font-body mt-3 transition-colors duration-200"
+          className="min-h-tap inline-flex items-center justify-center text-ink-3 hover:text-ink-2 text-label font-body mt-3 transition-colors duration-200"
         >
           {showMeasurements ? '− Hide measurements' : '+ Add measurements (optional)'}
         </button>
@@ -267,7 +267,7 @@ export default function ProgressPage() {
         <button
           onClick={save}
           disabled={saving || !hasSomething}
-          className="w-full mt-4 py-3.5 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-40"
+          className="min-h-tap flex items-center justify-center w-full mt-4 py-3.5 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-40"
         >
           {saving ? 'Saving…' : saved ? 'Saved' : 'Save'}
         </button>

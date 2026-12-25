@@ -277,7 +277,7 @@ export default function ClientPortalLayout({
                         setProfileOpen(false)
                         void handleSignOut()
                       }}
-                      className="block w-full text-left px-3.5 py-2.5 rounded-control text-body font-body text-ink-3 hover:bg-white/[0.06] hover:text-white transition-colors duration-150"
+                      className="min-h-tap flex items-center justify-start block w-full text-left px-3.5 py-2.5 rounded-control text-body font-body text-ink-3 hover:bg-white/[0.06] hover:text-white transition-colors duration-150"
                     >
                       Sign out
                     </button>
@@ -399,7 +399,7 @@ function FloatingChrome() {
           invisible. An icon can be any shape, a target cannot. */}
       <button
         onClick={() => setChatOpen(!chatOpen)}
-        className="fixed bottom-[calc(88px+env(safe-area-inset-bottom))] md:bottom-6 right-4 md:right-6 z-50 w-[86px] h-[100px] flex items-end justify-center active:scale-90 transition-transform duration-150 motion-reduce:transition-none motion-reduce:active:scale-100"
+        className="min-h-tap fixed bottom-[calc(88px+env(safe-area-inset-bottom))] md:bottom-6 right-4 md:right-6 z-50 w-[86px] h-[100px] flex items-end justify-center active:scale-90 transition-transform duration-150 motion-reduce:transition-none motion-reduce:active:scale-100"
         aria-label={chatOpen ? 'Close Kid Striker' : 'Ask Kid Striker, AI Assistant'}
       >
         {chatOpen ? (

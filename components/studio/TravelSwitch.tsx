@@ -72,14 +72,14 @@ export default function TravelSwitch({
           <button
             onClick={() => void go()}
             disabled={busy}
-            className="px-4 py-2 rounded-control bg-brand-orangefill text-white text-caption font-display font-bold uppercase tracking-wide hover:bg-brand-orangefillhover disabled:opacity-40 transition-colors"
+            className="min-h-tap inline-flex items-center justify-center px-4 py-2 rounded-control bg-brand-orangefill text-white text-caption font-display font-bold uppercase tracking-wide hover:bg-brand-orangefillhover disabled:opacity-40 transition-colors"
           >
             {busy ? 'Switching…' : `Switch to ${twin.location === 'home' ? 'dumbbells' : 'full gym'}`}
           </button>
           <button
             onClick={() => setConfirming(false)}
             disabled={busy}
-            className="text-ink-3 hover:text-white text-caption font-body transition-colors"
+            className="min-h-tap inline-flex items-center justify-center text-ink-3 hover:text-white text-caption font-body transition-colors"
           >
             Not now
           </button>
@@ -90,7 +90,7 @@ export default function TravelSwitch({
       ) : (
         <button
           onClick={() => setConfirming(true)}
-          className="mt-4 px-4 py-2 rounded-control bg-white/[0.06] text-ink-2 text-caption font-display font-bold uppercase tracking-wide hover:bg-white/[0.10] hover:text-white transition-colors"
+          className="min-h-tap inline-flex items-center justify-center mt-4 px-4 py-2 rounded-control bg-white/[0.06] text-ink-2 text-caption font-display font-bold uppercase tracking-wide hover:bg-white/[0.10] hover:text-white transition-colors"
         >
           {twin.location === 'home' ? 'Use dumbbells instead' : 'Go back to the gym version'}
         </button>

@@ -44,7 +44,7 @@ function Segmented({
           key={o.key}
           type="button"
           onClick={() => onChange(o.key)}
-          className={`px-4 py-3 rounded-control text-left border transition-colors duration-150 ${
+          className={`min-h-tap inline-flex items-center justify-center px-4 py-3 rounded-control text-left border transition-colors duration-150 ${
             value === o.key
               ? 'bg-brand-blue/[0.14] border-brand-blue/50'
               : 'bg-white/[0.03] border-white/[0.10] hover:bg-white/[0.06]'
@@ -160,7 +160,7 @@ export default function CoachingAssessmentPage() {
         <div className="flex flex-col sm:flex-row gap-3 justify-center mt-8">
           <button
             onClick={() => router.push('/studio')}
-            className="px-6 py-3 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.1em] rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] transition"
+            className="min-h-tap inline-flex items-center justify-center px-6 py-3 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.1em] rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] transition"
           >
             Go to dashboard
           </button>
@@ -216,7 +216,7 @@ export default function CoachingAssessmentPage() {
                 key={d}
                 type="button"
                 onClick={() => set('daysPerWeek')(d)}
-                className={`py-3.5 rounded-control border font-display font-extrabold text-lg transition-colors duration-150 ${
+                className={`min-h-tap inline-flex items-center justify-center py-3.5 rounded-control border font-display font-extrabold text-lg transition-colors duration-150 ${
                   answers.daysPerWeek === d
                     ? 'bg-brand-blue/[0.14] border-brand-blue/50 text-white'
                     : 'bg-white/[0.03] border-white/[0.10] text-ink-2 hover:bg-white/[0.06]'
@@ -253,7 +253,7 @@ export default function CoachingAssessmentPage() {
                 key={o.k}
                 type="button"
                 onClick={() => set('sessionMinutes')(o.k)}
-                className={`py-3 rounded-control border font-display font-bold text-label transition-colors duration-150 ${
+                className={`min-h-tap inline-flex items-center justify-center py-3 rounded-control border font-display font-bold text-label transition-colors duration-150 ${
                   answers.sessionMinutes === o.k
                     ? 'bg-brand-blue/[0.14] border-brand-blue/50 text-white'
                     : 'bg-white/[0.03] border-white/[0.10] text-ink-2 hover:bg-white/[0.06]'
@@ -315,7 +315,7 @@ export default function CoachingAssessmentPage() {
           <button
             type="submit"
             disabled={saving || !canSubmit}
-            className="w-full py-4 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-card hover:bg-brand-orangefillhover active:scale-[0.99] transition disabled:opacity-40"
+            className="min-h-tap flex items-center justify-center w-full py-4 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-card hover:bg-brand-orangefillhover active:scale-[0.99] transition disabled:opacity-40"
           >
             {saving ? 'Sending…' : alreadyFilled ? 'Save changes' : 'Send to Anthony'}
           </button>

@@ -265,7 +265,7 @@ function NotificationPrefs({ userId }: { userId: string }) {
               aria-checked={prefs[row.key]}
               aria-label={row.label}
               onClick={() => write({ ...prefs, [row.key]: !prefs[row.key] })}
-              className={`relative inline-flex shrink-0 h-6 w-11 items-center rounded-full transition-colors duration-200 mt-0.5 ${
+              className={`relative before:absolute before:inset-x-0 before:top-1/2 before:-translate-y-1/2 before:h-tap before:content-[''] relative inline-flex shrink-0 h-6 w-11 items-center rounded-full transition-colors duration-200 mt-0.5 ${
                 prefs[row.key] ? 'bg-brand-blue' : 'bg-white/15'
               }`}
             >

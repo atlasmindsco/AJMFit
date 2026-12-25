@@ -129,14 +129,14 @@ export default function ProfilePhoto({
           <button
             onClick={() => fileRef.current?.click()}
             disabled={busy || !userId}
-            className="px-4 py-3 rounded-control bg-white/[0.06] border border-white/[0.10] text-white text-label font-display font-bold uppercase tracking-wide hover:bg-white/[0.10] disabled:opacity-40 transition-colors duration-200"
+            className="min-h-tap inline-flex items-center justify-center px-4 py-3 rounded-control bg-white/[0.06] border border-white/[0.10] text-white text-label font-display font-bold uppercase tracking-wide hover:bg-white/[0.10] disabled:opacity-40 transition-colors duration-200"
           >
             {busy ? 'Working…' : path ? 'Change photo' : 'Add a photo'}
           </button>
           {path && !busy && (
             <button
               onClick={() => void clear()}
-              className="block mt-2 text-ink-3 hover:text-white text-label font-body underline underline-offset-2 transition-colors duration-200"
+              className="min-h-tap inline-flex items-center justify-center block mt-2 text-ink-3 hover:text-white text-label font-body underline underline-offset-2 transition-colors duration-200"
             >
               Remove
             </button>

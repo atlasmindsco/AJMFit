@@ -36,7 +36,7 @@ function Scale({
           <button
             key={n}
             onClick={() => onChange(n)}
-            className={`py-3 rounded-control border font-display font-extrabold text-lg transition-all duration-200 active:scale-[0.97] ${
+            className={`min-h-tap inline-flex items-center justify-center py-3 rounded-control border font-display font-extrabold text-lg transition-all duration-200 active:scale-[0.97] ${
               value === n
                 ? 'bg-brand-orange/[0.14] border-brand-orange/50 text-white'
                 : 'bg-white/[0.03] border-white/[0.08] text-ink-2 hover:bg-white/[0.06]'
@@ -309,7 +309,7 @@ export default function CheckInPage() {
             did. Bodyweight leads because it is the one that feeds a trend. */}
         <button
           onClick={() => setShowMore((v) => !v)}
-          className="w-full text-left text-ink-3 hover:text-ink-2 text-label font-display font-bold uppercase tracking-wide transition-colors duration-200"
+          className="min-h-tap flex items-center justify-start w-full text-left text-ink-3 hover:text-ink-2 text-label font-display font-bold uppercase tracking-wide transition-colors duration-200"
         >
           {showMore ? 'Less' : 'Add more'} {showMore ? '↑' : '↓'}
         </button>
@@ -392,7 +392,7 @@ export default function CheckInPage() {
         <button
           onClick={submit}
           disabled={!canSubmit || saving}
-          className="w-full py-4 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-40"
+          className="min-h-tap flex items-center justify-center w-full py-4 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-40"
         >
           {saving ? 'Sending…' : existing ? 'Update check-in' : 'Send check-in'}
         </button>

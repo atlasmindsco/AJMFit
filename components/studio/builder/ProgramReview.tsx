@@ -125,14 +125,14 @@ export default function ProgramReview({
         <div className="shrink-0 px-5 py-4 border-t border-white/[0.08] flex gap-2">
           <button
             onClick={onBack}
-            className="px-5 py-3.5 rounded-control bg-white/[0.06] text-ink-2 text-label font-display font-bold uppercase tracking-wide hover:bg-white/[0.10] active:scale-[0.98] transition-all duration-200"
+            className="min-h-tap inline-flex items-center justify-center px-5 py-3.5 rounded-control bg-white/[0.06] text-ink-2 text-label font-display font-bold uppercase tracking-wide hover:bg-white/[0.10] active:scale-[0.98] transition-all duration-200"
           >
             Keep editing
           </button>
           <button
             onClick={onSave}
             disabled={saving}
-            className="flex-1 py-3.5 rounded-control bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-wide hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-40"
+            className="min-h-tap flex-1 py-3.5 rounded-control bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-wide hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-40"
           >
             {saving ? 'Saving…' : warns.length > 0 ? `${saveLabel} anyway` : saveLabel}
           </button>

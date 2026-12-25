@@ -100,7 +100,7 @@ export default function BillingPanel({ userId }: { userId: string }) {
         <button
           onClick={openPortal}
           disabled={opening}
-          className={`shrink-0 px-4 py-2.5 rounded-control text-label font-display font-bold uppercase tracking-[0.12em] transition-all duration-200 active:scale-[0.98] disabled:opacity-40 ${
+          className={`min-h-tap inline-flex items-center justify-center shrink-0 px-4 py-2.5 rounded-control text-label font-display font-bold uppercase tracking-[0.12em] transition-all duration-200 active:scale-[0.98] disabled:opacity-40 ${
             urgent
               ? 'bg-brand-orangefill text-white hover:bg-brand-orangefillhover'
               : 'bg-white/[0.06] text-ink-2 hover:bg-white/[0.12] hover:text-white'

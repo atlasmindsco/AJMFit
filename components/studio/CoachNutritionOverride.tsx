@@ -114,7 +114,7 @@ export default function CoachNutritionOverride({
 
       <button
         onClick={() => setOpen(!open)}
-        className="w-full py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-display font-semibold text-label uppercase tracking-[0.1em] rounded-control transition-all"
+        className="min-h-tap flex items-center justify-center w-full py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-display font-semibold text-label uppercase tracking-[0.1em] rounded-control transition-all"
       >
         {open ? 'Close Override' : hasOverrides ? 'Edit Override' : 'Set Custom Targets'}
       </button>
@@ -189,7 +189,7 @@ export default function CoachNutritionOverride({
           <div className="flex gap-2">
             <button
               onClick={() => setOpen(false)}
-              className="flex-1 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 font-display font-semibold text-label uppercase tracking-[0.1em] rounded transition-colors"
+              className="min-h-tap flex-1 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 font-display font-semibold text-label uppercase tracking-[0.1em] rounded transition-colors"
             >
               Cancel
             </button>
@@ -197,7 +197,7 @@ export default function CoachNutritionOverride({
               <button
                 onClick={handleClear}
                 disabled={loading}
-                className="flex-1 py-2 bg-red-100 hover:bg-red-200 disabled:opacity-60 text-red-700 font-display font-semibold text-label uppercase tracking-[0.1em] rounded transition-colors"
+                className="min-h-tap flex-1 py-2 bg-red-100 hover:bg-red-200 disabled:opacity-60 text-red-700 font-display font-semibold text-label uppercase tracking-[0.1em] rounded transition-colors"
               >
                 Clear
               </button>
@@ -205,7 +205,7 @@ export default function CoachNutritionOverride({
             <button
               onClick={handleSubmit}
               disabled={loading}
-              className="flex-1 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-display font-semibold text-label uppercase tracking-[0.1em] rounded transition-colors"
+              className="min-h-tap flex-1 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-display font-semibold text-label uppercase tracking-[0.1em] rounded transition-colors"
             >
               {loading ? 'Saving...' : 'Apply'}
             </button>

@@ -150,7 +150,7 @@ export default function BlueprintPicker({
   }) => (
     <button
       onClick={onClick}
-      className={`w-full text-left px-5 py-4 rounded-card border transition-all duration-200 active:scale-[0.99] ${
+      className={`min-h-tap inline-flex items-center justify-center w-full text-left px-5 py-4 rounded-card border transition-all duration-200 active:scale-[0.99] ${
         active
           ? 'bg-brand-blue/[0.12] border-brand-blue/50'
           : 'bg-white/[0.03] border-white/[0.08] hover:bg-white/[0.06] hover:border-white/[0.14]'
@@ -220,7 +220,7 @@ export default function BlueprintPicker({
                 onClick={() => toggle(d)}
                 aria-label={full[d]}
                 aria-pressed={on}
-                className={`py-3 rounded-control border font-display font-bold text-label transition-all duration-150 active:scale-95 ${
+                className={`min-h-tap inline-flex items-center justify-center py-3 rounded-control border font-display font-bold text-label transition-all duration-150 active:scale-95 ${
                   on
                     ? 'bg-brand-blue/[0.15] border-brand-blue/50 text-white'
                     : 'bg-white/[0.03] border-white/[0.08] text-ink-3 hover:bg-white/[0.06]'
@@ -247,7 +247,7 @@ export default function BlueprintPicker({
       <button
         onClick={start}
         disabled={disabled || submitting}
-        className="w-full py-4 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-card hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-50"
+        className="min-h-tap flex items-center justify-center w-full py-4 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-card hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-50"
       >
         {submitting ? 'Setting up…' : 'Start Training'}
       </button>
@@ -414,7 +414,7 @@ export default function BlueprintPicker({
                           setHasBench(o.value)
                           setStep(2)
                         }}
-                        className={`py-3 rounded-control border font-display font-bold text-label transition-all duration-150 active:scale-95 ${
+                        className={`min-h-tap inline-flex items-center justify-center py-3 rounded-control border font-display font-bold text-label transition-all duration-150 active:scale-95 ${
                           hasBench === o.value
                             ? 'bg-brand-orange/[0.14] border-brand-orange/50 text-white'
                             : 'bg-white/[0.04] border-white/[0.08] text-ink-2 hover:text-white'
@@ -463,7 +463,7 @@ export default function BlueprintPicker({
                       setSplitKey(null)
                       if (splitsFor(d, goal, isNew).length > 1) setStep(3)
                     }}
-                    className={`py-4 rounded-card border font-display font-extrabold text-xl transition-all duration-200 active:scale-[0.97] ${
+                    className={`min-h-tap inline-flex items-center justify-center py-4 rounded-card border font-display font-extrabold text-xl transition-all duration-200 active:scale-[0.97] ${
                       days === d
                         ? 'bg-brand-blue/[0.12] border-brand-blue/50 text-white'
                         : 'bg-white/[0.03] border-white/[0.08] text-ink-2 hover:bg-white/[0.06]'
@@ -511,7 +511,7 @@ export default function BlueprintPicker({
           <div className="mt-5 pt-5 border-t border-white/[0.08]">
             <button
               onClick={onBuildOwn}
-              className="w-full text-left px-5 py-4 rounded-card border border-dashed border-white/[0.18] bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/[0.30] active:scale-[0.99] transition-all duration-200"
+              className="min-h-tap flex items-center justify-start w-full text-left px-5 py-4 rounded-card border border-dashed border-white/[0.18] bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/[0.30] active:scale-[0.99] transition-all duration-200"
             >
               <span className="font-display font-bold text-base text-ink">
                 None of these? Build your own
@@ -542,7 +542,7 @@ export default function BlueprintPicker({
                 setStep((s) => Math.max(firstStep, s - 1))
               }
             }}
-            className="mt-4 flex items-center gap-1.5 text-ink-3 hover:text-ink-2 transition-colors duration-200"
+            className="min-h-tap mt-4 flex items-center gap-1.5 text-ink-3 hover:text-ink-2 transition-colors duration-200"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />

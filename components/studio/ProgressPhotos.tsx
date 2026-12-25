@@ -92,7 +92,7 @@ export default function ProgressPhotos({
             <button
               onClick={() => inputs.current[p.key]?.click()}
               disabled={busy !== null}
-              className="w-full aspect-[3/4] rounded-control border border-dashed border-white/[0.14] bg-white/[0.02] hover:bg-white/[0.05] transition-colors duration-200 overflow-hidden relative flex items-center justify-center disabled:opacity-50"
+              className="min-h-tap w-full aspect-[3/4] rounded-control border border-dashed border-white/[0.14] bg-white/[0.02] hover:bg-white/[0.05] transition-colors duration-200 overflow-hidden relative flex items-center justify-center disabled:opacity-50"
             >
               {urls[p.key] ? (
                 <Image

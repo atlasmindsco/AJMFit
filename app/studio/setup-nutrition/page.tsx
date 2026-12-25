@@ -259,7 +259,7 @@ export default function SetupNutritionPage() {
               <button
                 type="button"
                 onClick={handleScreenContinue}
-                className="mt-6 w-full py-3.5 bg-brand-orangefill text-white font-display font-bold text-label uppercase tracking-[0.12em] rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/50 focus-visible:ring-offset-2 transition-all duration-200"
+                className="min-h-tap flex items-center justify-center mt-6 w-full py-3.5 bg-brand-orangefill text-white font-display font-bold text-label uppercase tracking-[0.12em] rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/50 focus-visible:ring-offset-2 transition-all duration-200"
               >
                 Continue
               </button>
@@ -279,7 +279,7 @@ export default function SetupNutritionPage() {
               <div className="mt-8 flex gap-3">
                 <button
                   onClick={() => setStep('screen')}
-                  className="flex-1 py-3.5 bg-white/[0.10] text-ink font-display font-bold text-label uppercase tracking-[0.12em] rounded-control hover:bg-white/[0.14] transition-colors"
+                  className="min-h-tap flex-1 py-3.5 bg-white/[0.10] text-ink font-display font-bold text-label uppercase tracking-[0.12em] rounded-control hover:bg-white/[0.14] transition-colors"
                 >
                   Back
                 </button>
@@ -463,7 +463,7 @@ export default function SetupNutritionPage() {
                 <button
                   type="button"
                   onClick={handleContinue}
-                  className="w-full py-3.5 bg-brand-orangefill text-white font-display font-bold text-label uppercase tracking-[0.12em] rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/50 focus-visible:ring-offset-2 transition-all duration-200"
+                  className="min-h-tap flex items-center justify-center w-full py-3.5 bg-brand-orangefill text-white font-display font-bold text-label uppercase tracking-[0.12em] rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/50 focus-visible:ring-offset-2 transition-all duration-200"
                 >
                   Continue
                 </button>
@@ -581,14 +581,14 @@ export default function SetupNutritionPage() {
               <div className="mt-8 flex gap-3">
                 <button
                   onClick={() => setStep('form')}
-                  className="flex-1 py-3.5 bg-white/[0.10] text-ink font-display font-bold text-label uppercase tracking-[0.12em] rounded-control hover:bg-white/[0.14] transition-colors"
+                  className="min-h-tap flex-1 py-3.5 bg-white/[0.10] text-ink font-display font-bold text-label uppercase tracking-[0.12em] rounded-control hover:bg-white/[0.14] transition-colors"
                 >
                   Back
                 </button>
                 <button
                   onClick={handleSubmit}
                   disabled={loading}
-                  className="flex-1 py-3.5 bg-brand-orangefill text-white font-display font-bold text-label uppercase tracking-[0.12em] rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] disabled:opacity-60 transition-all"
+                  className="min-h-tap flex-1 py-3.5 bg-brand-orangefill text-white font-display font-bold text-label uppercase tracking-[0.12em] rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] disabled:opacity-60 transition-all"
                 >
                   {loading ? 'Saving...' : isEditing ? 'Update & Continue' : 'Confirm & Continue'}
                 </button>

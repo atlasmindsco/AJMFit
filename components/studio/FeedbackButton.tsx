@@ -68,8 +68,8 @@ export default function FeedbackButton() {
                 className="w-full bg-white/[0.04] border border-white/[0.08] rounded-control px-3 py-2 text-body text-white font-body resize-none focus:outline-none focus:border-brand-orange"
               />
               <div className="flex justify-end gap-2 mt-3">
-                <button onClick={() => setOpen(false)} className="px-3 py-1.5 text-ink-3 text-label font-body hover:text-ink-2">Cancel</button>
-                <button onClick={send} disabled={sending || !message.trim()} className="px-4 py-1.5 bg-brand-orangefill text-white text-label font-display font-bold uppercase rounded-control disabled:opacity-40">{sending ? 'Sending…' : 'Send'}</button>
+                <button onClick={() => setOpen(false)} className="min-h-tap inline-flex items-center justify-center px-3 py-1.5 text-ink-3 text-label font-body hover:text-ink-2">Cancel</button>
+                <button onClick={send} disabled={sending || !message.trim()} className="min-h-tap inline-flex items-center justify-center px-4 py-1.5 bg-brand-orangefill text-white text-label font-display font-bold uppercase rounded-control disabled:opacity-40">{sending ? 'Sending…' : 'Send'}</button>
               </div>
             </>
           )}

@@ -113,7 +113,7 @@ export default function TrainingDays() {
               onClick={() => toggle(d)}
               aria-label={FULL[d]}
               aria-pressed={on}
-              className={`py-3 rounded-control border font-display font-bold text-label transition-all duration-150 active:scale-95 ${
+              className={`min-h-tap inline-flex items-center justify-center py-3 rounded-control border font-display font-bold text-label transition-all duration-150 active:scale-95 ${
                 on
                   ? 'bg-brand-blue/[0.15] border-brand-blue/50 text-white'
                   : 'bg-white/[0.03] border-white/[0.08] text-ink-3 hover:bg-white/[0.06]'
@@ -131,7 +131,7 @@ export default function TrainingDays() {
         <button
           onClick={() => void save()}
           disabled={!dirty || busy}
-          className="px-4 py-2 rounded-control bg-brand-orangefill text-white text-caption font-display font-bold uppercase tracking-wide hover:bg-brand-orangefillhover disabled:opacity-40 transition-colors"
+          className="min-h-tap inline-flex items-center justify-center px-4 py-2 rounded-control bg-brand-orangefill text-white text-caption font-display font-bold uppercase tracking-wide hover:bg-brand-orangefillhover disabled:opacity-40 transition-colors"
         >
           {busy ? 'Saving…' : 'Save my days'}
         </button>

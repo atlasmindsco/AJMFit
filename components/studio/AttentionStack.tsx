@@ -59,7 +59,7 @@ export default function AttentionStack({ cards }: { cards: AttentionCard[] }) {
           {card.dismissible && (
             <button
               onClick={() => setHidden((prev) => [...prev, card.kind])}
-              className="shrink-0 px-3 text-ink-4 hover:text-ink-2 transition-colors"
+              className="min-h-tap inline-flex items-center justify-center shrink-0 px-3 text-ink-4 hover:text-ink-2 transition-colors"
               aria-label={`Dismiss: ${card.title}`}
             >
               &times;

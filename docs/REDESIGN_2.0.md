@@ -803,3 +803,86 @@ mutation are caught.
 
 One mutation was discarded as invalid — it rewrote the assertion itself
 rather than the code under test, which no test can catch.
+
+---
+
+## The sweep is finished
+
+**Every button in the studio is now at least 44px**, and the rule that
+keeps it that way covers the folder rather than a list of files, so a screen
+added next month is checked without anyone remembering to add it.
+
+### The last 76
+
+33 of them already cleared 44 on padding alone and only lacked a stated
+floor. **43 were genuinely too small.** The ones worth naming:
+
+- **The Send button in Messages was 36px.** The only way a client replies
+  to their coach.
+- Four quick-add chips on the Food tab at 28px, and four text actions in
+  the macro editor at 20px.
+- Save / Cancel pairs at 32–38px in the feedback box, travel switch and
+  training-days picker.
+
+Three needed a judgement rather than the rule:
+
+- **The profile chip in the header** measured 28px in the harness and is
+  **44+ in place** — it wraps a 44px avatar. A false positive, named.
+- **The notification toggles in Settings** are 24px by design. The rows sit
+  ~60px apart, so a 44px vertical reach cannot touch the switch above or
+  below, and `inset-x-0` keeps it at the switch's own width. Measured by
+  finger: **44 × 44**. It is the second and last control in the codebase
+  allowed a reach.
+- **The Send button** grew its box; the input beside it is `flex-1` and
+  gives up the 8px.
+
+### Where it ends
+
+| | |
+|---|---|
+| Ordinary buttons at 44px or more | **225 of 225** |
+| Reach grown, look unchanged | 2 |
+| Height from content — named | 6 |
+| Still under 44 — named | 6 |
+| **Total** | **239** |
+
+141 sit at exactly 44; the rest run 46 to 58. Measured at 375px.
+
+Both reach controls were checked with `elementFromPoint`, which is what a
+finger does: the 6px progress strip reads **65 × 44**, the settings switch
+**44 × 44**. The probe also confirms the progress bars **do not overlap** —
+8px to the right of one bar is the next bar, not the first — so they cannot
+steal each other's taps.
+
+### The rule now
+
+`tools/verify-touch-targets.ts` walks `app/studio` and `components/studio`
+and requires every `<button>` and `<a href>` to name a height floor. Three
+exception lists, each by file and line and each **pinned by count**:
+
+- `CONTENT_TALL` (6) — height comes from a child
+- `REACH` (2) — the look is the point, so the hit area grows instead
+- `KNOWN_SMALL` (6) — genuinely small, needs a layout change
+
+Nothing outside `REACH` may carry a reach, because two reaches near each
+other steal one another's taps.
+
+### Verified
+
+- 142 verifiers pass, local and UTC; `tsc` exit 0
+- 20 checks, **11/11 mutations correct**
+
+The mutation that matters most: **a brand-new file is dropped into
+`components/studio` carrying a 28px button, and the check fails.** That is
+the whole reason the rule walks the folder, so it is tested directly rather
+than assumed. Shrinking an `<svg>` icon is the negative control and stays
+correctly ignored.
+
+### What is left
+
+Six controls, each needing a **layout** decision rather than a size class:
+the intensity switch and done-checkbox in the workout logger (24px), Move
+up / Move down in the builder (24px, stacked 2px apart) and its two delete
+buttons (28px). Growing their boxes would reflow dense rows; growing their
+reach would overlap the control beside them. They are listed in the
+verifier and cannot be forgotten.

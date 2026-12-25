@@ -114,7 +114,7 @@ function NutritionTabs({
           key={value}
           onClick={() => onSection(value)}
           aria-pressed={section === value}
-          className={`shrink-0 px-4 py-2.5 rounded-control text-label font-display font-bold uppercase tracking-wide border transition-colors ${
+          className={`min-h-tap inline-flex items-center justify-center shrink-0 px-4 py-2.5 rounded-control text-label font-display font-bold uppercase tracking-wide border transition-colors ${
             section === value
               ? 'bg-brand-orangefill border-brand-orangefill text-white shadow-sm'
               : 'bg-surface-raised border-white/[0.14] text-ink hover:border-white/[0.22] hover:bg-white/[0.06]'
@@ -802,7 +802,7 @@ export default function NutritionPage() {
                 be dismissed by hitting the same small gear again, which on a
                 phone means aiming at a 20px target twice. */}
             <button
-              className="fixed inset-0 z-40 cursor-default"
+              className="min-h-tap inline-flex items-center justify-center fixed inset-0 z-40 cursor-default"
               aria-label="Close settings"
               onClick={() => setSettingsOpen(false)}
             />
@@ -1000,7 +1000,7 @@ export default function NutritionPage() {
           </div>
             <button
               onClick={toggleMacros}
-              className="text-ink-3 hover:text-ink text-label font-body underline underline-offset-2 transition-colors"
+              className="min-h-tap inline-flex items-center justify-center text-ink-3 hover:text-ink text-label font-body underline underline-offset-2 transition-colors"
             >
               {showAllMacros ? 'Hide carbs and fat' : 'Show carbs and fat'}
             </button>
@@ -1083,7 +1083,7 @@ export default function NutritionPage() {
           return (
             <button
               onClick={() => setSection(refusal.blocked === 'placeholder_targets' ? 'myplan' : 'meals')}
-              className="w-full text-left flex items-center justify-between gap-4 mb-4 p-4 rounded-card bg-brand-orange/[0.05] border border-brand-orange/20 hover:bg-brand-orange/[0.08] transition-colors"
+              className="min-h-tap w-full text-left flex items-center justify-between gap-4 mb-4 p-4 rounded-card bg-brand-orange/[0.05] border border-brand-orange/20 hover:bg-brand-orange/[0.08] transition-colors"
             >
               <div className="min-w-0">
                 <p className="font-display font-bold text-ink text-label">{refusal.headline}</p>
@@ -1098,7 +1098,7 @@ export default function NutritionPage() {
         return (
           <button
             onClick={() => setSection('myplan')}
-            className="w-full text-left flex items-center justify-between gap-4 mb-4 p-4 rounded-card bg-brand-blue/[0.05] border border-brand-blue/20 hover:bg-brand-blue/[0.08] transition-colors"
+            className="min-h-tap w-full text-left flex items-center justify-between gap-4 mb-4 p-4 rounded-card bg-brand-blue/[0.05] border border-brand-blue/20 hover:bg-brand-blue/[0.08] transition-colors"
           >
             <div className="min-w-0">
               <p className="font-display font-bold text-ink text-label">Build me a day of food</p>
@@ -1117,7 +1117,7 @@ export default function NutritionPage() {
       {/* The tracker answers "how much". This is the way through to "what". */}
       <button
         onClick={() => setSection('meals')}
-        className="w-full text-left flex items-center justify-between gap-4 mb-6 p-4 rounded-card bg-brand-blue/[0.05] border border-brand-blue/20 hover:bg-brand-blue/[0.08] transition-colors"
+        className="min-h-tap w-full text-left flex items-center justify-between gap-4 mb-6 p-4 rounded-card bg-brand-blue/[0.05] border border-brand-blue/20 hover:bg-brand-blue/[0.08] transition-colors"
       >
         <div className="min-w-0">
           <p className="font-display font-bold text-ink text-label">Not sure what to eat?</p>
@@ -1154,7 +1154,7 @@ export default function NutritionPage() {
                   <div key={meal.id}>
                     <button
                       onClick={() => setExpandedMeal(isExpanded ? null : meal.id)}
-                      className="w-full px-5 py-4 flex items-center justify-between hover:bg-white/[0.04] transition-colors duration-200"
+                      className="min-h-tap w-full px-5 py-4 flex items-center justify-between hover:bg-white/[0.04] transition-colors duration-200"
                     >
                       <div className="flex items-center gap-3">
                         <div className={`w-8 h-8 rounded-control flex items-center justify-center shrink-0 ${isLogged ? 'bg-state-success/10' : 'bg-white/[0.06]'}`}>
@@ -1220,25 +1220,25 @@ export default function NutritionPage() {
                                               <div className="flex gap-1">
                                                 <button
                                                   onClick={() => applyQuantityMultiplier(item, 0.5)}
-                                                  className="px-2 py-1 text-label bg-brand-blue/10 text-brand-blueink rounded hover:bg-brand-blue/20 font-semibold"
+                                                  className="min-h-tap inline-flex items-center justify-center px-2 py-1 text-label bg-brand-blue/10 text-brand-blueink rounded hover:bg-brand-blue/20 font-semibold"
                                                 >
                                                   0.5x
                                                 </button>
                                                 <button
                                                   onClick={() => applyQuantityMultiplier(item, 1)}
-                                                  className="px-2 py-1 text-label bg-brand-blue/10 text-brand-blueink rounded hover:bg-brand-blue/20 font-semibold"
+                                                  className="min-h-tap inline-flex items-center justify-center px-2 py-1 text-label bg-brand-blue/10 text-brand-blueink rounded hover:bg-brand-blue/20 font-semibold"
                                                 >
                                                   1x
                                                 </button>
                                                 <button
                                                   onClick={() => applyQuantityMultiplier(item, 1.5)}
-                                                  className="px-2 py-1 text-label bg-brand-blue/10 text-brand-blueink rounded hover:bg-brand-blue/20 font-semibold"
+                                                  className="min-h-tap inline-flex items-center justify-center px-2 py-1 text-label bg-brand-blue/10 text-brand-blueink rounded hover:bg-brand-blue/20 font-semibold"
                                                 >
                                                   1.5x
                                                 </button>
                                                 <button
                                                   onClick={() => applyQuantityMultiplier(item, 2)}
-                                                  className="px-2 py-1 text-label bg-brand-blue/10 text-brand-blueink rounded hover:bg-brand-blue/20 font-semibold"
+                                                  className="min-h-tap inline-flex items-center justify-center px-2 py-1 text-label bg-brand-blue/10 text-brand-blueink rounded hover:bg-brand-blue/20 font-semibold"
                                                 >
                                                   2x
                                                 </button>
@@ -1337,13 +1337,13 @@ export default function NutritionPage() {
                                               <button
                                                 onClick={() => handleUpdateFood(item.id)}
                                                 disabled={submitting}
-                                                className="text-state-success hover:text-state-success disabled:opacity-50 font-semibold text-label"
+                                                className="min-h-tap inline-flex items-center justify-center text-state-success hover:text-state-success disabled:opacity-50 font-semibold text-label"
                                               >
                                                 Save
                                               </button>
                                               <button
                                                 onClick={() => setEditingId(null)}
-                                                className="text-ink-3 hover:text-ink font-semibold text-label"
+                                                className="min-h-tap inline-flex items-center justify-center text-ink-3 hover:text-ink font-semibold text-label"
                                               >
                                                 Cancel
                                               </button>
@@ -1361,13 +1361,13 @@ export default function NutritionPage() {
                                                     fats: item.fats.toString(),
                                                   })
                                                 }}
-                                                className="text-brand-blueink hover:text-brand-bluedark text-label font-semibold"
+                                                className="min-h-tap inline-flex items-center justify-center text-brand-blueink hover:text-brand-bluedark text-label font-semibold"
                                               >
                                                 Edit
                                               </button>
                                               <button
                                                 onClick={() => handleDeleteFood(item.id)}
-                                                className="text-state-danger hover:text-state-danger text-label font-semibold"
+                                                className="min-h-tap inline-flex items-center justify-center text-state-danger hover:text-state-danger text-label font-semibold"
                                               >
                                                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -1484,7 +1484,7 @@ export default function NutritionPage() {
                                       <button
                                         type="button"
                                         onClick={() => setUnitSheetOpen(true)}
-                                        className="flex-1 min-w-0 flex items-center justify-between gap-2 px-2.5 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body text-left hover:border-white/[0.22] focus:outline-none focus:border-brand-blueink transition-colors duration-150"
+                                        className="min-h-tap flex-1 min-w-0 flex items-center justify-between gap-2 px-2.5 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body text-left hover:border-white/[0.22] focus:outline-none focus:border-brand-blueink transition-colors duration-150"
                                       >
                                         <span className="truncate text-ink">{UNITS[servingUnit].label}</span>
                                         <svg className="w-3.5 h-3.5 text-ink-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -1503,7 +1503,7 @@ export default function NutritionPage() {
                                             setServingAmount(String(q))
                                             applyServing(formatServing(q, servingUnit))
                                           }}
-                                          className={`px-2 py-0.5 rounded text-caption font-body transition-colors duration-150 ${
+                                          className={`min-h-tap inline-flex items-center justify-center px-2 py-0.5 rounded text-caption font-body transition-colors duration-150 ${
                                             Number(servingAmount) === q
                                               ? 'bg-brand-bluefill text-white'
                                               : 'bg-white/[0.06] text-ink-3 hover:bg-white/[0.10]'
@@ -1577,13 +1577,13 @@ export default function NutritionPage() {
                                   <button
                                     onClick={() => handleAddFood(meal.id)}
                                     disabled={submitting || !addForm.name.trim()}
-                                    className="px-4 py-2 bg-brand-bluefill text-white text-label font-display font-bold uppercase tracking-wide rounded-control hover:bg-brand-bluefillhover disabled:opacity-50 transition-colors duration-200"
+                                    className="min-h-tap inline-flex items-center justify-center px-4 py-2 bg-brand-bluefill text-white text-label font-display font-bold uppercase tracking-wide rounded-control hover:bg-brand-bluefillhover disabled:opacity-50 transition-colors duration-200"
                                   >
                                     {submitting ? 'Adding...' : 'Add Food'}
                                   </button>
                                   <button
                                     onClick={resetAddState}
-                                    className="px-4 py-2 bg-surface-raised border border-white/[0.10] text-ink-3 text-label font-display font-bold uppercase tracking-wide rounded-control hover:bg-white/[0.04] transition-colors duration-200"
+                                    className="min-h-tap inline-flex items-center justify-center px-4 py-2 bg-surface-raised border border-white/[0.10] text-ink-3 text-label font-display font-bold uppercase tracking-wide rounded-control hover:bg-white/[0.04] transition-colors duration-200"
                                   >
                                     Cancel
                                   </button>
@@ -1618,7 +1618,7 @@ export default function NutritionPage() {
                                           onClick={() => handleLogUsual(meal.id, f)}
                                           disabled={loggingUsual !== null}
                                           title={`${f.food_name} · ${f.serving_size ?? '1 serving'} · eaten ${f.times}x`}
-                                          className="shrink-0 max-w-[168px] text-left px-3 py-2 rounded-control border border-white/[0.10] bg-surface-raised hover:border-brand-blue/40 hover:bg-brand-blue/[0.03] active:scale-[0.97] disabled:opacity-50 transition-all duration-150"
+                                          className="min-h-tap inline-flex items-center justify-start shrink-0 max-w-[168px] text-left px-3 py-2 rounded-control border border-white/[0.10] bg-surface-raised hover:border-brand-blue/40 hover:bg-brand-blue/[0.03] active:scale-[0.97] disabled:opacity-50 transition-all duration-150"
                                         >
                                           <span className="block text-ink text-label font-body font-semibold truncate">
                                             {busy ? 'Adding…' : f.food_name}
@@ -1639,7 +1639,7 @@ export default function NutritionPage() {
                                 <button
                                   onClick={() => setSearchMealId(meal.id)}
                                   disabled={analyzing !== null}
-                                  className="py-2 bg-brand-bluefill rounded-control text-white text-label font-display font-bold uppercase tracking-wide hover:bg-brand-bluefillhover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue active:scale-[0.98] transition-colors duration-200 flex items-center justify-center gap-1.5 disabled:opacity-50"
+                                  className="min-h-tap py-2 bg-brand-bluefill rounded-control text-white text-label font-display font-bold uppercase tracking-wide hover:bg-brand-bluefillhover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue active:scale-[0.98] transition-colors duration-200 flex items-center justify-center gap-1.5 disabled:opacity-50"
                                 >
                                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                     <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
@@ -1680,7 +1680,7 @@ export default function NutritionPage() {
                                     setScanningMealId(meal.id)
                                   }}
                                   disabled={analyzing !== null}
-                                  className="py-2 border border-dashed border-brand-blue/30 rounded-control text-brand-blueink text-label font-display font-bold uppercase tracking-wide hover:bg-brand-blue/[0.04] transition-colors duration-200 flex items-center justify-center gap-1.5 disabled:opacity-50"
+                                  className="min-h-tap py-2 border border-dashed border-brand-blue/30 rounded-control text-brand-blueink text-label font-display font-bold uppercase tracking-wide hover:bg-brand-blue/[0.04] transition-colors duration-200 flex items-center justify-center gap-1.5 disabled:opacity-50"
                                 >
                                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 4.5v15m3-15v15m3-15v15m3-15v15m3-15v15m3-15v15M21 4.5v15" />
@@ -1692,7 +1692,7 @@ export default function NutritionPage() {
                                     macroFieldsTouchedRef.current = false
                                     setAddingToMeal(meal.id)
                                   }}
-                                  className="py-2 border border-dashed border-white/[0.14] rounded-control text-ink-3 text-label font-display font-bold uppercase tracking-wide hover:border-brand-blue/30 hover:text-brand-blueink transition-colors duration-200"
+                                  className="min-h-tap inline-flex items-center justify-center py-2 border border-dashed border-white/[0.14] rounded-control text-ink-3 text-label font-display font-bold uppercase tracking-wide hover:border-brand-blue/30 hover:text-brand-blueink transition-colors duration-200"
                                 >
                                   + Manual
                                 </button>
