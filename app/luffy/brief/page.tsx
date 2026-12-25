@@ -32,8 +32,8 @@ const competitors = [
  * headline recommendation -- add a self-guided entry tier -- is what Blueprint
  * became, so the advice was taken rather than ignored. */
 const ajmTiers = [
-  { name: 'The Blueprint', price: 297, weekly: 74, color: '#1A7BFF', features: ['Custom 3-4 day/week program', 'New plan every 30 days (3 phases)', 'Scaled to your equipment', 'M-F messaging access', 'Supplement recommendations'] },
-  { name: 'The Accelerator', price: 497, weekly: 124, color: '#F76B16', popular: true, features: ['Everything in The Blueprint', 'Weekly 30-45 min video check-in', 'Form feedback via video review', 'Progress tracking & adjustments', 'Priority response M-F'] },
+  { name: 'The Blueprint', price: 297, weekly: 74, color: '#3478F6', features: ['Custom 3-4 day/week program', 'New plan every 30 days (3 phases)', 'Scaled to your equipment', 'M-F messaging access', 'Supplement recommendations'] },
+  { name: 'The Accelerator', price: 497, weekly: 124, color: '#FF7825', popular: true, features: ['Everything in The Blueprint', 'Weekly 30-45 min video check-in', 'Form feedback via video review', 'Progress tracking & adjustments', 'Priority response M-F'] },
   { name: 'The Full Experience', price: 697, weekly: 174, color: '#1B2D50', features: ['Everything in The Accelerator', '2x live 45-min virtual sessions/week', 'Real-time coaching & intensity', 'Live form correction every session'] },
 ]
 
@@ -64,8 +64,8 @@ const commitmentDiscounts = [
 
 const marketTiers = [
   { model: 'DIY / App-Only', range: '$30, $100', avg: 65, color: '#94A3B8' },
-  { model: 'Group / Hybrid', range: '$100, $300', avg: 200, color: '#1A7BFF' },
-  { model: 'Standard 1:1', range: '$200, $500', avg: 350, color: '#F76B16' },
+  { model: 'Group / Hybrid', range: '$100, $300', avg: 200, color: '#3478F6' },
+  { model: 'Standard 1:1', range: '$200, $500', avg: 350, color: '#FF7825' },
   { model: 'Premium 1:1', range: '$350, $800+', avg: 575, color: '#1B2D50' },
 ]
 

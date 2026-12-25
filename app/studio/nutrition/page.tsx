@@ -879,10 +879,10 @@ export default function NutritionPage() {
           <div className="flex flex-col items-center lg:items-end gap-3">
           <div className="flex items-center justify-around lg:justify-end gap-6 lg:gap-8">
             {[
-              { label: 'Protein', current: totals.protein, goal: targets.protein, unit: 'g', color: '#1A7BFF' },
+              { label: 'Protein', current: totals.protein, goal: targets.protein, unit: 'g', color: '#3478F6' },
               ...(showAllMacros
                 ? [
-                    { label: 'Carbs', current: totals.carbs, goal: targets.carbs, unit: 'g', color: '#F76B16' },
+                    { label: 'Carbs', current: totals.carbs, goal: targets.carbs, unit: 'g', color: '#FF7825' },
                     { label: 'Fats', current: totals.fats, goal: targets.fats, unit: 'g', color: '#64748B' },
                   ]
                 : []),

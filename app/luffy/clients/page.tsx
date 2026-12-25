@@ -12,8 +12,8 @@ import { priceLabel, TIER_ORDER, TIER_LABELS, type Tier } from '@/lib/stripe/cat
    Momentum takes the lighter blue: it and The Accelerator are both coached,
    and it is the step below. */
 const TIER_DOT: Record<Tier, string> = {
-  'full-experience': '#F76B16',
-  accelerator: '#1A7BFF',
+  'full-experience': '#FF7825',
+  accelerator: '#3478F6',
   momentum: '#4D9AFF',
   blueprint: '#64748B',
 }

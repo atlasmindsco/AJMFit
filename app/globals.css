@@ -33,9 +33,9 @@
    * They are variables rather than fixed rgba so a light theme redefines
    * four values rather than editing 636 class names.
    */
-  --studio-bg: #111111;
-  --studio-raised: #1C1C1C;
-  --studio-overlay: #1A1A1A;
+  --studio-bg: #0B0D10;
+  --studio-raised: #171B22;
+  --studio-overlay: #20252D;
 
   --ink: rgba(255, 255, 255, 0.95);
   --ink-2: rgba(255, 255, 255, 0.78);
@@ -54,7 +54,7 @@ html {
 }
 
 body {
-  font-family: var(--font-barlow), sans-serif;
+  font-family: var(--font-inter), sans-serif;
   background-color: var(--white);
   color: var(--navy);
   overflow-x: hidden;
@@ -228,14 +228,14 @@ a {
 
 /* ---- Form inputs ---- */
 input, textarea, select {
-  font-family: var(--font-barlow), sans-serif;
+  font-family: var(--font-inter), sans-serif;
 }
 
 /* ---- Blog / Kit issue content ---- */
 /* Styles the article body pulled from Kit. Semantic posts (our announcement)
    pick these up; emailed-newsletter HTML carries its own inline styles. */
 .kit-content {
-  font-family: var(--font-barlow), sans-serif;
+  font-family: var(--font-inter), sans-serif;
   color: #3a4a63;
   font-size: 1.075rem;
   line-height: 1.8;

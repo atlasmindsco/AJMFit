@@ -2382,7 +2382,7 @@ export default function ProgramsPage() {
                     <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="3.5" />
                     <circle
                       cx="18" cy="18" r="15" fill="none"
-                      stroke="#1A7BFF"
+                      stroke="#3478F6"
                       strokeWidth="3.5"
                       strokeLinecap="round"
                       strokeDasharray={`${(activeTimer.remaining / activeTimer.total) * 94.25} 94.25`}
@@ -2901,7 +2901,7 @@ export default function ProgramsPage() {
 
                             {/* Status.
                                 The tick inside the green circle is dark, not
-                                white. White on #22C55E measures 2.28:1 — under
+                                white. White on #32D583 measures 2.28:1 — under
                                 even the 3:1 WCAG asks of a graphic that
                                 carries meaning, and this tick is the only
                                 thing on the row saying the day is done. The
@@ -3094,9 +3094,9 @@ export default function ProgramsPage() {
                             backgroundColor: p.skipped
                               ? 'rgba(255,255,255,0.10)'
                               : p.complete
-                                ? '#22C55E'
+                                ? '#32D583'
                                 : i === focusIndex
-                                  ? '#1A7BFF'
+                                  ? '#3478F6'
                                   : 'rgba(255,255,255,0.12)',
                           }}
                           aria-label={`${p.name}: ${p.skipped ? 'skipped' : p.complete ? 'done' : `${p.done} of ${p.total} sets`}`}
@@ -5489,7 +5489,7 @@ function PRCelebration({ name, weight, onDone }: { name: string; weight: number;
     return () => clearTimeout(t)
   }, [onDone])
 
-  const colors = ['#F59E0B', '#F76B16', '#1A7BFF', '#22C55E', '#EF4444', '#A855F7']
+  const colors = ['#F59E0B', '#FF7825', '#3478F6', '#32D583', '#EF4444', '#A855F7']
   const pieces = Array.from({ length: 48 }, (_, i) => i)
 
   return (

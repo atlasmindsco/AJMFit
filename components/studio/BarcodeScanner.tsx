@@ -154,7 +154,7 @@ export default function BarcodeScanner({ onDetect, onClose }: Props) {
               <div className="absolute -bottom-px -right-px w-6 h-6 border-b-2 border-r-2 border-brand-orange rounded-br-lg" />
               {/* Scanning line */}
               {status === 'scanning' && (
-                <div className="absolute left-0 right-0 top-1/2 h-px bg-brand-orange shadow-[0_0_8px_#F76B16] animate-pulse" />
+                <div className="absolute left-0 right-0 top-1/2 h-px bg-brand-orange shadow-[0_0_8px_#FF7825] animate-pulse" />
               )}
             </div>
           </div>

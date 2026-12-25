@@ -1,13 +1,17 @@
 import type { Metadata } from 'next'
-import { Barlow, Barlow_Condensed } from 'next/font/google'
+import { Inter, Barlow_Condensed } from 'next/font/google'
 import AuthErrorCatcher from '@/components/auth/AuthErrorCatcher'
 import ReducedMotion from '@/components/ui/ReducedMotion'
 import './globals.css'
 
-const barlow = Barlow({
+/* Body copy. Barlow until 24 Dec 2026 -- a narrow grotesque that reads
+   well in a headline and costs legibility at 13-15px in a data-dense card,
+   which is most of this app. Inter was drawn for exactly that size on
+   exactly these screens. The condensed athletic face stays, for headings. */
+const inter = Inter({
   subsets: ['latin'],
   weight: ['300', '400', '500', '600', '700'],
-  variable: '--font-barlow',
+  variable: '--font-inter',
   display: 'swap',
 })
 
@@ -65,7 +69,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className={`${barlow.variable} ${barlowCondensed.variable}`}>
+    <html lang="en" className={`${inter.variable} ${barlowCondensed.variable}`}>
       <body className="bg-brand-white text-brand-navy font-body">
         <AuthErrorCatcher />
         <ReducedMotion>{children}</ReducedMotion>

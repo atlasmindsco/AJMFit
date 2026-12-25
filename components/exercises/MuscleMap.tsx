@@ -13,8 +13,8 @@ interface MuscleMapProps {
   theme?: 'light' | 'dark'
 }
 
-const PRIMARY = '#F76B16'
-const SECONDARY = '#1A7BFF'
+const PRIMARY = '#FF7825'
+const SECONDARY = '#3478F6'
 
 const NAME_TO_SLUG: Record<string, Slug> = {
   // Free Exercise DB names

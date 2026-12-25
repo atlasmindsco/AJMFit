@@ -135,7 +135,7 @@ export default function ProgressPage() {
       .join(' ')
     return (
       <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-14 mt-3" preserveAspectRatio="none">
-        <path d={d} fill="none" stroke="#F76B16" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        <path d={d} fill="none" stroke="#FF7825" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
       </svg>
     )
   }

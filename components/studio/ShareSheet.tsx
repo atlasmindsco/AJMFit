@@ -39,11 +39,11 @@ const INK = {
   cardLine: 'rgba(255,255,255,0.08)',
   white: '#FFFFFF',
   grey: '#9AA6B8',
-  blue: '#1A7BFF',
-  orange: '#F76B16',
+  blue: '#3478F6',
+  orange: '#FF7825',
   // Achievement gold, matching the app's PR surfaces. The card's one
   // coloured bar is a record, and a record is gold everywhere else now.
-  gold: '#D4AF37',
+  gold: '#F5C451',
 }
 
 const loadLogo = (): Promise<HTMLImageElement | null> =>

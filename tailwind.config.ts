@@ -17,7 +17,11 @@ const config: Config = {
              apart in every channel and indistinguishable on a screen. Two
              values for one intention is the drift a token prevents. */
           navydeep: '#0F1D38',
-          blue: '#1A7BFF',
+          /* 2.0 blue. White on it is 4.07:1 -- better than the 3.95:1 of
+              the 1.0 blue, and like it, large text only: a button label
+              clears AA Large, a sentence does not. For blue TEXT on a card
+              use blueink, which is what it is for. */
+          blue: '#3478F6',
           // Pressed/hover states for the brand colours. Previously the button
           // hovered to Tailwind's stock orange-600/blue-700, which are a
           // different hue family than the brand and made the primary CTA drift
@@ -60,7 +64,7 @@ const config: Config = {
              studio's dark surfaces: 6.36:1 on #111111, 6.66:1 on #0A0A0B.
              Keep it for eyebrows, active nav, progress strips, tints and
              borders. */
-          orange: '#F76B16',
+          orange: '#FF7825',
           /* Retired as a fill under white text, kept for its tint and border
              usages. White on #D8590C is 3.92:1 — which clears the 3:1 WCAG
              allows LARGE text and misses the 4.5:1 everything else owes. So
@@ -123,18 +127,29 @@ const config: Config = {
              It is also the right home on the merits: gold is not a state. A
              record is not a status the app reports, it is the thing the
              client came for. */
-          gold: '#D4AF37',
+          /* Brighter, so a personal record reads as a reward rather than
+              as brass. 11.95:1 on the page. */
+          gold: '#F5C451',
         },
         // Dark surfaces for the client studio and trainer portal. These were
         // previously hand-written per component as six different near-blacks
         // (#0A0A0A, #111, #111111, #1A1A1A, #1C1C1C, #0F1923) with no scale.
         surface: {
-          base: '#111111',
-          raised: '#1C1C1C',
-          overlay: '#1A1A1A',
+          /* AJM Fit 2.0. The 1.0 surfaces were neutral greys (#111111 /
+              #1C1C1C); these carry a slight blue cast, which is what makes a
+              dark app read as deliberate rather than switched off.
+              Separation from the page is 1.13:1, within a hair of the 1.11:1
+              that shipped before, so cards are told apart by their border as
+              they always were -- this is a change of temperature, not of
+              structure. */
+          base: '#0B0D10',
+          raised: '#171B22',
+          /* Genuinely above the card now, not a shade beside it. 1.0 had
+              overlay DARKER than raised, so a sheet on a card sank into it. */
+          overlay: '#20252D',
         },
         state: {
-          success: '#22C55E',
+          success: '#32D583',
           warning: '#F59E0B',
           /* The deeper stop of the warning gradient, on the client-status
              badge in the trainer portal. Same relationship as
@@ -294,7 +309,7 @@ const config: Config = {
       },
       fontFamily: {
         display: ['var(--font-barlow-condensed)', 'sans-serif'],
-        body: ['var(--font-barlow)', 'sans-serif'],
+        body: ['var(--font-inter)', 'sans-serif'],
       },
 
       /* ── SPACING AND TAP TARGETS ───────────────────────────────────────
