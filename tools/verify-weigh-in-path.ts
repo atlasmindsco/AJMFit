@@ -160,7 +160,7 @@ console.log('\nTHE MODULE STAYS SERVER-SAFE\n')
   // it the server's UTC day and filing evening weigh-ins under tomorrow.
   // reminders is the safer dependency of the two -- it imports nothing at all.
   // Membership is still exact, so an unexpected import fails here as before.
-  const PURE = ['@/lib/dates', '@/lib/reminders']
+  const PURE = ['@/lib/dates', '@/lib/reminders', '@/lib/weight-plausibility']
   ok_(
     'imports only what it needs',
     imports.length > 0 && imports.every((i) => PURE.includes(i)),

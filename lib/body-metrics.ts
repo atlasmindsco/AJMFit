@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import { localDate } from '@/lib/dates'
+import { implausibleWeight } from '@/lib/weight-plausibility'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any
@@ -124,6 +125,14 @@ export async function latestBodyWeight(userId: string): Promise<number | null> {
  */
 
 export async function saveBodyMetric(userId: string, input: BodyMetricInput): Promise<BodyMetric> {
+  /* Defence in depth, the same shape upsertPR uses for personal records: the
+     form checks this too, but this is a path to the table, so the rule is
+     enforced where the write happens and not only where the input is drawn.
+     The weekly check-in wrote a bare Number() here for months. */
+  if (input.weight_lb != null) {
+    const why = implausibleWeight(input.weight_lb)
+    if (why) throw new Error(why)
+  }
   const recorded_on = input.recorded_on ?? localDate()
   const { data, error } = await db
     .from('body_metrics')

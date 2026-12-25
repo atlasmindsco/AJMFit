@@ -2383,3 +2383,67 @@ signed URL. The code comment claimed the policies enforced the folder; they
 do, and now that has been read from the database rather than believed.
 
 **Nobody has ever uploaded a progress photo.** The bucket is empty.
+
+### The weekly weigh-in had no bound of any kind
+
+**24 December 2026.** `validateSetup` has always refused a weight outside
+60–700 lb at onboarding. The **weekly check-in** — the thing clients are
+actually asked to do, every week, forever — validated nothing: `type="number"`
+with no `min` or `max`, and a bare `Number()` on submit, straight into
+`body_metrics`. Its placeholder is literally **"185"**, so **"1850"** is one
+slipped finger away.
+
+`body_metrics` is the table the nutrition adjustment engine reads every Monday
+to decide whether to change somebody's calories.
+
+**The engine turned out to be well defended, and I checked rather than
+assumed.** I ran typos through `decideAdjustment` directly:
+
+| what was entered | verdict | calories changed |
+|---|---|---|
+| 1850 lb (digit slipped) | escalates — `gaining_in_deficit` | **none** |
+| 18.5 lb (decimal slipped) | escalates — `rapid_loss` | **none** |
+| typo in the *earlier* window | escalates — `rapid_loss` | **none** |
+
+`MAX_STEP` caps any single move at 10% and `calorieFloorFor` puts a hard floor
+underneath. **A typo cannot move a client's diet.** That is good design and it
+was already there.
+
+**But escalating is not free.** `gaining_in_deficit` tells Anthony a client is
+putting on weight while eating in a deficit — a signal he is meant to take
+seriously and may act on medically. Spending it on a slipped digit wastes his
+attention and teaches him to discount the alarm, which is how a real one gets
+missed. The client meanwhile sees a spike in their progress chart.
+
+**Two rules, deliberately different in strength.**
+
+The absolute bound **refuses** — 60–700, the same range onboarding already
+enforces, and the verifier cross-checks that the two agree rather than letting
+them drift apart.
+
+A large jump only **warns**: *"That is 40 lb more than your last weigh-in.
+Worth double-checking before you send it."* A long gap makes a big real change
+ordinary, and the allowance scales with the days between weigh-ins, so the
+same 40 lb is questioned over a week and accepted over two months. Refusing it
+would throw away true data to catch a typo — the wrong trade when the engine
+already declines to act on either.
+
+Enforced at all three doors: the form, `saveBodyMetric`, and `recordWeighIn`.
+The two write paths are defence in depth, the same shape `upsertPR` uses for
+personal records.
+
+**Nothing in production is affected.** Every weight on file is plausible, and
+the biggest week-to-week change anyone has ever recorded is **1 lb**. No
+check-in has ever carried a weight at all. This is a latent gap closed before
+it cost anything.
+
+Two existing verifiers failed on this change and both were **right to**.
+`verify-a11y` reads line by line — deliberately, because two inputs once lost
+their focus ring entirely — and my `className` split `focus:outline-none` from
+its replacement across lines. I rewrote the className rather than loosen the
+rule. `verify-weigh-in-path` checks that the weigh-in path imports only pure
+modules; `weight-plausibility` is pure (it imports nothing), so it joined the
+list.
+
+11/11 mutations caught, including one that made the bound reject a real 154 lb
+client and one that dropped the form's guard.

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { getCurrentUserId } from '@/lib/current-user'
 import { fetchWorkoutsThisWeek } from '@/lib/workout'
 import { fetchBodyMetrics, saveBodyMetric } from '@/lib/body-metrics'
+import { implausibleWeight, surprisingWeightChange } from '@/lib/weight-plausibility'
 import {
   fetchCheckInForWeek,
   fetchMyCheckIns,
@@ -161,7 +162,27 @@ export default function CheckInPage() {
    * set that does not match what is on screen is how a form feels broken.
    * Sleep, hunger, the win and the obstacle stay optional.
    */
-  const canSubmit = nutrition !== null && energy !== null && performance !== null
+  /* The weight box had no bound of any kind: type="number" with no min or
+     max, and a bare Number() on submit. Its placeholder is "185", so "1850"
+     is one slipped finger away, and this is the table the adjustment engine
+     reads every Monday.
+
+     Two strengths on purpose. A weight outside 60-700 BLOCKS -- onboarding
+     already refuses that range, and no honest weigh-in is out there. A large
+     jump only WARNS, because a long gap makes a big real change ordinary and
+     refusing it would throw away true data to catch a typo. */
+  const weightProblem = weight.trim() === '' ? null : implausibleWeight(weight)
+  const weightSurprise =
+    weight.trim() === '' || weightProblem || !lastWeighIn
+      ? null
+      : surprisingWeightChange(
+          Number(weight),
+          lastWeighIn.lb,
+          Math.round((Date.parse(`${week}T00:00:00`) - Date.parse(`${lastWeighIn.on}T00:00:00`)) / 86_400_000)
+        )
+
+  const canSubmit =
+    nutrition !== null && energy !== null && performance !== null && !weightProblem
 
   const submit = async () => {
     if (!userId || !canSubmit) return
@@ -308,8 +329,16 @@ export default function CheckInPage() {
             value={weight}
             onChange={(e) => setWeight(e.target.value)}
             placeholder="185"
-            className="w-full px-3 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-white text-base font-body focus:outline-none focus:border-brand-blueink [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+            min={60}
+            max={700}
+            className={`w-full px-3 py-3 rounded-control bg-white/[0.04] border text-white text-base font-body focus:outline-none focus:border-brand-blueink [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${weightProblem ? 'border-state-dangerlight/60' : 'border-white/[0.08]'}`}
           />
+          {weightProblem && (
+            <p className="text-state-dangerlight text-caption font-body mt-1.5">{weightProblem}</p>
+          )}
+          {weightSurprise && (
+            <p className="text-state-warning text-caption font-body mt-1.5">{weightSurprise}</p>
+          )}
         </div>
 
         <div>

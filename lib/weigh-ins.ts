@@ -34,6 +34,7 @@
  * makes the engine work from the next time anybody updates their weight.
  */
 import { localDateFor } from '@/lib/reminders'
+import { implausibleWeight } from '@/lib/weight-plausibility'
 
 /**
  * Record a weight as a dated weigh-in, so it joins the trend.
@@ -56,6 +57,14 @@ export async function recordWeighIn(
 ): Promise<void> {
   const w = Number(weightLb)
   if (!Number.isFinite(w) || w <= 0) return
+  /* A weight outside the range onboarding already refuses is a typo, and this
+     table feeds the adjustment engine. Returning rather than throwing keeps
+     the existing contract: this function has never broken its caller, and the
+     routes that call it are saving other things in the same request. */
+  if (implausibleWeight(w)) {
+    console.warn(`[weigh-in] refused an implausible weight: ${w}`)
+    return
+  }
   try {
     // Upsert, not insert. A client correcting their weight twice in one day
     // should move that day's figure rather than leave two conflicting rows
