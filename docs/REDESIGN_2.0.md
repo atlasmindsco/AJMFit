@@ -1107,3 +1107,94 @@ observable effect, protected by a separately tested invariant (the two
 measure lists are disjoint by construction, so the order they are checked in
 cannot matter). The valid form of that mutation — making the exported lists
 actually overlap — is caught.
+
+---
+
+## Phase 6 — Kid Striker, and the two things in the way
+
+### What the floating chrome was costing
+
+Two controls floated above every screen in the studio: Kid Striker at 86×100
+pixels in the bottom-right, and a FEEDBACK pill at the bottom-left. Both were
+always there, on every page, forever.
+
+**Phase 1 "fixed" the obstruction by padding around them.** The bottom padding
+on `<main>` went to **196px on a phone** so nothing scrolled underneath the
+character. The arithmetic came out right and the point was missed: every
+screen in the app now ended in a sixth of a phone of empty space, held open
+for a cartoon.
+
+### What the data said
+
+| | since | exchanges / messages | people |
+|---|---|---|---|
+| Kid Striker | logging added **7 Dec 2026** | **0** | 0 |
+| Feedback pill | **8 Aug 2026** | **1** | 1 |
+
+**Kid Striker has no recorded conversation at all.** Eighteen days of logging,
+sixteen clients, nothing. Before 7 December nothing was recorded either way,
+so this is not "never used since launch" — it is "never used since we started
+counting", which is as much as the data supports.
+
+The feedback pill collected **one message in five months**.
+
+So between them, the two permanent floaters produced one interaction, and cost
+every screen 196px.
+
+### What changed
+
+**Kid Striker moved into the header**, next to the profile avatar: his own
+artwork (`kid-striker-head.webp`), 44×44 like every other control in that bar,
+with the artwork drawn at 32px. The character and the artwork are preserved
+exactly as the brief requires — what is gone is the *oversized persistent
+floater*, which is what §9 actually asked for.
+
+**Feedback became a menu item.** `FeedbackButton` is now `FeedbackSheet`: no
+pill, no fixed position, the same form, opened from the profile menu where
+people already look for the things that are about them (§10).
+
+**The chat window dropped 76px.** It used to open at 160px because it had to
+clear a 100px character standing at 88px. It now sits at 84px, just above the
+tab bar, where a sheet belongs.
+
+**The padding came back down**: `196px → 148px` on a phone, `132px → 88px` on
+a desktop. Every studio screen gets 48px of its bottom back.
+
+### Measured at 375px
+
+| | |
+|---|---|
+| Kid Striker header button | **44 × 44** (artwork at 32px) |
+| Profile menu items | 46px each, "Send feedback" included |
+| Active-workout bar | **61.6px**, standing at 76 → reaches **137.6px** |
+| Tab bar | **62.8px** |
+| Bottom padding | **148px** phone, **88px** desktop |
+
+### The guard had gone quiet, and that is the real lesson
+
+`verify-floating-chrome.ts` compares the padding against the tallest floater.
+Kid Striker was the only floater that declared its own height in a class
+(`h-[100px]`) — the nav and the resume bar are sized by their contents. So the
+moment he left, **nothing declared a height, and the check compared 148px
+against negative infinity and passed itself.**
+
+It now carries two heights measured in a browser, keyed to the elements by
+signature, and **fails if a persistent floater appears that neither declares a
+height nor has one recorded**. The arithmetic is bounded from both sides: the
+padding must clear the tallest floater, and must not exceed it by more than
+48px, so the phase 1 mistake cannot be made again in either direction.
+
+It also strips comments before reading anything, because the first run after
+this change found no padding at all — it had matched the line
+`which is why <main> carried 196px of bottom padding`, which is a **comment in
+the layout explaining this very fix**. Third time this trap has been sprung
+here.
+
+### Verified
+
+- 144 verifiers pass, local and UTC; `tsc` exit 0
+- `verify-floating-chrome.ts`: 23 checks
+- **14 of 14 mutations caught**, including "Kid Striker is deleted instead of
+  moved", "the 86×100 floater comes back", "the feedback pill is welded back
+  onto every screen", and "a new persistent floater arrives with no measured
+  height" — plus two negative controls proving comments are not read as code

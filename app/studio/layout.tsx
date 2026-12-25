@@ -7,7 +7,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import CheaChat from '@/components/chat/CheaChat'
 import ResumeSession from '@/components/studio/ResumeSession'
 import MembershipPaywall from '@/components/studio/MembershipPaywall'
-import FeedbackButton from '@/components/studio/FeedbackButton'
+import FeedbackSheet from '@/components/studio/FeedbackSheet'
 import ActiveWorkoutBar from '@/components/studio/ActiveWorkoutBar'
 import { SessionChromeProvider, useSessionChrome } from '@/components/studio/SessionChrome'
 import { NAV_TABS, PROFILE_LINKS, owns } from '@/lib/nav'
@@ -35,6 +35,10 @@ export default function ClientPortalLayout({
 
   const router = useRouter()
   const [profileOpen, setProfileOpen] = useState(false)
+  /* Both of these used to belong to the floating chrome at the bottom of the
+     screen. They are up here now because their buttons are in the header. */
+  const [chatOpen, setChatOpen] = useState(false)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [clientName, setClientName] = useState('')
   /**
    * The client's own photo, read through a short-lived signed URL.
@@ -208,7 +212,37 @@ export default function ClientPortalLayout({
                 tab bar, where nobody found them — zero weights were ever
                 logged. A profile menu is where people already look for the
                 things that are about them rather than about today. */}
-            <div className="relative flex items-center">
+            <div className="relative flex items-center gap-1">
+              {/* Kid Striker, in the header.
+
+                  He used to stand in the bottom-right corner of every screen
+                  in the studio: 86 by 100 pixels of character, permanently,
+                  which is why <main> carried 196px of bottom padding to keep
+                  the writing out from under him. The brief asks for the
+                  oversized persistent floater to go and for the character to
+                  stay, and both are the same change -- this is the official
+                  artwork, cropped to his head, at the size of every other
+                  control in this bar.
+
+                  NO EXCHANGE HAS BEEN RECORDED SINCE LOGGING WAS ADDED ON 7
+                  DECEMBER. Eighteen days, sixteen clients, nothing. A
+                  character that large, that permanent and that unused was
+                  costing every screen in the app a sixth of a phone. */}
+              <button
+                onClick={() => setChatOpen(!chatOpen)}
+                aria-expanded={chatOpen}
+                aria-label="Ask Kid Striker, AI Assistant"
+                className="w-tap h-tap rounded-full flex items-center justify-center hover:bg-white/[0.06] active:scale-95 transition-all duration-200 motion-reduce:transition-none motion-reduce:active:scale-100"
+              >
+                <Image
+                  src="/kid-striker-head.webp"
+                  alt=""
+                  width={96}
+                  height={96}
+                  className="w-8 h-8 object-contain select-none pointer-events-none"
+                />
+              </button>
+
               <button
                 onClick={() => setProfileOpen((v) => !v)}
                 aria-expanded={profileOpen}
@@ -270,6 +304,19 @@ export default function ClientPortalLayout({
                         {link.label}
                       </Link>
                     ))}
+                    {/* The feedback pill was a fixed control on every screen
+                        for five months and collected ONE message. It belongs
+                        where people look for the things that are about them. */}
+                    <button
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileOpen(false)
+                        setFeedbackOpen(true)
+                      }}
+                      className="min-h-tap flex items-center justify-start w-full text-left px-3.5 py-2.5 rounded-control text-body font-body text-ink-2 hover:bg-white/[0.06] hover:text-white transition-colors duration-150"
+                    >
+                      Send feedback
+                    </button>
                     <div className="h-px bg-white/[0.08] my-1.5" />
                     <button
                       role="menuitem"
@@ -291,7 +338,7 @@ export default function ClientPortalLayout({
 
       {/* Page content. Extra bottom padding on mobile so the last card is not
           hidden behind the tab bar. */}
-      <main className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-[calc(196px+env(safe-area-inset-bottom))] md:pb-[132px]">
+      <main className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-[calc(148px+env(safe-area-inset-bottom))] md:pb-[88px]">
         {children}
       </main>
 
@@ -326,7 +373,8 @@ export default function ClientPortalLayout({
         </div>
       </nav>
 
-      <FloatingChrome />
+      <FloatingChrome chatOpen={chatOpen} setChatOpen={setChatOpen} />
+      <FeedbackSheet open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </div>
     </SessionChromeProvider>
   )
@@ -351,8 +399,13 @@ export default function ClientPortalLayout({
  * Its own component so it can read the session context; the layout above it
  * provides it.
  */
-function FloatingChrome() {
-  const [chatOpen, setChatOpen] = useState(false)
+function FloatingChrome({
+  chatOpen,
+  setChatOpen,
+}: {
+  chatOpen: boolean
+  setChatOpen: (v: boolean) => void
+}) {
   const pathname = usePathname()
   const { sessionActive, active, refreshActive } = useSessionChrome()
 
@@ -380,51 +433,17 @@ function FloatingChrome() {
 
   return (
     <>
-      <FeedbackButton />
+      {/* The chat window, and nothing else.
 
+          It used to open 160px up the screen because a 100px character was
+          standing at 88px and the window had to clear him. He is in the
+          header now, so it sits just above the tab bar where a sheet
+          belongs. */}
       {chatOpen && (
-        <div className="fixed bottom-[calc(160px+env(safe-area-inset-bottom))] md:bottom-20 right-4 md:right-6 z-50 w-[calc(100vw-2rem)] max-w-[380px] h-[460px] md:h-[520px] shadow-[0_20px_60px_rgba(0,0,0,0.5)] rounded-card overflow-hidden">
+        <div className="fixed bottom-[calc(84px+env(safe-area-inset-bottom))] md:bottom-6 right-4 md:right-6 z-50 w-[calc(100vw-2rem)] max-w-[380px] h-[460px] md:h-[520px] shadow-[0_20px_60px_rgba(0,0,0,0.5)] rounded-card overflow-hidden">
           <CheaChat portal="client" onNavigate={() => setChatOpen(false)} />
         </div>
       )}
-
-      {/* Kid Striker, standing on the interface rather than sitting in a
-          badge.
-          The blue disc with a white ring is gone on purpose: a character
-          clipped into a circle reads as a photograph in a button, which is
-          the one thing the whole point of having a character argues against.
-          His own silhouette is the shape now — the asset is transparent, so
-          the hair and the ears are the edge.
-          The tap target is still a square at least 44px across; it is simply
-          invisible. An icon can be any shape, a target cannot. */}
-      <button
-        onClick={() => setChatOpen(!chatOpen)}
-        className="min-h-tap fixed bottom-[calc(88px+env(safe-area-inset-bottom))] md:bottom-6 right-4 md:right-6 z-50 w-[86px] h-[100px] flex items-end justify-center active:scale-90 transition-transform duration-150 motion-reduce:transition-none motion-reduce:active:scale-100"
-        aria-label={chatOpen ? 'Close Kid Striker' : 'Ask Kid Striker, AI Assistant'}
-      >
-        {chatOpen ? (
-          // Closing is a utility action and gets a utility control: the
-          // character staying put while the window shuts would look like the
-          // tap had failed.
-          <span className="w-11 h-11 rounded-full bg-surface-overlay/90 backdrop-blur border border-white/[0.14] flex items-center justify-center">
-            <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-            </svg>
-          </span>
-        ) : (
-          <Image
-            src="/kid-striker.webp"
-            alt=""
-            width={224}
-            height={262}
-            // A soft ground shadow rather than a glow. He is standing on the
-            // screen, not emitting from it, and over the near-black studio a
-            // glow is just a smudge.
-            className="w-[86px] h-auto select-none pointer-events-none drop-shadow-[0_8px_12px_rgba(0,0,0,0.6)]"
-            priority
-          />
-        )}
-      </button>
     </>
   )
 }
