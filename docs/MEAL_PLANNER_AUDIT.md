@@ -2275,3 +2275,51 @@ queries now.
 
 **Not changed:** the 18 historical empty rows are still counted as workouts in
 places other than these two. Clearing them is a data decision, not a code one.
+
+### The empty workout rows, cleared — 14 of 18
+
+**24 December 2026, authorised by Anthony.** Of the 18 rows counted as
+completed workouts while holding no sets, **14 are gone and 4 were held
+back**. `workouts` goes from 171 counted as done to 157.
+
+**Why 14 and not 18.** Sorting them by how they ended put four in a different
+category entirely:
+
+| how it ended | count | verdict |
+|---|---|---|
+| a flat 45:00 stamped by the old sweeper | 4 | deleted — the number was never measured |
+| opened and closed within seconds (2–11s) | 6 | deleted — a tap, not a session |
+| cron swept, no duration invented | 3 | deleted — opened and abandoned |
+| ended by hand after 2 minutes | 1 | deleted — browsing, 2 minutes after a real session |
+| **ended by hand after 7, 21, 26 and 49 real minutes** | **4** | **held back** |
+
+**The 49-minute one is probably not an empty session.** Client 3629 ended a
+Full Body A by hand after 49 minutes with nothing logged. Their *other* Full
+Body A, a week later, took 45 minutes and recorded **16 sets**. Same workout,
+same length, one complete and one empty. That reads as training whose sets
+never saved — and deleting it would destroy the only trace of a real logging
+failure. The other three are shorter but the same shape.
+
+Those four stay in the database and are **flagged in `ops_action_log`**. They
+no longer inflate anything: the code change above already stops a set-less row
+counting toward the leaderboard or a streak.
+
+**Checked before deleting:** every one of the 14 had **zero sets and zero
+PRs**, and only `workout_sets` and `exercise_prs` reference `workouts` at all,
+so nothing was orphaned — confirmed zero orphans afterwards. No first-workout
+email had ever been sent to any of the eight clients involved, so removing
+rows could not retrigger one wrongly.
+
+**It is reversible.** Each deleted row was stored **whole** — every column, as
+jsonb — in `ops_action_log` inside the same transaction as the delete, so any
+of them can be reinserted exactly as it was. The transaction verified the
+remaining count was 4 before committing and would have rolled back otherwise.
+
+**What changed for the coach's view:** d489 drops from 24 sessions to 17,
+which is much closer to what they actually trained. **227e and 74c3 now show
+zero workouts instead of one** — their only session was an empty row, so they
+had looked like they trained once when they never have. That makes the
+dormant-client and never-started signals honest for both of them.
+
+The December leaderboard is **unchanged** by the deletion, which is the
+correct outcome: the code fix had already stopped counting these rows.
