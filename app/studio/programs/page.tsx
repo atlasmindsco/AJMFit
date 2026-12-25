@@ -71,6 +71,7 @@ import { acquireWakeLock, releaseWakeLock, hasWakeLock } from '@/lib/wake-lock'
 import { judgeSet, type RecordHit } from '@/lib/records'
 import { cuesFor } from '@/lib/cues'
 import { boxPlaceholder, canLogSet, toLog } from '@/lib/set-entry'
+import { REP_STEP, WEIGHT_STEP_LB, stepReps, stepWeight } from '@/lib/set-stepper'
 import { restSecondsAfterSet } from '@/lib/supersets'
 import { isHold, parseHoldSeconds, HOLD_PRESETS, holdLabel } from '@/lib/holds'
 import { supabase } from '@/lib/supabase'
@@ -1554,6 +1555,17 @@ export default function ProgramsPage() {
     return { logged, planned }
   }
 
+  /**
+   * How far through the session they are, for the pinned bar.
+   *
+   * Deliberately the SAME function the end-of-session prompt uses. The bar
+   * saying "9 of 12 sets" and the prompt on the way out saying something else
+   * would be worse than not showing it at all, and two counts written
+   * separately drift the first time the rules change -- skipped exercises and
+   * timed work are both already special cases in there.
+   */
+  const sessionProgress = view === 'workout' && selectedDay !== null ? tallySession() : { logged: 0, planned: 0 }
+
   const finishWorkout = async () => {
     if (selectedDay === null) return
     const elapsed = workoutElapsed
@@ -2371,7 +2383,19 @@ export default function ProgramsPage() {
           screen. */}
       {view === 'workout' && selectedDay !== null && (workoutStartTime[selectedDay] || activeTimer) && (
         <div className="fixed bottom-[calc(76px+env(safe-area-inset-bottom))] md:bottom-4 left-0 right-0 z-50 px-4 pointer-events-none">
-          <div className="mx-auto max-w-lg pointer-events-auto flex items-center gap-2 rounded-card bg-surface-overlay/95 backdrop-blur border border-white/[0.12] shadow-[0_8px_30px_rgba(0,0,0,0.5)] px-3 py-2.5">
+          <div className="relative mx-auto max-w-lg pointer-events-auto flex items-center gap-2 rounded-card bg-surface-overlay/95 backdrop-blur border border-white/[0.12] shadow-[0_8px_30px_rgba(0,0,0,0.5)] px-3 py-2.5">
+            {/* Inset from the corners rather than clipped to them: an
+                overflow-hidden here would be a trap for anything sticky
+                added inside the bar later, and this app has been bitten
+                by that once already. */}
+            {sessionProgress.planned > 0 && (
+              <div className="absolute left-3 right-3 bottom-1 h-[3px] rounded-full bg-white/[0.06] overflow-hidden" aria-hidden="true">
+                <div
+                  className="h-full rounded-full bg-state-success/70 transition-[width] duration-500 ease-out"
+                  style={{ width: `${Math.min(100, Math.round((sessionProgress.logged / sessionProgress.planned) * 100))}%` }}
+                />
+              </div>
+            )}
             {activeTimer ? (
               <>
                 {/* 36px ring, 18px digits. You cannot read that from a rack
@@ -2435,7 +2459,20 @@ export default function ProgramsPage() {
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-state-success" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-ink-3 text-caption font-display font-bold uppercase tracking-wide">Training</p>
+                  {/* The clock was the only thing this bar said about the
+                      session, and elapsed time does not answer "how much is
+                      left". A pulsing green dot and a running clock already
+                      say "training", so the word was spending the one line
+                      here on nothing.
+
+                      Falls back to the word on a day with nothing countable
+                      -- all-cardio, or every exercise skipped -- rather than
+                      reading "0 of 0 sets". */}
+                  <p className="text-ink-3 text-caption font-display font-bold uppercase tracking-wide tabular-nums">
+                    {sessionProgress.planned > 0
+                      ? `${sessionProgress.logged} of ${sessionProgress.planned} sets`
+                      : 'Training'}
+                  </p>
                   <p className="text-white font-display font-bold text-lg leading-none tabular-nums">
                     {Math.floor(workoutElapsed / 3600) > 0 && `${Math.floor(workoutElapsed / 3600)}:`}
                     {Math.floor((workoutElapsed % 3600) / 60).toString().padStart(2, '0')}:
@@ -4454,6 +4491,66 @@ export default function ProgramsPage() {
                                                 )}
                                               </div>
                                             </div>
+
+                                            {/* Plus and minus, on the set being worked on only.
+                                                Five rows of these would be a wall of buttons,
+                                                and four of them would be for sets already done.
+
+                                                Each button says what it does -- "+5 lb", not a
+                                                bare "+" relying on which column it sits under.
+                                                A row of four full-width buttons also keeps every
+                                                target past 44px on a 375px screen, which columns
+                                                aligned to the boxes above could not: the rep
+                                                column is the narrower of the two, and half of it
+                                                is 40px.
+
+                                                The boxes still take a typed number. These are
+                                                for the common edit -- last week's weight plus
+                                                five -- which should not need a keypad between
+                                                heavy sets. */}
+                                            {isActive && !filled && (needsWeight || !hold) && (
+                                              <div className="flex gap-1.5 mt-1.5 px-1">
+                                                {needsWeight && (
+                                                  <>
+                                                    <button
+                                                      onClick={() => handleLogChange('weight', stepWeight(shownWeight, -1))}
+                                                      className="flex-1 h-tap rounded-control bg-white/[0.05] text-ink-2 text-caption font-display font-bold tabular-nums whitespace-nowrap hover:text-white active:scale-95 transition-all duration-150"
+                                                      aria-label={`Set ${si + 1}: ${WEIGHT_STEP_LB} pounds lighter`}
+                                                    >
+                                                      &minus;{WEIGHT_STEP_LB} lb
+                                                    </button>
+                                                    <button
+                                                      onClick={() => handleLogChange('weight', stepWeight(shownWeight, 1))}
+                                                      className="flex-1 h-tap rounded-control bg-white/[0.05] text-ink-2 text-caption font-display font-bold tabular-nums whitespace-nowrap hover:text-white active:scale-95 transition-all duration-150"
+                                                      aria-label={`Set ${si + 1}: ${WEIGHT_STEP_LB} pounds heavier`}
+                                                    >
+                                                      +{WEIGHT_STEP_LB} lb
+                                                    </button>
+                                                  </>
+                                                )}
+                                                {/* A hold is logged in seconds, and the preset
+                                                    row below is the right control for that. One
+                                                    second at a time is not. */}
+                                                {!hold && (
+                                                  <>
+                                                    <button
+                                                      onClick={() => handleLogChange('reps', stepReps(shownReps, -1))}
+                                                      className="flex-1 h-tap rounded-control bg-white/[0.05] text-ink-2 text-caption font-display font-bold tabular-nums whitespace-nowrap hover:text-white active:scale-95 transition-all duration-150"
+                                                      aria-label={`Set ${si + 1}: one fewer rep`}
+                                                    >
+                                                      &minus;{REP_STEP} rep
+                                                    </button>
+                                                    <button
+                                                      onClick={() => handleLogChange('reps', stepReps(shownReps, 1))}
+                                                      className="flex-1 h-tap rounded-control bg-white/[0.05] text-ink-2 text-caption font-display font-bold tabular-nums whitespace-nowrap hover:text-white active:scale-95 transition-all duration-150"
+                                                      aria-label={`Set ${si + 1}: one more rep`}
+                                                    >
+                                                      +{REP_STEP} rep
+                                                    </button>
+                                                  </>
+                                                )}
+                                              </div>
+                                            )}
 
                                             {/* One tap to log the set in front of you.
                                                 This replaces four taps and two typed

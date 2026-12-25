@@ -242,5 +242,89 @@ fabrication section 11 forbids. Exercise thumbnails already existed.
 
 ### Still open
 
-Phases 3–7. The 32px week cells are display-only; if they ever become
+Phases 4–7. The 32px week cells are display-only; if they ever become
 tappable they need to reach 44px.
+
+---
+
+## Phase 3 — the active workout screen
+
+Brief section 5. Thirteen things it asks for; eleven were already there.
+
+### What was already right, and was left alone
+
+- **The rest timer survives a sleeping phone.** It stores when the rest
+  *ends* and subtracts from the clock on each tick, rather than counting a
+  number down. A backgrounded tab's intervals are throttled or suspended on
+  iOS, so a counting timer comes back wrong by most of the rest; this one is
+  correct the instant the screen wakes, because it was never counting. The
+  code says so in a comment and the comment is accurate.
+- **Logged sets survive a refresh.** On load the screen finds the open
+  workout, reads its sets back, rebuilds every row, and lands on the first
+  exercise with work left rather than at the top. Nothing is kept in
+  localStorage, and nothing needs to be.
+- Large demonstration, set-of-total, previous performance, the recommended
+  next weight, Log Set, the rest countdown, next-exercise preview, swap, gold
+  PR styling with a celebration, and reduced-motion support were all present.
+
+A number typed into a box but not yet ticked is lost on refresh. That is
+correct: an un-ticked row is a plan, not a fact, and the screen has already
+been through one round of fixing writes that fired on every keystroke.
+
+### What was missing
+
+**Increment and decrement controls.** The boxes were type-only. The most
+common edit in the product is last week's weight plus five, and it needed a
+keypad, with a wet thumb, between heavy sets.
+
+Added as a row of four buttons under the set being worked on — `−5 lb`,
+`+5 lb`, `−1 rep`, `+1 rep` — in `lib/set-stepper.ts`:
+
+- Weight moves on a five-pound grid, because that is how plates and dumbbells
+  come. Stepping from a number that is *not* on the grid lands on the next
+  grid point rather than adding five to it: **112 up is 115, not 117**.
+  Without that rule the grid drifts the first time anyone types an odd number.
+- Neither value goes below zero.
+- A tap always goes through `handleLogChange`, which un-ticks the set, so a
+  stepper can never change a confirmed set quietly. The row only renders on
+  an active, unticked set anyway.
+- A timed hold gets no rep stepper; the preset row below it is the control
+  for that.
+
+**It is a row of four full-width buttons, not columns aligned to the boxes
+above.** Measured at 375px, the rep box is 77px wide, so half of it is 35px —
+under the 44px the brief asks for. The four buttons come out 66 × 44 each.
+Each one also names its own step, so a button means something without
+depending on which column it sits under.
+
+**Live workout completion progress.** The pinned bar said `Training` and the
+elapsed time. Elapsed time does not answer *how much is left*, and a pulsing
+green dot beside a running clock already says "training" — the word was
+spending the one line there on nothing.
+
+It now reads `7 of 17 sets`, with a hairline fill across the bottom of the
+bar that is visible during rest as well. The count comes from
+**`tallySession()`, the same function the end-of-session prompt uses** — two
+counts written separately drift the first time the rules change, and skipped
+exercises and timed work are already special cases in there. On a day with
+nothing countable it falls back to `Training` rather than reading `0 of 0`.
+
+### Verified
+
+- 139 verifiers pass, local and UTC; `tsc` exit 0
+- `tools/verify-set-stepper.ts`: 50 checks, and the stepping rules are *run*,
+  not grepped
+- 20/20 mutations caught, including `112 + 5 = 117`, a dropped zero clamp, a
+  stepper shown on a logged set, a button shrunk to 40px, `0 of 0 sets` on a
+  cardio day, and a second count written beside `tallySession`
+- Rendered at 375px: four buttons at 66 × 44, no label wraps, the bar fill
+  reads 41% for 7 of 17, document width within 375
+- `verify-set-entry-layout` caught the first attempt, which introduced a third
+  column template in the set row. The guard was right and the row changed.
+
+### Still open for phase 3
+
+`lib/set-queue.ts` still sends a replaced set to the back of the queue, the
+behaviour the food queue was built to avoid. Sets are not duplicated by it —
+the row id is chosen before the write — but a correction can land after the
+set it corrects. Left for the pass that touches offline sync.
