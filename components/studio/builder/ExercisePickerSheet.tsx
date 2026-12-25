@@ -92,7 +92,7 @@ export default function ExercisePickerSheet({
             <p className="font-display font-bold text-white text-label flex-1">Add an exercise</p>
             <button
               onClick={onClose}
-              className="px-3 py-1.5 rounded-control bg-white/[0.08] text-ink-2 text-caption font-display font-bold uppercase tracking-wide hover:text-white active:scale-95 transition-all duration-150"
+              className="min-h-tap inline-flex items-center justify-center px-3 py-1.5 rounded-control bg-white/[0.08] text-ink-2 text-caption font-display font-bold uppercase tracking-wide hover:text-white active:scale-95 transition-all duration-150"
             >
               Done
             </button>
@@ -114,7 +114,7 @@ export default function ExercisePickerSheet({
                 <button
                   key={g.key}
                   onClick={() => setGroup(on ? null : g.key)}
-                  className={`shrink-0 px-3 py-2 rounded-control text-label font-display font-bold transition-colors duration-150 ${
+                  className={`min-h-tap inline-flex items-center justify-center shrink-0 px-3 py-2 rounded-control text-label font-display font-bold transition-colors duration-150 ${
                     on ? 'bg-brand-bluefill text-white' : 'bg-white/[0.05] text-ink-2 hover:text-ink'
                   }`}
                 >
@@ -161,7 +161,7 @@ export default function ExercisePickerSheet({
                 <button
                   onClick={onRequest}
                   disabled={requested}
-                  className="mt-4 px-4 py-2.5 rounded-control bg-brand-blue/15 border border-brand-blue/30 text-brand-blueink text-label font-display font-bold uppercase tracking-wide hover:bg-brand-blue/25 disabled:opacity-50 active:scale-[0.98] transition-all duration-150"
+                  className="min-h-tap inline-flex items-center justify-center mt-4 px-4 py-2.5 rounded-control bg-brand-blue/15 border border-brand-blue/30 text-brand-blueink text-label font-display font-bold uppercase tracking-wide hover:bg-brand-blue/25 disabled:opacity-50 active:scale-[0.98] transition-all duration-150"
                 >
                   {requested ? 'Sent to Anthony ✓' : `Ask Anthony to add "${search.trim().slice(0, 28)}"`}
                 </button>
@@ -180,7 +180,7 @@ export default function ExercisePickerSheet({
                   <button
                     key={ex.name}
                     onClick={() => add(ex)}
-                    className="w-full flex items-center gap-3 px-4 py-3 text-left border-b border-white/[0.04] hover:bg-white/[0.03] active:bg-white/[0.05] transition-colors duration-150"
+                    className="min-h-tap w-full flex items-center gap-3 px-4 py-3 text-left border-b border-white/[0.04] hover:bg-white/[0.03] active:bg-white/[0.05] transition-colors duration-150"
                   >
                     <div className="w-12 h-12 rounded-control overflow-hidden bg-[#0A0A0A] shrink-0">
                       {/* eslint-disable-next-line @next/next/no-img-element */}

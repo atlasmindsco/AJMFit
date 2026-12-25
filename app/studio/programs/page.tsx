@@ -2206,7 +2206,7 @@ export default function ProgramsPage() {
       <button
         onClick={() => setWriteError(null)}
         aria-label="Dismiss"
-        className="text-state-danger/70 hover:text-state-danger text-label font-display font-bold shrink-0 mt-0.5"
+        className="min-h-tap inline-flex items-center justify-center text-state-danger/70 hover:text-state-danger text-label font-display font-bold shrink-0 mt-0.5"
       >
         ✕
       </button>
@@ -2241,13 +2241,13 @@ export default function ProgramsPage() {
         </p>
         <button
           onClick={() => setLeaveGuard(null)}
-          className="w-full mt-5 py-3.5 rounded-control bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200"
+          className="min-h-tap w-full mt-5 py-3.5 rounded-control bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200"
         >
           Keep editing
         </button>
         <button
           onClick={() => leaveGuard.discard()}
-          className="w-full mt-2 py-3 rounded-control text-ink-3 hover:text-white text-body font-body transition-colors duration-200"
+          className="min-h-tap w-full mt-2 py-3 rounded-control text-ink-3 hover:text-white text-body font-body transition-colors duration-200"
         >
           Discard changes
         </button>
@@ -2343,7 +2343,7 @@ export default function ProgramsPage() {
             this screen with no program — one of them for 168 days. */}
         <button
           onClick={() => { setBuilderMoved(null); void openStartFrom() }}
-          className="text-ink-3 hover:text-ink-2 text-label font-display font-bold uppercase tracking-wide transition-colors duration-200"
+          className="min-h-tap inline-flex items-center justify-center text-ink-3 hover:text-ink-2 text-label font-display font-bold uppercase tracking-wide transition-colors duration-200"
         >
           Or build your own in the meantime
         </button>
@@ -2486,7 +2486,7 @@ export default function ProgramsPage() {
                 )}
                 <button
                   onClick={() => setConfirmEnd(tallySession())}
-                  className="ml-auto px-4 py-2 rounded-control bg-white/[0.08] text-ink-2 text-caption font-display font-bold uppercase tracking-wide hover:bg-white/[0.12] hover:text-white active:scale-95 transition-all duration-150"
+                  className="min-h-tap inline-flex items-center justify-center ml-auto px-4 py-2 rounded-control bg-white/[0.08] text-ink-2 text-caption font-display font-bold uppercase tracking-wide hover:bg-white/[0.12] hover:text-white active:scale-95 transition-all duration-150"
                 >
                   End
                 </button>
@@ -2795,7 +2795,7 @@ export default function ProgramsPage() {
 
                   <button
                     onClick={() => { setSelectedDay(todayIndex); setView('workout') }}
-                    className="w-full mt-5 py-4 bg-brand-bluefill text-white text-base font-display font-bold uppercase tracking-[0.1em] rounded-control hover:bg-brand-bluefillhover active:scale-[0.98] transition-transform duration-200"
+                    className="min-h-tap w-full mt-5 py-4 bg-brand-bluefill text-white text-base font-display font-bold uppercase tracking-[0.1em] rounded-control hover:bg-brand-bluefillhover active:scale-[0.98] transition-transform duration-200"
                   >
                     Start {weeklyPlan[todayIndex].name}
                   </button>
@@ -3034,13 +3034,13 @@ export default function ProgramsPage() {
                   <div className="flex gap-2 mt-4">
                     <button
                       onClick={() => { setBuilderMoved(null); void openStartFrom() }}
-                      className="flex-1 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-ink-2 text-label font-display font-bold uppercase tracking-wide hover:text-white hover:border-white/[0.16] transition-colors duration-200"
+                      className="min-h-tap flex-1 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-ink-2 text-label font-display font-bold uppercase tracking-wide hover:text-white hover:border-white/[0.16] transition-colors duration-200"
                     >
                       Edit my program
                     </button>
                     <button
                       onClick={openMyPrograms}
-                      className="flex-1 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-ink-2 text-label font-display font-bold uppercase tracking-wide hover:text-white hover:border-white/[0.16] transition-colors duration-200"
+                      className="min-h-tap flex-1 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-ink-2 text-label font-display font-bold uppercase tracking-wide hover:text-white hover:border-white/[0.16] transition-colors duration-200"
                     >
                       My programs
                     </button>
@@ -3060,7 +3060,7 @@ export default function ProgramsPage() {
                 <div className="px-5 py-4 border-b border-white/[0.10]">
                   <button
                     onClick={() => { setView('preview'); setSelectedDay(null) }}
-                    className="flex items-center gap-2 text-ink-3 hover:text-ink-2 transition-colors duration-200 mb-3"
+                    className="min-h-tap flex items-center gap-2 text-ink-3 hover:text-ink-2 transition-colors duration-200 mb-3"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
@@ -3091,7 +3091,7 @@ export default function ProgramsPage() {
                     <button
                       onClick={() => void keepSwapsInProgram()}
                       disabled={keepingSwaps}
-                      className="mt-3 px-3.5 py-2 rounded-control bg-brand-bluefill text-white text-caption font-display font-bold uppercase tracking-wide hover:bg-brand-blue/85 disabled:opacity-40 active:scale-[0.98] transition-all duration-200"
+                      className="min-h-tap inline-flex items-center justify-center mt-3 px-3.5 py-2 rounded-control bg-brand-bluefill text-white text-caption font-display font-bold uppercase tracking-wide hover:bg-brand-blue/85 disabled:opacity-40 active:scale-[0.98] transition-all duration-200"
                     >
                       {keepingSwaps ? 'Saving…' : 'Keep these changes'}
                     </button>
@@ -3126,7 +3126,7 @@ export default function ProgramsPage() {
                         <button
                           key={p.name}
                           onClick={() => goToExercise(i)}
-                          className="flex-1 h-1.5 rounded-full transition-colors duration-200"
+                          className="relative before:absolute before:inset-x-0 before:top-1/2 before:-translate-y-1/2 before:h-tap before:content-[''] flex-1 h-1.5 rounded-full transition-colors duration-200"
                           style={{
                             backgroundColor: p.skipped
                               ? 'rgba(255,255,255,0.10)'
@@ -3562,7 +3562,7 @@ export default function ProgramsPage() {
                                     {dbMatch && (
                                       <button
                                         onClick={() => setDemoFor(displayName)}
-                                        className="w-9 h-9 rounded-control bg-white/[0.06] flex items-center justify-center text-ink-2 hover:text-white hover:bg-white/[0.10] active:scale-95 transition-all duration-150"
+                                        className="w-tap h-tap rounded-control bg-white/[0.06] flex items-center justify-center text-ink-2 hover:text-white hover:bg-white/[0.10] active:scale-95 transition-all duration-150"
                                         aria-label="How to do this exercise"
                                       >
                                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -3573,7 +3573,7 @@ export default function ProgramsPage() {
                                     {alternatives.length > 0 && (
                                       <button
                                         onClick={() => setSwapFor(exercise.name)}
-                                        className="w-9 h-9 rounded-control bg-white/[0.06] flex items-center justify-center text-ink-2 hover:text-white hover:bg-white/[0.10] active:scale-95 transition-all duration-150"
+                                        className="w-tap h-tap rounded-control bg-white/[0.06] flex items-center justify-center text-ink-2 hover:text-white hover:bg-white/[0.10] active:scale-95 transition-all duration-150"
                                         aria-label="Swap this exercise"
                                       >
                                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -3690,7 +3690,7 @@ export default function ProgramsPage() {
                                                       setRestTimers((prev) => ({ ...prev, [restKey]: sec }))
                                                       setEditingRest(null)
                                                     }}
-                                                    className={`px-2 py-1 rounded text-caption font-display font-bold transition-colors duration-150 ${
+                                                    className={`min-h-tap inline-flex items-center justify-center px-2 py-1 rounded text-caption font-display font-bold transition-colors duration-150 ${
                                                       customSec === sec
                                                         ? 'bg-brand-bluefill text-white'
                                                         : 'bg-white/[0.04] text-ink-3 hover:text-ink-2'
@@ -3703,7 +3703,7 @@ export default function ProgramsPage() {
                                             ) : (
                                               <button
                                                 onClick={() => setEditingRest(exercise.name)}
-                                                className="flex items-center gap-1.5 text-ink-2 hover:text-ink transition-colors duration-200"
+                                                className="min-h-tap flex items-center gap-1.5 text-ink-2 hover:text-ink transition-colors duration-200"
                                               >
                                                 <span className="text-label font-display font-bold">{customSec}s</span>
                                                 <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -4093,7 +4093,7 @@ export default function ProgramsPage() {
                                                       <button
                                                         key={n}
                                                         onClick={() => void tapEffort(n + 1)}
-                                                        className={`w-11 h-11 rounded-full border-2 flex items-center justify-center font-display font-bold text-label transition-all duration-150 active:scale-90 ${
+                                                        className={`min-h-tap w-11 h-11 rounded-full border-2 flex items-center justify-center font-display font-bold text-label transition-all duration-150 active:scale-90 ${
                                                           on
                                                             ? 'bg-state-success/25 border-state-success text-state-success'
                                                             : 'bg-white/[0.03] border-white/[0.12] text-ink-4 hover:border-white/25'
@@ -4148,7 +4148,7 @@ export default function ProgramsPage() {
                                                       rir: q.key,
                                                     })
                                                   }}
-                                                  className={`h-11 min-w-11 px-3 rounded-control text-label font-display font-bold transition-colors duration-150 ${
+                                                  className={`min-h-tap h-11 min-w-11 px-3 rounded-control text-label font-display font-bold transition-colors duration-150 ${
                                                     rirByExercise[logKey] === q.key
                                                       ? 'bg-brand-bluefill text-white'
                                                       : 'bg-white/[0.04] text-ink-3 hover:text-ink-2'
@@ -4581,7 +4581,7 @@ export default function ProgramsPage() {
                                                   <button
                                                     key={secs}
                                                     onClick={() => handleLogChange('reps', String(secs))}
-                                                    className={`px-3 py-1.5 rounded-control text-caption font-display font-bold transition-colors duration-150 ${
+                                                    className={`min-h-tap inline-flex items-center justify-center px-3 py-1.5 rounded-control text-caption font-display font-bold transition-colors duration-150 ${
                                                       shownReps === String(secs)
                                                         ? 'bg-brand-bluefill text-white'
                                                         : 'bg-white/[0.05] text-ink-2 hover:text-white'
@@ -4728,7 +4728,7 @@ export default function ProgramsPage() {
                                                     rir: n,
                                                   })
                                                 }}
-                                                className={`h-11 min-w-11 px-3 rounded-control text-label font-display font-bold transition-colors duration-150 ${
+                                                className={`min-h-tap h-11 min-w-11 px-3 rounded-control text-label font-display font-bold transition-colors duration-150 ${
                                                   on
                                                     ? 'bg-brand-bluefill text-white'
                                                     : isTarget
@@ -4797,7 +4797,7 @@ export default function ProgramsPage() {
                                                 <button
                                                   key={key}
                                                   onClick={() => setIntensityChoice((prev) => ({ ...prev, [logKey]: key }))}
-                                                  className={`py-2 px-2 rounded-control text-caption font-display font-bold uppercase tracking-wide transition-all duration-150 border ${
+                                                  className={`min-h-tap inline-flex items-center justify-center py-2 px-2 rounded-control text-caption font-display font-bold uppercase tracking-wide transition-all duration-150 border ${
                                                     isSelected ? '' : 'bg-white/[0.03] border-white/[0.06] text-ink-3 hover:text-ink-2 hover:bg-white/[0.05]'
                                                   }`}
                                                   style={
@@ -4918,7 +4918,7 @@ export default function ProgramsPage() {
                                       {!sessionActive && alternatives.length > 0 && (
                                         <button
                                           onClick={() => setSwapFor(exercise.name)}
-                                          className="w-full mt-3 flex items-center justify-center gap-2 py-2.5 rounded-control bg-white/[0.04] border border-white/[0.06] hover:bg-white/[0.06] hover:border-white/[0.10] transition-colors duration-200"
+                                          className="min-h-tap w-full mt-3 flex items-center justify-center gap-2 py-2.5 rounded-control bg-white/[0.04] border border-white/[0.06] hover:bg-white/[0.06] hover:border-white/[0.10] transition-colors duration-200"
                                         >
                                           <svg className="w-3.5 h-3.5 text-ink-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
@@ -5011,7 +5011,7 @@ export default function ProgramsPage() {
                       )}
                       <button
                         onClick={() => setConfirmEnd(tallySession())}
-                        className="w-full py-4 bg-white/[0.04] border border-white/[0.08] text-ink-2 text-label font-display font-bold uppercase tracking-[0.12em] rounded-card hover:bg-white/[0.06] hover:text-white active:scale-[0.98] transition-all duration-200"
+                        className="min-h-tap w-full py-4 bg-white/[0.04] border border-white/[0.08] text-ink-2 text-label font-display font-bold uppercase tracking-[0.12em] rounded-card hover:bg-white/[0.06] hover:text-white active:scale-[0.98] transition-all duration-200"
                       >
                         End Workout
                       </button>
@@ -5047,7 +5047,7 @@ export default function ProgramsPage() {
                           }
                         }
                       }}
-                      className="w-full py-4 bg-brand-bluefill text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-card hover:bg-brand-bluefillhover active:scale-[0.98] transition-transform duration-200"
+                      className="min-h-tap w-full py-4 bg-brand-bluefill text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-card hover:bg-brand-bluefillhover active:scale-[0.98] transition-transform duration-200"
                     >
                       Start Workout
                     </button>
@@ -5147,7 +5147,7 @@ export default function ProgramsPage() {
               <div className="flex items-center gap-2 mb-4">
                 <button
                   onClick={() => askBeforeLeavingBuilder(leaveBuilderBack)}
-                  className="text-ink-3 hover:text-ink-2 text-label font-display font-semibold uppercase tracking-wide transition-colors duration-200"
+                  className="min-h-tap inline-flex items-center justify-center text-ink-3 hover:text-ink-2 text-label font-display font-semibold uppercase tracking-wide transition-colors duration-200"
                 >
                   ‹ Back
                 </button>
@@ -5179,7 +5179,7 @@ export default function ProgramsPage() {
               <div className="flex items-center justify-between gap-3 mb-4">
                 <button
                   onClick={() => setView('preview')}
-                  className="text-ink-3 hover:text-ink-2 text-label font-display font-semibold uppercase tracking-wide transition-colors duration-200"
+                  className="min-h-tap inline-flex items-center justify-center text-ink-3 hover:text-ink-2 text-label font-display font-semibold uppercase tracking-wide transition-colors duration-200"
                 >
                   ‹ Back
                 </button>
@@ -5231,7 +5231,7 @@ export default function ProgramsPage() {
                         </span>
                         <button
                           onClick={() => openBuilder(p.id, p.id)}
-                          className="shrink-0 px-3 py-2 rounded-control bg-white/[0.06] text-ink-2 text-caption font-display font-bold uppercase tracking-wide hover:text-white active:scale-95 transition-all duration-150"
+                          className="min-h-tap inline-flex items-center justify-center shrink-0 px-3 py-2 rounded-control bg-white/[0.06] text-ink-2 text-caption font-display font-bold uppercase tracking-wide hover:text-white active:scale-95 transition-all duration-150"
                         >
                           Edit
                         </button>
@@ -5260,7 +5260,7 @@ export default function ProgramsPage() {
                               )
                             }
                           }}
-                          className="shrink-0 px-3 py-2 rounded-control bg-brand-bluefill text-white text-caption font-display font-bold uppercase tracking-wide hover:bg-brand-bluefillhover active:scale-95 transition-all duration-150"
+                          className="min-h-tap inline-flex items-center justify-center shrink-0 px-3 py-2 rounded-control bg-brand-bluefill text-white text-caption font-display font-bold uppercase tracking-wide hover:bg-brand-bluefillhover active:scale-95 transition-all duration-150"
                         >
                           Use
                         </button>
@@ -5268,7 +5268,7 @@ export default function ProgramsPage() {
                       <div className="flex items-center gap-4 mt-2">
                         <button
                           onClick={() => { setRenaming({ id: p.id, name: p.name }); }}
-                          className="text-ink-4 hover:text-ink-2 text-caption font-body transition-colors duration-150"
+                          className="min-h-tap inline-flex items-center justify-center text-ink-4 hover:text-ink-2 text-caption font-body transition-colors duration-150"
                         >
                           Rename
                         </button>
@@ -5283,7 +5283,7 @@ export default function ProgramsPage() {
                             setMyPrograms(await fetchMyCustomPrograms(userId))
                           }}
                           disabled={myPrograms.length >= MAX_CUSTOM_PROGRAMS}
-                          className="text-ink-4 hover:text-ink-2 disabled:opacity-40 text-caption font-body transition-colors duration-150"
+                          className="min-h-tap inline-flex items-center justify-center text-ink-4 hover:text-ink-2 disabled:opacity-40 text-caption font-body transition-colors duration-150"
                         >
                           Duplicate
                         </button>
@@ -5293,7 +5293,7 @@ export default function ProgramsPage() {
                             await deleteCustomProgram(p.id)
                             setMyPrograms(await fetchMyCustomPrograms(userId))
                           }}
-                          className="text-ink-4 hover:text-state-danger text-caption font-body transition-colors duration-150"
+                          className="min-h-tap inline-flex items-center justify-center text-ink-4 hover:text-state-danger text-caption font-body transition-colors duration-150"
                         >
                           Delete
                         </button>
@@ -5306,7 +5306,7 @@ export default function ProgramsPage() {
               <button
                 onClick={() => setView('startFrom')}
                 disabled={myPrograms.length >= MAX_CUSTOM_PROGRAMS}
-                className="w-full mt-4 py-3.5 rounded-card bg-white/[0.04] border border-white/[0.08] text-ink-2 text-label font-display font-bold uppercase tracking-wide hover:text-white disabled:opacity-30 transition-colors duration-200"
+                className="min-h-tap w-full mt-4 py-3.5 rounded-card bg-white/[0.04] border border-white/[0.08] text-ink-2 text-label font-display font-bold uppercase tracking-wide hover:text-white disabled:opacity-30 transition-colors duration-200"
               >
                 + Build another
               </button>
@@ -5337,7 +5337,7 @@ export default function ProgramsPage() {
                 <div className="px-5 py-4 border-b border-white/[0.10]">
                   <button
                     onClick={() => { setView('workout'); setSelectedExercise(null) }}
-                    className="flex items-center gap-2 text-ink-3 hover:text-ink-2 transition-colors duration-200 mb-3"
+                    className="min-h-tap flex items-center gap-2 text-ink-3 hover:text-ink-2 transition-colors duration-200 mb-3"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
@@ -5571,7 +5571,7 @@ export default function ProgramsPage() {
             </p>
             <a
               href="/studio/messages"
-              className="mt-4 inline-block text-brand-blueink text-label font-display font-bold uppercase tracking-wide hover:underline"
+              className="min-h-tap inline-flex items-center justify-center mt-4 inline-block text-brand-blueink text-label font-display font-bold uppercase tracking-wide hover:underline"
             >
               Message Coach →
             </a>
@@ -5628,7 +5628,7 @@ function PRCelebration({ name, weight, onDone }: { name: string; weight: number;
       >
         <button
           onClick={onDone}
-          className="absolute top-3 right-3 w-8 h-8 rounded-control bg-white/[0.08] hover:bg-white/[0.14] active:scale-[0.92] transition-all duration-200 flex items-center justify-center text-ink-2 hover:text-white/90 pointer-events-auto"
+          className="absolute top-3 right-3 w-tap h-tap rounded-control bg-white/[0.08] hover:bg-white/[0.14] active:scale-[0.92] transition-all duration-200 flex items-center justify-center text-ink-2 hover:text-white/90 pointer-events-auto"
           aria-label="Close"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -6105,13 +6105,13 @@ function BlockComplete({
         <div className="flex gap-2.5">
           <button
             onClick={onPickNew}
-            className="flex-1 py-3.5 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200"
+            className="min-h-tap flex-1 py-3.5 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200"
           >
             Choose next
           </button>
           <button
             onClick={onKeepGoing}
-            className="flex-1 py-3.5 bg-white/[0.06] text-ink-2 text-label font-display font-bold uppercase tracking-[0.12em] rounded-control hover:bg-white/[0.12] transition-colors duration-200"
+            className="min-h-tap flex-1 py-3.5 bg-white/[0.06] text-ink-2 text-label font-display font-bold uppercase tracking-[0.12em] rounded-control hover:bg-white/[0.12] transition-colors duration-200"
           >
             Keep this one
           </button>
@@ -6234,7 +6234,7 @@ function SwapSheet({
             <button
               key={r.key}
               onClick={() => setReason(r.key)}
-              className={`px-3 py-2 rounded-control text-label font-body transition-colors duration-150 ${
+              className={`min-h-tap inline-flex items-center justify-center px-3 py-2 rounded-control text-label font-body transition-colors duration-150 ${
                 reason === r.key ? 'bg-brand-bluefill text-white' : 'bg-white/[0.06] text-ink-2 hover:text-white'
               }`}
             >
@@ -6405,7 +6405,7 @@ function SwapSheet({
             <div className="space-y-1.5">
               <button
                 onClick={() => onPick(chosen, false, reason)}
-                className="w-full py-3 px-3.5 rounded-control bg-white/[0.06] text-left hover:bg-white/[0.10] active:scale-[0.98] transition-all duration-200"
+                className="min-h-tap w-full py-3 px-3.5 rounded-control bg-white/[0.06] text-left hover:bg-white/[0.10] active:scale-[0.98] transition-all duration-200"
               >
                 <span className="block text-white text-label font-display font-bold">Just today</span>
                 <span className="block text-ink-3 text-caption font-body mt-0.5">
@@ -6414,7 +6414,7 @@ function SwapSheet({
               </button>
               <button
                 onClick={() => onPick(chosen, true, reason)}
-                className="w-full py-3 px-3.5 rounded-control bg-brand-blue text-left hover:bg-brand-blue/85 active:scale-[0.98] transition-all duration-200"
+                className="min-h-tap w-full py-3 px-3.5 rounded-control bg-brand-blue text-left hover:bg-brand-blue/85 active:scale-[0.98] transition-all duration-200"
               >
                 <span className="block text-white text-label font-display font-bold">Every time from now on</span>
                 <span className="block text-white/70 text-caption font-body mt-0.5">
@@ -6428,14 +6428,14 @@ function SwapSheet({
         <div className="flex gap-2 mt-5">
           <button
             onClick={onClose}
-            className="flex-1 py-3 rounded-control bg-white/[0.06] text-white text-label font-display font-bold uppercase tracking-wide hover:bg-white/[0.10] active:scale-[0.98] transition-all duration-200"
+            className="min-h-tap flex-1 py-3 rounded-control bg-white/[0.06] text-white text-label font-display font-bold uppercase tracking-wide hover:bg-white/[0.10] active:scale-[0.98] transition-all duration-200"
           >
             Cancel
           </button>
           {isSwapped && (
             <button
               onClick={onReset}
-              className="flex-1 py-3 rounded-control bg-brand-orange/15 text-brand-orange text-label font-display font-bold uppercase tracking-wide hover:bg-brand-orange/25 active:scale-[0.98] transition-all duration-200"
+              className="min-h-tap flex-1 py-3 rounded-control bg-brand-orange/15 text-brand-orange text-label font-display font-bold uppercase tracking-wide hover:bg-brand-orange/25 active:scale-[0.98] transition-all duration-200"
             >
               Undo swap
             </button>
@@ -6481,7 +6481,7 @@ function DemoSheet({
           <h2 className="font-display font-extrabold text-lg text-white tracking-tight">{name}</h2>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/[0.06] flex items-center justify-center text-ink-2 hover:text-white shrink-0 active:scale-95 transition-all duration-150"
+            className="w-tap h-tap rounded-full bg-white/[0.06] flex items-center justify-center text-ink-2 hover:text-white shrink-0 active:scale-95 transition-all duration-150"
             aria-label="Close"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -6623,13 +6623,13 @@ function ConfirmEnd({
         <div className="flex gap-2 mt-6">
           <button
             onClick={onCancel}
-            className="flex-1 py-3 rounded-control bg-white/[0.06] text-white text-label font-display font-bold uppercase tracking-wide hover:bg-white/[0.10] active:scale-[0.98] transition-all duration-200"
+            className="min-h-tap flex-1 py-3 rounded-control bg-white/[0.06] text-white text-label font-display font-bold uppercase tracking-wide hover:bg-white/[0.10] active:scale-[0.98] transition-all duration-200"
           >
             Keep going
           </button>
           <button
             onClick={onConfirm}
-            className="flex-1 py-3 rounded-control bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-wide hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200"
+            className="min-h-tap flex-1 py-3 rounded-control bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-wide hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200"
           >
             End
           </button>
@@ -6848,14 +6848,14 @@ function WorkoutComplete({
           <button
             onClick={() => void finish()}
             disabled={weighing}
-            className="w-full mt-8 h-14 rounded-card bg-brand-bluefill text-white text-heading font-display font-bold hover:bg-brand-bluefillhover active:scale-[0.98] disabled:opacity-60 transition-all duration-200"
+            className="min-h-tap w-full mt-8 h-14 rounded-card bg-brand-bluefill text-white text-heading font-display font-bold hover:bg-brand-bluefillhover active:scale-[0.98] disabled:opacity-60 transition-all duration-200"
           >
             {weighing ? 'Saving…' : weightOk ? 'Save & finish' : 'Done'}
           </button>
 
           <button
             onClick={() => setShowShare(true)}
-            className="w-full mt-3 h-14 rounded-card border border-white/[0.14] text-white text-heading font-display font-bold flex items-center justify-center gap-2.5 hover:bg-white/[0.04] active:scale-[0.98] transition-all duration-200"
+            className="min-h-tap w-full mt-3 h-14 rounded-card border border-white/[0.14] text-white text-heading font-display font-bold flex items-center justify-center gap-2.5 hover:bg-white/[0.04] active:scale-[0.98] transition-all duration-200"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 16V4m0 0L8 8m4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" />

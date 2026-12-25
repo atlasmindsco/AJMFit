@@ -210,7 +210,7 @@ export default function ProgramBuilder({
         <div className="flex items-center gap-3 mb-4">
           <button
             onClick={() => setOpenDay(null)}
-            className="text-ink-3 hover:text-ink-2 text-label font-display font-semibold uppercase tracking-wide transition-colors duration-200"
+            className="min-h-tap inline-flex items-center justify-center text-ink-3 hover:text-ink-2 text-label font-display font-semibold uppercase tracking-wide transition-colors duration-200"
           >
             &lsaquo; My week
           </button>
@@ -303,7 +303,7 @@ export default function ProgramBuilder({
                 {i < day.exercises.length - 1 && (
                   <button
                     onClick={() => togglePair(i)}
-                    className={`mt-2 ml-7 px-2.5 py-1 rounded-control text-caption font-display font-bold uppercase tracking-wide transition-colors duration-150 ${
+                    className={`min-h-tap inline-flex items-center justify-center mt-2 ml-7 px-2.5 py-1 rounded-control text-caption font-display font-bold uppercase tracking-wide transition-colors duration-150 ${
                       pairedWithNext
                         ? 'bg-state-success/15 text-state-success hover:bg-state-success/25'
                         : 'bg-white/[0.05] text-ink-3 hover:text-ink-2'
@@ -326,7 +326,7 @@ export default function ProgramBuilder({
 
         <button
           onClick={() => setPicking(true)}
-          className="w-full mt-3 py-3.5 rounded-card bg-brand-blue/[0.12] border border-brand-blue/30 text-brand-blueink text-label font-display font-bold uppercase tracking-wide hover:bg-brand-blue/20 active:scale-[0.99] transition-all duration-200"
+          className="min-h-tap w-full mt-3 py-3.5 rounded-card bg-brand-blue/[0.12] border border-brand-blue/30 text-brand-blueink text-label font-display font-bold uppercase tracking-wide hover:bg-brand-blue/20 active:scale-[0.99] transition-all duration-200"
         >
           + Add exercise
         </button>
@@ -412,7 +412,7 @@ export default function ProgramBuilder({
       <button
         onClick={() => setProgram((p) => ({ ...p, days: [...p.days, { name: `Day ${p.days.length + 1}`, exercises: [] }] }))}
         disabled={program.days.length >= 7}
-        className="w-full mt-2 py-3 rounded-card bg-white/[0.04] border border-white/[0.07] text-ink-3 text-label font-display font-bold uppercase tracking-wide hover:text-ink-2 disabled:opacity-30 transition-colors duration-200"
+        className="min-h-tap w-full mt-2 py-3 rounded-card bg-white/[0.04] border border-white/[0.07] text-ink-3 text-label font-display font-bold uppercase tracking-wide hover:text-ink-2 disabled:opacity-30 transition-colors duration-200"
       >
         + Add a day
       </button>
@@ -424,7 +424,7 @@ export default function ProgramBuilder({
       {block.ok && (
         <button
           onClick={() => setReviewing(true)}
-          className="w-full mt-4 px-4 py-3 rounded-card bg-white/[0.03] border border-white/[0.07] text-left hover:bg-white/[0.06] transition-colors duration-200"
+          className="min-h-tap w-full mt-4 px-4 py-3 rounded-card bg-white/[0.03] border border-white/[0.07] text-left hover:bg-white/[0.06] transition-colors duration-200"
         >
           <span className="flex items-center gap-2">
             <span
@@ -443,14 +443,14 @@ export default function ProgramBuilder({
       <div className="flex gap-2 mt-3">
         <button
           onClick={onCancel}
-          className="px-5 py-3.5 rounded-control bg-white/[0.06] text-ink-2 text-label font-display font-bold uppercase tracking-wide hover:bg-white/[0.10] active:scale-[0.98] transition-all duration-200"
+          className="min-h-tap px-5 py-3.5 rounded-control bg-white/[0.06] text-ink-2 text-label font-display font-bold uppercase tracking-wide hover:bg-white/[0.10] active:scale-[0.98] transition-all duration-200"
         >
           Cancel
         </button>
         <button
           onClick={attemptSave}
           disabled={!block.ok || saving}
-          className="flex-1 py-3.5 rounded-control bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-wide hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-40"
+          className="min-h-tap flex-1 py-3.5 rounded-control bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-wide hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-40"
         >
           {saving ? 'Saving…' : saveLabel}
         </button>

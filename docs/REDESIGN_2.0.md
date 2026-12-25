@@ -710,3 +710,96 @@ and that actually regressed: whether each button names a **floor** at all.
 and the coach-only panels. The workout screens are the ones a client touches
 mid-set, so they are the obvious next pass. The measurement method above
 applies unchanged.
+
+---
+
+## The workout screens
+
+The screens a client touches mid-set, with chalk on their hands. **75
+targets changed**, and six that a class cannot fix, named.
+
+### The worst one in the app
+
+The exercise progress strip — the row of bars above an active workout that
+says "3 of 6" and jumps between exercises when tapped — was **6 pixels
+tall**.
+
+Making it 44 would stop it being a progress strip, so the **reach** grew
+instead of the box: an invisible 44px target drawn over the 6px bar with a
+`before:` pseudo-element. It still looks like a hairline. It measures
+**55 × 44** to a finger.
+
+### The thing that nearly shipped a worse bug
+
+The same trick was applied to six other small controls, and then **taken
+back off five of them**.
+
+In the program builder, **Move up and Move down sit two pixels apart**. Two
+centred 44px reaches there overlap by eighteen pixels, and in an overlap the
+*later* element wins — so the bottom of the visible **up** arrow would have
+moved the exercise **down**. The intensity switch sits between a label and a
+button row; the done-checkbox sits beside the weight input it would have
+started stealing taps from.
+
+A reach that overlaps a neighbour is worse than a small target. Only the
+progress strip keeps one, because `inset-x-0` holds it inside its own width
+— sibling bars cannot steal each other — and above it is padding, below it a
+line of label text, neither of them a control. The verifier now asserts
+there is exactly **one** reach in the codebase, so a second cannot appear
+and overlap it.
+
+### Measuring, again
+
+`getBoundingClientRect` cannot see a hit area, so the reach was checked with
+`elementFromPoint`, walking outward from the centre until the probe stops
+hitting the element. That is what a finger does.
+
+It also caught the first attempt being wrong. `before:-inset-y-[19px]`
+arithmetic produced 43 and 30 where 44 and 48 were intended. An explicit
+centred `before:w-tap before:h-tap` box cannot be off by a rounding error,
+and measures right every time.
+
+An earlier run of the same probe reported everything as unreachable. The
+cause was the harness, not the code: the controls sat under the marketing
+layout's sticky header, so every probe read the header. The harness now
+offsets 320px.
+
+### What changed
+
+| | |
+|---|---|
+| Grown to a real 44px box | 36 |
+| Given an explicit floor (already ≥44 on padding) | 39 |
+| Reach grown, look unchanged | 1 |
+| Height comes from content — left alone, named | 4 |
+| **Still under 44, named** | **6** |
+
+After: **98 of 99** ordinary targets measure 44 or more — 53 at exactly 44,
+the rest 46 to 58. The 99th is the progress strip, which measures 6 by
+rectangle and 44 by finger.
+
+### Still under 44, and why a class cannot fix it
+
+- `page.tsx:4767` intensity switch — 24px, between a label and a button row
+- `page.tsx:4875` done checkbox — 24px, beside the weight input
+- `ProgramBuilder.tsx:275, 283` Move up / Move down — 24px, stacked 2px apart
+- `ProgramBuilder.tsx:292, 399` delete — 28px, in a dense row
+
+Each needs a **layout** decision, not a size class: either the row gets
+taller or the controls get rearranged. Pinned by count in the verifier so
+the list can only shrink deliberately.
+
+### Verified
+
+- 142 verifiers pass, local and UTC; `tsc` exit 0
+- `tools/verify-touch-targets.ts`: 47 checks
+- 17/17 mutations correct, including a negative control
+
+One real hole was found and closed. The 44px threshold was **vacuous**:
+nothing in these files happens to use `h-10`, so loosening the rule from
+44px to 40px changed no result and went unnoticed. The rule is now tested
+directly against known inputs, and both the 40px and 36px versions of that
+mutation are caught.
+
+One mutation was discarded as invalid — it rewrote the assertion itself
+rather than the code under test, which no test can catch.

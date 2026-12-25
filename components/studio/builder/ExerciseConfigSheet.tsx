@@ -89,7 +89,7 @@ export default function ExerciseConfigSheet({
             <button
               key={r}
               onClick={() => { setReps(r); setCustomReps(false) }}
-              className={`px-3.5 py-2.5 rounded-control text-body font-body transition-colors duration-150 ${
+              className={`min-h-tap px-3.5 py-2.5 rounded-control text-body font-body transition-colors duration-150 ${
                 !customReps && reps === r ? 'bg-brand-bluefill text-white' : 'bg-white/[0.05] text-ink-2 hover:text-white'
               }`}
             >
@@ -98,7 +98,7 @@ export default function ExerciseConfigSheet({
           ))}
           <button
             onClick={() => setCustomReps(true)}
-            className={`px-3.5 py-2.5 rounded-control text-body font-body transition-colors duration-150 ${
+            className={`min-h-tap px-3.5 py-2.5 rounded-control text-body font-body transition-colors duration-150 ${
               customReps ? 'bg-brand-bluefill text-white' : 'bg-white/[0.05] text-ink-2 hover:text-white'
             }`}
           >
@@ -120,7 +120,7 @@ export default function ExerciseConfigSheet({
             <button
               key={s}
               onClick={() => setRest(s)}
-              className={`px-3.5 py-2.5 rounded-control text-body font-body transition-colors duration-150 ${
+              className={`min-h-tap px-3.5 py-2.5 rounded-control text-body font-body transition-colors duration-150 ${
                 rest === s ? 'bg-brand-bluefill text-white' : 'bg-white/[0.05] text-ink-2 hover:text-white'
               }`}
             >
@@ -145,13 +145,13 @@ export default function ExerciseConfigSheet({
             buttons instead: one keeps, one does not, and both say which. */}
         <button
           onClick={commit}
-          className="w-full mt-6 py-3.5 rounded-control bg-brand-bluefill text-white text-label font-display font-bold uppercase tracking-[0.12em] hover:bg-brand-bluefillhover active:scale-[0.98] transition-all duration-200"
+          className="min-h-tap w-full mt-6 py-3.5 rounded-control bg-brand-bluefill text-white text-label font-display font-bold uppercase tracking-[0.12em] hover:bg-brand-bluefillhover active:scale-[0.98] transition-all duration-200"
         >
           Save
         </button>
         <button
           onClick={onClose}
-          className="w-full mt-2 py-3 rounded-control text-ink-3 hover:text-white text-body font-body transition-colors duration-200"
+          className="min-h-tap w-full mt-2 py-3 rounded-control text-ink-3 hover:text-white text-body font-body transition-colors duration-200"
         >
           Cancel
         </button>

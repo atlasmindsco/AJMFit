@@ -85,7 +85,7 @@ export default function StartFrom({
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`w-full text-left px-5 py-4 rounded-card border transition-all duration-200 active:scale-[0.99] disabled:opacity-40 ${
+      className={`min-h-tap w-full text-left px-5 py-4 rounded-card border transition-all duration-200 active:scale-[0.99] disabled:opacity-40 ${
         primary
           ? 'bg-brand-orange/[0.12] border-brand-orange/40 hover:bg-brand-orange/[0.18]'
           : 'bg-white/[0.03] border-white/[0.08] hover:bg-white/[0.06] hover:border-white/[0.14]'
@@ -99,7 +99,7 @@ export default function StartFrom({
   const Back = ({ to, label }: { to: Step; label: string }) => (
     <button
       onClick={() => setStep(to)}
-      className="text-ink-3 hover:text-ink-2 text-label font-display font-semibold uppercase tracking-wide mb-4 transition-colors duration-200"
+      className="min-h-tap inline-flex items-center justify-center text-ink-3 hover:text-ink-2 text-label font-display font-semibold uppercase tracking-wide mb-4 transition-colors duration-200"
     >
       &lsaquo; {label}
     </button>
@@ -119,7 +119,7 @@ export default function StartFrom({
           {savedCount > 0 && (
             <button
               onClick={onMyPrograms}
-              className="w-full flex items-center gap-3 px-5 py-3.5 mb-5 rounded-card bg-brand-blue/[0.10] border border-brand-blue/30 text-left hover:bg-brand-blue/[0.16] transition-colors duration-200 active:scale-[0.99]"
+              className="min-h-tap w-full flex items-center gap-3 px-5 py-3.5 mb-5 rounded-card bg-brand-blue/[0.10] border border-brand-blue/30 text-left hover:bg-brand-blue/[0.16] transition-colors duration-200 active:scale-[0.99]"
             >
               <span className="flex-1 min-w-0">
                 <span className="block font-display font-bold text-label text-white">
@@ -197,7 +197,7 @@ export default function StartFrom({
 
           <button
             onClick={onCancel}
-            className="w-full mt-5 py-3 text-ink-3 hover:text-ink-2 text-label font-display font-bold uppercase tracking-wide transition-colors duration-200"
+            className="min-h-tap w-full mt-5 py-3 text-ink-3 hover:text-ink-2 text-label font-display font-bold uppercase tracking-wide transition-colors duration-200"
           >
             Never mind
           </button>
@@ -226,7 +226,7 @@ export default function StartFrom({
               <button
                 key={p.id}
                 onClick={() => onCopy(p.id)}
-                className="w-full text-left px-4 py-3.5 rounded-card bg-surface-raised border border-white/[0.10] hover:border-white/[0.18] transition-colors duration-200 active:scale-[0.99]"
+                className="min-h-tap w-full text-left px-4 py-3.5 rounded-card bg-surface-raised border border-white/[0.10] hover:border-white/[0.18] transition-colors duration-200 active:scale-[0.99]"
               >
                 <span className="block text-white text-label font-display font-bold leading-snug">{p.name}</span>
                 <span className="block text-ink-3 text-label font-body mt-1">
@@ -260,7 +260,7 @@ export default function StartFrom({
                   if (options.length <= 1) onScratch(options[0] ?? null, n)
                   else setStep('split')
                 }}
-                className="py-5 rounded-card bg-white/[0.04] border border-white/[0.08] text-white font-display font-extrabold text-xl hover:bg-white/[0.08] hover:border-white/[0.16] active:scale-95 transition-all duration-150"
+                className="min-h-tap py-5 rounded-card bg-white/[0.04] border border-white/[0.08] text-white font-display font-extrabold text-xl hover:bg-white/[0.08] hover:border-white/[0.16] active:scale-95 transition-all duration-150"
               >
                 {n}
               </button>
@@ -285,7 +285,7 @@ export default function StartFrom({
               <button
                 key={t.key}
                 onClick={() => onScratch(t, days)}
-                className="w-full text-left px-5 py-4 rounded-card bg-white/[0.03] border border-white/[0.08] hover:bg-white/[0.06] hover:border-white/[0.14] transition-all duration-200 active:scale-[0.99]"
+                className="min-h-tap w-full text-left px-5 py-4 rounded-card bg-white/[0.03] border border-white/[0.08] hover:bg-white/[0.06] hover:border-white/[0.14] transition-all duration-200 active:scale-[0.99]"
               >
                 <span className="font-display font-bold text-base text-ink">{t.label}</span>
                 <span className="block text-ink-3 text-label font-body mt-0.5">{t.sub}</span>
