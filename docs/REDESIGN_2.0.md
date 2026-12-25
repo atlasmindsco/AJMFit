@@ -1306,3 +1306,98 @@ all seven phases, **not one gate, tier, price or coupon changed**.
   class, and a height floor in front of it read as a missing colour. Loosened
   in that one dimension only — re-tested, it still catches the colour actually
   being dropped.
+
+---
+
+# After the redesign — what a client actually downloads
+
+The seven phases were about what you see. This one is about what gets sent,
+which no visual audit can find.
+
+## Three things sent at many times the size they are used at
+
+### The favicon: 498,474 bytes, drawn at 16 pixels
+
+`public/favicon.png` is the **1024 × 1024 master**, and `app/layout.tsx`
+served it raw as *both* the browser tab icon and the iOS home-screen icon:
+
+```ts
+icons: { icon: '/favicon.png', apple: '/favicon.png' }
+```
+
+Every page load, every visitor, marketing site included — half a megabyte for
+something a browser draws at 16 to 32 pixels.
+
+`/favicon.png` and `/AJMfit.png` are **byte-identical on the live site**
+(498,474 each). The favicon is a copy of the logo.
+
+Now `icon-32.png` (**2,079 bytes**) and `icon-180.png` (**37,700 bytes**),
+both resized from that same master, which is kept exactly as it was.
+**Nothing about the logo changed** — it is no longer sent at fifty times the
+size it is drawn at.
+
+### The email logo: 498,474 bytes, drawn at 44 pixels
+
+Six emails — the weekly digest among them — carried:
+
+```html
+<img src="https://ajmfit.com/AJMfit.png" width="44" height="44" />
+```
+
+Measured against the live site, the same logo through Next's own optimiser at
+`w=96`:
+
+| | bytes |
+|---|---|
+| `/AJMfit.png` | **498,474** |
+| `_next/image?url=%2FAJMfit.png&w=96&q=75`, WebP | 5,128 |
+| the same, no `Accept` header (plain PNG) | **4,644** |
+
+All six now use the optimiser URL. No new asset, no change to the artwork —
+**a 99.1% reduction** on every email AJM Fit sends.
+
+### The exercise library: 1,157 KB on every workout screen
+
+`app/studio/programs/page.tsx` fetched the whole of `exercises.json` on mount.
+Where that weight actually is:
+
+| field | | |
+|---|---|---|
+| **instructions** | **568 KB** | **49.1%** |
+| images | 230 KB | 19.9% |
+| everything else | 120 KB | 10% |
+
+**Half the file is step-by-step text for 869 movements, shown one at a time
+and only if you tap for it.** A client doing five exercises was downloading
+the instructions for the other 864 before their first set, on a gym
+connection.
+
+Split, additively:
+
+| file | size | when |
+|---|---|---|
+| `exercises.json` | 1,157 KB | **unchanged** — still what ops scripts and verifiers read from disk |
+| `library-slim.json` | **443 KB** | every workout screen |
+| `instructions.json` | 590 KB | only when a sheet showing steps is opened |
+
+**62% off the screen clients open most.** Both the client and coach pages use
+it. The steps merge into the library already in memory, so every sheet that
+reads `.instructions` keeps working untouched; the coach page keeps its own
+map because it holds the selected exercise as a snapshot.
+
+## What was checked and was fine
+
+**The in-app logos are not a problem.** `AJMfit.png` and `AJMfit-mark.png` are
+large on disk but every in-app use goes through `next/image` with AVIF and
+WebP enabled, so the browser never receives the original. Worth stating,
+because the file sizes look alarming and the conclusion is wrong.
+
+## Verified
+
+- 146 verifiers pass; `tools/verify-payload.ts`: **25 checks**
+- **11 of 11 mutations caught**, including "the screen goes back to the full
+  1.1 MB library", "the steps move back onto the critical path", "the tab icon
+  goes back to the 1024px master" and "the 1024px master is deleted" — plus a
+  negative control proving a comment naming the file is not read as a fetch
+- Both generated files are **re-derived from `exercises.json` on every run**,
+  so the split cannot drift

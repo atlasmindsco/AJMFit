@@ -570,7 +570,7 @@ export async function GET(request: Request) {
   <tr><td align="center">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:12px;overflow:hidden;">
       <tr><td style="background:#1B2D50;padding:24px 32px;" align="center">
-        <img src="https://ajmfit.com/AJMfit.png" width="44" height="44" alt="AJM Fit" style="display:block;margin:0 auto 8px;" />
+        <img src="https://ajmfit.com/_next/image?url=%2FAJMfit.png&w=96&q=75" width="44" height="44" alt="AJM Fit" style="display:block;margin:0 auto 8px;" />
         <div style="color:#ffffff;font-size:14px;font-weight:bold;letter-spacing:3px;text-transform:uppercase;">AJM FIT</div>
       </td></tr>
       <tr><td style="padding:28px 32px 8px;">

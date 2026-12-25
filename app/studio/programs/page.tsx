@@ -1746,16 +1746,53 @@ export default function ProgramsPage() {
     }
   }
 
-  // Load exercise database
+  /* THE LIBRARY, WITHOUT THE PART ALMOST NOBODY READS.
+
+     exercises.json is 1,157 KB and every open of this screen downloaded all
+     of it. Half of that -- 590 KB -- is the step-by-step text for 869
+     movements, shown one at a time and only if you tap for it. A client
+     doing five exercises was downloading the instructions for the other 864
+     before the first set.
+
+     So the screen loads library-slim.json (443 KB) and the steps arrive
+     separately, the first time something that shows them is opened. The
+     full exercises.json is untouched and is still what the ops scripts and
+     verifiers read from disk. */
   useEffect(() => {
-    fetch('/exercises/exercises.json')
+    fetch('/exercises/library-slim.json')
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         return res.json()
       })
-      .then((data: ExerciseDB[]) => setExerciseDB(normaliseLibraryImages(data)))
+      .then((data: Omit<ExerciseDB, 'instructions'>[]) =>
+        setExerciseDB(normaliseLibraryImages(data.map((e) => ({ ...e, instructions: [] })))),
+      )
       .catch((err) => console.error('[ExerciseDB] Failed to load:', err))
   }, [])
+
+  /* Merged into the library already in memory, so every sheet that reads
+     .instructions keeps working untouched. Both sheets derive their exercise
+     from exerciseDB, so neither holds a stale copy. */
+  const instructionsLoaded = useRef(false)
+  useEffect(() => {
+    if (!selectedExercise && !demoFor) return
+    if (instructionsLoaded.current) return
+    instructionsLoaded.current = true
+    fetch('/exercises/instructions.json')
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return res.json()
+      })
+      .then((byId: Record<string, string[]>) =>
+        setExerciseDB((prev) => prev.map((e) => (byId[e.id] ? { ...e, instructions: byId[e.id] } : e))),
+      )
+      .catch((err) => {
+        /* Let the next open try again rather than leaving the steps blank
+           for the rest of the session. */
+        instructionsLoaded.current = false
+        console.error('[ExerciseDB] instructions failed to load:', err)
+      })
+  }, [selectedExercise, demoFor])
 
   // Hydrate from Supabase: user id, PRs, swaps
   useEffect(() => {

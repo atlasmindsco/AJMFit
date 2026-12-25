@@ -42,9 +42,17 @@ export const metadata: Metadata = {
     title: 'AJM Fit',
     statusBarStyle: 'black-translucent',
   },
+  /* favicon.png is the 1024x1024 master, 498,474 bytes, and it was being
+     served raw as BOTH the tab icon and the home-screen icon -- on every
+     page load, to every visitor, to be drawn at 16 to 32 pixels.
+
+     These two are the same artwork at the sizes they are actually used:
+     37,700 bytes for the home-screen icon and 2,079 for the tab. The master
+     is kept exactly as it was. Nothing about the logo changed; it is no
+     longer sent at fifty times the size it is drawn at. */
   icons: {
-    icon: '/favicon.png',
-    apple: '/favicon.png',
+    icon: '/icon-32.png',
+    apple: '/icon-180.png',
   },
   openGraph: {
     title: 'AJM Fit, Personal Training That Counts',

@@ -1,7 +1,7 @@
 'use client'
 
 import { motion, AnimatePresence } from 'framer-motion'
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { fadeInAdmin as fadeIn } from '@/lib/animations'
 import ProgramLibrary from '@/components/admin/ProgramLibrary'
 import { normaliseLibraryImages } from '@/lib/exercise-images'
@@ -55,15 +55,31 @@ export default function ProgramsPage() {
   useEffect(() => {
     if (activeTab === 'library' && exerciseDB.length === 0) {
       setLibLoading(true)
-      fetch('/exercises/exercises.json')
+      fetch('/exercises/library-slim.json')
         .then((res) => res.json())
-        .then((data: ExerciseDB[]) => {
-          setExerciseDB(normaliseLibraryImages(data))
+        .then((data: Omit<ExerciseDB, 'instructions'>[]) => {
+          setExerciseDB(normaliseLibraryImages(data.map((e) => ({ ...e, instructions: [] }))))
           setLibLoading(false)
         })
         .catch(() => setLibLoading(false))
     }
   }, [activeTab, exerciseDB.length])
+
+  /* The step-by-step text, 590 KB of it, fetched the first time Anthony opens
+     an exercise and not before. Kept in its own map because selectedExercise
+     is a snapshot: merging into the list would not reach the open sheet. */
+  const [stepsById, setStepsById] = useState<Record<string, string[]>>({})
+  const stepsLoaded = useRef(false)
+  useEffect(() => {
+    if (!selectedExercise || stepsLoaded.current) return
+    stepsLoaded.current = true
+    fetch('/exercises/instructions.json')
+      .then((res) => res.json())
+      .then((byId: Record<string, string[]>) => setStepsById(byId))
+      .catch(() => {
+        stepsLoaded.current = false
+      })
+  }, [selectedExercise])
 
   const filteredExercises = useMemo(() => {
     let list = exerciseDB
@@ -339,11 +355,11 @@ export default function ProgramsPage() {
                     </div>
 
                     {/* Instructions */}
-                    {selectedExercise.instructions.length > 0 && (
+                    {(stepsById[selectedExercise.id] ?? selectedExercise.instructions).length > 0 && (
                       <div>
                         <h4 className="font-display font-bold text-label uppercase tracking-[0.12em] text-ink-4 mb-3">Instructions</h4>
                         <ol className="space-y-2.5">
-                          {selectedExercise.instructions.map((step, i) => (
+                          {(stepsById[selectedExercise.id] ?? selectedExercise.instructions).map((step, i) => (
                             <li key={i} className="flex gap-3">
                               <span className="shrink-0 w-5 h-5 rounded-full bg-brand-orange/15 text-brand-orange flex items-center justify-center text-caption font-display font-bold mt-0.5">
                                 {i + 1}
