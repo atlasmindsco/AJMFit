@@ -2447,3 +2447,56 @@ list.
 
 11/11 mutations caught, including one that made the bound reject a real 154 lb
 client and one that dropped the form's guard.
+
+### "0 proposed" was reading as good news
+
+**24 December 2026.** The weekly nutrition review has run four times for real
+— 30 Nov, 7, 14 and 21 Dec — and each one wrote the same line into `cron_runs`:
+
+> `8 reviewed, 0 proposed, 0 applied, 0 escalated`
+
+Read plainly, that says the engine looked at eight clients and found nothing
+worth changing: a roster of people on track. `nutrition_adjustments` is empty,
+which fits that reading.
+
+**It is not what happened.** Running the review against production returned the
+verdict `insufficient_data` for **all nine clients**. There is not one client
+the engine can assess. `decideAdjustment` needs two weigh-ins in each of two
+fortnight windows — four in a month — and the entire `body_metrics` table holds
+**six rows**. The gate cannot open for anybody.
+
+"Assessed, nothing to change" and "could not assess" are opposite findings, and
+the summary gave them the same number. **Same mistake as counting unread
+messages as unanswered**: taking the comfortable reading of a count that
+actually meant no data.
+
+The line now reads:
+
+> `9 considered, 0 assessable, 0 proposed, 0 applied, 0 escalated — 9 need more weigh-ins before anything can be judged`
+
+`insufficientData`, `skipped` and `evaluable` are counted separately and the
+three reconcile against the total. The unassessable count is taken **before**
+the outcome counters, so a client with no data cannot fall through into
+"proposed".
+
+**What I deliberately did not do.** The obvious next step is a line in
+Anthony's digest email. I left the subject line alone: the "no change in *N*d"
+prefix added on 23 December works by comparing consecutive subject lines, and
+a Monday-only item would break that streak every single week — degrading a fix
+that already shipped in order to report a condition that has not changed in a
+month. **This needs Anthony, not code:** his automated nutrition coach has been
+unable to assess a single client since it started, because clients do not
+weigh in. That is a conversation with sixteen people, not a patch.
+
+**Also checked, and sound.** Before this I audited what the AI assistant sends
+to its provider. The context block for the most active client was 3,352
+characters and contained **no other client's name or email** (17 others
+checked) and **not even the subject's own name**. The app's identifier floor
+withholds the whole block if an email, uuid or phone-shaped number ever
+appears, logs the *category* rather than the value, and is itself tested with
+real strings including the false-positive cases. All seven queries behind it
+filter by `user_id`, which matters because that path uses the service-role
+client and so bypasses RLS entirely. Three clients produced three different
+payloads. No change needed.
+
+9/9 mutations caught, including restoring the original miscount verbatim.

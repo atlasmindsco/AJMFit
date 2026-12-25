@@ -17,6 +17,29 @@ export interface NutritionReviewResult {
   proposed: number
   applied: number
   escalated: number
+  /**
+   * Counted because "0 proposed" was reading as good news.
+   *
+   * Four real runs -- 30 Nov, 7, 14 and 21 Dec 2026 -- each recorded
+   * "8 reviewed, 0 proposed, 0 applied, 0 escalated", and nutrition_adjustments
+   * is empty. That line says the engine looked at everybody and found nothing
+   * to change, which sounds like a roster of people on track.
+   *
+   * It is not what happened. Running the review against production on 24 Dec
+   * returned the verdict `insufficient_data` for ALL NINE clients: there is no
+   * client the engine can assess, because decideAdjustment needs two weigh-ins
+   * in each of two fortnight windows and the whole body_metrics table holds six
+   * rows. "Nothing to change" and "nothing to look at" are opposite findings
+   * and the summary gave them the same number.
+   *
+   * Same mistake as counting unread messages as unanswered: the comfortable
+   * reading of a count that actually meant no data.
+   */
+  insufficientData: number
+  /** Dropped before evaluation -- no setup, or a health block. */
+  skipped: number
+  /** Clients the engine could genuinely assess this run. */
+  evaluable: number
   summary: Array<Record<string, unknown>>
 }
 
@@ -45,11 +68,15 @@ export async function runNutritionReview(
   let proposed = 0
   let applied = 0
   let escalated = 0
+  let insufficientData = 0
+  let skipped = 0
+  let evaluable = 0
 
   for (const user of users ?? []) {
     try {
       const out = await evaluateClient(admin, { ...user, tier: tiers.get(user.id) ?? null }, { dryRun })
       if (out.skipped) {
+        skipped++
         summary.push({ name: out.name, skipped: out.skipped })
         continue
       }
@@ -65,6 +92,11 @@ export async function runNutritionReview(
         applied: out.applied,
         coachNote: r.coachNote,
       })
+      /* Before the outcome counters, because a client the engine cannot
+         assess is not an outcome. This verdict means "no data", and it used
+         to be indistinguishable from "assessed, nothing to change". */
+      if (r.verdict === 'insufficient_data') insufficientData++
+      else evaluable++
       if (r.escalation) escalated++
       else if (out.applied) applied++
       else if (r.newCalories !== null) proposed++
@@ -75,5 +107,14 @@ export async function runNutritionReview(
     }
   }
 
-  return { clients: (users ?? []).length, proposed, applied, escalated, summary }
+  return {
+    clients: (users ?? []).length,
+    proposed,
+    applied,
+    escalated,
+    insufficientData,
+    skipped,
+    evaluable,
+    summary,
+  }
 }

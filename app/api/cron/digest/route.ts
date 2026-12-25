@@ -288,7 +288,17 @@ export async function GET(request: Request) {
       const review = await runNutritionReview(admin)
       await admin.from('cron_runs').insert({
         job: 'nutrition-review',
-        summary: `${review.clients} reviewed, ${review.proposed} proposed, ${review.applied} applied, ${review.escalated} escalated`,
+        /* "reviewed" counted clients the engine could not assess at all. On
+           every run so far that was all of them, so the record read
+           "8 reviewed, 0 proposed" -- which sounds like eight people on track
+           and was really nobody assessed. See NutritionReviewResult. */
+        summary:
+          `${review.clients} considered, ${review.evaluable} assessable, ` +
+          `${review.proposed} proposed, ${review.applied} applied, ${review.escalated} escalated` +
+          (review.insufficientData
+            ? ` -- ${review.insufficientData} need more weigh-ins before anything can be judged`
+            : '') +
+          (review.skipped ? ` -- ${review.skipped} skipped` : ''),
         ok: true,
       })
     } catch (e) {
