@@ -378,13 +378,19 @@ export async function fetchPRs(userId: string): Promise<PRRow[]> {
 /** Count of workouts logged since the start of the current week (Mon). */
 export async function fetchWorkoutsThisWeek(userId: string): Promise<number> {
   const startStr = localWeekStart()
-  const { count, error } = await db
+  /* ended_at AND at least one set, the same bar the leaderboard and the week
+     streak use. !inner gives one row per workout, not one per set, and the
+     foreignTable limit stops the nested payload growing with the sets --
+     measured against production on 24 Dec. */
+  const { data, error } = await db
     .from('workouts')
-    .select('id', { count: 'exact', head: true })
+    .select('id, workout_sets!inner(id)')
     .eq('user_id', userId)
     .gte('date', startStr)
+    .not('ended_at', 'is', null)
+    .limit(1, { foreignTable: 'workout_sets' })
   if (error) throw error
-  return count ?? 0
+  return (data ?? []).length
 }
 
 export type SwapReason = 'busy' | 'missing' | 'hurts'

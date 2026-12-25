@@ -41,7 +41,8 @@ import { fetchMyProgram, type Program } from '@/lib/programs'
 import { fetchMyTier } from '@/lib/scheduling'
 import { fetchMyOnboarding } from '@/lib/onboarding'
 import { fetchBodyMetrics, daysSinceLastPhoto } from '@/lib/body-metrics'
-import { fetchNutritionSetup } from '@/lib/nutrition'
+import { fetchNutritionSetup, fetchTargets, fetchTodaysLogs, sumTotals } from '@/lib/nutrition'
+import { localDate, localWeekStart } from '@/lib/dates'
 import { hasBookedOnboarding } from '@/lib/scheduling'
 
 export default function ClientDashboard() {
@@ -97,6 +98,25 @@ export default function ClientDashboard() {
    * you are behind whenever you are not training.
    */
   const [trainingDays, setTrainingDays] = useState<number[] | null>(null)
+  /**
+   * Where they are in the block, as "week 3 of 8".
+   *
+   * Already computed for the AI assistant and never shown to the client, who
+   * is the person it is about. Section 3 asks for training block progress and
+   * the number was sitting there the whole time.
+   */
+  const [blockWeek, setBlockWeek] = useState<{ n: number; of: number | null } | null>(null)
+  /** ISO dates trained this week, for the consistency strip. */
+  const [trainedDates, setTrainedDates] = useState<string[]>([])
+  /**
+   * Today's intake against target, and nothing else.
+   *
+   * Calories came OFF this screen in the clear-out and that was right: it was
+   * four tiles, a weekly chart and a macro breakdown, competing with the
+   * session. Section 3 asks for a nutrition summary, so it comes back as one
+   * line that links to Food -- a summary, not the dashboard again.
+   */
+  const [fuel, setFuel] = useState<{ kcal: number; target: number; protein: number; proteinTarget: number } | null>(null)
   // Hours past the reply this client's tier promised, so the app can say so
   // before they work it out from the silence.
   const [replyLateHours, setReplyLateHours] = useState<number | null>(null)
@@ -120,7 +140,7 @@ export default function ClientDashboard() {
         // Booked calls are no longer read here — they live on Schedule, which
         // is also where you book them. One fewer query on the screen clients
         // open most often.
-        const [workouts, prRows, program, onboarding, myTier, history, streak, metrics, nutri, welcomeBooked, thisWeekCheckIn, myBlock, photoAge] =
+        const [workouts, prRows, program, onboarding, myTier, history, streak, metrics, nutri, welcomeBooked, thisWeekCheckIn, myBlock, photoAge, macroTargets, todaysFood] =
           await Promise.all([
             fetchWorkoutsThisWeek(id),
             fetchPRs(id),
@@ -135,6 +155,8 @@ export default function ClientDashboard() {
             fetchCheckInForWeek(id, weekOf()).catch(() => null),
             fetchMyBlock(id).catch(() => null),
             daysSinceLastPhoto(id).catch(() => undefined),
+            fetchTargets(id).catch(() => null),
+            fetchTodaysLogs(id).catch(() => []),
           ])
         if (!active) return
         setPhotoAgeDays(photoAge)
@@ -162,6 +184,28 @@ export default function ClientDashboard() {
         setWeekStreak(streak)
         setCheckInDone(!!thisWeekCheckIn)
         setBlockDaysLeft(blockProgressDaysLeft(myBlock))
+        /* Same arithmetic lib/assistant-context.ts already does for the
+           assistant: whole weeks since the block was assigned, plus one, so
+           the first seven days read as "week 1" rather than "week 0". */
+        if (myBlock?.assigned_at) {
+          const elapsed = Math.floor(
+            (Date.now() - new Date(myBlock.assigned_at as string).getTime()) / 86400000
+          )
+          if (elapsed >= 0) {
+            setBlockWeek({ n: Math.floor(elapsed / 7) + 1, of: (myBlock.block_weeks as number | null) ?? null })
+          }
+        }
+        /* Target without intake is a tile that says "0 / 2575" to somebody who
+           has simply not eaten yet, so both have to be present. */
+        if (macroTargets && macroTargets.calories > 0) {
+          const eaten = sumTotals(todaysFood ?? [])
+          setFuel({
+            kcal: Math.round(eaten.calories),
+            target: Math.round(macroTargets.calories),
+            protein: Math.round(eaten.protein),
+            proteinTarget: Math.round(macroTargets.protein),
+          })
+        }
         setTrainingDays(myBlock?.training_days ?? null)
         setLastWorkoutDate(history[0]?.date ?? null)
         setSetupState({
@@ -185,6 +229,7 @@ export default function ClientDashboard() {
               fetchTrainedDays(id),
             ])
             if (!active || !loaded) return
+            setTrainedDates(trained.map((t) => t.at))
             const state = rotationState(
               loaded.weeklyPlan.map((d) => d.name),
               loaded.weeklyPlan.map((d) => d.exercises.length > 0),
@@ -227,6 +272,34 @@ export default function ClientDashboard() {
   const recentPRs = [...prs].sort((a, b) => +new Date(b.set_at) - +new Date(a.set_at)).slice(0, 5)
   const shape = todayShape(trainingDays)
   const week = weekLine(workoutsThisWeek, weeklyTarget(trainingDays, myProgram?.days_per_week ?? null))
+
+  /* Monday-first, matching localWeekStart. Three states, not two: TRAINED is
+     a fact, SCHEDULED is a plan, and everything else is a rest day. Drawing
+     only trained-or-not would make a rest day look like a missed one, which
+     is the quiet accusation the rest-day copy on the session card was written
+     to avoid. localDate() is the browser's day here, which is the client's
+     own day and therefore right -- this is a 'use client' screen. */
+  const todayIso = localDate()
+  const weekStart = new Date(`${localWeekStart()}T00:00:00`)
+  const trainedSet = new Set(trainedDates.map((iso) => localDate(new Date(iso))))
+  const weekCells = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(weekStart)
+    d.setDate(weekStart.getDate() + i)
+    const iso = localDate(d)
+    return {
+      iso,
+      /* Three letters, not one. M T W T F S S has two Ts and two Ss, which
+         on a strip meant to be read at a glance is a puzzle; at 375px a cell
+         is ~45px and MON fits in ~30. */
+      letter: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'][i],
+      trained: trainedSet.has(iso),
+      scheduled: trainingDays ? trainingDays.includes(d.getDay()) : false,
+      isToday: iso === todayIso,
+    }
+  })
+  const totalSetsToday = today
+    ? today.day.exercises.reduce((n, ex) => n + (Number(ex.sets) || 0), 0)
+    : 0
 
   return (
     <div className="max-w-2xl mx-auto">
@@ -340,9 +413,17 @@ export default function ClientDashboard() {
           </>
         ) : today ? (
           <>
-            <p className="text-ink-3 text-caption font-display font-bold uppercase tracking-[0.18em]">
-              Today
-            </p>
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-ink-3 text-caption font-display font-bold uppercase tracking-[0.18em]">
+                Today
+              </p>
+              {blockWeek && (
+                <p className="text-ink-4 text-caption font-body shrink-0 tabular-nums">
+                  Week {blockWeek.n}
+                  {blockWeek.of ? ` of ${blockWeek.of}` : ''}
+                </p>
+              )}
+            </div>
             <p className="font-display font-extrabold text-3xl text-white mt-1.5 leading-tight">
               {today.day.name}
             </p>
@@ -352,6 +433,7 @@ export default function ClientDashboard() {
                 <span className="text-ink-3">
                   {' · '}
                   {today.day.exercises.length} exercises
+                  {totalSetsToday > 0 ? ` · ${totalSetsToday} sets` : ''}
                   {today.day.duration ? ` · ${today.day.duration}` : ''}
                 </span>
               )}
@@ -418,6 +500,70 @@ export default function ClientDashboard() {
           </>
         )}
       </motion.div>
+
+      {/* How the week is going, as seven marks.
+          Deliberately under the session card: section 3 asks for the primary
+          action to be reachable without scrolling, and anything added above
+          the card pushes Start Workout down a phone screen. */}
+      {!loading && (trainedDates.length > 0 || trainingDays) && (
+        <div className="mb-5 px-5 py-4 rounded-card bg-surface-raised border border-white/[0.06]">
+          <div className="flex items-baseline justify-between mb-3">
+            <p className="text-ink-3 text-caption font-display font-bold uppercase tracking-[0.18em]">
+              This week
+            </p>
+            <p className="text-ink-4 text-caption font-body tabular-nums">{week}</p>
+          </div>
+          <div className="grid grid-cols-7 gap-1.5">
+            {weekCells.map((c, i) => (
+              <div key={`${c.iso}-${i}`} className="flex flex-col items-center gap-1.5">
+                <div
+                  className={`w-full h-8 rounded-control flex items-center justify-center ${
+                    c.trained
+                      ? 'bg-state-success/20 border border-state-success/40'
+                      : c.scheduled
+                        ? 'border border-dashed border-white/20'
+                        : 'border border-white/[0.06]'
+                  } ${c.isToday && !c.trained ? 'ring-1 ring-brand-blueink/50' : ''}`}
+                >
+                  {c.trained && (
+                    <svg className="w-4 h-4 text-state-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                    </svg>
+                  )}
+                </div>
+                <span className={`text-badge font-body ${c.isToday ? 'text-ink-2' : 'text-ink-4'}`}>{c.letter}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Fuel, as one line. Not the Food dashboard again -- see the note on
+          the fuel state for why this is a summary and stays one. */}
+      {!loading && fuel && (
+        <Link
+          href="/studio/nutrition"
+          className="mb-5 flex items-center gap-4 px-5 py-4 rounded-card bg-surface-raised border border-white/[0.06] hover:border-white/[0.12] transition-colors duration-200"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="text-ink-3 text-caption font-display font-bold uppercase tracking-[0.18em]">Today&rsquo;s fuel</p>
+            <p className="text-white text-body font-body mt-1 tabular-nums">
+              <span className="font-display font-bold">{fuel.kcal.toLocaleString()}</span>
+              <span className="text-ink-3"> of {fuel.target.toLocaleString()} kcal</span>
+            </p>
+            <div className="mt-2 h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
+              <div
+                className="h-full bg-brand-blue rounded-full"
+                style={{ width: `${Math.min(100, Math.round((fuel.kcal / Math.max(1, fuel.target)) * 100))}%` }}
+              />
+            </div>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="text-white text-body font-display font-bold tabular-nums">{fuel.protein}g</p>
+            <p className="text-ink-4 text-badge font-body tabular-nums">of {fuel.proteinTarget}g protein</p>
+          </div>
+        </Link>
+      )}
 
       {alreadySubscribed && (
         <div className="mb-5 px-5 py-4 rounded-card bg-state-success/[0.08] border border-state-success/25">

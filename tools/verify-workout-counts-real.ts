@@ -79,6 +79,21 @@ ok(/workout_sets/.test(fw), 'first-workout-notify still checks a set was logged'
 const fwGuards = (fw.match(/\.not\('ended_at', 'is', null\)/g) ?? []).length
 ok(fwGuards === 2, '  and both its workouts queries require a finished session', `${fwGuards} of 2`)
 
+/* THE THIRD CALL SITE, found 24 Dec 2026 during the redesign.
+   The leaderboard and the streak were fixed here; fetchWorkoutsThisWeek --
+   the "2 of 7 workouts" on the client's OWN home screen -- was missed, and
+   it was wrong in production that same week: one client's screen read 2 when
+   only 1 session had a set in it. Counting rows is the bug; this is the
+   function that still did it. */
+const weekFn = wo.slice(wo.indexOf('export async function fetchWorkoutsThisWeek'))
+  .slice(0, 900)
+ok(weekFn.length > 100, 'fetchWorkoutsThisWeek exists to be checked')
+ok(/workout_sets!inner/.test(weekFn), 'the week count requires at least one logged set')
+ok(/\.not\('ended_at', 'is', null\)/.test(weekFn), '  and a finished session')
+ok(/foreignTable: 'workout_sets'/.test(weekFn), '  and caps the nested payload')
+ok(!/count: 'exact', head: true/.test(weekFn),
+  '  and no longer counts rows, which is what made it wrong')
+
 // --- the rule, stated once, so a third counting site has something to copy --
 ok(
   /ended_at=not\.is\.null|not\('ended_at', 'is', null\)/.test(lb) &&

@@ -132,3 +132,115 @@ of an in-app redesign.
 
 Phases 2–7. The weight-trend and body-composition sections of the Progress
 phase are blocked on data that does not exist, not on code.
+
+---
+
+## Correction to the Phase 1 audit
+
+Phase 1 recorded that **no hydration table exists**. That was wrong, and the
+mistake was in how I looked: I searched for a *table* named hydration or
+water, and it is a **column** — `daily_logs.water_oz`, with `setWater()` and
+`fetchDailyLog()` already written against it.
+
+The practical position is similar but not the same. The backend is there; it
+has simply never been used — `daily_logs` holds **1 row, 0 of them with
+water**. So a hydration ring is a dormant feature to switch on, not new
+infrastructure to build. It stays out of Phase 2 because nothing would fill
+it, but it is a smaller job than I said.
+
+The other four gaps stand: body fat and lean mass have no column, no progress
+photo has been uploaded, and six weigh-ins exist in total.
+
+---
+
+## Phase 2 — Today dashboard and workout overview
+
+### A counting bug, found while reading
+
+`fetchWorkoutsThisWeek` — the **"2 of 7 workouts"** line on the client's own
+home screen — still counted `workouts` rows with no filter. Opening a session
+creates the row, so that counts sessions nobody trained. The leaderboard and
+the week streak were fixed on 24 December; **this third call site was
+missed**, and it was wrong in production that same week:
+
+| client | screen said | actually trained |
+|---|---|---|
+| ca3d | 4 | 4 |
+| **aa00** | **2** | **1** |
+| d489 | 1 | 1 |
+
+Now requires a finished session with at least one logged set, the same bar
+the other two use. The counting verifier was extended to cover it, so there
+is no fourth call site waiting.
+
+### Section 4 — the label the brief names
+
+`3X / Rest` is gone. Worth saying exactly what was wrong with it: **"Rest"
+was a literal word with no value after it.** The rest duration was never
+interpolated, so the row promised a number it did not carry — and
+`rest_seconds` has been in the database the whole time.
+
+Both places now read the prescription out properly:
+
+- collapsed row in a session: **3 sets · 6–8 reps** / **120s rest**
+- pre-start overview: **3 sets · 6–8 reps · 120s rest**
+
+Rest matters on the overview specifically because it is what turns "4
+exercises" into "about 45 minutes", which is the question someone is actually
+asking before they start.
+
+### Section 3 — what Today now answers
+
+Two of these were **already computed and thrown away**:
+
+- **Block progress — "Week 5 of 8".** `weekOfBlock` was being handed to the
+  AI assistant and never shown to the client it describes. It sits in the
+  session card header, where it costs no vertical space.
+- **Weekly consistency.** The trained-days list was already fetched, purely
+  to work out which session was next. It is now seven cells, MON–SUN,
+  Monday-first to match the rest of the app.
+
+  **Three states, not two.** Trained is a fact, scheduled is a plan, and
+  everything else is a rest day. Drawing only trained-or-not would make a
+  rest day look like a missed one — the same quiet accusation the rest-day
+  copy on the session card was written to avoid.
+
+  Single letters were tried first and rejected: `M T W T F S S` has two Ts
+  and two Ss, which is a puzzle on a strip meant to be read at a glance.
+  Three letters fit in a 42px cell at 375px with room to spare.
+- **Nutrition summary** — new. Calories consumed against target, a progress
+  bar, and protein, linking to Food.
+- **Sets** now appear beside the exercise count.
+
+### What I deliberately did not do
+
+**Calories did not come back as a dashboard.** They were removed from this
+screen in a deliberate clear-out — eleven things competed for the first five
+seconds and the session sat fourth — so the brief's "nutrition summary" is
+**one line that links to Food**, not the four tiles, weekly chart and macro
+breakdown that were taken off. The verifier asserts the chart and the full
+macro breakdown stay away, because "add a nutrition summary" is exactly the
+instruction that rebuilds a dashboard by accident.
+
+**Everything added sits below the session card.** Section 3 requires the
+primary action to be reachable without scrolling, and anything added above it
+pushes Start Workout down a phone screen. There is a check on the document
+order so it cannot drift.
+
+**Per-exercise muscle group was not built.** Section 4 asks for it; the day
+carries a muscle summary but no exercise does, and inventing one is the
+fabrication section 11 forbids. Exercise thumbnails already existed.
+
+### Verified
+
+- 138 verifiers pass, local and UTC; `tsc` exit 0
+- Rendered at 375px: nothing overflows, no label wraps, day labels 20–31px in
+  42px cells, document width within 375
+- 9/9 valid mutations caught, including restoring `3X / Rest` verbatim,
+  restoring the row-counting bug, flattening the week strip to two states,
+  and moving the fuel line above Start Workout
+
+### Still open
+
+Phases 3–7. The 32px week cells are display-only; if they ever become
+tappable they need to reach 44px.
