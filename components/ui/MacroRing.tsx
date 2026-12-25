@@ -1,7 +1,9 @@
 /**
  * Circular progress ring for macro / calorie targets.
- * Single source of truth, used by the studio dashboard (dark)
- * and the nutrition page (light) via the `bgStroke` prop.
+ * Single source of truth. Every screen is dark now, so nothing passes
+ * `bgStroke` any more -- the nutrition page did, with #E5E7EB, from when it
+ * had a white background, and it drew a near-white circle behind each ring.
+ * The prop stays for a caller that genuinely needs another track colour.
  */
 
 interface MacroRingProps {

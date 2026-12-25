@@ -76,6 +76,12 @@ export interface NutritionSetupData {
   custom_protein_target: number | null
   custom_carb_target: number | null
   custom_fat_target: number | null
+  /** When the client last answered the food preferences form. Null = never asked. */
+  food_prefs_set_at: string | null
+  eating_pattern: string | null
+  allergens: string[] | null
+  allergen_notes: string | null
+  food_dislikes: string | null
 }
 
 export async function fetchTargets(userId: string): Promise<MacroTargets> {
@@ -99,7 +105,13 @@ export async function fetchTargets(userId: string): Promise<MacroTargets> {
 export async function fetchNutritionSetup(userId: string): Promise<NutritionSetupData> {
   const { data, error } = await db
     .from('users')
-    .select('nutrition_goal_setup_complete, current_weight, goal_weight, height, age, sex, activity_level, nutrition_goal, custom_cal_target, custom_protein_target, custom_carb_target, custom_fat_target')
+    /* food_prefs_set_at rides along because it is what decides whether the
+       meal planner can build anything for this client, and the Food screen
+       needs to say so on the first screen rather than after a tab change.
+       Null means NOBODY HAS EVER ASKED -- not "no allergies". That
+       distinction is the whole reason the column exists; see
+       allergiesNeverAsked in lib/meal-plan.ts. */
+    .select('nutrition_goal_setup_complete, current_weight, goal_weight, height, age, sex, activity_level, nutrition_goal, custom_cal_target, custom_protein_target, custom_carb_target, custom_fat_target, food_prefs_set_at, eating_pattern, allergens, allergen_notes, food_dislikes')
     .eq('id', userId)
     .single()
   if (error || !data) throw error ?? new Error('Failed to load nutrition setup')

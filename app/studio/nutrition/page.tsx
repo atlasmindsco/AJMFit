@@ -8,6 +8,11 @@ import { needsEstimateMark, sourceLabel, type FoodLogSource } from '@/lib/food-l
 import ResumeSession from '@/components/studio/ResumeSession'
 import MacroRing from '@/components/ui/MacroRing'
 import { remaining, eatenLine } from '@/lib/remaining'
+/* The same refusal the My plan tab shows. Imported rather than reworded: a
+   card on Today that invites a client to build a plan the builder will then
+   refuse is worse than no card, and two copies of the reason drift. */
+import { blockersFor } from '@/lib/meal-plan'
+import type { Allergen, FoodPreferences } from '@/lib/food-preferences'
 import UnitPickerSheet from '@/components/studio/UnitPickerSheet'
 import { fadeIn } from '@/lib/animations'
 
@@ -160,6 +165,16 @@ export default function NutritionPage() {
   // Carbs and fat stay available but are off by default, because three rings
   // a client was never asked to hit mostly manufacture a feeling of failure.
   const [showAllMacros, setShowAllMacros] = useState(false)
+  /* Recalculate, edit and delete used to sit on the screen itself: a gradient
+     button above everything and, beside the heading, an Edit and a red Delete
+     that wipes every nutrition goal. Three admin controls in front of the one
+     number a client opens this screen to read, one of them destructive and a
+     thumb's width from it. */
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  /* Null means nobody has ever asked this client what they cannot eat, which
+     is what the meal planner refuses on. 14 of 16 active clients on 24 Dec
+     2026. */
+  const [prefs, setPrefs] = useState<FoodPreferences | null>(null)
   const [maintenance, setMaintenance] = useState<number | null>(null)
   const [lastChange, setLastChange] = useState<TargetChangeNote | null>(null)
   // The foods this client actually eats, ranked by how often. Shown inline on
@@ -263,6 +278,13 @@ export default function NutritionPage() {
       }
       try {
         const setup = await fetchNutritionSetup(id)
+        setPrefs({
+          eatingPattern: (setup.eating_pattern ?? 'none') as FoodPreferences['eatingPattern'],
+          allergens: (setup.allergens ?? []) as Allergen[],
+          allergenNotes: setup.allergen_notes ?? '',
+          dislikes: setup.food_dislikes ?? '',
+          setAt: setup.food_prefs_set_at ?? null,
+        })
         if (!setup.nutrition_goal_setup_complete) {
           router.push('/studio/setup-nutrition')
           return
@@ -311,6 +333,9 @@ export default function NutritionPage() {
   const waterPct = Math.min((waterOz / WATER_GOAL_OZ) * 100, 100)
 
   const logsByMeal = (mealId: string) => logs.filter((l) => l.meal_id === mealId)
+  /* Counted once. The headline caveat and the meal list header both say how
+     many meals are in, and two counts written separately drift. */
+  const mealsLogged = meals.filter((m) => logsByMeal(m.id).length > 0).length
 
   const resetAddState = () => {
     setAddForm({ name: '', calories: '', protein: '', carbs: '', fats: '', serving: '', quantity: '1' })
@@ -764,53 +789,83 @@ export default function NutritionPage() {
         </div>
       )}
 
-      <div className="mb-4 flex items-center justify-end">
-        <a
-          href="/studio/setup-nutrition"
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-brand-blue to-brand-bluedark text-white rounded-control font-display font-bold text-label uppercase tracking-[0.08em] hover:shadow-lg hover:scale-[1.02] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue transition-[transform,box-shadow] duration-200"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-5.971m0 0V9.348m0 9.295h4.992m-9.992 2.964h9.987M2.985 9.348h16.338M21.984 19.644v2.986m0 0v-2.986m0 2.986H4.014M4.014 19.644h17.97m0 0h-9.987" />
-          </svg>
-          Recalculate Macros
-        </a>
-      </div>
-
       <motion.div
         custom={0}
         variants={fadeIn}
         initial="hidden"
         animate="visible"
-        className="bg-surface-raised rounded-card border border-white/[0.06] p-6 mb-6"
+        className="relative bg-surface-raised rounded-card border border-white/[0.06] p-6 mb-6"
       >
+        {settingsOpen && (
+          <>
+            {/* Tapping anywhere else closes it. Without this the menu can only
+                be dismissed by hitting the same small gear again, which on a
+                phone means aiming at a 20px target twice. */}
+            <button
+              className="fixed inset-0 z-40 cursor-default"
+              aria-label="Close settings"
+              onClick={() => setSettingsOpen(false)}
+            />
+            <div
+              role="menu"
+              className="absolute right-4 top-14 z-50 w-60 rounded-card bg-surface-overlay border border-white/[0.12] shadow-[0_8px_30px_rgba(0,0,0,0.5)] overflow-hidden"
+            >
+              <a
+                href="/studio/setup-nutrition"
+                role="menuitem"
+                className="flex items-center min-h-tap px-4 text-ink text-label font-body hover:bg-white/[0.06] transition-colors"
+              >
+                Recalculate my macros
+              </a>
+              <a
+                href="/studio/setup-nutrition?edit=true"
+                role="menuitem"
+                className="flex items-center min-h-tap px-4 text-ink text-label font-body border-t border-white/[0.06] hover:bg-white/[0.06] transition-colors"
+              >
+                Edit my numbers by hand
+              </a>
+              <button
+                role="menuitem"
+                onClick={async () => {
+                  setSettingsOpen(false)
+                  if (!confirm('Delete all nutrition goals and start over? This cannot be undone.')) return
+                  try {
+                    const res = await fetch('/api/nutrition/delete-setup', { method: 'POST' })
+                    if (res.ok) {
+                      router.push('/studio/setup-nutrition')
+                    } else {
+                      alert('Failed to delete nutrition setup')
+                    }
+                  } catch {
+                    alert('Error deleting nutrition setup')
+                  }
+                }}
+                className="w-full flex items-center min-h-tap px-4 text-state-dangerlight text-label font-body text-left border-t border-white/[0.06] hover:bg-state-danger/[0.10] transition-colors"
+              >
+                Delete and start over
+              </button>
+            </div>
+          </>
+        )}
         <div className="flex flex-col lg:flex-row lg:items-center gap-6">
           <div className="flex-1">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
                 <h1 className="font-display font-extrabold text-xl text-ink tracking-tight">Today&apos;s Nutrition</h1>
-                <a
-                  href="/studio/setup-nutrition?edit=true"
-                  className="px-3 py-1 text-label font-display font-semibold uppercase tracking-wide rounded bg-white/[0.08] text-ink hover:bg-white/[0.12] transition-colors"
-                >
-                  Edit
-                </a>
+                {/* One control instead of three. Everything that was here is
+                    still here, one tap further away, which is the right depth
+                    for things done once or twice a year. */}
                 <button
-                  onClick={async () => {
-                    if (!confirm('Delete all nutrition goals and start over? This cannot be undone.')) return
-                    try {
-                      const res = await fetch('/api/nutrition/delete-setup', { method: 'POST' })
-                      if (res.ok) {
-                        router.push('/studio/setup-nutrition')
-                      } else {
-                        alert('Failed to delete nutrition setup')
-                      }
-                    } catch (err) {
-                      alert('Error deleting nutrition setup')
-                    }
-                  }}
-                  className="px-3 py-1 text-label font-display font-semibold uppercase tracking-wide rounded bg-state-danger/[0.1] text-state-danger hover:bg-state-danger/[0.15] transition-colors"
+                  onClick={() => setSettingsOpen((o) => !o)}
+                  aria-expanded={settingsOpen}
+                  aria-haspopup="menu"
+                  aria-label="Nutrition target settings"
+                  className="w-tap h-tap -m-2.5 rounded-control flex items-center justify-center text-ink-3 hover:text-ink hover:bg-white/[0.06] transition-colors"
                 >
-                  Delete
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.03 7.03 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.93 6.93 0 0 1 0-.256c.007-.378-.138-.75-.43-.991l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.248a1.125 1.125 0 0 1 1.37-.49l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                  </svg>
                 </button>
               </div>
               {/* "1,320 / 2,500 kcal" used to be the headline, and the
@@ -851,11 +906,28 @@ export default function NutritionPage() {
                 style={{ width: `${Math.min(calPct, 100)}%` }}
               />
             </div>
-            <div className="flex items-center justify-between mt-2">
+            <div className="flex items-center justify-between gap-3 mt-2">
               <span className="text-ink-3 text-label font-body">{Math.round(calPct)}% of daily goal</span>
               {/* The remainder moved up to be the headline. Repeating it
                   here would be the same number twice on one card. */}
+              {meals.length > 0 && (
+                <span className="text-ink-3 text-label font-body tabular-nums shrink-0">
+                  {mealsLogged} of {meals.length} meals logged
+                </span>
+              )}
             </div>
+            {/* An empty log is not a small appetite.
+                "1,180 left" reads as a fact, and for a client who has logged
+                breakfast and nothing else it is not one -- it is what is left
+                of what they remembered to type in. The app cannot tell the
+                difference between a light day and an unrecorded one, so it
+                says which of the two it is looking at rather than quietly
+                treating silence as a deficit. */}
+            {mealsLogged < meals.length && (
+              <p className="text-ink-3 text-caption font-body mt-1.5 leading-relaxed">
+                This counts only what you have logged so far today.
+              </p>
+            )}
 
             {/* Why this number is this number. A target a client does not
                 understand is a target they stop following. */}
@@ -889,7 +961,11 @@ export default function NutritionPage() {
             ].map((macro) => (
               <div key={macro.label} className="flex flex-col items-center">
                 <div className="relative">
-                  <MacroRing current={macro.current} goal={macro.goal} color={macro.color} size={80} bgStroke="#E5E7EB" />
+                  {/* The bgStroke override was #E5E7EB, from when this page
+                      had a white background. On a near-black card it drew a
+                      bright grey circle behind every ring. The component's own
+                      default is the dark-theme track. */}
+                  <MacroRing current={macro.current} goal={macro.goal} color={macro.color} size={80} />
                   <div className="absolute inset-0 flex items-center justify-center">
                     {/* The ring fills as you eat; the number in the middle
                         says what is left to eat. Eaten and target are both
@@ -930,6 +1006,46 @@ export default function NutritionPage() {
             </button>
           </div>
         </div>
+
+        {/* Hydration was the LAST block on a 1,650-line screen, below the
+            weekly chart, and it has never been used once -- 0 days of water
+            logged by anyone, ever. Section 6 puts it at the top with calories
+            and macros, which is also the only honest explanation anyone has
+            for the zero.
+
+            The buttons were 32px. They are a full tap target now. */}
+        <div className="mt-5 pt-5 border-t border-white/[0.06]">
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <div className="flex items-baseline gap-1.5 min-w-0">
+              <span className="text-ink-3 text-label font-body">Water</span>
+              <span className="font-display font-extrabold text-xl text-brand-blueink tabular-nums">{waterOz}</span>
+              <span className="text-ink-3 text-label font-body tabular-nums">/ {WATER_GOAL_OZ} oz</span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                onClick={() => adjustWater(-8)}
+                className="w-tap h-tap rounded-control bg-white/[0.05] border border-white/[0.10] text-ink font-display font-bold text-lg hover:bg-white/[0.08] active:scale-95 transition-all duration-150"
+                aria-label="Subtract 8 oz of water"
+              >
+                &minus;
+              </button>
+              <button
+                onClick={() => adjustWater(8)}
+                className="w-tap h-tap rounded-control bg-brand-bluefill text-white font-display font-bold text-lg hover:bg-brand-bluefillhover active:scale-95 transition-all duration-150"
+                aria-label="Add 8 oz of water"
+              >
+                +
+              </button>
+            </div>
+          </div>
+          <div className="w-full h-2 bg-white/[0.10] rounded-full overflow-hidden">
+            <div
+              className="h-full bg-brand-blue rounded-full transition-all duration-300"
+              style={{ width: `${waterPct}%` }}
+            />
+          </div>
+          <p className="text-ink-3 text-caption font-body mt-1.5">Each + is 8 oz, one cup.</p>
+        </div>
       </motion.div>
 
       {/* Why the number moved. Shown only for a real adjustment, not for the
@@ -950,6 +1066,54 @@ export default function NutritionPage() {
         </div>
       )}
 
+      {/* THE MEAL PLANNER, ON THE SCREEN PEOPLE ACTUALLY OPEN.
+          It has produced zero plans since it shipped. It was never broken --
+          it is a tab you have to know to press, and for most clients it then
+          refuses, because nobody has asked them what they cannot eat. On
+          24 Dec 2026 that was 14 of 16 active clients.
+
+          So this card says which of the two situations the client is in, in
+          the refusal's own words, and offers the one thing that would move
+          them forward. Inviting somebody to build a plan the builder will
+          turn down is worse than not mentioning it. */}
+      {(() => {
+        if (!prefs) return null
+        const refusal = blockersFor(targets, prefs, 'client')
+        if (refusal) {
+          return (
+            <button
+              onClick={() => setSection(refusal.blocked === 'placeholder_targets' ? 'myplan' : 'meals')}
+              className="w-full text-left flex items-center justify-between gap-4 mb-4 p-4 rounded-card bg-brand-orange/[0.05] border border-brand-orange/20 hover:bg-brand-orange/[0.08] transition-colors"
+            >
+              <div className="min-w-0">
+                <p className="font-display font-bold text-ink text-label">{refusal.headline}</p>
+                <p className="text-ink-2 text-label font-body mt-0.5 leading-relaxed">{refusal.whatToDo}</p>
+              </div>
+              <span className="shrink-0 text-brand-orange font-display font-bold text-label uppercase tracking-wide">
+                Fix it
+              </span>
+            </button>
+          )
+        }
+        return (
+          <button
+            onClick={() => setSection('myplan')}
+            className="w-full text-left flex items-center justify-between gap-4 mb-4 p-4 rounded-card bg-brand-blue/[0.05] border border-brand-blue/20 hover:bg-brand-blue/[0.08] transition-colors"
+          >
+            <div className="min-w-0">
+              <p className="font-display font-bold text-ink text-label">Build me a day of food</p>
+              <p className="text-ink-2 text-label font-body mt-0.5 leading-relaxed">
+                A full day built to your own numbers, from food you said you eat. Swap anything you
+                do not fancy and log the lot in one tap.
+              </p>
+            </div>
+            <span className="shrink-0 text-brand-blueink font-display font-bold text-label uppercase tracking-wide">
+              Open
+            </span>
+          </button>
+        )
+      })()}
+
       {/* The tracker answers "how much". This is the way through to "what". */}
       <button
         onClick={() => setSection('meals')}
@@ -967,13 +1131,16 @@ export default function NutritionPage() {
         </span>
       </button>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-8 space-y-4">
+      {/* Hydration used to be the second column here. With it moved up beside
+          calories and macros, the meal list and the week take the full width
+          rather than sitting in two thirds of it. */}
+      <div className="grid grid-cols-1 gap-4">
+        <div className="space-y-4">
           <motion.div custom={1} variants={fadeIn} initial="hidden" animate="visible" className="bg-surface-raised rounded-card border border-white/[0.06]">
             <div className="px-5 py-4 border-b border-white/[0.06] flex items-center justify-between">
               <h2 className="font-display font-bold text-heading text-ink">Meal Plan</h2>
               <span className="text-ink-3 text-label font-body">
-                {meals.filter((m) => logsByMeal(m.id).length > 0).length} / {meals.length} logged
+                {mealsLogged} / {meals.length} logged
               </span>
             </div>
             <div className="divide-y divide-white/[0.06]">
@@ -1608,44 +1775,6 @@ export default function NutritionPage() {
           </motion.div>
         </div>
 
-        <div className="lg:col-span-4 space-y-4">
-          <motion.div custom={3} variants={fadeIn} initial="hidden" animate="visible" className="bg-surface-raised rounded-card border border-white/[0.06]">
-            <div className="px-5 py-4 border-b border-white/[0.06]">
-              <h2 className="font-display font-bold text-heading text-ink">Hydration</h2>
-            </div>
-            <div className="p-5">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => adjustWater(-8)}
-                    className="w-8 h-8 rounded-full bg-white/[0.04] border border-white/[0.10] text-ink font-display font-bold text-lg hover:bg-brand-blue/5 hover:border-brand-blue/30 transition-colors duration-200"
-                    aria-label="Subtract 8 oz"
-                  >
-                    −
-                  </button>
-                  <button
-                    onClick={() => adjustWater(8)}
-                    className="w-8 h-8 rounded-full bg-brand-bluefill text-white font-display font-bold text-lg hover:bg-brand-bluefillhover transition-colors duration-200"
-                    aria-label="Add 8 oz"
-                  >
-                    +
-                  </button>
-                </div>
-                <div className="text-right">
-                  <span className="font-display font-extrabold text-2xl text-brand-blueink">{waterOz}</span>
-                  <span className="text-ink-3 text-body font-body"> / {WATER_GOAL_OZ} oz</span>
-                </div>
-              </div>
-              <div className="w-full h-3 bg-white/[0.10] rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-brand-blue rounded-full transition-all duration-300"
-                  style={{ width: `${waterPct}%` }}
-                />
-              </div>
-              <p className="text-ink-3 text-caption font-body mt-2 text-center">Each + adds 8 oz (one cup)</p>
-            </div>
-          </motion.div>
-        </div>
       </div>
 
       <p className="mt-8 text-ink-3 text-caption font-body italic text-center max-w-2xl mx-auto leading-relaxed">

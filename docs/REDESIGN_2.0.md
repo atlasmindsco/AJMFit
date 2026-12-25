@@ -328,3 +328,114 @@ nothing countable it falls back to `Training` rather than reading `0 of 0`.
 behaviour the food queue was built to avoid. Sets are not duplicated by it —
 the row id is chosen before the write — but a correction can land after the
 set it corrects. Left for the pass that touches offline sync.
+
+---
+
+## Phase 4 — the nutrition dashboard
+
+Brief section 6. The six sections it asks to be organised into (Today, My
+plan, Meal ideas, Portions, plus Eating out and AJM recommends) already
+existed, so this phase is about what was on the Today screen and in what
+order.
+
+**Read from production first, 24 December 2026:**
+
+| | |
+|---|---|
+| Active clients | 16 |
+| Never asked what they cannot eat | **14 of 16** |
+| Still on the factory targets (2000/150/250/70) | 7 of 16 |
+| Meal plans ever saved | **0** |
+| Days of water ever logged, by anyone | **0** |
+| Clients who logged food in the last 14 days | 2 |
+
+### Target admin moved into a menu
+
+The screen opened with a full-width gradient **Recalculate Macros** button,
+and beside the heading sat **Edit** and a red **Delete** that wipes every
+nutrition goal. Three admin controls in front of the one number a client
+opens this screen to read, one of them destructive and a thumb's width from
+it.
+
+All three are now behind a single gear in the card header. Nothing was
+removed and deleting still asks for confirmation. Each menu row is a full tap
+target; the destructive one uses `state-dangerlight`, measured at 5.57:1 on
+the overlay surface.
+
+### Hydration moved to the top
+
+It was the **last** block on a 1,650-line screen, below the weekly chart, and
+it has never been used once. Section 6 puts it at the top with calories and
+macros, which is also the only honest explanation anyone has offered for the
+zero. Its buttons were 32px; they are 44px now.
+
+With hydration gone from the right-hand column, the meal list and the weekly
+chart take the full width instead of two thirds.
+
+### An empty log is not a small appetite
+
+Section 6: *"Do not interpret incomplete food logging as confirmed low
+calorie consumption."*
+
+The headline read **1,180 left**, which sounds like a fact. For a client who
+logged breakfast and nothing else it is not one — it is what is left of what
+they remembered to type in. The card now carries **"2 of 4 meals logged"**
+beside the percentage and, while any meal is outstanding, one line: *"This
+counts only what you have logged so far today."* It disappears once
+everything is in, so a client who logs properly is not nagged.
+
+The count is `mealsLogged`, derived once and used by both the headline and
+the meal-list header.
+
+The weekly average was already honest — it excludes days with no log and says
+"across N logged days". Left alone.
+
+### The meal plan generator, on the screen people open
+
+It has produced **zero plans** since it shipped. It was never broken: it is a
+tab you have to know to press, and for most clients it then refuses, because
+nobody has asked them what they cannot eat.
+
+Today now carries a card that says which of the two situations the client is
+in — and it says it in **`blockersFor`'s own words**, the same function the My
+plan tab and the API use. Importing the refusal rather than rewording it
+means a card inviting a client to build a plan the builder will turn down is
+impossible. For 14 of 16 clients today it reads *"We have not asked what you
+cannot eat yet"* and routes to the one-minute form; for the rest it offers
+the plan.
+
+It costs no extra request: the four preference columns ride along on the
+setup query that already runs.
+
+### A light-theme ring left on a dark card
+
+`MacroRing` was being passed `bgStroke="#E5E7EB"` from when this page had a
+white background, drawing a near-white circle behind every macro ring on a
+near-black card. The component's own default is the dark-theme track; the
+override is gone.
+
+### Verified
+
+- 140 verifiers pass; `tsc` exit 0
+- `tools/verify-nutrition-dashboard.ts`: 54 checks, running `blockersFor`
+  rather than grepping for it
+- 24/24 mutations caught, including inverting the never-asked rule, dropping
+  **each of the four** conjuncts in the placeholder-target rule separately,
+  rewording the refusal instead of printing it, putting Delete back on the
+  screen, sinking hydration below the meal list again, and restoring the
+  light ring track
+- Measured at 375px: menu 240px wide and inside the viewport, all three menu
+  rows 238 x 44, water buttons 44 x 44, document width within 375
+
+### Still open
+
+**Three of the six nutrition tabs are white cards inside a dark app.**
+`FoodGuide.tsx` (Meal ideas, Portions, Eating out) and `Recommends.tsx` still
+use `bg-white` with `brand-navy` text — internally readable, but bright white
+panels in a near-black product. Converting them is ~55 and ~24 token
+references and is exactly the kind of change the dark-mode inherit trap
+punishes, so it is its own piece of work rather than a tail on this one.
+
+The Fats macro ring uses `#64748B`, the 1.0 slate, rather than a 2.0 token.
+The palette has no fourth macro colour and changing a client-visible hue
+without a reason in the brief would be a guess.
