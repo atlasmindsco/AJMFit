@@ -616,3 +616,97 @@ studio form controls for ones with no colour of their own:
 `components/studio/CoachNutritionOverride.tsx`, the coach's macro override
 form — four inputs on `bg-white` with `border-gray-300`. Both are asserted
 still-light, so the list cannot go stale.
+
+---
+
+## Nothing in the food flow is smaller than a thumb
+
+The design system has said 44px since phase 1 — `tap: '44px'` sits in the
+spacing scale — and the food flow quietly ignored it. Anthony uses this app
+mid-set, one-handed, with wet hands.
+
+### Measured, not estimated
+
+A first pass guessed heights from class names and found 87 candidates across
+19 files. Those guesses were wrong often enough to be useless: a `py-2`
+button is 36px with a 14px label and 40px with a 16px one, and no regex adds
+that up. So every `<button>` and `<a href>` class string in the studio was
+rendered standalone and **measured** — a button's height comes from its own
+padding and font, so rendering it on its own measures what it measures in
+place.
+
+**96 of 166 came back under 44.**
+
+Two things that first sweep got wrong, both found by checking rather than
+assuming:
+
+- **Template-literal classes were invisible to it.** Nine buttons build
+  their class with `${...}` colour branches. The `${}` only swaps colours —
+  every padding class sits in the static part — but the scan skipped them
+  entirely, hiding eight small targets including a 30px chip.
+- **Content-sized buttons were measured wrong.** A meal row wrapping a photo
+  renders 24px with the word "Add" in it and far taller in place. One false
+  positive, excluded by name.
+
+### What changed, in the food flow
+
+**37 targets**, across FoodSearchSheet, UnitPickerSheet, BarcodeScanner,
+FoodGuide, MyPlan and Recommends:
+
+| Kind | Was | Now |
+|---|---|---|
+| Close buttons | 32, 36 | `w-tap h-tap` |
+| Clear-search X | 24 | `w-tap h-tap` |
+| Serving steppers | 40 | `w-tap h-tap` |
+| Recommends arrow | 32 | `w-tap h-tap` |
+| Padding-driven buttons | 30–42 | `min-h-tap` + centring |
+| Text links | 20, 24 | `min-h-tap inline-flex` |
+| Already ≥44 on padding alone | 44–52 | `min-h-tap` anyway |
+
+That last row matters. Five buttons already cleared 44 because of their
+padding, with nothing stating a floor — one font change from 36 again, and
+nothing would have said so.
+
+### Two places the rule needed a hand
+
+**The clear-search X sits inside the search box.** At 24px it cleared the
+text. At 44px it would have sat on top of it. The box's right padding grew
+with it (`pr-tap`) and the button moved flush to the edge. Measured: input
+343 × 48 with 44px of right padding, button 44 × 44 at x 315–359 — inside
+the reserved space, clear of what is typed.
+
+**One button says `text-left` and means it.** The rule centres a label in
+its taller box; that one got the height and kept its alignment.
+
+### Measured again afterwards
+
+37 of 38 now render at 44 or more — 33 at exactly 44, the rest 48 to 56. The
+one still under is the photo card, which is tall in place.
+
+On the serving screen at 375px every control is now 44 or more: back button,
+both steppers, all three serving chips, and the Add button. **The three
+chips now fit on one row** — "2 servings" used to be cut off at the edge.
+Document width 375, nothing overflows.
+
+### Verified
+
+- 142 verifiers pass, local and UTC; `tsc` exit 0
+- `tools/verify-touch-targets.ts`: 19 checks
+- 13/13 mutations correct, including a **negative control**: shrinking an
+  `<svg>` icon must NOT be flagged, and is not
+
+That negative control exists because the first version of the check scanned
+whole files for `w-N h-N` and flagged every 16px icon and a 32px spinner. A
+small icon inside a 44px button is right. The check reads the button's own
+class now.
+
+The verifier does not try to measure — it checks the thing that is static
+and that actually regressed: whether each button names a **floor** at all.
+
+### Not done
+
+**71 small targets remain outside the food flow**, the largest groups in
+`app/studio/programs/page.tsx` (the workout screens), `ProgramBuilder.tsx`
+and the coach-only panels. The workout screens are the ones a client touches
+mid-set, so they are the obvious next pass. The measurement method above
+applies unchanged.

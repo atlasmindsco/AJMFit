@@ -106,14 +106,14 @@ export default function Recommends({ initialCategory }: { initialCategory?: stri
                   {hasDetail(item) && (
                     <button
                       onClick={() => setOpen(item)}
-                      className="px-3 py-2.5 rounded-control bg-white/[0.06] text-ink text-caption font-display font-bold uppercase tracking-wide hover:bg-white/[0.10] transition-colors"
+                      className="min-h-tap inline-flex items-center justify-center px-3 py-2.5 rounded-control bg-white/[0.06] text-ink text-caption font-display font-bold uppercase tracking-wide hover:bg-white/[0.10] transition-colors"
                     >
                       Details
                     </button>
                   )}
                   <button
                     onClick={() => openProduct(item)}
-                    className="flex-1 px-3 py-2.5 rounded-control bg-brand-bluefill text-white text-caption font-display font-bold uppercase tracking-wide hover:bg-brand-bluefillhover active:scale-[0.98] transition-all"
+                    className="min-h-tap flex-1 px-3 py-2.5 rounded-control bg-brand-bluefill text-white text-caption font-display font-bold uppercase tracking-wide hover:bg-brand-bluefillhover active:scale-[0.98] transition-all"
                   >
                     View on {item.merchant} &nearr;
                   </button>
@@ -170,7 +170,7 @@ function DetailSheet({
           <p className="font-display font-extrabold text-lg text-ink tracking-tight">{item.name}</p>
           <button
             onClick={onClose}
-            className="shrink-0 w-8 h-8 rounded-full bg-white/[0.06] text-ink-3 hover:text-ink transition-colors"
+            className="shrink-0 w-tap h-tap rounded-full bg-white/[0.06] text-ink-3 hover:text-ink transition-colors"
             aria-label="Close"
           >
             &times;
@@ -199,7 +199,7 @@ function DetailSheet({
 
         <button
           onClick={onOpen}
-          className="w-full mt-3 py-3.5 rounded-control bg-brand-bluefill text-white text-label font-display font-bold uppercase tracking-[0.12em] hover:bg-brand-bluefillhover active:scale-[0.98] transition-all"
+          className="min-h-tap w-full mt-3 py-3.5 rounded-control bg-brand-bluefill text-white text-label font-display font-bold uppercase tracking-[0.12em] hover:bg-brand-bluefillhover active:scale-[0.98] transition-all"
         >
           View on {item.merchant} &nearr;
         </button>

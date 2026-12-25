@@ -176,7 +176,7 @@ export default function FoodGuide({ tab, onTab }: { tab: FoodGuideTab; onTab: (t
           </p>
           <button
             onClick={() => window.location.reload()}
-            className="mt-4 px-5 py-2.5 bg-brand-bluefill text-white font-display font-bold text-label uppercase tracking-[0.12em] rounded-control hover:bg-brand-bluefillhover transition-all"
+            className="min-h-tap inline-flex items-center justify-center mt-4 px-5 py-2.5 bg-brand-bluefill text-white font-display font-bold text-label uppercase tracking-[0.12em] rounded-control hover:bg-brand-bluefillhover transition-all"
           >
             Reload
           </button>
@@ -221,7 +221,7 @@ export default function FoodGuide({ tab, onTab }: { tab: FoodGuideTab; onTab: (t
                       <button
                         key={a.value}
                         onClick={() => toggleAllergen(a.value)}
-                        className={`px-3 py-1.5 rounded-control text-label font-body border transition-colors ${
+                        className={`min-h-tap inline-flex items-center justify-center px-3 py-1.5 rounded-control text-label font-body border transition-colors ${
                           on
                             ? 'bg-brand-orange/10 border-brand-orange/40 text-brand-orange'
                             : 'bg-white/[0.04] border-white/[0.08] text-ink-3 hover:border-white/[0.20]'
@@ -271,7 +271,7 @@ export default function FoodGuide({ tab, onTab }: { tab: FoodGuideTab; onTab: (t
                   <button
                     onClick={save}
                     disabled={saving}
-                    className="px-5 py-2.5 bg-brand-bluefill text-white font-display font-bold text-label uppercase tracking-[0.12em] rounded-control hover:bg-brand-bluefillhover disabled:opacity-60 transition-all"
+                    className="min-h-tap inline-flex items-center justify-center px-5 py-2.5 bg-brand-bluefill text-white font-display font-bold text-label uppercase tracking-[0.12em] rounded-control hover:bg-brand-bluefillhover disabled:opacity-60 transition-all"
                   >
                     {saving ? 'Saving…' : 'Save'}
                   </button>
@@ -281,7 +281,7 @@ export default function FoodGuide({ tab, onTab }: { tab: FoodGuideTab; onTab: (t
                         setDraft(prefs)
                         setEditing(false)
                       }}
-                      className="px-5 py-2.5 bg-white/[0.06] text-ink font-display font-bold text-label uppercase tracking-[0.12em] rounded-control hover:bg-white/[0.10] transition-colors"
+                      className="min-h-tap inline-flex items-center justify-center px-5 py-2.5 bg-white/[0.06] text-ink font-display font-bold text-label uppercase tracking-[0.12em] rounded-control hover:bg-white/[0.10] transition-colors"
                     >
                       Cancel
                     </button>
@@ -308,7 +308,7 @@ export default function FoodGuide({ tab, onTab }: { tab: FoodGuideTab; onTab: (t
                 </div>
                 <button
                   onClick={() => setEditing(true)}
-                  className="shrink-0 px-3 py-1.5 text-label font-display font-semibold uppercase tracking-wide rounded bg-white/[0.08] text-ink hover:bg-white/[0.12] transition-colors"
+                  className="min-h-tap inline-flex items-center justify-center shrink-0 px-3 py-1.5 text-label font-display font-semibold uppercase tracking-wide rounded bg-white/[0.08] text-ink hover:bg-white/[0.12] transition-colors"
                 >
                   Change
                 </button>
@@ -342,7 +342,7 @@ export default function FoodGuide({ tab, onTab }: { tab: FoodGuideTab; onTab: (t
                 key={s.value}
                 onClick={() => setSlot(s.value)}
                 aria-pressed={slot === s.value}
-                className={`px-4 py-2.5 rounded-control text-label font-display font-bold uppercase tracking-wide border transition-colors ${
+                className={`min-h-tap inline-flex items-center justify-center px-4 py-2.5 rounded-control text-label font-display font-bold uppercase tracking-wide border transition-colors ${
                   slot === s.value
                     ? 'bg-brand-bluefill border-brand-blue text-white shadow-sm'
                     : 'bg-surface-raised border-white/[0.14] text-ink hover:border-white/[0.22] hover:bg-white/[0.06]'
@@ -354,7 +354,7 @@ export default function FoodGuide({ tab, onTab }: { tab: FoodGuideTab; onTab: (t
             <button
               onClick={() => setQuickOnly((q) => !q)}
               aria-pressed={quickOnly}
-              className={`ml-auto px-4 py-2.5 rounded-control text-label font-display font-bold uppercase tracking-wide border transition-colors ${
+              className={`min-h-tap inline-flex items-center justify-center ml-auto px-4 py-2.5 rounded-control text-label font-display font-bold uppercase tracking-wide border transition-colors ${
                 quickOnly
                   ? 'bg-brand-bluefill border-brand-bluefill text-white shadow-sm'
                   : 'bg-surface-raised border-white/[0.14] text-ink hover:border-white/[0.22] hover:bg-white/[0.06]'
@@ -530,7 +530,7 @@ function MealCard({
       )}
       <button
         onClick={onToggle}
-        className="mt-2.5 text-ink-3 hover:text-ink text-label font-body underline underline-offset-2 transition-colors"
+        className="min-h-tap inline-flex items-center justify-center mt-2.5 text-ink-3 hover:text-ink text-label font-body underline underline-offset-2 transition-colors"
       >
         {open ? 'Hide swaps' : 'Swap this'}
       </button>

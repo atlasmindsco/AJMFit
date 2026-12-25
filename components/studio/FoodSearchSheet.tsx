@@ -265,7 +265,7 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
           <div className="flex items-center gap-3 mb-3">
             <button
               onClick={() => (selected ? setSelected(null) : onClose())}
-              className="w-9 h-9 rounded-full flex items-center justify-center text-ink hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue active:scale-95 transition-colors duration-150"
+              className="w-tap h-tap rounded-full flex items-center justify-center text-ink hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue active:scale-95 transition-colors duration-150"
               aria-label={selected ? 'Back to results' : 'Close'}
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -290,13 +290,13 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search foods, e.g. chicken noodle soup"
-                className="w-full pl-9 pr-9 py-2.5 bg-white/[0.04] border border-white/[0.08] rounded-control text-body font-body text-ink placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink focus:ring-2 focus:ring-brand-blue/20"
+                className="w-full pl-9 pr-tap py-2.5 bg-white/[0.04] border border-white/[0.08] rounded-control text-body font-body text-ink placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink focus:ring-2 focus:ring-brand-blue/20"
                 aria-label="Search foods"
               />
               {query && (
                 <button
                   onClick={() => setQuery('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-ink-3 hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue transition-colors duration-150"
+                  className="absolute right-0 top-1/2 -translate-y-1/2 w-tap h-tap rounded-full flex items-center justify-center text-ink-3 hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue transition-colors duration-150"
                   aria-label="Clear search"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -347,7 +347,7 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
                   <button
                     onClick={() => setUnitSheetOpen(true)}
                     disabled={choices.length < 2}
-                    className="mt-1.5 w-full flex items-center justify-between gap-3 px-3 py-3 bg-white/[0.04] border border-white/[0.08] rounded-control text-left hover:border-white/[0.20] focus:outline-none focus:border-brand-blueink focus:ring-2 focus:ring-brand-blue/20 disabled:opacity-60 transition-colors duration-150"
+                    className="min-h-tap mt-1.5 w-full flex items-center justify-between gap-3 px-3 py-3 bg-white/[0.04] border border-white/[0.08] rounded-control text-left hover:border-white/[0.20] focus:outline-none focus:border-brand-blueink focus:ring-2 focus:ring-brand-blue/20 disabled:opacity-60 transition-colors duration-150"
                   >
                     <span className="min-w-0">
                       <span className="block text-base font-body text-ink truncate">{choice?.label ?? '—'}</span>
@@ -372,7 +372,7 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
                   <div className="mt-1.5 flex items-center gap-2">
                     <button
                       onClick={() => stepQty(-0.5)}
-                      className="w-10 h-10 rounded-control border border-white/[0.10] text-ink font-display font-bold hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue active:scale-95 transition-colors duration-150"
+                      className="w-tap h-tap rounded-control border border-white/[0.10] text-ink font-display font-bold hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue active:scale-95 transition-colors duration-150"
                       aria-label="Decrease amount"
                     >
                       −
@@ -389,7 +389,7 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
                     />
                     <button
                       onClick={() => stepQty(0.5)}
-                      className="w-10 h-10 rounded-control border border-white/[0.10] text-ink font-display font-bold hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue active:scale-95 transition-colors duration-150"
+                      className="w-tap h-tap rounded-control border border-white/[0.10] text-ink font-display font-bold hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue active:scale-95 transition-colors duration-150"
                       aria-label="Increase amount"
                     >
                       +
@@ -403,7 +403,7 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
                         <button
                           key={n}
                           onClick={() => setQtyText(String(n))}
-                          className={`px-2.5 py-1 rounded-full text-label font-body border transition-colors duration-150 ${
+                          className={`min-h-tap inline-flex items-center justify-center px-2.5 py-1 rounded-full text-label font-body border transition-colors duration-150 ${
                             qty === n
                               ? 'bg-brand-bluefill text-white border-brand-blue'
                               : 'bg-white/[0.05] text-ink-2 border-white/[0.35] hover:bg-white/[0.08] hover:text-ink'
@@ -450,7 +450,7 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
               <button
                 onClick={handleAdd}
                 disabled={saving || qty <= 0}
-                className="w-full py-3 bg-brand-bluefill text-white font-display font-bold text-label uppercase tracking-wide rounded-control hover:bg-brand-bluefillhover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue active:scale-[0.99] disabled:opacity-50 transition-colors duration-200"
+                className="min-h-tap w-full py-3 bg-brand-bluefill text-white font-display font-bold text-label uppercase tracking-wide rounded-control hover:bg-brand-bluefillhover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue active:scale-[0.99] disabled:opacity-50 transition-colors duration-200"
               >
                 {saving ? 'Adding…' : `Add to ${meal.name}`}
               </button>
@@ -479,7 +479,7 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
                   <li key={hit.id}>
                     <button
                       onClick={() => pick(hit)}
-                      className="w-full py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue rounded-control px-2 -mx-2 transition-colors duration-150"
+                      className="min-h-tap w-full py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue rounded-control px-2 -mx-2 transition-colors duration-150"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">

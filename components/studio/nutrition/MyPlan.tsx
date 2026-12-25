@@ -437,7 +437,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
           <button
             onClick={() => void run('save', 0, shape, [], [])}
             disabled={working || !canBuild}
-            className="px-4 py-2 bg-brand-bluefill hover:bg-brand-bluefillhover text-white text-label font-body rounded-control disabled:opacity-50 transition-colors duration-200"
+            className="min-h-tap inline-flex items-center justify-center px-4 py-2 bg-brand-bluefill hover:bg-brand-bluefillhover text-white text-label font-body rounded-control disabled:opacity-50 transition-colors duration-200"
           >
             Build me a plan for the new numbers
           </button>
@@ -512,7 +512,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
                 key={s.value}
                 onClick={() => void run('build', 0, s.value, [], [])}
                 disabled={working}
-                className={`px-3 py-2 text-label font-body rounded-control border transition-colors duration-150 disabled:opacity-50 ${
+                className={`min-h-tap inline-flex items-center justify-center px-3 py-2 text-label font-body rounded-control border transition-colors duration-150 disabled:opacity-50 ${
                   shape === s.value
                     ? 'bg-brand-blue/15 border-brand-blue/50 text-ink'
                     : 'bg-surface-raised border-white/[0.10] text-ink-2 hover:border-white/[0.22]'
@@ -530,7 +530,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
           <button
             onClick={() => void run('build', 0, shape, [], [])}
             disabled={working}
-            className="px-4 py-2 bg-brand-bluefill text-white text-label font-display font-bold uppercase tracking-wide rounded-control hover:bg-brand-bluefillhover disabled:opacity-50 transition-colors duration-200"
+            className="min-h-tap inline-flex items-center justify-center px-4 py-2 bg-brand-bluefill text-white text-label font-display font-bold uppercase tracking-wide rounded-control hover:bg-brand-bluefillhover disabled:opacity-50 transition-colors duration-200"
           >
             {working ? 'Working…' : day ? 'Start again' : 'Build my meal plan'}
           </button>
@@ -539,21 +539,21 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
               <button
                 onClick={() => void run('build', variant + 1, shape, [], [])}
                 disabled={working}
-                className="px-4 py-2 bg-surface-raised border border-white/[0.10] text-ink text-label font-body rounded-control hover:border-white/[0.22] disabled:opacity-50 transition-colors duration-200"
+                className="min-h-tap inline-flex items-center justify-center px-4 py-2 bg-surface-raised border border-white/[0.10] text-ink text-label font-body rounded-control hover:border-white/[0.22] disabled:opacity-50 transition-colors duration-200"
               >
                 Show me another
               </button>
               <button
                 onClick={() => void run('save', variant)}
                 disabled={working}
-                className="px-4 py-2 bg-surface-raised border border-white/[0.10] text-ink text-label font-body rounded-control hover:border-white/[0.22] disabled:opacity-50 transition-colors duration-200"
+                className="min-h-tap inline-flex items-center justify-center px-4 py-2 bg-surface-raised border border-white/[0.10] text-ink text-label font-body rounded-control hover:border-white/[0.22] disabled:opacity-50 transition-colors duration-200"
               >
                 Save this one
               </button>
               <button
                 onClick={() => void log()}
                 disabled={working}
-                className="px-4 py-2 bg-surface-raised border border-white/[0.10] text-ink text-label font-body rounded-control hover:border-white/[0.22] disabled:opacity-50 transition-colors duration-200"
+                className="min-h-tap inline-flex items-center justify-center px-4 py-2 bg-surface-raised border border-white/[0.10] text-ink text-label font-body rounded-control hover:border-white/[0.22] disabled:opacity-50 transition-colors duration-200"
               >
                 Log today&rsquo;s plan
               </button>
@@ -576,7 +576,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
         <div className="bg-surface-raised rounded-card border border-white/[0.06] p-5 mb-4">
           <button
             onClick={() => setShowHistory((v) => !v)}
-            className="text-ink-2 text-label font-body hover:text-ink transition-colors duration-150"
+            className="min-h-tap inline-flex items-center justify-center text-ink-2 text-label font-body hover:text-ink transition-colors duration-150"
           >
             {showHistory ? 'Hide' : 'Show'} your earlier plans ({history.length - 1})
           </button>
@@ -602,7 +602,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
                     <button
                       onClick={() => void goBackTo(h.id)}
                       disabled={working}
-                      className="shrink-0 px-3 py-2 text-label font-body bg-surface-raised border border-white/[0.10] text-ink rounded-control hover:border-white/[0.22] disabled:opacity-50 transition-colors duration-150"
+                      className="min-h-tap inline-flex items-center justify-center shrink-0 px-3 py-2 text-label font-body bg-surface-raised border border-white/[0.10] text-ink rounded-control hover:border-white/[0.22] disabled:opacity-50 transition-colors duration-150"
                     >
                       Use this one
                     </button>
@@ -653,7 +653,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
                       <button
                         onClick={() => void clearVerdict(item.mealId)}
                         disabled={working}
-                        className="shrink-0 px-3 py-2 text-label font-body bg-surface-raised border border-white/[0.10] text-ink-2 rounded-control hover:border-white/[0.22] disabled:opacity-50 transition-colors duration-150"
+                        className="min-h-tap inline-flex items-center justify-center shrink-0 px-3 py-2 text-label font-body bg-surface-raised border border-white/[0.10] text-ink-2 rounded-control hover:border-white/[0.22] disabled:opacity-50 transition-colors duration-150"
                       >
                         Forget this
                       </button>
@@ -866,7 +866,7 @@ function MealCard({
             <div className="flex flex-wrap gap-2 mt-4">
               <button
                 onClick={() => onVerdict('more')}
-                className={`px-3 py-2 text-label font-body rounded-control border transition-colors duration-150 ${
+                className={`min-h-tap inline-flex items-center justify-center px-3 py-2 text-label font-body rounded-control border transition-colors duration-150 ${
                   verdict === 'more'
                     ? 'bg-brand-blue/15 border-brand-blue/50 text-ink'
                     : 'bg-surface-raised border-white/[0.10] text-ink-2 hover:border-white/[0.22]'
@@ -876,7 +876,7 @@ function MealCard({
               </button>
               <button
                 onClick={() => onVerdict('less')}
-                className={`px-3 py-2 text-label font-body rounded-control border transition-colors duration-150 ${
+                className={`min-h-tap inline-flex items-center justify-center px-3 py-2 text-label font-body rounded-control border transition-colors duration-150 ${
                   verdict === 'less'
                     ? 'bg-state-warning/15 border-state-warning/50 text-ink'
                     : 'bg-surface-raised border-white/[0.10] text-ink-2 hover:border-white/[0.22]'
@@ -891,7 +891,7 @@ function MealCard({
             <button
               onClick={() => onLog()}
               disabled={alreadyInLog}
-              className="mt-4 px-3 py-2 text-label font-body bg-surface-raised border border-white/[0.10] text-ink rounded-control hover:border-white/[0.22] disabled:opacity-40 transition-colors duration-150"
+              className="min-h-tap inline-flex items-center justify-center mt-4 px-3 py-2 text-label font-body bg-surface-raised border border-white/[0.10] text-ink rounded-control hover:border-white/[0.22] disabled:opacity-40 transition-colors duration-150"
             >
               {alreadyInLog ? 'In your log' : 'Log this meal'}
             </button>
@@ -913,7 +913,7 @@ function MealCard({
                       key={f}
                       onClick={() => onResize(f)}
                       disabled={f === meal.servingFactor}
-                      className={`px-3 py-2 text-label font-body rounded-control border transition-colors duration-150 ${
+                      className={`min-h-tap inline-flex items-center justify-center px-3 py-2 text-label font-body rounded-control border transition-colors duration-150 ${
                         f === meal.servingFactor
                           ? 'bg-brand-blue/15 border-brand-blue/50 text-ink'
                           : 'bg-surface-raised border-white/[0.10] text-ink-2 hover:border-white/[0.22]'
@@ -938,7 +938,7 @@ function MealCard({
                   <button
                     key={sw.mealId}
                     onClick={() => onSwap(sw.mealId)}
-                    className="px-3 py-2 text-label font-body text-left bg-surface-raised border border-white/[0.10] rounded-control hover:border-white/[0.22] transition-colors duration-150"
+                    className="min-h-tap inline-flex items-center justify-start px-3 py-2 text-label font-body text-left bg-surface-raised border border-white/[0.10] rounded-control hover:border-white/[0.22] transition-colors duration-150"
                   >
                     <span className="text-ink">{sw.name}</span>
                     <span className="text-ink-3 tabular-nums">
