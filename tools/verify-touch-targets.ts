@@ -15,7 +15,9 @@
  * will say so.
  *
  * It walks the whole studio rather than a list of files, so a screen added
- * next month is covered without anyone remembering to add it here.
+ * next month is covered without anyone remembering to add it here, and it
+ * carries no exemption but the two controls whose hit area was measured by
+ * hand.
  *
  * The measurements behind each decision are in docs/REDESIGN_2.0.md.
  */
@@ -51,19 +53,6 @@ const floored = (cls: string) => {
 }
 
 /**
- * Height comes from a CHILD, not from the button's own classes: a row
- * wrapping two lines of text, a card wrapping a photo, the header chip
- * wrapping a 44px avatar. Each renders far taller than 44 in place and
- * collapses only in a measuring harness.
- */
-const CONTENT_TALL: Record<string, number[]> = {
-  'app/studio/programs/page.tsx': [3417, 3586],
-  'app/studio/layout.tsx': [212],
-  'components/studio/nutrition/MyPlan.tsx': [813],
-  'components/studio/builder/ProgramBuilder.tsx': [262, 385],
-}
-
-/**
  * Controls whose LOOK is the point, so the reach grows instead of the box:
  * a before: pseudo-element draws an invisible 44px target over a 6px bar.
  *
@@ -81,19 +70,6 @@ const REACH: Record<string, number[]> = {
   'app/studio/settings/page.tsx': [262],
 }
 const REACH_CLS = /before:absolute before:inset-x-0 before:top-1\/2 before:-translate-y-1\/2 before:h-tap before:content-\[''\]/
-
-/**
- * STILL UNDER 44, AND NOT FIXABLE BY A CLASS. Each is packed tightly enough
- * that neither growing the box nor growing the reach works: the box would
- * reflow the row, and the reach would overlap the control beside it and
- * steal its taps. They need a layout decision.
- *
- * Pinned by count so the list can only shrink on purpose.
- */
-const KNOWN_SMALL: Record<string, number[]> = {
-  'app/studio/programs/page.tsx': [4767, 4875],          // intensity switch 24, done box 24
-  'components/studio/builder/ProgramBuilder.tsx': [275, 283, 292, 399], // move 24, delete 28
-}
 
 /** Walk to a tag's real end: `(e) => ...` in an attribute ends a lazy regex early. */
 function tagEnd(s: string, from: number): number {
@@ -137,12 +113,10 @@ ok(floored('min-h-tap px-3 py-2'), 'a stated minimum is')
 ok(!floored('px-3 py-2'), 'and padding on its own is not')
 
 console.log('\nEvery button in the studio names a height floor')
-let checked = 0, tall = 0, reach = 0, small = 0
+let checked = 0, reach = 0
 const bare: string[] = []
 for (const f of FILES) {
   for (const b of buttonsIn(f)) {
-    if ((CONTENT_TALL[f] ?? []).includes(b.line)) { tall++; continue }
-    if ((KNOWN_SMALL[f] ?? []).includes(b.line)) { small++; continue }
     if ((REACH[f] ?? []).includes(b.line)) {
       reach++
       ok(REACH_CLS.test(b.cls), `${basename(f)}:${b.line} keeps its 44px reach`)
@@ -156,10 +130,17 @@ ok(bare.length === 0, 'no button is left without one', bare.slice(0, 12).join(' 
 ok(checked >= 200, 'there are buttons to check at all', `${checked} checked`)
 ok(FILES.length >= 40, 'and files to find them in', `${FILES.length} files`)
 
-console.log('\nThe exceptions are named, not inferred')
-ok(tall === 6, 'six buttons take their height from their content', `${tall}`)
-ok(reach === 2, 'two grow their reach instead of their box', `${reach}`)
-ok(small === 6, 'six are still under 44 and all six are named', `${small}`)
+console.log('\nThe only exception is a measured reach')
+/* There were two other exemption lists here: buttons whose height came from
+   a child, and six that were genuinely small and "needed a layout change".
+   Both are gone. The six were rebuilt -- the whole intensity row is the
+   switch now, the reorder arrows sit side by side instead of stacked two
+   pixels apart, and removing an exercise moved into its own sheet. The
+   content-tall list went because nobody had measured it: the collapsed-row
+   status is a line of text and a 16px chevron when nothing has been logged,
+   about 36px, and the builder's day row measured 42. An exemption nobody
+   measured is a guess, and a floor costs a tall button nothing. */
+ok(reach === 2, 'two controls grow their reach instead of their box', `${reach}`)
 /* Nothing may carry a reach that is not on the list, because two reaches
    near each other steal one another's taps. */
 let strays: string[] = []
@@ -178,7 +159,6 @@ console.log('\nNo fixed-size button is under the minimum')
 const under: string[] = []
 for (const f of FILES) {
   for (const b of buttonsIn(f)) {
-    if ((KNOWN_SMALL[f] ?? []).includes(b.line)) continue
     const box = b.cls.match(/\bw-(\d+(?:\.\d+)?) h-(\d+(?:\.\d+)?)\b/)
     if (box && Number(box[2]) < 11) under.push(`${basename(f)}:${b.line} ${box[0]}`)
   }
@@ -196,6 +176,29 @@ ok(/absolute right-0 top-1\/2 -translate-y-1\/2 w-tap h-tap/.test(search),
 const plan = read('components/studio/nutrition/MyPlan.tsx')
 ok(!/justify-center[^"]*text-left|text-left[^"]*justify-center/.test(plan),
   'no left-aligned button was centred by the resize')
+
+console.log('\nThe six rebuilt rows kept what they do')
+/* Removing an exercise used to be a 28px x in the list row. It is now ONLY
+   in the config sheet, so if that button or its wiring goes, a client can
+   build a day and never be able to take anything out of it again. That is a
+   worse bug than the one this replaced, so both ends are pinned. */
+const sheet = read('components/studio/builder/ExerciseConfigSheet.tsx')
+const builder = read('components/studio/builder/ProgramBuilder.tsx')
+ok(/onRemove: \(\) => void/.test(sheet), 'the sheet still takes an onRemove')
+ok(/onClick=\{onRemove\}/.test(sheet), 'and still wires a button to it')
+ok(/Remove from this day/.test(sheet), 'and the button still says what it does')
+ok(/onRemove=\{\(\) => \{/.test(builder), 'and the builder still passes one in')
+/* The arrows are the only way to reorder -- there is no drag-and-drop --
+   so they stay in the row, side by side rather than stacked. */
+ok(/aria-label="Move up"/.test(builder) && /aria-label="Move down"/.test(builder),
+  'both reorder arrows are still in the list row')
+ok(!/flex flex-col gap-0\.5 shrink-0/.test(builder),
+  'and are not stacked in a 24px-tall column any more')
+/* The whole intensity row is the switch, not a 24px toggle beside a dead
+   label. If it narrows back to the toggle, w-full goes with it. */
+const prog = read('app/studio/programs/page.tsx')
+ok(/role="switch"[\s\S]{0,200}?className="min-h-tap w-full flex items-center justify-between/.test(prog),
+  'the intensity switch is still the full row')
 
 console.log('\nThe design system still says 44')
 const tw = readFileSync('tailwind.config.ts', 'utf8')

@@ -23,12 +23,16 @@ export default function ExerciseConfigSheet({
   exercise,
   library,
   onSave,
+  onRemove,
   onClose,
 }: {
   exercise: BuilderExercise
   /** The library record, so a held exercise can be offered seconds. */
   library: { force?: string | null } | null
   onSave: (next: BuilderExercise) => void
+  /** Removes it from the day. Lives here because a 28px x in the list row
+   *  sat between the reorder arrows and the card edge. */
+  onRemove: () => void
   onClose: () => void
 }) {
   const hold = isHold(library)
@@ -154,6 +158,16 @@ export default function ExerciseConfigSheet({
           className="min-h-tap w-full mt-2 py-3 rounded-control text-ink-3 hover:text-white text-body font-body transition-colors duration-200"
         >
           Cancel
+        </button>
+        {/* Removing used to be a 28px x in the list row, wedged between the
+            reorder arrows and the edge of the card -- a thumb aiming for
+            "move down" could delete the exercise instead. Here it is
+            full width, labelled, and nowhere near the arrows. */}
+        <button
+          onClick={onRemove}
+          className="min-h-tap w-full mt-4 py-3 rounded-control border border-state-danger/30 text-state-dangerlight text-label font-display font-bold uppercase tracking-[0.12em] hover:bg-state-danger/10 active:scale-[0.98] transition-all duration-200"
+        >
+          Remove from this day
         </button>
       </motion.div>
     </div>

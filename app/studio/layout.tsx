@@ -214,7 +214,7 @@ export default function ClientPortalLayout({
                 aria-expanded={profileOpen}
                 aria-haspopup="menu"
                 aria-label="Your account"
-                className="flex items-center gap-2.5 rounded-full pl-0.5 pr-2 py-0.5 hover:bg-white/[0.06] transition-colors duration-200"
+                className="min-h-tap flex items-center gap-2.5 rounded-full pl-0.5 pr-2 py-0.5 hover:bg-white/[0.06] transition-colors duration-200"
               >
                 {/* 44px, not 32. A profile photo you have to lean in to
                     recognise is not worth uploading, and 44 is also the

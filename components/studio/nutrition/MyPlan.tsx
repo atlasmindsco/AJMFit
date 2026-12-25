@@ -812,7 +812,7 @@ function MealCard({
     <div className="bg-surface-raised rounded-card border border-white/[0.06] overflow-hidden">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-stretch gap-4 text-left hover:bg-white/[0.02] transition-colors duration-150"
+        className="min-h-tap w-full flex items-stretch gap-4 text-left hover:bg-white/[0.02] transition-colors duration-150"
       >
         {/* No placeholder graphic pretending to be food. Twelve of the
             fifty-six meals have no photo yet, and an empty frame is honest

@@ -886,3 +886,94 @@ up / Move down in the builder (24px, stacked 2px apart) and its two delete
 buttons (28px). Growing their boxes would reflow dense rows; growing their
 reach would overlap the control beside them. They are listed in the
 verifier and cannot be forgotten.
+
+---
+
+## The last six
+
+The six controls that needed a layout decision rather than a size class.
+**The exception list is now empty.**
+
+### What each one was
+
+| Control | Was | Now |
+|---|---|---|
+| Intensity switch | 24px toggle, dead label beside it | the **whole row** is the switch, 318 × 44 |
+| Done checkbox | 24px box in a 40px column | 44 × 44 target, box still looks 24 |
+| Move up / Move down | 28 × 24, stacked 2px apart | 44 × 44, **side by side** |
+| Remove exercise | 28px × wedged between them | its own labelled row in the config sheet |
+| Remove day | 28px × | 44 × 44 in place |
+
+### The intensity switch
+
+The label said "Intensity Technique" and did nothing. Only the 24px toggle
+responded, so a thumb landing on the words looked like a broken app. The row
+is now one button: label, toggle, 44px tall, 318px wide. The toggle is
+decoration.
+
+### The reorder arrows, and a comment that was wrong
+
+The comment above them read "Move buttons as well as the obvious drag."
+**There is no drag-and-drop in this builder** — no drag handlers of any kind.
+These two arrows are the only way to reorder an exercise, which makes them
+the feature, not a convenience.
+
+They sat stacked two pixels apart. Side by side at 44 × 44 each, they cannot
+overlap, and the measured gap between them is 4px.
+
+**The new row is exactly as tall as the old one: 99.6px either way.** The
+stacked arrows plus the delete × already forced that height, so the
+side-by-side layout costs no density at all. A short exercise name gives a
+73.6px row.
+
+### Removing an exercise moved
+
+Three 44px controls do not fit beside an exercise name on a 375px phone —
+that is geometry, not preference. Something had to leave the row, and
+delete was the right one: it is the rarest of the three and the most
+destructive, and it had been sitting between the arrows and the card edge,
+where a thumb aiming for "down" could delete the exercise instead.
+
+It is now a full-width **Remove from this day** in the sheet that already
+governs that exercise, in `state-dangerlight` rather than `state-danger`,
+which fails AA on a tinted panel.
+
+**This is the one real risk created today**, so both ends are pinned by the
+verifier: the sheet must take an `onRemove`, must wire a button to it, must
+still carry the label, and the builder must still pass one in. If any of
+those goes, a client could build a day and never take anything out of it —
+worse than the bug being fixed.
+
+### The exemption list was a guess
+
+Six buttons were exempt as "height comes from a child". **Nobody had
+measured them.** Two were under 44:
+
+- the collapsed-row status — one line of text and a 16px chevron when
+  nothing has been logged, about **36px**
+- the builder's day row — **42px**
+
+All six were given a floor instead and re-measured: status 44, day name 44,
+profile chip 48, exercise name 74, meal card and workout name taller still.
+`CONTENT_TALL` and `KNOWN_SMALL` are both **deleted**. The only exception
+left in the guard is the two controls whose hit area was measured by hand.
+
+### Verified
+
+- 142 verifiers pass, local and UTC; `tsc` exit 0
+- `tools/verify-touch-targets.ts`: 25 checks, **14/14 mutations correct**
+
+Every control measured inside a faithful reproduction of its real row —
+same wrappers, padding and grid — because three of the six take their size
+from the row around them and measure wrong standalone.
+
+### What this turned up
+
+**52 typing boxes in the studio state no height floor**, the largest groups
+in `setup-nutrition` (9), `nutrition/page.tsx` (8), `check-in` (4) and
+`CoachNutritionOverride` (4). One was fixed here because it sits in a row
+that was being rebuilt: the intensity weight box, at 43.6px.
+
+Inputs are not buttons and were never in this rule's scope. Counting them is
+not the same as measuring them, so an unknown share already clear 44 on
+padding. It is a pass of its own.

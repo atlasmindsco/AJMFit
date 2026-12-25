@@ -261,21 +261,25 @@ export default function ProgramBuilder({
                   </span>
                   <button
                     onClick={() => setConfiguring(i)}
-                    className="flex-1 min-w-0 text-left"
+                    className="min-h-tap flex-1 min-w-0 text-left"
                   >
                     <span className="block text-white text-body font-body">{ex.exerciseName}</span>
                     <span className="block text-ink-3 text-label font-body mt-0.5">
                       {ex.sets} &times; {ex.reps} &middot; {ex.restSeconds === 0 ? 'no rest' : `${ex.restSeconds}s rest`}
                     </span>
                   </button>
-                  {/* Move buttons as well as the obvious drag, because
-                      drag-and-drop on a scrolling phone list is genuinely
-                      awkward and these cost nothing. */}
-                  <div className="flex flex-col gap-0.5 shrink-0">
+                  {/* The only way to reorder. There is no drag-and-drop in this
+                      builder, whatever the comment that stood here claimed, so these
+                      arrows are not a convenience -- they are the feature.
+                  
+                      Side by side rather than stacked, because two 44px targets cannot
+                      sit two pixels apart: the lower one wins the overlap, so the
+                      bottom of the up arrow would have moved the exercise DOWN. */}
+                  <div className="flex items-center gap-1 shrink-0">
                     <button
                       onClick={() => move(i, i - 1)}
                       disabled={i === 0}
-                      className="w-7 h-6 rounded bg-white/[0.05] text-ink-2 text-label disabled:opacity-20 active:scale-95 transition-all duration-150"
+                      className="w-tap h-tap rounded-control bg-white/[0.05] text-ink-2 text-label disabled:opacity-20 active:scale-95 transition-all duration-150"
                       aria-label="Move up"
                     >
                       &uarr;
@@ -283,19 +287,12 @@ export default function ProgramBuilder({
                     <button
                       onClick={() => move(i, i + 1)}
                       disabled={i === day.exercises.length - 1}
-                      className="w-7 h-6 rounded bg-white/[0.05] text-ink-2 text-label disabled:opacity-20 active:scale-95 transition-all duration-150"
+                      className="w-tap h-tap rounded-control bg-white/[0.05] text-ink-2 text-label disabled:opacity-20 active:scale-95 transition-all duration-150"
                       aria-label="Move down"
                     >
                       &darr;
                     </button>
                   </div>
-                  <button
-                    onClick={() => setDay(openDay, { ...day, exercises: day.exercises.filter((_, j) => j !== i) })}
-                    className="w-7 h-7 rounded-full bg-white/[0.05] text-ink-3 hover:text-state-danger shrink-0 active:scale-95 transition-all duration-150"
-                    aria-label={`Remove ${ex.exerciseName}`}
-                  >
-                    &times;
-                  </button>
                 </div>
 
                 {/* Pair with the one below. Offered on every exercise but the
@@ -358,6 +355,10 @@ export default function ProgramBuilder({
                   exercises: day.exercises.map((e, j) => (j === configuring ? next : e)),
                 })
               }
+              onRemove={() => {
+                setDay(openDay, { ...day, exercises: day.exercises.filter((_, j) => j !== configuring) })
+                setConfiguring(null)
+              }}
               onClose={() => setConfiguring(null)}
             />
           )}
@@ -382,7 +383,7 @@ export default function ProgramBuilder({
             key={d.key ?? `new-${i}`}
             className="flex items-center gap-2 px-4 py-3.5 rounded-card bg-surface-raised border border-white/[0.10] hover:border-white/[0.18] transition-colors duration-200"
           >
-            <button onClick={() => setOpenDay(i)} className="flex items-center gap-3 min-w-0 flex-1 text-left">
+            <button onClick={() => setOpenDay(i)} className="min-h-tap flex items-center gap-3 min-w-0 flex-1 text-left">
               <span className="text-ink-4 text-label font-display font-bold w-5 shrink-0">{i + 1}</span>
               <span className="min-w-0 flex-1">
                 <span className="block text-white text-label font-display font-bold truncate">{d.name || `Day ${i + 1}`}</span>
@@ -398,7 +399,7 @@ export default function ProgramBuilder({
             {program.days.length > 1 && (
               <button
                 onClick={() => setProgram((p) => ({ ...p, days: p.days.filter((_, j) => j !== i) }))}
-                className="w-7 h-7 rounded-full bg-white/[0.05] text-ink-4 hover:text-state-danger shrink-0 active:scale-95 transition-all duration-150"
+                className="w-tap h-tap rounded-full bg-white/[0.05] text-ink-4 hover:text-state-danger shrink-0 active:scale-95 transition-all duration-150"
                 aria-label={`Remove ${d.name || `day ${i + 1}`}`}
               >
                 &times;

@@ -3416,7 +3416,7 @@ export default function ProgramsPage() {
                                 {/* Info, tap to expand log */}
                                 <button
                                   onClick={() => setExpandedWorkoutExercise(isOpen ? null : exercise.name)}
-                                  className="flex-1 min-w-0 text-left"
+                                  className="min-h-tap flex-1 min-w-0 text-left"
                                 >
                                   <div className="flex items-center gap-1.5">
                                     {group.isSuperset && (
@@ -3585,7 +3585,7 @@ export default function ProgramsPage() {
                                 ) : (
                                   <button
                                     onClick={() => setExpandedWorkoutExercise(isOpen ? null : exercise.name)}
-                                    className="text-right shrink-0 flex flex-col items-end"
+                                    className="min-h-tap text-right shrink-0 flex flex-col items-end"
                                   >
                                     {/* How far through this one the client got,
                                         on the collapsed row. The green border
@@ -4757,23 +4757,29 @@ export default function ProgramsPage() {
                                           it before Phase 1. */}
                                       {!timed && !explosive && (
                                       <div className="mt-3 rounded-control bg-white/[0.02] border border-white/[0.06] p-3">
-                                        <div className="flex items-center justify-between">
-                                          <div className="flex items-center gap-2">
+                                        {/* The whole row is the switch. The 24px toggle was the only part
+                                            you could hit, and the label beside it did nothing -- so a thumb
+                                            that landed on the words appeared to do nothing at all. */}
+                                        <button
+                                          onClick={() => {
+                                            setIntensityOn((prev) => ({ ...prev, [logKey]: !intensityEnabled }))
+                                            if (!intensityEnabled && !selectedTechnique) {
+                                              setIntensityChoice((prev) => ({ ...prev, [logKey]: 'dropset' }))
+                                            }
+                                          }}
+                                          role="switch"
+                                          aria-checked={intensityEnabled}
+                                          aria-label="Toggle intensity technique"
+                                          className="min-h-tap w-full flex items-center justify-between gap-3"
+                                        >
+                                          <span className="flex items-center gap-2">
                                             <svg className="w-3.5 h-3.5 text-ink-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                               <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
                                             </svg>
                                             <span className="text-ink-2 text-caption font-display font-bold uppercase tracking-wide">Intensity Technique</span>
-                                          </div>
-                                          <button
-                                            onClick={() => {
-                                              setIntensityOn((prev) => ({ ...prev, [logKey]: !intensityEnabled }))
-                                              if (!intensityEnabled && !selectedTechnique) {
-                                                setIntensityChoice((prev) => ({ ...prev, [logKey]: 'dropset' }))
-                                              }
-                                            }}
-                                            role="switch"
-                                            aria-checked={intensityEnabled}
-                                            aria-label="Toggle intensity technique"
+                                          </span>
+                                          <span
+                                            aria-hidden="true"
                                             className={`relative inline-flex shrink-0 h-6 w-11 items-center rounded-full transition-colors duration-200 ${
                                               intensityEnabled ? 'bg-brand-orange' : 'bg-white/15'
                                             }`}
@@ -4783,9 +4789,9 @@ export default function ProgramsPage() {
                                               className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
                                                 intensityEnabled ? 'translate-x-5' : 'translate-x-0.5'
                                               }`}
-                                            />
-                                          </button>
-                                        </div>
+                                              />
+                                          </span>
+                                        </button>
 
                                         {/* Technique picker, visible when on */}
                                         {intensityEnabled && (
@@ -4819,7 +4825,7 @@ export default function ProgramsPage() {
                                             <p className="text-ink-4 text-caption font-body leading-relaxed mb-3">
                                               {TECHNIQUE_META[selectedTechnique].hint}
                                             </p>
-                                            <div className="grid grid-cols-[32px_1fr_40px] gap-2 mb-1.5">
+                                            <div className="grid grid-cols-[32px_1fr_44px] gap-2 mb-1.5">
                                               <span className="text-ink-4 text-caption font-display font-bold uppercase tracking-wide text-center">Set</span>
                                               <span className="text-ink-4 text-caption font-display font-bold uppercase tracking-wide text-center">Weight (lbs)</span>
                                               <span className="text-ink-4 text-caption font-display font-bold uppercase tracking-wide text-center">Fail</span>
@@ -4852,7 +4858,7 @@ export default function ProgramsPage() {
                                               return (
                                                 <div
                                                   key={idx}
-                                                  className={`grid grid-cols-[32px_1fr_40px] gap-2 mb-1 items-center rounded-control px-1 py-0.5`}
+                                                  className={`grid grid-cols-[32px_1fr_44px] gap-2 mb-1 items-center rounded-control px-1 py-0.5`}
                                                   style={iLog.done ? { backgroundColor: `${meta.color}15` } : undefined}
                                                 >
                                                   <span
@@ -4868,24 +4874,31 @@ export default function ProgramsPage() {
                                                     value={iLog.weight}
                                                     onFocus={selectAllOnFocus}
                                                     onChange={(e) => handleIntensityChange('weight', e.target.value)}
-                                                    className="w-full px-3 py-2 bg-white/[0.04] border border-white/[0.08] rounded-control text-white text-body font-body text-center placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink transition-colors duration-200 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                                    className="min-h-tap w-full px-3 py-2 bg-white/[0.04] border border-white/[0.08] rounded-control text-white text-body font-body text-center placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink transition-colors duration-200 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                                     style={{ borderColor: iLog.done ? `${meta.color}55` : undefined }}
                                                   />
                                                   <div className="flex items-center justify-center">
+                                                    {/* The tap area is 44px; the box you see stays 24. A checkbox you
+                                                        tick between sets, with the weight box right beside it, is not
+                                                        somewhere to make a thumb aim. */}
                                                     <button
                                                       onClick={() => handleIntensityChange('done', !iLog.done)}
-                                                      className="w-6 h-6 rounded-control border flex items-center justify-center transition-all duration-150"
-                                                      style={{
-                                                        borderColor: iLog.done ? meta.color : 'rgba(255,255,255,0.1)',
-                                                        backgroundColor: iLog.done ? `${meta.color}33` : 'rgba(255,255,255,0.04)',
-                                                      }}
+                                                      className="w-tap h-tap flex items-center justify-center"
                                                       aria-label={iLog.done ? 'Mark incomplete' : 'Mark complete'}
                                                     >
-                                                      {iLog.done && (
-                                                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke={meta.color} strokeWidth={3}>
-                                                          <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                                                        </svg>
-                                                      )}
+                                                      <span
+                                                        className="w-6 h-6 rounded-control border flex items-center justify-center transition-all duration-150"
+                                                        style={{
+                                                          borderColor: iLog.done ? meta.color : 'rgba(255,255,255,0.1)',
+                                                          backgroundColor: iLog.done ? `${meta.color}33` : 'rgba(255,255,255,0.04)',
+                                                        }}
+                                                      >
+                                                        {iLog.done && (
+                                                          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke={meta.color} strokeWidth={3}>
+                                                            <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                                                          </svg>
+                                                        )}
+                                                      </span>
                                                     </button>
                                                   </div>
                                                 </div>
