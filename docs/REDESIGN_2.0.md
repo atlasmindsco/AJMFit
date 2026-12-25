@@ -439,3 +439,90 @@ punishes, so it is its own piece of work rather than a tail on this one.
 The Fats macro ring uses `#64748B`, the 1.0 slate, rather than a 2.0 token.
 The palette has no fourth macro colour and changing a client-visible hue
 without a reason in the brief would be a guess.
+
+---
+
+## The nutrition tabs are dark
+
+Follow-up to phase 4. Meal ideas, Portions and Eating out (`FoodGuide.tsx`)
+and AJM recommends (`Recommends.tsx`) were white cards with navy text inside
+a near-black app. Internally readable, so nothing errored and no test failed
+— they just looked like someone had left the lights on in four rooms.
+
+### How it was done
+
+Not by sweeping. Every light utility was put in a **translation table** and
+the converter **stops on any token it does not recognise**, so a class cannot
+be half-converted or quietly skipped. 110 tokens across the two files, 27
+distinct ones, 0 unmapped, 0 left behind.
+
+The interesting mappings:
+
+| Was | Is | Why |
+|---|---|---|
+| `bg-brand-navy` (filled button) | `bg-brand-bluefill` | a solid navy button on a near-black card is a button-shaped hole |
+| `bg-brand-navy/40` (scrim) | `bg-black/60` | a navy wash is for dimming a white page |
+| `bg-white` (card) | `bg-surface-raised` | |
+| `bg-white` (sheet) | `bg-surface-overlay` | a sheet sits above the cards; raised would match the page behind it |
+| `text-brand-slate` | `text-ink-3` | |
+
+### The three things a token table cannot do
+
+**The `<select>` needed an opaque surface.** Converted to `bg-white/[0.04]`
+it would have been translucent, and a native option list takes its colours
+from the control — on Windows that draws a white list. It sits on
+`bg-surface-base` now, like every other select in the app. Confirmed live:
+option text resolves to `rgba(255,255,255,0.95)`.
+
+**The three inputs needed placeholder colours.** Stated outright rather than
+left to the browser's own grey, because this app has been bitten once by a
+colour nobody wrote down.
+
+**The product tiles in AJM recommends** are supplement shots photographed on
+white. A transparent PNG reads correctly on a dark tile; a JPEG carries its
+own white box and no tile colour fixes that. The tile is light enough not to
+fight either.
+
+### Read back in the browser, not from the diff
+
+This is the one change in this app that fails silently: `globals.css` sets
+`body { color: var(--navy) }` and Tailwind's preflight gives form controls
+`color: inherit`, so a control that loses its text colour renders navy on
+near-black and the diff looks finished.
+
+The real components were rendered on the dark base surface at 375px and
+every text node's **computed** colour was read:
+
+| | Text nodes | Navy | Solid light backgrounds |
+|---|---|---|---|
+| Meal ideas (incl. the preferences form) | 281 | **0** | **0** |
+| Portions | 26 | **0** | **0** |
+| Eating out | 69 | **0** | **0** |
+
+All four form controls resolve to `rgba(255,255,255,0.95)`; the select sits
+on `rgb(11,13,16)`. The ink scale on the raised surface measures 15.67,
+10.85, 7.26 and 5.19 to one — all well past AA.
+
+Not covered live: the supplement detail **sheet**, which needs a product to
+open. Its surfaces were resolved from the class strings instead —
+`rgb(32,37,45)` for the sheet and `rgba(0,0,0,0.6)` for the scrim.
+
+### Verified
+
+- 141 verifiers pass, local and UTC; `tsc` exit 0
+- `tools/verify-dark-nutrition-tabs.ts`: 30 checks
+- 15/15 mutations caught
+
+One of those mutations exposed a hole in the check that mattered most. The
+"does this control name a text colour" test was a substring match, so
+`placeholder:text-ink-4` satisfied it — an input stripped of its own colour
+read as fine. It is a **token** test now, ignoring anything with a variant
+prefix, and all three variants of that mutation are caught.
+
+### Still light, and now written down
+
+`FoodSearchSheet.tsx`, `UnitPickerSheet.tsx` and `ResumeSession.tsx` are
+still white. The first is a **full-screen** white sheet that opens whenever a
+client searches for a food, which makes it the one worth doing next. The
+verifier asserts all three are still light, so the list cannot go stale
+without a test failing.
