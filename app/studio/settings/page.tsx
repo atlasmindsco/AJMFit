@@ -136,7 +136,7 @@ export default function StudioSettingsPage() {
 
       <div className="bg-surface-raised rounded-card border border-white/[0.10] p-5">
         <p className="font-display font-bold text-white text-label">Time zone</p>
-        <p className="text-ink-3 text-label font-body mt-0.5 mb-3.5 leading-relaxed">
+        <p className="text-ink-3 text-body font-body mt-0.5 mb-3.5 leading-relaxed">
           Decides when your day rolls over. Your food and workouts reset at midnight here, not anywhere else.
         </p>
 
@@ -144,7 +144,7 @@ export default function StudioSettingsPage() {
           value={timezone}
           onChange={(e) => save(e.target.value)}
           disabled={saving}
-          className="w-full px-3 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-white text-base font-body focus:outline-none focus:border-brand-blueink disabled:opacity-50"
+          className="min-h-tap w-full px-3 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-white text-base font-body focus:outline-none focus:border-brand-blueink disabled:opacity-50"
         >
           {zones.map((tz) => (
             <option key={tz} value={tz}>
@@ -252,7 +252,7 @@ function NotificationPrefs({ userId }: { userId: string }) {
   return (
     <div className="bg-surface-raised rounded-card border border-white/[0.10] p-5 mt-4">
       <p className="font-display font-bold text-white text-label">Notifications</p>
-      <p className="text-ink-3 text-label font-body mt-0.5 mb-4 leading-relaxed">
+      <p className="text-ink-3 text-body font-body mt-0.5 mb-4 leading-relaxed">
         Messages from Coach Anthony always come through &mdash; that&rsquo;s what you&rsquo;re here for.
       </p>
 
@@ -292,7 +292,7 @@ function NotificationPrefs({ userId }: { userId: string }) {
           <select
             value={prefs.send_hour}
             onChange={(e) => write({ ...prefs, send_hour: Number(e.target.value) })}
-            className="mt-2 w-full px-3 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-white text-base font-body focus:outline-none focus:border-brand-blueink"
+            className="min-h-tap mt-2 w-full px-3 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-white text-base font-body focus:outline-none focus:border-brand-blueink"
           >
             {Array.from({ length: 24 }, (_, h) => (
               <option key={h} value={h}>

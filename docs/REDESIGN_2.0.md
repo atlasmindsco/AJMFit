@@ -1198,3 +1198,111 @@ here.
   moved", "the 86×100 floater comes back", "the feedback pill is welded back
   onto every screen", and "a new persistent floater arrives with no measured
   height" — plus two negative controls proving comments are not read as code
+
+---
+
+## Phase 7 — regression, accessibility, mobile
+
+### Sentences were being set at label size
+
+The type scale is named after the **job** a size does: body 17px, label 15px
+for "secondary lines, nav", caption 13px for "units, timestamps". That is a
+good scale, and it was being used to set **sentences**.
+
+**Sixty-nine of them.** Including:
+
+| | was | |
+|---|---|---|
+| "Anthony is a certified personal trainer, not a dietitian…" | **15px** | the medical disclaimer |
+| "That looks like your bodyweight. Put ADDED weight here…" | **13px** | the warning that stops a bad PR |
+| "Macro values are estimates. Photo recognition uses AI…" | **13px** | the accuracy disclaimer |
+| "A full day built to your own numbers, from food you said you eat…" | 15px | the meal-plan explainer |
+
+A label can be 15px because you *recognise* it. A sentence has to be *read*.
+All 69 are now at body size; 4 more were uppercase tracked labels and were
+correctly left alone.
+
+### The typing boxes
+
+The button sweep floored every button and never touched the boxes you type
+into. A static count said 57 of 67 had no height floor. **Measured at 375px,
+11 of the 39 distinct shapes were actually under 44px** — the shortest at
+**29.6px** — and the rest were already fine, because an input's height is its
+padding plus its line-height and no class states that.
+
+Every visible box now carries an explicit floor: 13 that measured short, then
+33 more that measured fine but had no floor to keep them that way, then 7
+behind shared class constants. **Measured again afterwards: 0 of 38 shapes
+under 44px, 0 below 16px type.**
+
+**The checkbox was a false alarm.** `setup-nutrition` has a 16px checkbox, and
+it is not a touch-target failure: it sits inside a `<label>` with `p-3.5` and
+body text, so the row is the target at over 50px. Growing the box would draw a
+giant tick. The guard exempts checkboxes and radios *and asserts the padded
+label row around each one*.
+
+### Two findings that were my own scanner being wrong
+
+Worth recording, because the wrong answer was the plausible one.
+
+**145 "animations with no reduced-motion escape" — already handled.**
+`app/globals.css` has a global `prefers-reduced-motion` block covering
+`animation-duration`, `iteration-count`, `transition-duration` and
+`scroll-behavior`, plus `<MotionConfig reducedMotion="user">` for Framer, plus
+a deliberate exception so `.animate-spin` keeps turning — *a stopped spinner
+reads as broken*. `verify-reduced-motion.ts` already fails if either half goes
+missing.
+
+**9 "icon-only buttons with no accessible name" — all have visible text.**
+Every one had a `<span>` or an expression beside the icon that my inner-text
+test did not see.
+
+Real result: **56 controls remove the default focus outline and all 56 put
+something back.**
+
+### A component nobody renders
+
+`CoachNutritionOverride.tsx` is the last fully light-themed thing in a dark
+app — four white inputs, grey borders. Three verifiers list it as a styling
+holdout.
+
+**Nothing renders it.** The only references in the repository are the file
+itself and those three verifiers. It arrived in `7c70275` with the nutrition
+goals system and was never wired to anything.
+
+It is **not** deleted: a coach-facing override for a client's macro targets is
+a real thing Anthony might want, and that call is his. It now says at the top
+of the file that nothing renders it, so the next audit stops treating it as a
+screen with a colour problem.
+
+### The ten acceptance criteria
+
+| § 13 | evidence |
+|---|---|
+| consistent design system | 53 dark-surface checks, type scale, contrast |
+| discoverable primary actions | Start/Resume above the fold (phase 2) |
+| **readable on small mobile** | **69 sentences raised; 0 of 38 boxes under 44px or 16px** |
+| no floating obstruction | phase 6; 23 floating-chrome checks |
+| logging still works | set and food queues, 145 verifiers |
+| historical data intact | 122 PR rows untouched (phase 5, read-time measure) |
+| charts reflect actual data | phase 5; no fabricated metrics |
+| PRs use appropriate measurement types | phase 5; hold / bodyweight / load |
+| **subscription permissions unchanged** | **see below** |
+| existing tests pass | 145 verifiers, local and UTC; `tsc` 0 |
+
+**On entitlements, checked rather than asserted.** Diffing every file the
+whole redesign touched (phase 1 → here) against pricing, tier, entitlement,
+subscription, Stripe, auth and middleware paths returns exactly one file:
+`MembershipPaywall.tsx`. Every changed line in it is a class string. Across
+all seven phases, **not one gate, tier, price or coupon changed**.
+
+### Verified
+
+- 145 verifiers pass, local and UTC; `tsc` exit 0
+- `verify-readable-mobile.ts`: 6 checks, **12 of 12 mutations caught**,
+  including both anti-vacuous cases and three negative controls
+- `verify-input-contrast.ts` broke on this change and was right to: it pinned
+  the two boxes Anthony named by requiring `text-ink` to be the **first**
+  class, and a height floor in front of it read as a missing colour. Loosened
+  in that one dimension only — re-tested, it still catches the colour actually
+  being dropped.

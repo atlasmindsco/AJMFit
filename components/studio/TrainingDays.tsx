@@ -137,7 +137,7 @@ export default function TrainingDays() {
         </button>
 
         {dirty && picked.length === 0 && (
-          <span className="text-ink-3 text-caption font-body">
+          <span className="text-ink-3 text-body font-body">
             Nothing selected &mdash; saving turns workout reminders off.
           </span>
         )}

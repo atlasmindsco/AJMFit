@@ -254,7 +254,7 @@ export default function CheckInPage() {
 
       {existing && (
         <div className="bg-brand-blue/[0.08] border border-brand-blue/25 rounded-card p-4 mb-4">
-          <p className="text-ink-2 text-label font-body">
+          <p className="text-ink-2 text-body font-body">
             You already sent this week&rsquo;s check-in. Changing anything below updates it.
           </p>
         </div>
@@ -331,7 +331,7 @@ export default function CheckInPage() {
             placeholder="185"
             min={60}
             max={700}
-            className={`w-full px-3 py-3 rounded-control bg-white/[0.04] border text-white text-base font-body focus:outline-none focus:border-brand-blueink [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${weightProblem ? 'border-state-dangerlight/60' : 'border-white/[0.08]'}`}
+            className={`min-h-tap w-full px-3 py-3 rounded-control bg-white/[0.04] border text-white text-base font-body focus:outline-none focus:border-brand-blueink [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${weightProblem ? 'border-state-dangerlight/60' : 'border-white/[0.08]'}`}
           />
           {weightProblem && (
             <p className="text-state-dangerlight text-caption font-body mt-1.5">{weightProblem}</p>
@@ -349,7 +349,7 @@ export default function CheckInPage() {
             inputMode="numeric"
             value={workouts}
             onChange={(e) => setWorkouts(e.target.value)}
-            className="w-full px-3 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-white text-base font-body focus:outline-none focus:border-brand-blueink [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+            className="min-h-tap w-full px-3 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-white text-base font-body focus:outline-none focus:border-brand-blueink [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           />
         </div>
         <div>
@@ -370,7 +370,7 @@ export default function CheckInPage() {
             rows={2}
             value={win}
             onChange={(e) => setWin(e.target.value)}
-            className="w-full px-3 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-white text-body font-body placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink"
+            className="min-h-tap w-full px-3 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-white text-body font-body placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink"
             placeholder="Squatted 185 for the first time"
           />
         </div>
@@ -382,7 +382,7 @@ export default function CheckInPage() {
             rows={2}
             value={obstacle}
             onChange={(e) => setObstacle(e.target.value)}
-            className="w-full px-3 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-white text-body font-body placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink"
+            className="min-h-tap w-full px-3 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-white text-body font-body placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink"
             placeholder="Travelled Thursday and Friday, missed both sessions"
           />
         </div>
@@ -397,7 +397,7 @@ export default function CheckInPage() {
           {saving ? 'Sending…' : existing ? 'Update check-in' : 'Send check-in'}
         </button>
         {!canSubmit && (
-          <p className="text-ink-4 text-label font-body text-center">
+          <p className="text-ink-4 text-body font-body text-center">
             Rate eating, energy and training to send. The rest is optional.
           </p>
         )}

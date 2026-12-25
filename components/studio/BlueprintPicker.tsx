@@ -208,7 +208,7 @@ export default function BlueprintPicker({
     return (
       <div className="mb-5">
         <p className="text-ink-2 text-body font-body mb-1">Which days will you train?</p>
-        <p className="text-ink-3 text-label font-body mb-3">
+        <p className="text-ink-3 text-body font-body mb-3">
           Optional. We&rsquo;ll remind you on those days and stay quiet on the rest.
         </p>
         <div className="grid grid-cols-7 gap-1.5">
@@ -400,7 +400,7 @@ export default function BlueprintPicker({
                     a <span className="text-white font-semibold">doorway pull-up bar</span>. The bar is about
                     $25 and there&rsquo;s no honest way to train your back without one.
                   </p>
-                  <p className="font-display font-bold text-white text-label mt-4">
+                  <p className="font-display font-bold text-white text-body mt-4">
                     Got a bench, sturdy chair or step?
                   </p>
                   <div className="grid grid-cols-2 gap-2 mt-2.5">
@@ -424,7 +424,7 @@ export default function BlueprintPicker({
                       </button>
                     ))}
                   </div>
-                  <p className="text-ink-4 text-caption font-body mt-2.5 leading-relaxed">
+                  <p className="text-ink-4 text-body font-body mt-2.5 leading-relaxed">
                     No bench is fine — we&rsquo;ll swap six exercises for floor versions and tell you which.
                   </p>
                 </div>
@@ -436,7 +436,7 @@ export default function BlueprintPicker({
           {experience !== null && step === 2 && (
             <motion.div key="days" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.2 }}>
               <h2 className="font-display font-bold text-white text-lg mb-2">How many days a week?</h2>
-              <p className="text-ink-3 text-label font-body mb-4">
+              <p className="text-ink-3 text-body font-body mb-4">
                 Pick what you can actually keep to. Consistency beats the perfect split.
               </p>
               {/* Said at the moment of the decision, and only when it applies.
@@ -516,7 +516,7 @@ export default function BlueprintPicker({
               <span className="font-display font-bold text-base text-ink">
                 None of these? Build your own
               </span>
-              <span className="block text-ink-3 text-label font-body mt-0.5">
+              <span className="block text-ink-3 text-body font-body mt-0.5">
                 Choose your own exercises, sets and reps — any number of days.
               </span>
             </button>

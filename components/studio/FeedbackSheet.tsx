@@ -72,14 +72,14 @@ export default function FeedbackSheet({ open, onClose }: { open: boolean; onClos
         ) : (
           <>
             <p className="text-white font-display font-bold text-label">Send feedback</p>
-            <p className="text-ink-3 text-label font-body mt-0.5 mb-3">Found a bug or have a suggestion? Tell us.</p>
+            <p className="text-ink-3 text-body font-body mt-0.5 mb-3">Found a bug or have a suggestion? Tell us.</p>
             <textarea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               rows={4}
               placeholder="What's on your mind?"
               autoFocus
-              className="w-full bg-white/[0.04] border border-white/[0.08] rounded-control px-3 py-3 text-base text-white font-body resize-none placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink transition-colors duration-200"
+              className="min-h-tap w-full bg-white/[0.04] border border-white/[0.08] rounded-control px-3 py-3 text-base text-white font-body resize-none placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink transition-colors duration-200"
             />
             <div className="flex justify-end gap-2 mt-3">
               <button

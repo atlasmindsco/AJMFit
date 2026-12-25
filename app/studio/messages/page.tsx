@@ -164,7 +164,7 @@ export default function ClientMessagesPage() {
           ) : messages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center px-6">
               <p className="text-ink font-display font-bold text-label">Say hi to Coach Anthony</p>
-              <p className="text-ink-3 text-label font-body mt-1">Questions about your program, form, or nutrition? Send a message.</p>
+              <p className="text-ink-3 text-body font-body mt-1">Questions about your program, form, or nutrition? Send a message.</p>
             </div>
           ) : (
             messages.map((msg, i) => {
@@ -207,7 +207,7 @@ export default function ClientMessagesPage() {
               onKeyDown={handleKeyDown}
               placeholder="Message Coach Anthony..."
               disabled={!userId}
-              className="flex-1 rounded-full px-4 py-2 text-body font-body bg-white/[0.06] text-ink placeholder:text-ink-3 focus:outline-none focus:bg-white/[0.08] disabled:opacity-50"
+              className="min-h-tap flex-1 rounded-full px-4 py-2 text-body font-body bg-white/[0.06] text-ink placeholder:text-ink-3 focus:outline-none focus:bg-white/[0.08] disabled:opacity-50"
             />
             <button
               onClick={send}

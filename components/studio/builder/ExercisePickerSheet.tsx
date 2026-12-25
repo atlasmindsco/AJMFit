@@ -103,7 +103,7 @@ export default function ExercisePickerSheet({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search 873 exercises"
-            className="w-full px-3 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-white text-base font-body placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink"
+            className="min-h-tap w-full px-3 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-white text-base font-body placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink"
           />
 
           {/* Six buttons over seventeen muscles. */}
@@ -128,7 +128,7 @@ export default function ExercisePickerSheet({
             <select
               value={equipment}
               onChange={(e) => setEquipment(e.target.value)}
-              className="flex-1 min-w-0 px-2.5 py-2 rounded-control bg-white/[0.04] border border-white/[0.08] text-ink text-body font-body focus:outline-none focus:border-brand-blueink"
+              className="min-h-tap flex-1 min-w-0 px-2.5 py-2 rounded-control bg-white/[0.04] border border-white/[0.08] text-ink text-body font-body focus:outline-none focus:border-brand-blueink"
             >
               {EQUIPMENT_FILTERS.map((f) => (
                 <option key={f.key} value={f.key}>{f.label}</option>
@@ -137,7 +137,7 @@ export default function ExercisePickerSheet({
             <select
               value={type}
               onChange={(e) => setType(e.target.value)}
-              className="flex-1 min-w-0 px-2.5 py-2 rounded-control bg-white/[0.04] border border-white/[0.08] text-ink text-body font-body focus:outline-none focus:border-brand-blueink"
+              className="min-h-tap flex-1 min-w-0 px-2.5 py-2 rounded-control bg-white/[0.04] border border-white/[0.08] text-ink text-body font-body focus:outline-none focus:border-brand-blueink"
             >
               {TYPE_FILTERS.map((f) => (
                 <option key={f.key} value={f.key}>{f.label}</option>
@@ -150,7 +150,7 @@ export default function ExercisePickerSheet({
           {results.length === 0 ? (
             <div className="p-8 text-center">
               <p className="text-ink-3 text-body font-body">Nothing matches that.</p>
-              <p className="text-ink-4 text-label font-body mt-1">
+              <p className="text-ink-4 text-body font-body mt-1">
                 Try fewer filters. If it genuinely isn&rsquo;t here, Anthony can add it.
               </p>
               {/* "Tell Anthony" used to be advice with nothing behind it — the
@@ -167,7 +167,7 @@ export default function ExercisePickerSheet({
                 </button>
               )}
               {requested && (
-                <p className="text-ink-4 text-caption font-body mt-2">
+                <p className="text-ink-4 text-body font-body mt-2">
                   He&rsquo;ll see it with the rest of your feedback.
                 </p>
               )}

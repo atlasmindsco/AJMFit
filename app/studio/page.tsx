@@ -568,7 +568,7 @@ export default function ClientDashboard() {
       {alreadySubscribed && (
         <div className="mb-5 px-5 py-4 rounded-card bg-state-success/[0.08] border border-state-success/25">
           <p className="font-display font-bold text-label text-white">You&rsquo;re already subscribed</p>
-          <p className="text-ink-2 text-label font-body mt-1 leading-relaxed">
+          <p className="text-ink-2 text-body font-body mt-1 leading-relaxed">
             No need to pay again &mdash; your membership is active and everything below is yours. If something
             looks wrong, message Anthony on the Coach tab rather than signing up a second time.
           </p>
@@ -615,7 +615,7 @@ export default function ClientDashboard() {
                 legs instead, because the bench was busy, had no signposted way
                 to choose: the week picker was through here, unmentioned.
                 One line, because the gap was never the feature. */}
-            <p className="text-ink-4 text-caption font-body mt-1">
+            <p className="text-ink-4 text-body font-body mt-1">
               Your week &middot; start any session
             </p>
           </div>
@@ -653,7 +653,7 @@ export default function ClientDashboard() {
             </div>
             <div className="min-w-0">
               <p className="font-display font-bold text-label text-white">Pick your training program</p>
-              <p className="text-ink-3 text-label font-body mt-0.5">Choose your goal, days per week, and gym or home. Your program is ready in seconds.</p>
+              <p className="text-ink-3 text-body font-body mt-0.5">Choose your goal, days per week, and gym or home. Your program is ready in seconds.</p>
             </div>
           </div>
           <span className="shrink-0 text-brand-blueink font-display font-bold text-label uppercase tracking-[0.12em] group-hover:translate-x-0.5 transition-transform">
@@ -678,7 +678,7 @@ export default function ClientDashboard() {
             </div>
             <div className="min-w-0">
               <p className="font-display font-bold text-label text-white">Start your first workout</p>
-              <p className="text-ink-3 text-label font-body mt-0.5">
+              <p className="text-ink-3 text-body font-body mt-0.5">
                 Your program is ready. Open it, pick today&rsquo;s session, and log your first set — that&rsquo;s the whole thing.
               </p>
             </div>
@@ -704,7 +704,7 @@ export default function ClientDashboard() {
             </div>
             <div className="min-w-0">
               <p className="font-display font-bold text-label text-white">Fill out your onboarding form</p>
-              <p className="text-ink-3 text-label font-body mt-0.5">Coach Anthony uses it to build your plan and prep your onboarding call. About 3 minutes.</p>
+              <p className="text-ink-3 text-body font-body mt-0.5">Coach Anthony uses it to build your plan and prep your onboarding call. About 3 minutes.</p>
             </div>
           </div>
           <span className="shrink-0 text-brand-orange font-display font-bold text-label uppercase tracking-[0.12em] group-hover:translate-x-0.5 transition-transform">

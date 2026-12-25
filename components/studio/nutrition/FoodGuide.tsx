@@ -166,10 +166,10 @@ export default function FoodGuide({ tab, onTab }: { tab: FoodGuideTab; onTab: (t
           still work below. */}
       {tab === 'meals' && loadFailed && (
         <div className={`${card} p-5`}>
-          <p className="font-display font-bold text-ink text-label">
+          <p className="font-display font-bold text-ink text-body">
             We could not load your food preferences
           </p>
-          <p className="text-ink-3 text-label font-body mt-1.5 leading-relaxed">
+          <p className="text-ink-3 text-body font-body mt-1.5 leading-relaxed">
             The meal list is filtered on your allergies, so we are not showing it rather than showing
             you something we have not checked. Please reload the page. If it keeps happening, message
             Anthony.
@@ -192,7 +192,7 @@ export default function FoodGuide({ tab, onTab }: { tab: FoodGuideTab; onTab: (t
                 <p className="font-display font-bold text-ink text-label">
                   {prefs.setAt ? 'Your food preferences' : 'First, what do you eat?'}
                 </p>
-                <p className="text-ink-3 text-label font-body mt-0.5 mb-4 leading-relaxed">
+                <p className="text-ink-3 text-body font-body mt-0.5 mb-4 leading-relaxed">
                   This filters everything below. Nothing here is shared beyond Anthony.
                 </p>
 
@@ -202,7 +202,7 @@ export default function FoodGuide({ tab, onTab }: { tab: FoodGuideTab; onTab: (t
                 <select
                   value={draft.eatingPattern}
                   onChange={(e) => setDraft((p) => ({ ...p, eatingPattern: e.target.value as EatingPattern }))}
-                  className="w-full px-3 py-2.5 mb-4 bg-surface-base border border-white/[0.08] rounded-control font-body text-body text-ink focus:outline-none focus:border-brand-blueink"
+                  className="min-h-tap w-full px-3 py-2.5 mb-4 bg-surface-base border border-white/[0.08] rounded-control font-body text-body text-ink focus:outline-none focus:border-brand-blueink"
                 >
                   {EATING_PATTERNS.map((p) => (
                     <option key={p.value} value={p.value}>
@@ -240,7 +240,7 @@ export default function FoodGuide({ tab, onTab }: { tab: FoodGuideTab; onTab: (t
                   value={draft.allergenNotes}
                   onChange={(e) => setDraft((p) => ({ ...p, allergenNotes: e.target.value }))}
                   placeholder="Kiwi, sulphites"
-                  className="w-full px-3 py-2.5 mb-4 bg-white/[0.04] border border-white/[0.08] rounded-control font-body text-body text-ink placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink"
+                  className="min-h-tap w-full px-3 py-2.5 mb-4 bg-white/[0.04] border border-white/[0.08] rounded-control font-body text-body text-ink placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink"
                 />
 
                 {/* Added for the meal planner. A like is a reason to choose
@@ -254,7 +254,7 @@ export default function FoodGuide({ tab, onTab }: { tab: FoodGuideTab; onTab: (t
                   value={draft.likes ?? ''}
                   onChange={(e) => setDraft((p) => ({ ...p, likes: e.target.value }))}
                   placeholder="Chicken and rice, salmon, eggs"
-                  className="w-full px-3 py-2.5 mb-4 bg-white/[0.04] border border-white/[0.08] rounded-control font-body text-body text-ink placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink"
+                  className="min-h-tap w-full px-3 py-2.5 mb-4 bg-white/[0.04] border border-white/[0.08] rounded-control font-body text-body text-ink placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink"
                 />
 
                 <label className="block font-display font-semibold text-caption uppercase tracking-[0.15em] text-ink-3 mb-1.5">
@@ -264,7 +264,7 @@ export default function FoodGuide({ tab, onTab }: { tab: FoodGuideTab; onTab: (t
                   value={draft.dislikes}
                   onChange={(e) => setDraft((p) => ({ ...p, dislikes: e.target.value }))}
                   placeholder="Tofu, cottage cheese"
-                  className="w-full px-3 py-2.5 mb-4 bg-white/[0.04] border border-white/[0.08] rounded-control font-body text-body text-ink placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink"
+                  className="min-h-tap w-full px-3 py-2.5 mb-4 bg-white/[0.04] border border-white/[0.08] rounded-control font-body text-body text-ink placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink"
                 />
 
                 <div className="flex gap-2">
@@ -370,7 +370,7 @@ export default function FoodGuide({ tab, onTab }: { tab: FoodGuideTab; onTab: (t
               <p className="font-body text-body text-ink">
                 Nothing in the library matches that combination yet.
               </p>
-              <p className="text-ink-3 text-label font-body mt-1.5">
+              <p className="text-ink-3 text-body font-body mt-1.5">
                 Message Anthony and he will put some options together for you.
               </p>
             </div>
@@ -394,8 +394,8 @@ export default function FoodGuide({ tab, onTab }: { tab: FoodGuideTab; onTab: (t
       {tab === 'portions' && (
         <>
           <motion.div custom={0} variants={fadeIn} initial="hidden" animate="visible" className={`${card} p-5 mb-4`}>
-            <p className="font-display font-bold text-ink text-label">Your hand is the measuring cup</p>
-            <p className="text-ink-3 text-label font-body mt-1 mb-4 leading-relaxed">
+            <p className="font-display font-bold text-ink text-body">Your hand is the measuring cup</p>
+            <p className="text-ink-3 text-body font-body mt-1 mb-4 leading-relaxed">
               Your hand scales with you, travels with you, and works in a restaurant. These are approximate on
               purpose. Getting roughly right every day beats getting exactly right for a week.
             </p>
@@ -420,7 +420,7 @@ export default function FoodGuide({ tab, onTab }: { tab: FoodGuideTab; onTab: (t
 
           <motion.div custom={1} variants={fadeIn} initial="hidden" animate="visible" className={`${card} p-5`}>
             <p className="font-display font-bold text-ink text-label">Building a plate</p>
-            <p className="text-ink-3 text-label font-body mt-1 mb-3 leading-relaxed">
+            <p className="text-ink-3 text-body font-body mt-1 mb-3 leading-relaxed">
               Protein first, then vegetables, then carbs, then fats. In that order, every time. Most people who
               struggle are not eating too much of everything, they are eating too little protein and too much of
               the last two.
@@ -537,7 +537,7 @@ function MealCard({
       {open && (
         <div className="mt-2.5 pt-2.5 border-t border-white/[0.06] space-y-1.5">
           {swaps.length === 0 ? (
-            <p className="text-ink-3 text-label font-body">No close match in your list yet.</p>
+            <p className="text-ink-3 text-body font-body">No close match in your list yet.</p>
           ) : (
             swaps.map((s) => (
               <div key={s.id} className="flex items-baseline justify-between gap-3">

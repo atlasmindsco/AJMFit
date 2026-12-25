@@ -166,7 +166,7 @@ export default function BarcodeScanner({ onDetect, onClose }: Props) {
           ) : status === 'starting' ? (
             <p className="text-ink-2 text-label font-body">Starting camera...</p>
           ) : (
-            <p className="text-ink-2 text-label font-body">Point the camera at a product barcode</p>
+            <p className="text-ink-2 text-body font-body">Point the camera at a product barcode</p>
           )}
         </div>
       </div>

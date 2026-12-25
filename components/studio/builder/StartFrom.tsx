@@ -125,7 +125,7 @@ export default function StartFrom({
                 <span className="block font-display font-bold text-label text-white">
                   My programs ({savedCount})
                 </span>
-                <span className="block text-ink-3 text-label font-body mt-0.5">
+                <span className="block text-ink-3 text-body font-body mt-0.5">
                   Switch to one you already built, or edit it.
                 </span>
               </span>

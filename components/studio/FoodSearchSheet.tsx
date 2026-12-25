@@ -290,7 +290,7 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search foods, e.g. chicken noodle soup"
-                className="w-full pl-9 pr-tap py-2.5 bg-white/[0.04] border border-white/[0.08] rounded-control text-body font-body text-ink placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink focus:ring-2 focus:ring-brand-blue/20"
+                className="min-h-tap w-full pl-9 pr-tap py-2.5 bg-white/[0.04] border border-white/[0.08] rounded-control text-body font-body text-ink placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink focus:ring-2 focus:ring-brand-blue/20"
                 aria-label="Search foods"
               />
               {query && (
@@ -384,7 +384,7 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
                       step={choice?.unit === 'g' ? 1 : 0.25}
                       value={qtyText}
                       onChange={(e) => setQtyText(e.target.value)}
-                      className="flex-1 px-3 py-2.5 bg-white/[0.04] border border-white/[0.08] rounded-control text-body font-body text-ink text-center focus:outline-none focus:border-brand-blueink focus:ring-2 focus:ring-brand-blue/20"
+                      className="min-h-tap flex-1 px-3 py-2.5 bg-white/[0.04] border border-white/[0.08] rounded-control text-body font-body text-ink text-center focus:outline-none focus:border-brand-blueink focus:ring-2 focus:ring-brand-blue/20"
                       aria-label={`Amount in ${choice?.unit ?? 'servings'}`}
                     />
                     <button
@@ -470,7 +470,7 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
                 </div>
               )}
               {!searching && query.trim().length >= 2 && results.length === 0 && !error && (
-                <p className="text-ink-3 text-label font-body py-3">
+                <p className="text-ink-3 text-body font-body py-3">
                   No matches. Try fewer words (brand + food works best), or use Photo, Barcode, or Manual entry instead.
                 </p>
               )}

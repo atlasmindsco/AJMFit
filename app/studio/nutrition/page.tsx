@@ -924,7 +924,7 @@ export default function NutritionPage() {
                 says which of the two it is looking at rather than quietly
                 treating silence as a deficit. */}
             {mealsLogged < meals.length && (
-              <p className="text-ink-3 text-caption font-body mt-1.5 leading-relaxed">
+              <p className="text-ink-3 text-body font-body mt-1.5 leading-relaxed">
                 This counts only what you have logged so far today.
               </p>
             )}
@@ -1101,8 +1101,8 @@ export default function NutritionPage() {
             className="min-h-tap w-full text-left flex items-center justify-between gap-4 mb-4 p-4 rounded-card bg-brand-blue/[0.05] border border-brand-blue/20 hover:bg-brand-blue/[0.08] transition-colors"
           >
             <div className="min-w-0">
-              <p className="font-display font-bold text-ink text-label">Build me a day of food</p>
-              <p className="text-ink-2 text-label font-body mt-0.5 leading-relaxed">
+              <p className="font-display font-bold text-ink text-body">Build me a day of food</p>
+              <p className="text-ink-2 text-body font-body mt-0.5 leading-relaxed">
                 A full day built to your own numbers, from food you said you eat. Swap anything you
                 do not fancy and log the lot in one tap.
               </p>
@@ -1121,7 +1121,7 @@ export default function NutritionPage() {
       >
         <div className="min-w-0">
           <p className="font-display font-bold text-ink text-label">Not sure what to eat?</p>
-          <p className="text-ink-2 text-label font-body mt-0.5">
+          <p className="text-ink-2 text-body font-body mt-0.5">
             Meal ideas that fit your targets, portion sizes you can judge by eye, and what to order when you
             are out.
           </p>
@@ -1215,7 +1215,7 @@ export default function NutritionPage() {
                                                 value={editForm.quantity}
                                                 onChange={(e) => setEditForm({ ...editForm, quantity: e.target.value })}
                                                 placeholder="Portion size (e.g. 10 oz)"
-                                                className="text-ink px-2 py-1 border border-brand-blue/30 rounded text-label bg-surface-raised w-full"
+                                                className="min-h-tap text-ink px-2 py-1 border border-brand-blue/30 rounded text-body bg-surface-raised w-full"
                                               />
                                               <div className="flex gap-1">
                                                 <button
@@ -1442,7 +1442,7 @@ export default function NutritionPage() {
                                           }
                                           runTypedLookup(next)
                                         }}
-                                        className="text-ink w-full px-3 py-2 pr-9 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body focus:outline-none focus:border-brand-blueink"
+                                        className="min-h-tap text-ink w-full px-3 py-2 pr-9 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body focus:outline-none focus:border-brand-blueink"
                                       />
                                       {typedLookupActive && (
                                         <span className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 border-2 border-brand-blue/20 border-t-brand-blue rounded-full animate-spin" />
@@ -1476,7 +1476,7 @@ export default function NutritionPage() {
                                             applyServing(formatServing(n, servingUnit))
                                           }
                                         }}
-                                        className="text-ink w-20 shrink-0 px-2.5 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body text-center focus:outline-none focus:border-brand-blueink [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                        className="min-h-tap text-ink w-20 shrink-0 px-2.5 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body text-center focus:outline-none focus:border-brand-blueink [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                       />
                                       {/* Opens a readable list rather than the
                                           phone's scrolling wheel of truncated
@@ -1525,7 +1525,7 @@ export default function NutritionPage() {
                                         macroFieldsTouchedRef.current = true
                                         setAddForm((prev) => ({ ...prev, calories: e.target.value }))
                                       }}
-                                      className="text-ink w-full px-3 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body focus:outline-none focus:border-brand-blueink"
+                                      className="min-h-tap text-ink w-full px-3 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body focus:outline-none focus:border-brand-blueink"
                                     />
                                   </label>
                                 </div>
@@ -1541,7 +1541,7 @@ export default function NutritionPage() {
                                         macroFieldsTouchedRef.current = true
                                         setAddForm((prev) => ({ ...prev, protein: e.target.value }))
                                       }}
-                                      className="text-ink w-full px-3 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body focus:outline-none focus:border-brand-blueink"
+                                      className="min-h-tap text-ink w-full px-3 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body focus:outline-none focus:border-brand-blueink"
                                     />
                                   </label>
                                   <label className="block">
@@ -1555,7 +1555,7 @@ export default function NutritionPage() {
                                         macroFieldsTouchedRef.current = true
                                         setAddForm((prev) => ({ ...prev, carbs: e.target.value }))
                                       }}
-                                      className="text-ink w-full px-3 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body focus:outline-none focus:border-brand-blueink"
+                                      className="min-h-tap text-ink w-full px-3 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body focus:outline-none focus:border-brand-blueink"
                                     />
                                   </label>
                                   <label className="block">
@@ -1569,7 +1569,7 @@ export default function NutritionPage() {
                                         macroFieldsTouchedRef.current = true
                                         setAddForm((prev) => ({ ...prev, fats: e.target.value }))
                                       }}
-                                      className="text-ink w-full px-3 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body focus:outline-none focus:border-brand-blueink"
+                                      className="min-h-tap text-ink w-full px-3 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body focus:outline-none focus:border-brand-blueink"
                                     />
                                   </label>
                                 </div>
@@ -1765,7 +1765,7 @@ export default function NutritionPage() {
                         {onTargetDays} of {logged.length}
                       </span>
                     </p>
-                    <p className="text-ink-3 text-caption font-body w-full leading-relaxed">
+                    <p className="text-ink-3 text-body font-body w-full leading-relaxed">
                       The average is what moves the scale. One day either way barely registers.
                     </p>
                   </div>
@@ -1777,7 +1777,7 @@ export default function NutritionPage() {
 
       </div>
 
-      <p className="mt-8 text-ink-3 text-caption font-body italic text-center max-w-2xl mx-auto leading-relaxed">
+      <p className="mt-8 text-ink-3 text-body font-body italic text-center max-w-2xl mx-auto leading-relaxed">
         Macro values are estimates. Photo recognition uses AI and the USDA FoodData Central database; portion sizes may be off. Always review and adjust entries to match what you actually ate.
       </p>
     </div>

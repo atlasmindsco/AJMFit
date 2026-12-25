@@ -3,6 +3,23 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 
+/**
+ * NOTHING RENDERS THIS.
+ *
+ * Checked on 25 December 2026: the only references to CoachNutritionOverride
+ * anywhere in the repository are this file and three verifiers that list it
+ * as a known light-themed component. No page, layout or component imports it.
+ * It arrived in 7c70275 with the nutrition goals system and was never wired
+ * to anything.
+ *
+ * That matters for two reasons. It is the last fully light-themed thing in a
+ * dark app, so every design audit finds it and calls it a holdout -- and it
+ * is not a holdout, it is an unfinished feature. And a coach-facing override
+ * for a client's macro targets is a real thing Anthony might want, so it is
+ * NOT being deleted on my judgement. He decides: wire it up or drop it.
+ *
+ * Until then, nothing here reaches a customer.
+ */
 interface CoachNutritionOverrideProps {
   userId: string
   currentTargets: {
@@ -140,7 +157,7 @@ export default function CoachNutritionOverride({
                 type="number"
                 value={overrides.calories}
                 onChange={(e) => setOverrides((prev) => ({ ...prev, calories: parseInt(e.target.value) }))}
-                className="w-full px-3 py-2 bg-white border border-gray-300 rounded font-body text-body focus:outline-none focus:border-blue-400"
+                className="min-h-tap w-full px-3 py-2 bg-white border border-gray-300 rounded font-body text-body focus:outline-none focus:border-blue-400"
               />
             </div>
 
@@ -153,7 +170,7 @@ export default function CoachNutritionOverride({
                 type="number"
                 value={overrides.protein}
                 onChange={(e) => setOverrides((prev) => ({ ...prev, protein: parseInt(e.target.value) }))}
-                className="w-full px-3 py-2 bg-white border border-gray-300 rounded font-body text-body focus:outline-none focus:border-blue-400"
+                className="min-h-tap w-full px-3 py-2 bg-white border border-gray-300 rounded font-body text-body focus:outline-none focus:border-blue-400"
               />
             </div>
 
@@ -166,7 +183,7 @@ export default function CoachNutritionOverride({
                 type="number"
                 value={overrides.carbs}
                 onChange={(e) => setOverrides((prev) => ({ ...prev, carbs: parseInt(e.target.value) }))}
-                className="w-full px-3 py-2 bg-white border border-gray-300 rounded font-body text-body focus:outline-none focus:border-blue-400"
+                className="min-h-tap w-full px-3 py-2 bg-white border border-gray-300 rounded font-body text-body focus:outline-none focus:border-blue-400"
               />
             </div>
 
@@ -179,7 +196,7 @@ export default function CoachNutritionOverride({
                 type="number"
                 value={overrides.fats}
                 onChange={(e) => setOverrides((prev) => ({ ...prev, fats: parseInt(e.target.value) }))}
-                className="w-full px-3 py-2 bg-white border border-gray-300 rounded font-body text-body focus:outline-none focus:border-blue-400"
+                className="min-h-tap w-full px-3 py-2 bg-white border border-gray-300 rounded font-body text-body focus:outline-none focus:border-blue-400"
               />
             </div>
           </div>

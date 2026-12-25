@@ -304,7 +304,7 @@ export default function ProgressPage() {
                 </div>
                 {spark()}
                 {trend.points.length < 2 && (
-                  <p className="text-ink-4 text-label font-body mt-3">
+                  <p className="text-ink-4 text-body font-body mt-3">
                     One weigh-in so far. A second one is what turns this into a direction.
                   </p>
                 )}

@@ -81,7 +81,7 @@ export default function ProgressPhotos({
   return (
     <div className="bg-surface-raised rounded-card border border-white/[0.10] p-5 mb-4">
       <p className="font-display font-bold text-white text-label">Progress photos</p>
-      <p className="text-ink-3 text-label font-body mt-0.5 mb-3.5 leading-relaxed">
+      <p className="text-ink-3 text-body font-body mt-0.5 mb-3.5 leading-relaxed">
         Optional, and only Anthony can see them. Same spot, same light, once a month is plenty — photos show
         changes the scale misses entirely.
       </p>

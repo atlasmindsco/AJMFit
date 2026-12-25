@@ -67,7 +67,7 @@ export default function Recommends({ initialCategory }: { initialCategory?: stri
       {items !== null && shown.length === 0 && (
         <div className="py-10 text-center">
           <p className="font-display font-bold text-ink text-label">Nothing here yet</p>
-          <p className="text-ink-3 text-label font-body mt-1">
+          <p className="text-ink-3 text-body font-body mt-1">
             Anthony adds things here when he finds something worth the money.
           </p>
         </div>

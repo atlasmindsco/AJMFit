@@ -396,7 +396,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
             This plan was made before you told us about{' '}
             {staleness.allergensNotFilteredOn.join(' and ')}.
           </p>
-          <p className="text-ink-2 text-label font-body leading-relaxed">
+          <p className="text-ink-2 text-body font-body leading-relaxed">
             Nothing in it was chosen with that in mind. Build a new one before you follow this.
           </p>
         </div>
@@ -404,7 +404,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
 
       {staleness?.dietChanged && (
         <div className="bg-state-warning/10 border border-state-warning/40 rounded-card p-4 mb-4">
-          <p className="text-ink-2 text-label font-body leading-relaxed">
+          <p className="text-ink-2 text-body font-body leading-relaxed">
             You have changed how you eat since this plan was made. A new one will match.
           </p>
         </div>
@@ -431,13 +431,13 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
               </li>
             ))}
           </ul>
-          <p className="text-ink-3 text-caption font-body mb-3">
+          <p className="text-ink-3 text-body font-body mb-3">
             Your current plan stays saved either way. Nothing here deletes it.
           </p>
           <button
             onClick={() => void run('save', 0, shape, [], [])}
             disabled={working || !canBuild}
-            className="min-h-tap inline-flex items-center justify-center px-4 py-2 bg-brand-bluefill hover:bg-brand-bluefillhover text-white text-label font-body rounded-control disabled:opacity-50 transition-colors duration-200"
+            className="min-h-tap inline-flex items-center justify-center px-4 py-2 bg-brand-bluefill hover:bg-brand-bluefillhover text-white text-body font-body rounded-control disabled:opacity-50 transition-colors duration-200"
           >
             Build me a plan for the new numbers
           </button>
@@ -446,7 +446,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
 
       {staleness?.drift.missingMeals && (
         <div className="bg-state-warning/10 border border-state-warning/40 rounded-card p-4 mb-4">
-          <p className="text-ink-2 text-label font-body leading-relaxed">
+          <p className="text-ink-2 text-body font-body leading-relaxed">
             One of the meals in this plan is no longer in the library. The numbers shown are the
             ones it was saved with.
           </p>
@@ -485,7 +485,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
 
       {!canBuild && (
         <div className="bg-surface-raised border border-white/[0.06] rounded-card p-5 mb-4">
-          <p className="text-ink-2 text-label font-body leading-relaxed">
+          <p className="text-ink-2 text-body font-body leading-relaxed">
             Building a new plan needs an active membership. Anything you already saved stays
             exactly where it is.
           </p>
@@ -626,7 +626,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
           <p className="text-ink-3 text-caption font-body uppercase tracking-wide mb-3">
             What you&rsquo;ve told us
           </p>
-          <p className="text-ink-3 text-caption font-body mb-4 leading-relaxed">
+          <p className="text-ink-3 text-body font-body mb-4 leading-relaxed">
             This moves meals up and down the list. It never hides food, and it is not
             an allergy — those come from the allergy question only.
           </p>
@@ -645,7 +645,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
                       <div>
                         <p className="text-ink text-label font-body">{item.name}</p>
                         {item.fromSwap && (
-                          <p className="text-ink-4 text-caption font-body mt-1">
+                          <p className="text-ink-4 text-body font-body mt-1">
                             Picked up because you swapped it out, so it counts for less.
                           </p>
                         )}
@@ -667,7 +667,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
       )}
 
       {justSaved && (
-        <p className="text-ink-3 text-label font-body mb-4">
+        <p className="text-ink-3 text-body font-body mb-4">
           Saved. This is your plan now.
           {replaced ? ' Your previous plan is still in your earlier plans below.' : ''}
         </p>
@@ -680,7 +680,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
           somebody looking for a fix in the wrong place. */}
       {day?.limitedBy === 'shape' && (
         <div className="bg-state-warning/10 border border-state-warning/40 rounded-card p-4 mb-4">
-          <p className="text-ink-2 text-label font-body leading-relaxed">
+          <p className="text-ink-2 text-body font-body leading-relaxed">
             This is as much food as {MEAL_SHAPES.find((s) => s.value === shape)?.label.toLowerCase() ?? 'this many meals'} can
             hold for your numbers. Adding a meal or a snack would close the gap.
           </p>
@@ -689,7 +689,7 @@ export default function MyPlan({ targets: fallbackTargets }: { targets: MacroTar
 
       {day?.limitedBy === 'library' && (
         <div className="bg-state-warning/10 border border-state-warning/40 rounded-card p-4 mb-4">
-          <p className="text-ink-2 text-label font-body leading-relaxed">
+          <p className="text-ink-2 text-body font-body leading-relaxed">
             This is as close as the meal library gets to your numbers. Bigger portions or a word
             with Anthony will close the gap — another shuffle will not.
           </p>

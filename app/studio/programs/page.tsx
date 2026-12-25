@@ -3084,7 +3084,7 @@ export default function ProgramsPage() {
                       You&rsquo;ve changed {activeSwapCount}{' '}
                       {activeSwapCount === 1 ? 'exercise' : 'exercises'}
                     </p>
-                    <p className="text-ink-2 text-label font-body mt-1 leading-relaxed">
+                    <p className="text-ink-2 text-body font-body mt-1 leading-relaxed">
                       Save them into your own program and this is what you&rsquo;ll train next
                       week too. You keep your place in the block and everything you&rsquo;ve
                       logged.
@@ -3179,7 +3179,7 @@ export default function ProgramsPage() {
                           are: an experienced lifter does not need telling
                           twice a week forever. */}
                       {group.isSuperset && treatAsBeginner && (
-                        <p className="text-ink-3 text-label font-body mb-2.5 leading-relaxed">
+                        <p className="text-ink-3 text-body font-body mb-2.5 leading-relaxed">
                           Do one set of each, back to back, then rest. That&rsquo;s one round.
                         </p>
                       )}
@@ -3802,7 +3802,7 @@ export default function ProgramsPage() {
                                                       })()
                                                     }, 500)
                                                   }}
-                                                  className="w-24 px-3 py-3 bg-white/[0.04] border border-white/[0.08] rounded-control text-white text-base font-body text-center placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                                  className="min-h-tap w-24 px-3 py-3 bg-white/[0.04] border border-white/[0.08] rounded-control text-white text-base font-body text-center placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                                 />
                                                 <span className="text-ink-3 text-label font-body">
                                                   minutes
@@ -3852,7 +3852,7 @@ export default function ProgramsPage() {
                                                         })
                                                       }, 500)
                                                     }}
-                                                    className="w-24 px-3 py-3 bg-white/[0.04] border border-white/[0.08] rounded-control text-white text-base font-body text-center placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                                    className="min-h-tap w-24 px-3 py-3 bg-white/[0.04] border border-white/[0.08] rounded-control text-white text-base font-body text-center placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                                     aria-label="Distance in miles, optional"
                                                   />
                                                   <span className="text-ink-3 text-label font-body">
@@ -4605,7 +4605,7 @@ export default function ProgramsPage() {
                                             )}
 
                                             {bodyweightLooking && (
-                                              <p className="ml-8 mr-10 mb-1.5 text-state-warning/80 text-caption font-body">
+                                              <p className="ml-8 mr-10 mb-1.5 text-state-warning/80 text-body font-body">
                                                 That looks like your bodyweight. This one is already loaded by you — put ADDED weight here, or 0 if there is none.
                                               </p>
                                             )}
@@ -5243,7 +5243,7 @@ export default function ProgramsPage() {
                               onChange={(e) => setRenaming({ id: p.id, name: e.target.value })}
                               onKeyDown={(e) => { if (e.key === 'Enter') void commitRename(); if (e.key === 'Escape') setRenaming(null) }}
                               onBlur={() => void commitRename()}
-                              className="w-full px-2.5 py-1.5 rounded-control bg-white/[0.06] border border-brand-blue/40 text-white text-body font-display font-bold focus:outline-none focus:border-brand-blueink"
+                              className="min-h-tap w-full px-2.5 py-1.5 rounded-control bg-white/[0.06] border border-brand-blue/40 text-white text-body font-display font-bold focus:outline-none focus:border-brand-blueink"
                               aria-label="Program name"
                             />
                           ) : (
@@ -6278,7 +6278,7 @@ function SwapSheet({
             is a step most people skip, by quietly avoiding the movement
             instead. */}
         {reason === 'hurts' && (
-          <p className="mt-3 px-3 py-2.5 rounded-control bg-state-warning/[0.10] border border-state-warning/25 text-state-warning text-label font-body leading-relaxed">
+          <p className="mt-3 px-3 py-2.5 rounded-control bg-state-warning/[0.10] border border-state-warning/25 text-state-warning text-body font-body leading-relaxed">
             Swap it for today &mdash; Coach Anthony will see that this one didn&rsquo;t feel right. If it is sharp
             pain, or it is still there next session, message him so he can look at it properly.
           </p>
@@ -6308,7 +6308,7 @@ function SwapSheet({
         {tab === 'recommended' ? (
           <div className="space-y-1.5">
             {alternatives.length === 0 && (
-              <p className="text-ink-3 text-label font-body py-2">
+              <p className="text-ink-3 text-body font-body py-2">
                 Nothing matched this movement closely enough to recommend. Try All exercises.
               </p>
             )}
@@ -6413,7 +6413,7 @@ function SwapSheet({
                 )
               })}
               {results.length === 0 && (
-                <p className="text-ink-4 text-caption font-body py-3">
+                <p className="text-ink-4 text-body font-body py-3">
                   Try fewer filters, or clear the muscle group.
                 </p>
               )}
@@ -6437,7 +6437,7 @@ function SwapSheet({
                 className="min-h-tap w-full py-3 px-3.5 rounded-control bg-white/[0.06] text-left hover:bg-white/[0.10] active:scale-[0.98] transition-all duration-200"
               >
                 <span className="block text-white text-label font-display font-bold">Just today</span>
-                <span className="block text-ink-3 text-caption font-body mt-0.5">
+                <span className="block text-ink-3 text-body font-body mt-0.5">
                   Your program is unchanged and comes back as it was next session.
                 </span>
               </button>
@@ -7151,7 +7151,7 @@ function SessionDetailSheet({
             {summary.volume.toLocaleString()} lb
           </p>
           {/* Why it is down here and not a headline tile. */}
-          <p className="text-ink-4 text-label font-body mt-1">
+          <p className="text-ink-4 text-body font-body mt-1">
             Weight moved across every logged set. It rises whenever a day gains a set, so it tracks the
             program as much as you.
           </p>

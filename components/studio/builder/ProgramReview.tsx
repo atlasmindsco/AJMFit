@@ -117,7 +117,7 @@ export default function ProgramReview({
             </div>
           )}
 
-          <p className="text-ink-4 text-caption font-body mt-5 leading-relaxed">
+          <p className="text-ink-4 text-body font-body mt-5 leading-relaxed">
             None of this stops you saving. It&rsquo;s your program &mdash; this is just a second pair of eyes.
           </p>
         </div>

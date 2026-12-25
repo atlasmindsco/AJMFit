@@ -89,14 +89,17 @@ ok(
   offenders.join(', '),
 )
 
-/* The two Anthony named, pinned by name so a rewrite cannot quietly drop them. */
+/* The two Anthony named, pinned by name so a rewrite cannot quietly drop them.
+   The pin is on the box's own identifying classes plus a text colour, NOT on
+   text-ink coming first: prefixing min-h-tap in phase 7 broke both of these
+   while the colour was still perfectly well set. */
 const nutrition = readFileSync('app/studio/nutrition/page.tsx', 'utf8')
 ok(
-  /className="text-ink [^"]*w-20 shrink-0[^"]*bg-surface-raised/.test(nutrition),
+  /className="[^"]*\btext-ink\b[^"]*w-20 shrink-0[^"]*bg-surface-raised/.test(nutrition),
   'the serving-amount box has a text colour',
 )
 ok(
-  /className="text-ink w-full px-3 py-2 pr-9[^"]*bg-surface-raised/.test(nutrition),
+  /className="[^"]*\btext-ink\b[^"]*w-full px-3 py-2 pr-9[^"]*bg-surface-raised/.test(nutrition),
   'the food search box has a text colour',
 )
 

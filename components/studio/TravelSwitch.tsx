@@ -83,7 +83,7 @@ export default function TravelSwitch({
           >
             Not now
           </button>
-          <span className="text-ink-4 text-caption font-body">
+          <span className="text-ink-4 text-body font-body">
             You keep your week and everything you have logged.
           </span>
         </div>

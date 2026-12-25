@@ -114,7 +114,7 @@ export default function ExerciseConfigSheet({
             value={reps}
             onChange={(e) => setReps(e.target.value)}
             placeholder={hold ? "e.g. 75 sec" : "e.g. 5, or 20 min"}
-            className="mt-2 w-full px-3 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-white text-base font-body placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink"
+            className="min-h-tap mt-2 w-full px-3 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-white text-base font-body placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink"
           />
         )}
 
@@ -139,7 +139,7 @@ export default function ExerciseConfigSheet({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="e.g. pause at the bottom"
-            className="mt-2 w-full px-3 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-white text-base font-body placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink"
+            className="min-h-tap mt-2 w-full px-3 py-3 rounded-control bg-white/[0.04] border border-white/[0.08] text-white text-base font-body placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink"
           />
         </details>
 

@@ -95,7 +95,7 @@ export default function ProfilePhoto({
   return (
     <div className="bg-surface-raised rounded-card border border-white/[0.10] p-5 mb-4">
       <p className="font-display font-bold text-white text-label">Profile photo</p>
-      <p className="text-ink-3 text-label font-body mt-0.5 mb-4 leading-relaxed">
+      <p className="text-ink-3 text-body font-body mt-0.5 mb-4 leading-relaxed">
         Optional. Anthony sees it beside your name; nobody else does.
       </p>
 
@@ -141,7 +141,7 @@ export default function ProfilePhoto({
               Remove
             </button>
           )}
-          <p className="text-ink-4 text-caption font-body mt-2.5 leading-relaxed">
+          <p className="text-ink-4 text-body font-body mt-2.5 leading-relaxed">
             JPG, PNG or WEBP, up to 8 MB.
           </p>
         </div>
