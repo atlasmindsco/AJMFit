@@ -2323,3 +2323,63 @@ dormant-client and never-started signals honest for both of them.
 
 The December leaderboard is **unchanged** by the deletion, which is the
 correct outcome: the code fix had already stopped counting these rows.
+
+### The front door could be used as a mailing list
+
+**24 December 2026.** `/api/apply` takes no authentication, by design — it is
+how all seventeen current clients arrived. But a Blueprint application does
+something the others do not: it creates a **confirmed auth account** and
+**emails a password** to whatever address was typed into the form.
+
+Nothing bounded that. Anyone could have run it in a loop and made ajmfit.com
+send *"Welcome to AJM Fit, here is your password"* to a thousand strangers —
+from Anthony's own domain, at the cost of its sending reputation, with a junk
+`users` row and an unwanted auth account behind each one.
+
+**Nobody has.** 19 applications in eight months. This is a bound on the
+damage, not a response to an incident.
+
+**What I checked before deciding what it was.** My first reading was that this
+was a payment bypass — Blueprint sells for $19.97/month through its own Stripe
+checkout, and here was a second door granting the same account free. **That
+was wrong.** The account is left `status: 'pending'`, and
+`app/studio/layout.tsx` admits only `active` members, so a free account meets
+the paywall. More to the point, all 17 Blueprint applicants are now `active`:
+this free-application path **is** the onboarding flow, which fits a business
+where every subscription carries a 100%-off coupon. So the flow is left
+exactly as it is. Changing it is a business decision, not a code one.
+
+**The limits are deliberately enormous.** Measured against production: the
+busiest hour this form has ever had was **one** application, the busiest day
+**three**, and nobody has ever submitted twice in a day. The caps are **20 per
+hour across everyone** and **3 per person per day**. A real applicant cannot
+reach them; only a script can.
+
+Counted from the `applications` table itself — no new table, no migration, and
+nothing held in memory, which matters because this runs serverless where an
+in-process counter resets on every cold start and disagrees between instances.
+
+**It fails open.** A COUNT that errors is a reason to let an application
+through, never to lose one. That is why the rule returns a verdict instead of
+throwing, and the verifier tests that path first.
+
+The checks **run** the rule rather than grepping it, and three structural ones
+confirm the route calls it **before the first row is written and before a
+single email is sent**. 9/9 mutations caught, including making it fail closed
+and removing it entirely.
+
+### Storage, checked and sound
+
+While I was here I verified the thing I had only ever assumed. All four
+buckets: `progress-photos` and `profile-photos` are **private**, with storage
+policies that scope every read, write and delete to
+`(storage.foldername(name))[1] = current_user_id()`, plus `is_trainer()` for
+reads. `meal-images` is public read, trainer-write. `exercise-videos` is
+public and holds exactly what it should — 20 demonstration clips and
+thumbnails, no client content, no filename containing a user id.
+
+Photos store a **path**, never a URL, and display goes through a one-hour
+signed URL. The code comment claimed the policies enforced the folder; they
+do, and now that has been read from the database rather than believed.
+
+**Nobody has ever uploaded a progress photo.** The bucket is empty.

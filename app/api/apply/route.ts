@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendMail, applicationNotificationHTML } from '@/lib/email'
+import { applyLimitVerdict, type ApplyCounts } from '@/lib/apply-limits'
 
 /* A fourth copy of the plan names used to live here, typed Record<string,
    string> — so unlike the other copies it produced no type error when a plan
@@ -83,6 +84,42 @@ export async function POST(request: Request) {
       { error: 'Could not save your application. Please try again.' },
       { status: 500 }
     )
+  }
+
+  /* How much of this form one stranger may use. See lib/apply-limits for why
+     the numbers are so large; in short, the busiest hour this form has ever
+     had held one application, and a Blueprint submission emails a password to
+     whatever address was typed in. Nothing stopped that running in a loop.
+
+     Placed here on purpose: after the user lookup, so a repeat can be counted
+     against the person, and before the first WRITE, so a rejected flood
+     leaves no rows and sends no mail.
+
+     Counted, not remembered. This runs serverless, where an in-process
+     counter resets on every cold start and disagrees between instances. */
+  let counts: ApplyCounts | null = null
+  try {
+    const hourAgo = new Date(Date.now() - 3600_000).toISOString()
+    const dayAgo = new Date(Date.now() - 86_400_000).toISOString()
+    const [{ count: lastHour }, personDay] = await Promise.all([
+      db.from('applications').select('id', { count: 'exact', head: true }).gte('created_at', hourAgo),
+      existing?.id
+        ? db
+            .from('applications')
+            .select('id', { count: 'exact', head: true })
+            .eq('user_id', existing.id)
+            .gte('created_at', dayAgo)
+        : Promise.resolve({ count: 0 }),
+    ])
+    counts = { lastHour: lastHour ?? 0, personLastDay: personDay?.count ?? 0 }
+  } catch {
+    /* A COUNT that failed is a reason to let an application through, never to
+       lose one. counts stays null and the verdict is ok. */
+  }
+  const verdict = applyLimitVerdict(counts)
+  if (!verdict.ok) {
+    console.warn('[apply] rate limited', JSON.stringify(counts))
+    return NextResponse.json({ error: verdict.message }, { status: 429 })
   }
 
   let userId: string
