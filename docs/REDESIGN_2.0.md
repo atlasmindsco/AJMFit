@@ -1577,3 +1577,93 @@ notification slot that is never released.
   **ignored**. A mutation that kept every `parts.push` but rebuilt the summary
   from successes alone passed every check. It now asserts the summary is built
   from those counts
+
+---
+
+# What the build trusts, and what the front door accepts
+
+## 14 known vulnerabilities in production dependencies
+
+`npm audit` had never been run against this project. Production surface:
+
+| | before | after |
+|---|---|---|
+| **production** | **14** (2 moderate, 9 high, **3 critical**) | **4** (3 high, 1 critical) |
+
+**Nine were patched with no declared version change at all** — only
+`package-lock.json` moved, so nothing in `package.json` was touched.
+
+**One critical came from a dependency the app never imports.** The chain:
+
+```
+pdfjs-dist  ->  canvas (optional)  ->  @mapbox/node-pre-gyp  ->  tar (critical)
+```
+
+`pdfjs-dist` was a **production** dependency used by exactly one thing —
+`scripts/extract-docs.mjs`, a local one-off script. Moving it to
+`devDependencies` removed `tar` (critical), `@mapbox/node-pre-gyp` (high) and
+`pdfjs-dist` itself (high) from what ships, and the app cannot tell the
+difference because it never referenced it.
+
+### The four left all need major upgrades — Anthony's call, not mine
+
+| package | severity | needs |
+|---|---|---|
+| `next` 14.2.21 | **critical** | next@16 — two majors, on a live app |
+| `postcss` 8.4.31 *(nested under next)* | high | the same Next upgrade. Build-time only |
+| `nodemailer` 9.1.1 | high | nodemailer@11. This sends every client email |
+| `zod` 3.25.76 | high | zod@4 |
+
+Top-level `postcss` is already 8.5.35 and fine; it is Next's own bundled copy
+that is behind.
+
+## Nothing capped a request body. Anywhere.
+
+**24 of 25** JSON-accepting API routes had no ceiling of any kind, including
+**six with no authentication at all**: `/api/apply`, `/api/newsletter`,
+`/api/lookup-food`, `/api/lookup-barcode` and the two blueprint routes.
+
+`/api/apply` is the sharp end — it is how all seventeen clients joined:
+
+- `equipment: z.array(z.string()).min(1)` — a floor, **no ceiling**
+- no string in the schema had a `.max()`
+- the form has **no `maxLength` on any input** either
+- installed zod carries **GHSA-mrhx-c7xc-m3w5**: memory exhaustion while
+  validating oversized constrained collections
+
+> The route does rate-limit. But the limiter counts rows in `applications`
+> and needs the parsed email to do it — so it never saw an oversized request.
+> The body was read first.
+
+`lib/request-body.ts` now caps every public route at **64 KB**, and it refuses
+at the door: the stream is read in chunks and abandoned the moment it goes
+over, so an oversized body is never held in full. `content-length` is checked
+first where given, but it is a claim by the caller, so the running total
+decides. Every field in the apply schema now has a ceiling as a second layer.
+
+The file deliberately **does not import `next/server`** — it returns a status
+and a message and each route builds its own response. A cap is behaviour, and
+a verifier cannot exercise a module that drags the framework in with it.
+
+## Also
+
+`deploy.yml` ran `npm install -g vercel@latest` — unpinned, installed with the
+deploy token in scope. Pinned to `69.10.0`.
+
+## Verified
+
+- 149 verifiers pass local and UTC; tsc exit 0; lockfile in sync with
+  `package.json`, so `npm ci` still works
+- `tools/verify-request-limits.ts`: **37 checks**, which **exercise** the cap
+  rather than reading it — oversized gets 413, malformed gets 400, a body that
+  *understates* its `content-length` is still refused, and one exactly at the
+  limit is accepted
+- **15 of 15 mutations caught**, 3 negative controls correct
+- One real hole found and closed: `z.array(z.string().max(80)).min(1)` passed a
+  "has a ceiling" check because the **item** bound satisfied it. An unbounded
+  list of short strings is still unbounded; the array's own bound is now read
+  separately
+- Smoke-tested against the running route with inputs that fail validation, so
+  nothing was written: 413, 400, 422, and 422 from the new ceiling on an
+  otherwise complete payload — which is what proves the body still parses
+  intact

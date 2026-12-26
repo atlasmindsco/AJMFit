@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { readJsonBody } from '@/lib/request-body'
 import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendMail, applicationNotificationHTML } from '@/lib/email'
@@ -18,14 +19,28 @@ const COACH_EMAIL = 'anthony@ajmfit.com'
  * the application snapshot. No auth account is created here, that happens when
  * the trainer approves and the client is invited.
  */
+/* CEILINGS, NOT JUST FLOORS.
+
+   Every field here had a .min() and no .max(), and equipment was an
+   unbounded array of unbounded strings. The form has no maxLength on any
+   input either, so nothing capped this at any layer. The installed zod
+   (3.25.76) carries GHSA-mrhx-c7xc-m3w5 -- memory exhaustion while
+   validating oversized constrained collections -- and this is the one public,
+   unauthenticated form every client came through.
+
+   readJsonBody caps the request at 64 KB before any of this runs, which is
+   the real defence. These bounds are the second layer, and they also stop a
+   40,000-character answer reaching the applications table and the email that
+   goes to Anthony. Generous on purpose: the longest sensible answer to any
+   of these is still far inside them. */
 const bodySchema = z.object({
-  name: z.string().min(2),
-  email: z.string().email(),
-  phone: z.string().min(7),
-  goals: z.string().min(10),
-  equipment: z.array(z.string()).min(1),
-  healthLimitations: z.string().optional().nullable(),
-  availability: z.string().min(5),
+  name: z.string().min(2).max(120),
+  email: z.string().email().max(254),
+  phone: z.string().min(7).max(40),
+  goals: z.string().min(10).max(4000),
+  equipment: z.array(z.string().max(80)).min(1).max(40),
+  healthLimitations: z.string().max(4000).optional().nullable(),
+  availability: z.string().min(5).max(2000),
   /* TYPED OUT, AND SO IT ROTTED -- the same way the identical list in
      IntakeForm did, and it was missed when that one was fixed. The form
      offered four plans and read TIERS_ON_SALE; this schema still allowed
@@ -40,16 +55,17 @@ const bodySchema = z.object({
      reads all three layers rather than only the form. */
   tier: z.enum(TIERS_ON_SALE as [Tier, ...Tier[]]),
   billingCycle: z.enum(['monthly', 'weekly']),
-  referral: z.string().optional().nullable(),
+  referral: z.string().max(200).optional().nullable(),
 })
 
 export async function POST(request: Request) {
-  let json: unknown
-  try {
-    json = await request.json()
-  } catch {
-    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
-  }
+  /* Size first, before anything parses it. The rate limit further down
+     cannot help here -- it counts rows in `applications` and needs the
+     parsed email to do it, so an oversized body would reach zod long before
+     the limiter is consulted. */
+  const read = await readJsonBody(request)
+  if (!read.ok) return NextResponse.json({ error: read.error }, { status: read.status })
+  const json: unknown = read.json
 
   const parsed = bodySchema.safeParse(json)
   if (!parsed.success) {

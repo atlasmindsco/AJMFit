@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { readJsonBody } from '@/lib/request-body'
 import { lookupBarcode, BarcodeNotFoundError, BarcodeNoNutritionError } from '@/lib/food-recognition'
 import { isPlausibleBarcode } from '@/lib/barcode'
 
@@ -6,9 +7,11 @@ export const runtime = 'nodejs'
 export const maxDuration = 15
 
 export async function POST(req: Request) {
+  const read = await readJsonBody(req)
+  if (!read.ok) return NextResponse.json({ error: read.error }, { status: read.status })
   try {
-    const body = await req.json().catch(() => ({}))
-    const barcode = typeof body?.barcode === 'string' ? body.barcode.trim() : ''
+    const body = (read.json ?? {}) as { barcode?: unknown }
+    const barcode = typeof body.barcode === 'string' ? body.barcode.trim() : ''
     if (!barcode || !/^\d{6,14}$/.test(barcode)) {
       return NextResponse.json({ error: 'Invalid barcode' }, { status: 400 })
     }

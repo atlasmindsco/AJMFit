@@ -27,7 +27,10 @@ jobs:
         with:
           node-version: 20
       - name: Install Vercel CLI
-        run: npm install -g vercel@latest
+        # Pinned. This installs with the deploy token in scope, so
+        # whatever version is newest that morning should not be a surprise.
+        # Bump it deliberately.
+        run: npm install -g vercel@69.10.0
       - name: Pull Vercel project config
         run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
       - name: Build

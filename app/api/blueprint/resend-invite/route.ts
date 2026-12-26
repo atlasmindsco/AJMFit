@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { readJsonBody } from '@/lib/request-body'
 import { stripe } from '@/lib/stripe/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 
@@ -11,9 +12,11 @@ export const runtime = 'nodejs'
  * sends either an invite (no login yet) or a password reset (login exists).
  */
 export async function POST(request: Request) {
+  const read = await readJsonBody(request)
+  if (!read.ok) return NextResponse.json({ error: read.error }, { status: read.status })
   let sessionId: string
   try {
-    const body = (await request.json()) as { session_id?: string }
+    const body = read.json as { session_id?: string }
     if (!body.session_id || !/^cs_(live|test)_[A-Za-z0-9]+$/.test(body.session_id)) {
       throw new Error('bad id')
     }

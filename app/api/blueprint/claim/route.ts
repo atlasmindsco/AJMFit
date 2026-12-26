@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { readJsonBody } from '@/lib/request-body'
 import { stripe } from '@/lib/stripe/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 
@@ -43,10 +44,12 @@ const CLAIM_WINDOW_SECONDS = 24 * 60 * 60
 const SESSION_ID = /^cs_(live|test)_[A-Za-z0-9]+$/
 
 export async function POST(request: Request) {
+  const read = await readJsonBody(request)
+  if (!read.ok) return NextResponse.json({ error: read.error }, { status: read.status })
   let sessionId: string
   let password: string
   try {
-    const body = (await request.json()) as { sessionId?: string; password?: string }
+    const body = read.json as { sessionId?: string; password?: string }
     sessionId = String(body.sessionId ?? '')
     password = String(body.password ?? '')
   } catch {

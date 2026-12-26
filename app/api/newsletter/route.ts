@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { readJsonBody } from '@/lib/request-body'
 import { sendMail } from '@/lib/email'
 
 // Kit (formerly ConvertKit), Brains & Gains newsletter.
@@ -22,7 +23,9 @@ function kitFetch(path: string, body: unknown) {
 
 export async function POST(req: NextRequest) {
   try {
-    const { email, first_name } = await req.json()
+    const read = await readJsonBody(req)
+    if (!read.ok) return NextResponse.json({ error: read.error }, { status: read.status })
+    const { email, first_name } = (read.json ?? {}) as { email?: string; first_name?: string }
 
     if (!email || typeof email !== 'string' || !email.includes('@')) {
       return NextResponse.json({ error: 'A valid email is required' }, { status: 400 })
