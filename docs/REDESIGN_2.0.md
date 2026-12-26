@@ -1401,3 +1401,91 @@ because the file sizes look alarming and the conclusion is wrong.
   negative control proving a comment naming the file is not read as a fetch
 - Both generated files are **re-derived from `exercises.json` on every run**,
   so the split cannot drift
+
+---
+
+# The reminder system was working by accident
+
+Every scheduled run reported success. Both real defects were invisible
+because nothing ever failed.
+
+## The digest was emailed twice a day for 25 days
+
+`vercel.json` and `.github/workflows/cron.yml` **both** scheduled
+`/api/cron/digest` and `/api/cron/reminders`. `cron_runs` shows the pair every
+single day, with identical summaries:
+
+| day | digest ran at (UTC) |
+|---|---|
+| 12-25 | **12:00** and **18:35** |
+| 12-24 | **12:00** and **18:34** |
+| 12-23 | **12:00** and **18:52** |
+
+The exact-on-the-hour run is Vercel, which is punctual to the minute. The late
+one is GitHub Actions, which on this repo runs **5–10 hours behind schedule**,
+measured across 95 runs.
+
+This was a *deliberate* trade-off, and the workflow said so: *"If Vercel's own
+crons ever start firing... a second digest email is noise rather than harm.
+Having two schedules is a better failure than removing the one that might start
+working."* At the time, Vercel's crons had never fired — `cron_runs` held one
+row in the product's whole history.
+
+It was **right** about the reminders and **wrong** about the digest. Being told
+the same thing twice a day is how someone learns to stop reading it, and this
+digest is the only way Anthony hears that a client has gone quiet.
+
+## The punctual reminder run sent nothing. Not once.
+
+Every Vercel reminders row reads the same:
+
+```
+0 at their hour, 0 sent
+```
+
+Because **22:00 UTC is 17:00 in New York**, `DEFAULT_PREFS.send_hour` is **18**,
+and `notification_prefs` is **empty** — so all 18 clients are on that default.
+`17 < 18` skipped every one of them, every day.
+
+Clients were getting their nudges **only because GitHub Actions runs hours
+late**, landing near 21:00 New York where `21 >= 18` passes.
+
+> The reminder system has been working by accident. Had GitHub ever run on
+> time, every client would have quietly stopped hearing from us — and every
+> run would still have reported success.
+
+## What changed
+
+| | before | after |
+|---|---|---|
+| digest | Vercel **and** GitHub | Vercel only (punctual, 07:00 ET). GitHub keeps it for manual runs |
+| reminders, punctual | 22:00 UTC = **17:00 ET**, reaches nobody | 23:00 UTC = **18:00 ET**, the promised hour |
+| reminders, hourly | once a day | **every hour**, which is what the route was written for |
+| close-workouts | GitHub only | unchanged |
+
+Reminders keep **two** schedulers on purpose. A second run cannot send a second
+message: `notifications_sent` has a unique index on
+`(user_id, kind, occurrence_key)` and the route claims that key *before*
+sending. Verified against the live database — Postgres refused a duplicate
+insert with `23505 on notifications_sent_once`. And Vercel's crons have already
+died silently once here, for five weeks; one scheduler for the only messages
+clients receive is the failure this product already lived through.
+
+## A correction to my own alarm
+
+I first reported 4 duplicate notifications. That was a bad query on my part —
+`occurrence_key` is just the date, scoped per user and kind, so two different
+people on the same day legitimately share it. Checked properly on
+`(user_id, kind, occurrence_key)`: **no client has ever received a duplicate.**
+
+## Verified
+
+- 147 verifiers pass local and UTC; `tools/verify-cron-schedules.ts`: **25 checks**
+- **16 of 16 mutations caught**, 2 negative controls correct
+- The hour check is computed from `DEFAULT_PREFS.send_hour` and
+  `DEFAULT_TIMEZONE`, in January *and* July, so raising `send_hour` fails it
+- It also catches a step keyed to a cron expression that no longer exists, a
+  schedule no step answers, and a new `/api/cron/*` route with no scheduler
+- One real hole found and closed: the at-or-after check originally grepped a
+  **comment**, and an exact-hour mutation went straight through. It now reads
+  the operator from comment-stripped source

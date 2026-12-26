@@ -18,11 +18,33 @@
 # scheduling runs in the same place as the deploys, with the same secrets, and
 # does not depend on which Vercel plan the project is on.
 #
-# vercel.json is deliberately left alone. If Vercel's own crons ever start
-# firing, the reminders route already dedupes through notifications_sent
-# before it sends, so nobody gets messaged twice; a second digest email is
-# noise rather than harm. Having two schedules is a better failure than
-# removing the one that might start working and being left with none.
+# WHAT HAPPENED NEXT, read from cron_runs on 25 December 2026. Vercel's crons
+# did start firing, and they are punctual to the minute: a digest row at
+# exactly 12:00 and a reminders row at exactly 22:00, every single day. The
+# bet above was that this would be safe, and it half was.
+#
+# It was RIGHT about the reminders: notifications_sent has a unique index on
+# (user_id, kind, occurrence_key) and the database refuses the second claim,
+# so no client has ever been messaged twice. Checked, not assumed.
+#
+# It was WRONG that a second digest is only noise. The digest was built and
+# emailed twice a day for 25 days -- 12:00 and again hours later -- with
+# identical summaries. Being told the same thing twice a day is how someone
+# learns to stop reading it, and this digest is the only way Anthony hears
+# that a client has gone quiet.
+#
+# So the condition that note was waiting on has been met, and the duplicate
+# is retired: Vercel owns the digest, because it is the punctual one.
+#
+# THE BUG NEITHER OF THEM SAW. The punctual reminders run sent nothing. Not
+# once. Every row reads "0 at their hour, 0 sent", because 22:00 UTC is 17:00
+# in New York, DEFAULT_PREFS.send_hour is 18, and notification_prefs is empty
+# so every client is on that default. 17 < 18 skips all of them.
+#
+# Clients have been getting their nudges ONLY because GitHub runs hours late,
+# landing around 21:00 New York where 21 >= 18 passes. The reminder system
+# has been working by accident. Had GitHub ever run on time, every client
+# would have quietly stopped hearing from us.
 #
 # SETUP, once: add a repository Actions secret named CRON_SECRET whose value
 # matches the CRON_SECRET environment variable in Vercel. Until that exists
@@ -32,9 +54,16 @@ name: Daily jobs
 
 on:
   schedule:
-    # Same times vercel.json asked for. GitHub cron is UTC.
-    - cron: '0 12 * * *' # digest, noon
-    - cron: '0 22 * * *' # reminders, 10pm
+    # GitHub cron is UTC. The digest is NOT scheduled here any more -- Vercel
+    # owns it, punctually, and two schedules meant two emails a day.
+    #
+    # Reminders run hourly, which is what the route was built for: it sends
+    # to whoever is at or after their chosen local hour and claims a unique
+    # key per client per day before sending. Extra runs therefore cost
+    # nothing, a missed hour is picked up by the next one, and GitHub being
+    # hours late stops mattering. Once a day it could only ever serve a
+    # single hour -- and it was serving the wrong one.
+    - cron: '0 * * * *' # reminders, every hour
     # Stale workouts, 9am UTC. Before the digest, so the digest's "last
     # trained" reads are not looking at sessions that were opened and
     # abandoned. Also well clear of the evening, when a session legitimately
@@ -91,7 +120,8 @@ jobs:
           case "$CODE" in 2*) ;; *) echo "::error::close-workouts returned $CODE"; exit 1;; esac
 
       - name: Digest
-        if: github.event_name == 'schedule' && github.event.schedule == '0 12 * * *' || inputs.job == 'both' || inputs.job == 'digest'
+        # Vercel owns the schedule for this one now. By hand only.
+        if: inputs.job == 'both' || inputs.job == 'digest'
         run: |
           DRY=""
           if [ "${{ inputs.dry }}" = "true" ]; then DRY="?dry=1"; fi
@@ -106,7 +136,7 @@ jobs:
           case "$CODE" in 2*) ;; *) echo "::error::digest returned $CODE"; exit 1;; esac
 
       - name: Reminders
-        if: github.event_name == 'schedule' && github.event.schedule == '0 22 * * *' || inputs.job == 'both' || inputs.job == 'reminders'
+        if: (github.event_name == 'schedule' && github.event.schedule == '0 * * * *') || inputs.job == 'both' || inputs.job == 'reminders'
         run: |
           DRY=""
           if [ "${{ inputs.dry }}" = "true" ]; then DRY="?dry=1"; fi
