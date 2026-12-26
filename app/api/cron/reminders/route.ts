@@ -3,7 +3,7 @@ import { isCoached } from '@/lib/tiers'
 import { NextResponse } from 'next/server'
 import { authoriseCron } from '@/lib/cron-auth'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { sendReminder } from '@/lib/notify-client'
+import { sendReminder, type ReminderOutcome } from '@/lib/notify-client'
 import {
   dueReminder,
   localDateFor,
@@ -136,7 +136,7 @@ export async function GET(request: Request) {
     else if (d >= fortnightAgo) c.before++
   }
 
-  const results: Array<{ user: string; kind: string; sent: boolean }> = []
+  const results: Array<{ user: string; kind: string; outcome: ReminderOutcome | 'would_send' }> = []
   let considered = 0
 
   for (const u of active) {
@@ -180,7 +180,7 @@ export async function GET(request: Request) {
     if (!due) continue
 
     if (dryRun) {
-      results.push({ user: u.id.slice(0, 8), kind: due.kind, sent: false })
+      results.push({ user: u.id.slice(0, 8), kind: due.kind, outcome: 'would_send' })
       continue
     }
 
@@ -197,7 +197,7 @@ export async function GET(request: Request) {
       // Carry on without it.
     }
 
-    const sent = await sendReminder({
+    const outcome = await sendReminder({
       userId: u.id,
       kind: due.kind,
       occurrenceKey: due.occurrenceKey,
@@ -207,19 +207,33 @@ export async function GET(request: Request) {
       sessionsThisWeek: sessionCounts[u.id]?.now ?? 0,
       sessionsLastWeek: sessionCounts[u.id]?.before ?? 0,
     })
-    results.push({ user: u.id.slice(0, 8), kind: due.kind, sent })
+    results.push({ user: u.id.slice(0, 8), kind: due.kind, outcome })
   }
 
-  const summary = `${considered} at their hour, ${results.filter((r) => r.sent).length} sent`
+  /* Name every outcome, so this line cannot read the same whether the job
+     worked or reached nobody. close-workouts already does this -- it writes
+     ok: closed === rows.length rather than a flat true -- and this is the
+     same idea: ok is earned, not assumed. */
+  const tally = { sent: 0, already_sent: 0, no_email: 0, failed: 0, would_send: 0 }
+  for (const r of results) tally[r.outcome]++
+  const parts = [considered + ' at their hour', tally.sent + ' sent']
+  if (tally.already_sent) parts.push(tally.already_sent + ' already had one today')
+  if (tally.no_email) parts.push(tally.no_email + ' with no email address')
+  if (tally.failed) parts.push(tally.failed + ' FAILED to send')
+  if (tally.would_send) parts.push(tally.would_send + ' would be sent')
+  const summary = parts.join(', ')
+  /* A client with no address is a real problem that nobody can see from the
+     app, so it counts against the run too, not just a hard failure. */
+  const ranClean = tally.failed === 0 && tally.no_email === 0
   if (!dryRun) {
     try {
-      await admin.from('cron_runs').insert({ job: 'reminders', summary, ok: true })
+      await admin.from('cron_runs').insert({ job: 'reminders', summary, ok: ranClean })
     } catch {
       // The log is for us; never fail a run over it.
     }
   }
 
-  return NextResponse.json({ ok: true, dryRun, considered, results })
+  return NextResponse.json({ ok: ranClean, dryRun, considered, summary, results })
 }
 
 /**

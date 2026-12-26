@@ -73,13 +73,21 @@ const claimAt = notify.indexOf('const claimed = await claim(')
 ok(claimAt > 0, 'the claim-then-send flow was found (anti-vacuous)')
 const afterClaim = notify.slice(claimAt)
 const body = afterClaim.slice(0, afterClaim.indexOf('\n}\n') + 3)
-const returnsFalse = (body.match(/return false/g) ?? []).length
+/* sendReminder used to answer with a bare boolean and now answers with a
+   word -- 'sent', 'already_sent', 'no_email' or 'failed' -- because a plain
+   false meant three unrelated things and the cron summary could not tell
+   them apart. This check counted `return false`, so when those became words
+   it found zero exits and refused to pass vacuously, which is the
+   anti-vacuous guard doing its job. Counting the words now, and `return
+   false` too, so a revert does not slip past. */
+const notSent = /return (?:false|'(?:already_sent|no_email|failed)')/g
+const returnsFailure = (body.match(notSent) ?? []).length
 const releases = (body.match(/await unclaim\(/g) ?? []).length
-ok(returnsFalse > 1, 'the flow has failure exits to check (anti-vacuous)', `${returnsFalse}`)
+ok(returnsFailure > 1, 'the flow has failure exits to check (anti-vacuous)', `${returnsFailure}`)
 ok(
-  releases >= returnsFalse - 1,
+  releases >= returnsFailure - 1,
   'every failure exit after the claim releases it (the duplicate check returns before claiming)',
-  `${releases} release(s) for ${returnsFalse} false returns`,
+  `${releases} release(s) for ${returnsFailure} exits that did not send`,
 )
 
 /* The claim must still come FIRST. Releasing is not a licence to send twice. */

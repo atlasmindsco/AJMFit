@@ -188,6 +188,21 @@ export async function notifyCoachReply(input: {
  * of them is signed as though Anthony wrote it: a templated line in his voice
  * spends the trust that makes his real messages land.
  */
+/* WHY A WORD AND NOT A BOOLEAN.
+
+ * This returned false for three unrelated reasons: the nudge had already
+ * gone out today (the dedupe working exactly as intended), the client has no
+ * email address on file, and the send actually failed. The caller collapsed
+ * all three into one count of successes, so the only line anybody reads --
+ * the cron_runs summary -- could not tell "nothing needed doing" from
+ * "every single send failed".
+ *
+ * That is not hypothetical. For 25 days this job logged "0 at their hour, 0
+ * sent" with ok: true while reaching nobody at all, and the line was true
+ * every time. A summary that reads the same whether the system worked or
+ * collapsed is the reason nobody looked. */
+export type ReminderOutcome = 'sent' | 'already_sent' | 'no_email' | 'failed'
+
 export async function sendReminder(input: {
   userId: string
   kind: NotifyKind
@@ -200,11 +215,11 @@ export async function sendReminder(input: {
   /** Sessions this week and last, for the weekly summary's comparison. */
   sessionsThisWeek?: number
   sessionsLastWeek?: number
-}): Promise<boolean> {
+}): Promise<ReminderOutcome> {
   // Claim first. If another run already sent this, the insert fails and we
   // stop here rather than sending a second copy.
   const claimed = await claim(input.userId, input.kind, 'email', input.occurrenceKey)
-  if (!claimed) return false
+  if (!claimed) return 'already_sent'
 
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -214,7 +229,7 @@ export async function sendReminder(input: {
     if (!email) {
       // Claimed, but there is nobody to send to. Give it back.
       await unclaim(input.userId, input.kind, 'email', input.occurrenceKey)
-      return false
+      return 'no_email'
     }
     const first = String(u?.name ?? '').split(' ')[0]
     const hi = first ? `${escapeHtml(first)}, ` : ''
@@ -312,13 +327,13 @@ export async function sendReminder(input: {
       text: `${subject}\n\n${cta.href}`,
       html: shell(subject, body, cta),
     })
-    return true
+    return 'sent'
   } catch (err) {
     console.error('[notify-client] reminder failed:', err)
     // The slot was claimed and no email went out. Release it so the next run
     // can try again, rather than marking this client done forever.
     await unclaim(input.userId, input.kind, 'email', input.occurrenceKey)
-    return false
+    return 'failed'
   }
 }
 

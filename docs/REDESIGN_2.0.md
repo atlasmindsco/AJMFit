@@ -1489,3 +1489,91 @@ people on the same day legitimately share it. Checked properly on
 - One real hole found and closed: the at-or-after check originally grepped a
   **comment**, and an exact-hour mutation went straight through. It now reads
   the operator from comment-stripped source
+
+---
+
+# "0 sent" and "nothing to send" were the same sentence
+
+Follow-on from the cron audit. That one found the reminder job reaching
+nobody for 25 days. This one asks why nobody could tell.
+
+## What the only readable line actually said
+
+```
+0 at their hour, 0 sent          ok: true
+```
+
+`sendReminder` returned a plain `false` for **three unrelated things**:
+
+| returned false because | is it a problem? |
+|---|---|
+| the nudge already went out today | **no** — that is the dedupe working |
+| the client has no email address | **yes** |
+| the send threw | **yes** |
+
+The route collapsed all three into one count of successes, so that line read
+identically whether the system was healthy or completely broken — and `ok` was
+a literal `true` either way.
+
+> A summary that cannot tell "nothing needed doing" from "every send failed"
+> is the reason nobody looked for 25 days.
+
+## What it says now
+
+`sendReminder` returns a word, not a boolean:
+`'sent' | 'already_sent' | 'no_email' | 'failed'`. The route tallies them and
+names every one:
+
+```
+16 at their hour, 12 sent, 3 already had one today, 1 FAILED to send
+```
+
+and `ok` is **earned**: false when anything failed or when a client had no
+address on file. `close-workouts` already did this — it writes
+`ok: closed === rows.length` rather than a flat `true` — so this is the rest of
+the jobs catching up to the one that had it right.
+
+## The wider sweep that found it
+
+I classified all 221 `try`/`catch` pairs in `app`, `lib` and `components` by
+pairing each `catch` with its own `try` block, rather than grepping nearby
+lines:
+
+| handler does | count |
+|---|---|
+| logs to console | 101 |
+| signals the user or caller | 71 |
+| **silent** | 47 |
+| re-throws | 2 |
+
+Of the 47 silent ones, **12 only touch `localStorage` or `JSON.parse`**, where
+silence is correct — a blocked storage read in private browsing should not
+raise anything. **7 sat on a database write**, and on inspection six of those
+are deliberate and documented (releasing a notification claim, best-effort
+session context, recording that a cron ran). The reminders summary was the
+one that mattered.
+
+**There is no error reporting service in this project at all** — no Sentry, no
+Bugsnag, nothing. Server errors go to Vercel's function logs and client errors
+to the user's own console. Adding one is a dependency and an account, so it is
+Anthony's call, not mine; it is on his list.
+
+## A guard that the anti-vacuous guard caught
+
+Renaming those returns broke `verify-email-truth.ts`, which counted
+`return false` to find failure exits. With the words in place it found **zero**
+exits and failed rather than passing vacuously — which is exactly what that
+check exists to do. It now counts the words too, and `return false`, so a
+revert cannot slip past. Re-mutated afterwards: it still catches a claimed
+notification slot that is never released.
+
+## Verified
+
+- 148 verifiers pass local and UTC; `tools/verify-cron-reporting.ts`: **24 checks**
+- **15 of 15 mutations caught**, 3 negative controls correct
+- The rule is per job: a literal `ok: true` is allowed only if some other
+  insert for that same job can write a non-true `ok`
+- One real hole found and closed: the tally could be computed and then
+  **ignored**. A mutation that kept every `parts.push` but rebuilt the summary
+  from successes alone passed every check. It now asserts the summary is built
+  from those counts
