@@ -11,7 +11,7 @@ import { recordTargetChange } from '@/lib/nutrition-history'
  */
 
 async function checkIsTrainer(): Promise<boolean> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()

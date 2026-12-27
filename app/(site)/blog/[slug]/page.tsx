@@ -6,7 +6,8 @@ import NewsletterSignup from '@/components/newsletter/NewsletterSignup'
 
 export const revalidate = 600
 
-type Params = { params: { slug: string } }
+/* params is a Promise from Next 15 on. */
+type Params = { params: Promise<{ slug: string }> }
 
 // A post with no image of its own falls back to the site's generated share
 // card, not the newsletter banner: a post shared to WhatsApp used to advertise
@@ -45,7 +46,8 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   // Metadata must never be the thing that fails a build either.
-  const post = await fetchPostByParam(params.slug).catch(() => null)
+  const { slug } = await params
+  const post = await fetchPostByParam(slug).catch(() => null)
   if (!post) return { title: 'Post' }
   const url = `${SITE_URL}/blog/${post.slug}`
   const image = post.thumbnailUrl || DEFAULT_OG
@@ -78,7 +80,8 @@ function readingMinutes(html: string): number {
 }
 
 export default async function BlogPostPage({ params }: Params) {
-  const post = await fetchPostByParam(params.slug)
+  const { slug } = await params
+  const post = await fetchPostByParam(slug)
   if (!post) notFound()
 
   const mins = readingMinutes(post.bodyHtml)

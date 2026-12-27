@@ -31,7 +31,7 @@ const escapeHtml = (s: string) =>
  * mail failure must never affect the workout they just finished.
  */
 export async function POST() {
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()

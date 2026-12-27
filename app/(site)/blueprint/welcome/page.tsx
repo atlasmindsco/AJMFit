@@ -44,9 +44,10 @@ export const dynamic = 'force-dynamic'
 export default async function BlueprintWelcome({
   searchParams,
 }: {
-  searchParams: { session_id?: string }
+  /* A Promise from Next 15 on. */
+  searchParams: Promise<{ session_id?: string }>
 }) {
-  const sessionId = searchParams.session_id
+  const { session_id: sessionId } = await searchParams
   let email: string | null = null
   let paid = false
   let planName = 'AJM Fit'

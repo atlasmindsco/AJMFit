@@ -20,7 +20,7 @@ const scale = (n: number | null) => (n == null ? '—' : `${n}/5`)
  * failure must not look like the submission failed.
  */
 export async function POST() {
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()

@@ -25,7 +25,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # Matches verify.yml. They used to differ (20 here, 22 there), so the
+          # Node that tested a change was not the Node that shipped it. Next 16
+          # also has a floor of 20.9, which bare '20' only satisfies by luck of
+          # whatever 20.x is current.
+          node-version: 22
       - name: Install Vercel CLI
         # Pinned. This installs with the deploy token in scope, so
         # whatever version is newest that morning should not be a surprise.

@@ -4,10 +4,13 @@ import type { Database } from '@/types/supabase'
 
 /**
  * Server Supabase client for Server Components, Route Handlers and Server
- * Actions. Reads/writes the session cookie. (Next 14: cookies() is synchronous.)
+ * Actions. Reads/writes the session cookie.
+ *
+ * cookies() became ASYNCHRONOUS in Next 15, so this is async and every
+ * caller awaits it. It was synchronous on 14.
  */
-export function createClient() {
-  const cookieStore = cookies()
+export async function createClient() {
+  const cookieStore = await cookies()
 
   return createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

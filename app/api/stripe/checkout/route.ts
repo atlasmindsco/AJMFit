@@ -12,7 +12,7 @@ export const runtime = 'nodejs'
  * Returns { url } for the browser to redirect to.
  */
 export async function POST(request: Request) {
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()

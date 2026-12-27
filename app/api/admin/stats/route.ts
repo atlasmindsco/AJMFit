@@ -8,7 +8,7 @@ export const runtime = 'nodejs'
 
 /** Trainer-only dashboard stats: client counts (DB) + this month's revenue (Stripe). */
 export async function GET() {
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()

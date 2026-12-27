@@ -90,7 +90,7 @@ const MAX_VARIANT = 50
 
 /** Everything the screen needs about who is asking, read from the session only. */
 async function whoIsAsking() {
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()

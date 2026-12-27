@@ -33,7 +33,7 @@ export const dynamic = 'force-dynamic'
  * and the trainer check decides who may ask. The RLS policy is untouched.
  */
 export async function GET() {
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()

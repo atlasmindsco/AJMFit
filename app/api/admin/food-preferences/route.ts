@@ -35,7 +35,7 @@ export const dynamic = 'force-dynamic'
  * meal filter reports a day as safe that was never filtered.
  */
 export async function POST(request: Request) {
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()

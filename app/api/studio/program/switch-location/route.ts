@@ -20,7 +20,7 @@ export const runtime = 'nodejs'
  * makes this a location change rather than a restart.
  */
 export async function POST(request: Request) {
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()

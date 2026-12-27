@@ -26,7 +26,7 @@ export const dynamic = 'force-dynamic'
  * browser string has no business being sent to a browser.
  */
 export async function GET(request: Request) {
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()

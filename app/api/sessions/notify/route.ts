@@ -11,7 +11,7 @@ import { sendMail, buildEventICS, sessionConfirmationHTML } from '@/lib/email'
  */
 export async function POST(request: Request) {
   // Authorize: caller must be the trainer.
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()

@@ -19,7 +19,7 @@ import {
 export async function POST(request: Request) {
   try {
     // 1. Get current user
-    const supabase = createClient()
+    const supabase = await createClient()
     const {
       data: { user },
     } = await supabase.auth.getUser()

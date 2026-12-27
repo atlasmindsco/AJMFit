@@ -43,7 +43,7 @@ export const dynamic = 'force-dynamic'
  * nothing" are different sentences and this route refuses to merge them.
  */
 export async function GET() {
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()

@@ -28,7 +28,7 @@ export const dynamic = 'force-dynamic'
  * worklist padded with people who left is one a coach stops reading.
  */
 export async function GET() {
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()

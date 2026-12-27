@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url)
     const exerciseName = searchParams.get('name')
 
-    const supabase = createClient()
+    const supabase = await createClient()
 
     /* The whole table, for a screen that is about to show a list and
        needs to know which rows have a demonstration. Nine rows, so one
@@ -44,7 +44,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     // Verify user is trainer
-    const supabase = createClient()
+    const supabase = await createClient()
     const {
       data: { user },
     } = await supabase.auth.getUser()
@@ -79,7 +79,7 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   try {
     // Verify user is trainer
-    const supabase = createClient()
+    const supabase = await createClient()
     const {
       data: { user },
     } = await supabase.auth.getUser()
@@ -96,7 +96,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Exercise name required' }, { status: 400 })
     }
 
-    const admin = createClient() as any
+    const admin = await createClient() as any
     const { error } = await admin.from('exercise_videos').delete().eq('exercise_name', exerciseName)
 
     if (error) throw error

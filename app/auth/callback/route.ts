@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const next = url.searchParams.get('next') || '/members/reset'
 
   if (code) {
-    const supabase = createClient()
+    const supabase = await createClient()
     const { error } = await supabase.auth.exchangeCodeForSession(code)
     if (!error) {
       return NextResponse.redirect(new URL(next, url.origin))

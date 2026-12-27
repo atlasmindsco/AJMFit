@@ -20,7 +20,7 @@ export const runtime = 'nodejs'
  * saying so.
  */
 async function requireTrainer() {
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()

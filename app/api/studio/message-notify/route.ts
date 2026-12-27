@@ -20,7 +20,7 @@ const escapeHtml = (s: string) =>
  * throughout — a mail failure must never break the client's send.
  */
 export async function POST() {
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()

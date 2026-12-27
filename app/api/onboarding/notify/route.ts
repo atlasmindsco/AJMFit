@@ -9,7 +9,7 @@ import { ONBOARDING_LABELS, type OnboardingAnswers } from '@/lib/onboarding'
  * The signed-in user's own form is read server-side (no client-supplied data).
  */
 export async function POST() {
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()

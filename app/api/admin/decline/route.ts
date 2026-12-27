@@ -61,7 +61,7 @@ function declineHTML(opts: { firstName: string; reason: DeclineReason; note?: st
 
 export async function POST(request: Request) {
   // Authorize: caller must be the trainer.
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()

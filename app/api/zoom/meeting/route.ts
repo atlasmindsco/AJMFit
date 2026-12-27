@@ -4,7 +4,7 @@ import { isTrainer, roleOf } from '@/lib/api-auth'
 import { createMeeting, deleteMeeting } from '@/lib/zoom'
 
 async function requireTrainer() {
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()

@@ -135,7 +135,7 @@ function normalise(food: FdcFood): FoodSearchHit | null {
 
 export async function POST(req: Request) {
   // Signed-in members only: this proxies our USDA API quota.
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()

@@ -103,7 +103,7 @@ export async function GET(request: Request) {
    */
   const signedIn = await (async () => {
     try {
-      const supabase = createServerClient()
+      const supabase = await createServerClient()
       const {
         data: { user },
       } = await supabase.auth.getUser()
