@@ -1742,3 +1742,81 @@ than merely existing somewhere in the file.
   `ops_action_log` rows
 - Also checked: the Stripe webhook does verify its signature, and the two
   lookup endpoints make no external calls at all, so neither spends anything
+
+---
+
+# The Today screen, matched to the mockup
+
+Anthony supplied two phone mockups and asked for the app to look like them.
+
+Most of it already did. The design tokens, the blue primary button, the orange
+accents and the four-tab bar were already exactly what the mockups show, and
+**every element of the workout mockup — the progress bar, set tabs, weight and
+rep steppers, the previous set, the inline PR, the rest ring, +30s and Up Next
+— already exists** in `app/studio/programs/page.tsx`.
+
+So this change is the Today screen only.
+
+## Four of these reverse earlier decisions on purpose
+
+Each had a comment in the code saying why it was the other way. The reasoning
+is kept where it was, next to the new behaviour, rather than deleted:
+
+| was | now | the old reason |
+|---|---|---|
+| calories + protein, one line | three rings | "not the Food dashboard again" |
+| water on the Food screen | also on Today | it was the last block on a 1,650-line page |
+| a PR as a sentence | a gold card | "a card invites study; this is read on the way past" |
+| Kid Striker only a tab | also a card | one door per room |
+
+The water one has a fact behind it worth repeating: **nobody has ever logged a
+single ounce**, and the Food screen's own note blames that on where it sat.
+Today puts it above the fold. Kid Striker is the same shape of problem — in
+five months **not one client has started a conversation with him.**
+
+## What did not come from the mockup
+
+**The numbers.** The two mockups disagree with each other about the same lift
+(245 × 4 on one, 245 × 8 on the other), and the real bench PR in the database
+is 165. Nothing was seeded and nothing is rounded up. No PR in the last
+fortnight means no gold card at all.
+
+**A gym photo behind the hero.** There isn't one in `public/`, and inventing a
+stock image is not a design decision an audit gets to make.
+
+**"Workout Details" as a fourth destination.** This app has two addresses for
+training — `?day=N` (the session) and `?view=preview` (the week). A third
+button pointing at either would have been a door to a room already on offer,
+so Details opens the rest of the lifts **in place** instead.
+
+## Changes worth noting
+
+- **Start Workout moved above the exercise list.** The old note said the
+  primary action must be reachable without scrolling; moving the button up
+  serves that better than keeping the list short did.
+- **Fats is green.** It was `#64748B` — the last colour left from the 1.0
+  palette, which is why it looked washed out beside the other two.
+- The weekly count is **trained** days, not scheduled ones. "4 / 7" has to be
+  something that happened.
+
+## Two defects of mine, both caught
+
+`verify-readable-mobile` failed the Kid Striker line: I set a **sentence** at
+label size, which is the exact fault the 2.0 sweep fixed in 69 places.
+
+And rebuilding the card as a grid **dropped the `kcal` unit**, leaving
+"1,886 / 2,575" against nothing. `verify-today-and-overview` caught it.
+
+## Verified
+
+- 150 verifiers pass local and UTC; tsc exit 0
+- `verify-today-and-overview` was **rewritten, not relaxed**. It used to assert
+  Today showed *no* carbs or fats; it now asserts each of the three is drawn
+  against its own target, that the shared `MacroRing` is used, that Today still
+  cannot edit a meal or rebuild the weekly chart, and that **the water goal
+  matches the Food screen's `WATER_GOAL_OZ`** — 72/100 on one screen and
+  72/128 on the other would make a client trust neither
+- **10 of 10 mutations caught**, 2 negative controls correct
+- Rendered at 430px wide in a throwaway page and looked at, which found the
+  `+ 8 oz` button sitting low in an over-tall box. Fixed, re-checked, page
+  deleted

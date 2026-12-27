@@ -63,20 +63,52 @@ ok(/c\.trained/.test(today) && /c\.scheduled/.test(today),
   '  distinguishing trained, scheduled and rest')
 ok(/localWeekStart/.test(today), '  starting on the same day the rest of the app does')
 
-// --- section 3: a nutrition SUMMARY, not the dashboard again -------------
+// --- section 3: nutrition, now the mockup\u2019s three rings ----------------
+/* THIS USED TO ASSERT THE OPPOSITE: that Today showed calories and protein
+   only, and specifically NOT carbs or fats, so the summary could not grow
+   back into the Food dashboard. Anthony supplied a mockup with all three
+   rings and asked for it, so the rule changed.
+
+   What has NOT changed is the boundary the old rule was protecting. Today
+   shows figures and links to Food; it does not rebuild the weekly chart and
+   it does not edit a meal. Those checks are still below, and they are the
+   part that actually kept this screen from doubling. */
 ok(/setFuel\(/.test(today), 'today\u2019s intake is loaded')
-ok(/of \{fuel\.target\.toLocaleString\(\)\} kcal/.test(today), '  and shown against the target')
-ok(/\{fuel\.proteinTarget\}g protein/.test(today), '  with protein, the one macro that drives coaching')
-ok(/href="\/studio\/nutrition"/.test(today), '  linking to Food rather than restating it')
-/* The clear-out removed four tiles, a weekly chart and a macro breakdown.
-   If any of those reappear here, the summary has become the dashboard. */
-ok(!/fetchWeeklyCalories/.test(today), '  and does not rebuild the weekly chart')
-ok(!/\{fuel\.carbs|fuel\.fats/.test(today), '  nor the full macro breakdown')
+ok(/fuel\.target\.toLocaleString\(\)\} kcal/.test(today), '  shown against the target, in kcal')
+
+/* Every macro has to be drawn against its own goal. A ring with no target
+   behind it is decoration: 210 means nothing without 290. */
+for (const m of ['protein', 'carbs', 'fats'] as const) {
+  const target = m === 'protein' ? 'proteinTarget' : `${m}Target`
+  ok(
+    new RegExp(`fuel\\.${m}\\b`).test(today) && new RegExp(`fuel\\.${target}\\b`).test(today),
+    `  ${m} is shown against its own target`,
+  )
+}
+ok(/<MacroRing/.test(today), '  using the shared ring, not a second hand-rolled one')
+ok(/href="\/studio\/nutrition"/.test(today), '  and still linking to Food rather than replacing it')
+
+/* The boundary that survived the change. */
+ok(!/fetchWeeklyCalories/.test(today), '  Today does not rebuild the weekly chart')
+ok(!/addFoodLog|deleteFoodLog|updateFoodLog/.test(today), '  and cannot edit a meal from here')
+
+/* Water is the one thing Today writes. It must write the SAME row the Food
+   screen reads, against the same goal -- 72/100 on one screen and 72/128 on
+   the other would make a client trust neither. */
+ok(/setWater\(/.test(today), 'water uses the shared helper, not its own write')
+const foodScreen = readFileSync('app/studio/nutrition/page.tsx', 'utf8')
+const foodGoal = foodScreen.match(/const WATER_GOAL_OZ = (\d+)/)?.[1]
+const todayGoal = today.match(/\/ (\d+) oz/)?.[1]
+ok(
+  !!foodGoal && foodGoal === todayGoal,
+  '  against the same goal the Food screen uses',
+  `Food ${foodGoal} / Today ${todayGoal}`,
+)
 
 // --- the primary action stays above what was added -----------------------
 const atStart = today.indexOf('Start Workout')
-const atStrip = today.indexOf('This week')
-const atFuel = today.indexOf('Today&rsquo;s fuel')
+const atStrip = today.indexOf('Weekly consistency')
+const atFuel = today.indexOf('<MacroRing')
 ok(atStart > 0 && atStrip > 0 && atFuel > 0, 'all three sections are present',
   `${atStart} / ${atStrip} / ${atFuel}`)
 ok(atStart < atStrip && atStart < atFuel,
