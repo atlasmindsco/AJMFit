@@ -15,6 +15,10 @@ import { milestones, type Milestone } from '@/lib/milestones'
 import { formatRecord } from '@/lib/records'
 import { measureOf } from '@/lib/record-measures'
 import ProgressPhotos from '@/components/studio/ProgressPhotos'
+import WeeklyReport from '@/components/studio/WeeklyReport'
+import { buildWeeklyReport, nextWeekPriority, type ReportSection } from '@/lib/weekly-report'
+import { loadWeeklyReportInput } from '@/lib/weekly-report-store'
+import { weekOf } from '@/lib/check-ins'
 import {
   fetchBodyMetrics,
   saveBodyMetric,
@@ -63,6 +67,8 @@ const RANGED: Section[] = ['Overview', 'Strength', 'History', 'Body']
  */
 export default function ProgressPage() {
   const [userId, setUserId] = useState<string | null>(null)
+  const [report, setReport] = useState<ReportSection[] | null>(null)
+  const [reportPriority, setReportPriority] = useState('')
   const [rows, setRows] = useState<BodyMetric[]>([])
   const [prs, setPRs] = useState<PRRow[]>([])
   const [history, setHistory] = useState<WorkoutHistoryRow[]>([])
@@ -87,6 +93,23 @@ export default function ProgressPage() {
         return
       }
       try {
+        /* The week’s report. Built from its own query rather than from the
+           300 rows of history above, because it needs sets, food days and
+           readiness, which that history does not carry.
+
+           scheduledPerWeek is null: the target lives behind a program
+           assignment lookup this screen does not do, so the training section
+           reads "3 sessions" rather than "3 of 4". */
+        const thisWeek = weekOf()
+        loadWeeklyReportInput(id, thisWeek, null)
+          .then((input) => {
+            if (!active) return
+            const built = buildWeeklyReport(input)
+            setReport(built)
+            setReportPriority(nextWeekPriority(built, input))
+          })
+          .catch((err) => console.error('[Progress] weekly report failed:', err))
+
         const [data, prRows, hist, wk] = await Promise.all([
           fetchBodyMetrics(id),
           fetchPRs(id).catch(() => [] as PRRow[]),
@@ -266,6 +289,23 @@ export default function ProgressPage() {
               {r.label}
             </button>
           ))}
+        </div>
+      )}
+
+      {/* The week, first on Overview rather than behind a sixth tab. The
+          one thing this app has proved about tabs is that a feature behind
+          one nobody presses may as well not exist -- Kid Striker has a tab
+          and has never been opened. */}
+      {section === 'Overview' && report && (
+        <div className="mb-4">
+          <WeeklyReport
+            sections={report}
+            priority={reportPriority}
+            weekLabel={new Date(`${weekOf()}T00:00:00`).toLocaleDateString(undefined, {
+              month: 'short',
+              day: 'numeric',
+            })}
+          />
         </div>
       )}
 

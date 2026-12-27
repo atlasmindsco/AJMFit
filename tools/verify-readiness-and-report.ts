@@ -1,0 +1,194 @@
+/* READINESS AND THE WEEKLY REPORT
+ *
+ * Both modules are pure, so this EXERCISES them rather than reading their
+ * source. Every check below calls the real function with real numbers.
+ *
+ * The two rules worth breaking the build over:
+ *
+ *   1. Reported pain must never be outvoted. Four cheerful answers and a
+ *      tick in the pain box must not produce "a fair day to add a little".
+ *   2. Thin data must not become a conclusion. The brief says so, and on
+ *      this app thin data is the normal case -- seven weigh-ins across
+ *      eighteen clients when this was written.
+ *
+ * Run: node --experimental-strip-types --import ./tools/_alias-hook.mjs tools/verify-readiness-and-report.ts
+ */
+import { readFileSync } from 'node:fs'
+import {
+  MIN_ANSWERS_FOR_SCORE,
+  READINESS_SCALES,
+  explainReadiness,
+  scoreReadiness,
+  suggestTraining,
+  type ReadinessInput,
+} from '../lib/readiness.ts'
+import {
+  MIN_DAYS_FOOD_FOR_PATTERN,
+  MIN_DAYS_SPAN_FOR_TREND,
+  MIN_WEIGH_INS_FOR_TREND,
+  buildWeeklyReport,
+  nextWeekPriority,
+  type WeeklyReportInput,
+} from '../lib/weekly-report.ts'
+
+let failed = 0
+let passed = 0
+const ok = (cond: boolean, label: string, extra = '') => {
+  if (cond) { passed++; console.log(`  ok   ${label}`) }
+  else { console.log(`  FAIL ${label}${extra ? ' -- ' + extra : ''}`); failed++ }
+}
+
+const r = (o: Partial<ReadinessInput> = {}): ReadinessInput => ({
+  sleepHours: null, sleepQuality: null, energy: null,
+  soreness: null, stress: null, motivation: null, pain: null, ...o,
+})
+const all = (v: number, extra: Partial<ReadinessInput> = {}): ReadinessInput =>
+  r({ sleepQuality: v, energy: v, soreness: v, stress: v, motivation: v, ...extra })
+
+console.log('\nREADINESS\n')
+
+ok(READINESS_SCALES.length === 5, 'there are five scales to score (anti-vacuous)', `${READINESS_SCALES.length}`)
+
+/* Every scale runs the same way: all fives is five, all ones is one. A
+   flipped sign on soreness or stress would show up here and nowhere else. */
+const best = scoreReadiness(all(5))
+const worst = scoreReadiness(all(1))
+ok(best.kind === 'scored' && best.score === 5, 'all fives scores 5', JSON.stringify(best))
+ok(worst.kind === 'scored' && worst.score === 1, 'all ones scores 1 -- no scale is sign-flipped', JSON.stringify(worst))
+ok(best.kind === 'scored' && best.band === 'high', 'and bands high')
+ok(worst.kind === 'scored' && worst.band === 'low', 'and bands low')
+
+/* Absent is not low. */
+ok(scoreReadiness(r()).kind === 'unanswered', 'nothing answered is "unanswered", not a score of zero')
+ok(suggestTraining(scoreReadiness(r())) === null, 'and produces no training suggestion at all')
+
+/* Part-filled. */
+const two = scoreReadiness(r({ energy: 5, motivation: 5 }))
+ok(two.kind === 'thin', `${MIN_ANSWERS_FOR_SCORE - 1} answers is too thin to average`, two.kind)
+ok(suggestTraining(two) === null, 'and suggests nothing')
+const three = scoreReadiness(r({ energy: 5, motivation: 5, stress: 5 }))
+ok(three.kind === 'scored', `${MIN_ANSWERS_FOR_SCORE} answers is enough`, three.kind)
+ok(three.kind === 'scored' && three.answered === 3, 'and it says how many it used')
+
+/* A value the database constraint should have refused must not move an
+   average. 50 read as fifty would turn a bad week into a perfect one. */
+const bad = scoreReadiness(r({ energy: 50, motivation: 1, stress: 1, soreness: 1 }))
+ok(bad.kind === 'scored' && bad.score === 1, 'an out-of-range value is ignored, not averaged', JSON.stringify(bad))
+
+console.log('\nPAIN IS NEVER OUTVOTED\n')
+
+const pushy = /add a little|good day to push|fair day/i
+for (const score of [5, 4, 3, 2, 1]) {
+  const v = scoreReadiness(all(score, { pain: true }))
+  const s = suggestTraining(v) ?? ''
+  ok(!pushy.test(s), `at ${score}/5 with pain reported, nothing suggests pushing`, s.slice(0, 60))
+  ok(/pain/i.test(s) && /Anthony|Coach/i.test(s), `  and it points at a human instead`)
+}
+/* Without pain, the high band DOES encourage -- otherwise the check above
+   would pass on a module that never encourages anything. */
+ok(pushy.test(suggestTraining(scoreReadiness(all(5))) ?? ''), 'without pain, 5/5 does encourage (anti-vacuous)')
+/* Pain alone, with no scales answered, still speaks. */
+const painOnly = suggestTraining(scoreReadiness(r({ pain: true }))) ?? ''
+ok(/pain/i.test(painOnly), 'pain with nothing else answered still produces advice')
+
+console.log('\nTHE SCORE EXPLAINS ITSELF\n')
+
+const ex = explainReadiness(scoreReadiness(all(4)))
+ok(/self-check/i.test(ex), 'the explanation calls it a self-check')
+ok(/not a measurement/i.test(ex), 'and says it is not a measurement')
+ok(/not been validated|has not been validated/i.test(ex), 'and that it has not been validated')
+ok(/energy/.test(ex) && /motivation/.test(ex), 'and names the inputs it used', ex.slice(0, 60))
+const exPartial = explainReadiness(scoreReadiness(r({ energy: 4, stress: 4, soreness: 4 })))
+ok(!/motivation/.test(exPartial), 'and names only the ones answered', exPartial.slice(0, 80))
+
+/* A suggestion is words. Nothing in the scoring module may write. */
+const readinessSrc = readFileSync('lib/readiness.ts', 'utf8')
+ok(!/from '@\/lib\/supabase'|\.from\(|upsert\(|insert\(/.test(readinessSrc),
+  'the scoring module touches no database, so it cannot change a program')
+
+console.log('\nTHE WEEKLY REPORT REFUSES THIN DATA\n')
+
+const w = (o: Partial<WeeklyReportInput> = {}): WeeklyReportInput => ({
+  workoutsCompleted: 0, workoutsScheduled: null, setsLogged: 0,
+  prs: [], liftSessions: [], daysFoodLogged: 0, weighIns: [], readiness: [], ...o,
+})
+const sec = (i: WeeklyReportInput, id: string) => buildWeeklyReport(i).find((s) => s.id === id)!
+
+const empty = buildWeeklyReport(w())
+ok(empty.length === 5, 'the report has five sections (anti-vacuous)', `${empty.length}`)
+ok(empty.every((s) => s.kind === 'insufficient'), 'an empty week is five refusals and no findings')
+ok(empty.every((s) => s.kind !== 'insufficient' || s.whatWouldHelp.length > 10),
+  'and every refusal says what would change it')
+
+/* Weight: the two thresholds, each exercised either side. */
+const dates = (n: number, span: number) =>
+  Array.from({ length: n }, (_, k) => ({
+    date: new Date(Date.UTC(2026, 0, 1 + Math.round((k * span) / Math.max(1, n - 1)))).toISOString().slice(0, 10),
+    weightLb: 200 - k * 2,
+  }))
+ok(sec(w({ weighIns: dates(MIN_WEIGH_INS_FOR_TREND - 1, 30) }), 'weight').kind === 'insufficient',
+  `${MIN_WEIGH_INS_FOR_TREND - 1} weigh-ins is not a trend`)
+ok(sec(w({ weighIns: dates(MIN_WEIGH_INS_FOR_TREND, MIN_DAYS_SPAN_FOR_TREND - 5) }), 'weight').kind === 'insufficient',
+  `${MIN_WEIGH_INS_FOR_TREND} weigh-ins inside ${MIN_DAYS_SPAN_FOR_TREND} days is still not a trend`)
+ok(sec(w({ weighIns: dates(MIN_WEIGH_INS_FOR_TREND, MIN_DAYS_SPAN_FOR_TREND + 7) }), 'weight').kind === 'finding',
+  `${MIN_WEIGH_INS_FOR_TREND} over ${MIN_DAYS_SPAN_FOR_TREND + 7} days IS (anti-vacuous)`)
+
+/* Nutrition: consistency only, and the brief's rule about intake. */
+ok(sec(w({ daysFoodLogged: MIN_DAYS_FOOD_FOR_PATTERN - 1 }), 'nutrition').kind === 'insufficient',
+  `${MIN_DAYS_FOOD_FOR_PATTERN - 1} days logged says nothing`)
+ok(sec(w({ daysFoodLogged: MIN_DAYS_FOOD_FOR_PATTERN }), 'nutrition').kind === 'finding',
+  `${MIN_DAYS_FOOD_FOR_PATTERN} days does (anti-vacuous)`)
+for (const days of [0, 2, 4, 7]) {
+  const n = sec(w({ daysFoodLogged: days }), 'nutrition')
+  const text = n.kind === 'finding' ? `${n.headline} ${n.detail ?? ''}` : `${n.why} ${n.whatWouldHelp}`
+  ok(!/calorie|kcal|\bate\b|eaten/i.test(text),
+    `  at ${days} days it reports logging, never intake`, text.slice(0, 70))
+}
+
+/* Training: an opened-and-abandoned session is not a workout, and zero is
+   a refusal rather than "0 of 4". */
+ok(sec(w({ workoutsCompleted: 0, workoutsScheduled: 4 }), 'training').kind === 'insufficient',
+  'no finished session is a refusal, not "0 of 4"')
+ok(sec(w({ workoutsCompleted: 3, setsLogged: 40 }), 'training').kind === 'finding', '  three sessions is a finding')
+
+/* Strength. */
+ok(sec(w({ prs: [{ exercise: 'Bench', weight: 165, reps: 5 }] }), 'strength').kind === 'finding', 'a PR is a finding')
+ok(sec(w({ liftSessions: [{ exercise: 'Bench', topWeights: [135] }] }), 'strength').kind === 'insufficient',
+  'one session of a lift cannot be compared')
+ok(sec(w({ liftSessions: [{ exercise: 'Bench', topWeights: [135, 145] }] }), 'strength').kind === 'finding',
+  'two can (anti-vacuous)')
+
+/* Recovery reports pain over the average, the same priority as the daily
+   suggestion. */
+const painWeek = sec(w({ readiness: [
+  { date: '2026-01-01', score: 5, pain: false },
+  { date: '2026-01-02', score: 5, pain: true },
+  { date: '2026-01-03', score: 5, pain: false },
+] }), 'recovery')
+ok(painWeek.kind === 'finding' && /pain/i.test(painWeek.headline),
+  'a good week with one painful day leads with the pain',
+  painWeek.kind === 'finding' ? painWeek.headline : '')
+
+console.log('\nAND THE PRIORITY IS HONEST\n')
+
+ok(/finished session/i.test(nextWeekPriority(buildWeeklyReport(w()), w())),
+  'with nothing logged, the priority is one finished session')
+const thin = w({ workoutsCompleted: 2, setsLogged: 20 })
+ok(/does not know enough|logging/i.test(nextWeekPriority(buildWeeklyReport(thin), thin)),
+  'with most sections refusing, it says so rather than inventing coaching')
+const full = w({
+  workoutsCompleted: 4, setsLogged: 60, daysFoodLogged: 7,
+  weighIns: dates(4, 28), prs: [{ exercise: 'Bench', weight: 165, reps: 5 }],
+  readiness: [
+    { date: '2026-01-01', score: 4, pain: false },
+    { date: '2026-01-02', score: 4, pain: false },
+    { date: '2026-01-03', score: 4, pain: false },
+  ],
+})
+ok(buildWeeklyReport(full).every((s) => s.kind === 'finding'),
+  'a fully logged week produces five findings (anti-vacuous)')
+ok(!/does not know enough/i.test(nextWeekPriority(buildWeeklyReport(full), full)),
+  'and then the priority is not an apology')
+
+console.log(failed === 0 ? `\nAll ${passed} checks passed.` : `\n${failed} CHECKS FAILED`)
+process.exit(failed === 0 ? 0 : 1)

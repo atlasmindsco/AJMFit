@@ -1820,3 +1820,99 @@ And rebuilding the card as a grid **dropped the `kcal` unit**, leaving
 - Rendered at 430px wide in a throwaway page and looked at, which found the
   `+ 8 oz` button sitting low in an over-tall box. Fixed, re-checked, page
   deleted
+
+---
+
+# Readiness and the weekly report
+
+Steps 5 and 7 of the Intelligent Coaching Engine brief. The other eight steps
+are largely already built — `progression.ts` (834 lines), `nutrition-goals.ts`
+(831), `research.ts` (1,188, with PMIDs), `volume.ts`,
+`nutrition-adjustment.ts`, `assistant-context.ts` — and the brief says not to
+duplicate what exists. These two were the real gaps.
+
+## What the record said before building
+
+| | |
+|---|---|
+| `check_ins` rows, all time | **0** |
+| `daily_logs` rows, all time | **1** |
+| clients who trained in 14 days | 4 of 18 |
+| clients who logged food in 14 days | **2** |
+| weigh-ins, all time | **7** |
+
+So the readiness check is **a bet**, and it is written down as one. A weekly
+form with a richer set of questions has existed for months and has never been
+completed once. The thing most likely to make this different is that it is
+five taps, above the fold, on a screen clients already open. The honest way to
+settle it is to count non-null columns in a month.
+
+## Readiness
+
+Stored on `daily_logs` — the row that already exists per client per day and
+already holds water — not a new table, and not on `check_ins`, which is the
+weekly coaching review. "Should I go heavy today" answered once a week is
+useless.
+
+Every column is nullable, because the brief asks for optional and quick, and
+a `NOT NULL` would turn "I skipped it" into a number. A database check
+constraint holds the scales to 1–5; it was proved to bite by trying to insert
+50 and watching Postgres refuse with `23514`.
+
+**All five scales run 1 (worst) to 5 (best) — including soreness and stress,
+where the words run the other way.** A plain average of same-signed numbers is
+something anyone can check by hand. The UI labels both ends.
+
+**Pain is not a scale and is never averaged.** It is a flag, and it is checked
+*before* the band, so four cheerful answers and a tick in the pain box cannot
+produce "a fair day to add a little". The guard exercises this at every score
+from 5 down to 1.
+
+The score is never called a recovery measurement. The limitations sentence
+names the inputs used and says it has not been validated against anything, and
+it is shown with the score rather than behind a tooltip. `lib/readiness.ts`
+imports nothing and touches no database, so it cannot change a program — the
+brief forbids that without confirmation, and this enforces it structurally.
+
+## The weekly report
+
+Most of what it draws is refusals, and that is the design. A section is a
+**finding** or **insufficient**, never a blend, and a refusal says what was
+missing and what would change it, in the same type size as a finding.
+
+> "1 weigh-in recorded. A trend needs 3 weigh-ins over at least 14 days. Fewer
+> than that is mostly water."
+
+That sentence is more useful to someone who has weighed in once than a trend
+line through one dot.
+
+**Nutrition reports logging, never intake.** The brief forbids treating an
+incomplete log as confirmed calories, and the guard checks every output at 0,
+2, 4 and 7 logged days for the words calorie, kcal, ate and eaten.
+
+Thresholds are exported constants with the reason each is that number, and the
+guard derives its cases from the constants — so raising a threshold is a
+change the guard allows, while deleting a rule is not.
+
+It sits at the top of **Overview** rather than behind a sixth tab. The one
+thing this app has proved about tabs is that Kid Striker has one and has never
+been opened.
+
+## Known limitation
+
+`workoutsScheduled` is passed as `null`, so the training section reads
+"2 sessions" rather than "2 of 4". The target lives behind a program
+assignment lookup the Progress screen does not do.
+
+## Verified
+
+- 151 verifiers pass local and UTC; tsc exit 0
+- `tools/verify-readiness-and-report.ts`: **52 checks that call the real
+  functions** with real numbers, not source greps
+- **19 of 19 mutations caught**, 3 negative controls correct — including a
+  sign-flip on one scale, pain losing to the band, and nutrition starting to
+  report calories
+- Rendered at phone width and looked at; no horizontal overflow
+  (`scrollWidth === clientWidth`)
+- **I set a sentence at label size again** — second time this session. The
+  guard caught it both times

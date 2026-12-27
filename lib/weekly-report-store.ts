@@ -1,0 +1,113 @@
+/**
+ * Gathering a week for the report. All reading, no judgement -- every rule
+ * about what counts as enough lives in lib/weekly-report.ts.
+ */
+import { supabase } from '@/lib/supabase'
+import { fetchReadinessBetween } from '@/lib/readiness-store'
+import { scoreReadiness } from '@/lib/readiness'
+import type { WeeklyReportInput } from '@/lib/weekly-report'
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const db = supabase as any
+
+/* Weigh-ins are read over a longer window than the week on purpose. A trend
+   needs a fortnight's span, so asking only for this week's weigh-ins would
+   guarantee the weight section could never say anything, no matter how
+   diligently somebody stepped on the scale. */
+const WEIGH_IN_LOOKBACK_DAYS = 56
+
+const shiftDays = (iso: string, days: number): string => {
+  const d = new Date(`${iso}T00:00:00`)
+  d.setDate(d.getDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+export async function loadWeeklyReportInput(
+  userId: string,
+  weekStart: string,
+  scheduledPerWeek: number | null,
+): Promise<WeeklyReportInput> {
+  const weekEnd = shiftDays(weekStart, 6)
+  const fromTs = `${weekStart}T00:00:00`
+  const toTs = `${weekEnd}T23:59:59`
+
+  const [workoutsRes, foodRes, prRes, weighRes, readiness] = await Promise.all([
+    db
+      .from('workouts')
+      .select('id, ended_at, workout_sets(exercise_name, weight, reps)')
+      .eq('user_id', userId)
+      .not('ended_at', 'is', null)
+      .gte('ended_at', fromTs)
+      .lte('ended_at', toTs),
+    db.from('food_logs').select('created_at').eq('user_id', userId).gte('created_at', fromTs).lte('created_at', toTs),
+    db.from('exercise_prs').select('exercise_name, weight, reps').eq('user_id', userId).gte('set_at', fromTs).lte('set_at', toTs),
+    db
+      .from('body_metrics')
+      .select('created_at, weight_lb')
+      .eq('user_id', userId)
+      .not('weight_lb', 'is', null)
+      .gte('created_at', `${shiftDays(weekEnd, -WEIGH_IN_LOOKBACK_DAYS)}T00:00:00`)
+      .lte('created_at', toTs)
+      .order('created_at', { ascending: true }),
+    fetchReadinessBetween(userId, weekStart, weekEnd).catch(() => []),
+  ])
+
+  interface SetRow { exercise_name: string; weight: number | string | null; reps: number | null }
+  interface WorkoutRow { id: string; ended_at: string; workout_sets: SetRow[] | null }
+
+  /* AN OPENED SESSION IS NOT A WORKOUT. A workouts row is created the moment
+     somebody taps into a day, so a finished row with no sets is a session
+     that was opened and walked away from. Counting those would have told
+     eighteen clients they trained more than they did. */
+  const workouts = ((workoutsRes.data ?? []) as WorkoutRow[]).filter(
+    (w) => (w.workout_sets ?? []).length > 0,
+  )
+  const setsLogged = workouts.reduce((n, w) => n + (w.workout_sets ?? []).length, 0)
+
+  /* Top set per lift per session, oldest session first, so the report can see
+     whether a weight moved across the week. */
+  const byLift = new Map<string, number[]>()
+  for (const w of workouts) {
+    const topThisSession = new Map<string, number>()
+    for (const s of w.workout_sets ?? []) {
+      const lb = Number(s.weight)
+      if (!Number.isFinite(lb) || lb <= 0) continue
+      const prev = topThisSession.get(s.exercise_name)
+      if (prev === undefined || lb > prev) topThisSession.set(s.exercise_name, lb)
+    }
+    for (const [name, top] of Array.from(topThisSession.entries())) {
+      const arr = byLift.get(name) ?? []
+      arr.push(top)
+      byLift.set(name, arr)
+    }
+  }
+
+  const foodDays = new Set(
+    ((foodRes.data ?? []) as Array<{ created_at: string }>).map((f) => f.created_at.slice(0, 10)),
+  )
+
+  return {
+    workoutsCompleted: workouts.length,
+    workoutsScheduled: scheduledPerWeek,
+    setsLogged,
+    prs: ((prRes.data ?? []) as Array<{ exercise_name: string; weight: number; reps: number }>).map((p) => ({
+      exercise: p.exercise_name,
+      weight: Number(p.weight),
+      reps: Number(p.reps),
+    })),
+    liftSessions: Array.from(byLift.entries()).map(([exercise, topWeights]) => ({ exercise, topWeights })),
+    daysFoodLogged: foodDays.size,
+    weighIns: ((weighRes.data ?? []) as Array<{ created_at: string; weight_lb: number }>).map((m) => ({
+      date: m.created_at.slice(0, 10),
+      weightLb: Number(m.weight_lb),
+    })),
+    readiness: readiness.map((r) => {
+      const v = scoreReadiness(r)
+      return {
+        date: r.date,
+        score: v.kind === 'scored' ? v.score : 0,
+        pain: r.pain === true,
+      }
+    }),
+  }
+}

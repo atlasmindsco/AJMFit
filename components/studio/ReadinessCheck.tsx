@@ -1,0 +1,214 @@
+'use client'
+
+/**
+ * The daily readiness check, on the Today screen.
+ *
+ * QUICK IS THE WHOLE DESIGN. The weekly check-in on this app has a richer
+ * form and has been completed zero times in five months. The thing most
+ * likely to make this one different is that it is five taps, above the fold,
+ * on a screen clients already open. Every field is optional and the card can
+ * be dismissed; nothing nags.
+ *
+ * It never says "recovery score". It is an average of self-reported answers
+ * and the limitations sentence is shown with it, not behind a tooltip.
+ */
+import { useState } from 'react'
+import {
+  READINESS_SCALES,
+  explainReadiness,
+  readinessLabel,
+  scoreReadiness,
+  suggestTraining,
+  type ReadinessInput,
+  type ReadinessScale,
+} from '@/lib/readiness'
+import { saveReadiness } from '@/lib/readiness-store'
+
+/** Both ends labelled, because 1-5 means nothing on its own -- and because */
+/** soreness and stress run "worst to best" like the others, which is the */
+/** opposite of how the words sound. */
+const ENDS: Record<ReadinessScale, { label: string; low: string; high: string }> = {
+  sleepQuality: { label: 'Sleep', low: 'Poor', high: 'Great' },
+  energy: { label: 'Energy', low: 'Drained', high: 'Fresh' },
+  soreness: { label: 'Soreness', low: 'Very sore', high: 'None' },
+  stress: { label: 'Stress', low: 'High', high: 'Low' },
+  motivation: { label: 'Motivation', low: 'None', high: 'Keen' },
+}
+
+const EMPTY: ReadinessInput = {
+  sleepHours: null,
+  sleepQuality: null,
+  energy: null,
+  soreness: null,
+  stress: null,
+  motivation: null,
+  pain: null,
+}
+
+export default function ReadinessCheck({
+  userId,
+  existing,
+  onSaved,
+}: {
+  userId: string
+  existing: ReadinessInput | null
+  onSaved?: (input: ReadinessInput) => void
+}) {
+  const [answers, setAnswers] = useState<ReadinessInput>(existing ?? EMPTY)
+  const [open, setOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(existing !== null)
+  const [failed, setFailed] = useState(false)
+
+  const verdict = scoreReadiness(answers)
+  const suggestion = suggestTraining(verdict)
+
+  /* Answered already: the card is the answer, not the form again. */
+  if (saved && !open) {
+    return (
+      <div className="mb-5 px-5 py-4 rounded-card bg-surface-raised border border-white/[0.06]">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="text-ink-3 text-caption font-display font-bold uppercase tracking-[0.18em]">
+            Today&rsquo;s check
+          </p>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="text-brand-blueink text-caption font-body shrink-0 min-h-tap px-1"
+          >
+            Change
+          </button>
+        </div>
+        <p className="text-white text-body font-display font-bold mt-1">
+          {readinessLabel(verdict)}
+          {verdict.kind === 'scored' && verdict.used.length > 0 && (
+            <span className="text-ink-3 font-body tabular-nums"> &middot; {verdict.score} of 5</span>
+          )}
+        </p>
+        {suggestion && <p className="text-ink-2 text-body font-body mt-2 leading-relaxed">{suggestion}</p>}
+        <p className="text-ink-4 text-caption font-body mt-2 leading-relaxed">{explainReadiness(verdict)}</p>
+      </div>
+    )
+  }
+
+  const set = (k: ReadinessScale, v: number) =>
+    setAnswers((a) => ({ ...a, [k]: a[k] === v ? null : v }))
+
+  return (
+    <div className="mb-5 px-5 py-4 rounded-card bg-surface-raised border border-white/[0.06]">
+      <p className="text-ink-3 text-caption font-display font-bold uppercase tracking-[0.18em]">
+        Today&rsquo;s check
+      </p>
+      <p className="text-ink-2 text-body font-body mt-1 leading-relaxed">
+        Optional, and about fifteen seconds. Skip anything you would rather not answer.
+      </p>
+
+      <div className="mt-4 space-y-3">
+        {READINESS_SCALES.map((k) => (
+          <div key={k}>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-ink-2 text-label font-body">{ENDS[k].label}</span>
+              <span className="text-ink-4 text-badge font-body shrink-0">
+                {ENDS[k].low} &rarr; {ENDS[k].high}
+              </span>
+            </div>
+            <div className="flex gap-1.5 mt-1.5" role="group" aria-label={ENDS[k].label}>
+              {[1, 2, 3, 4, 5].map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-label={`${ENDS[k].label} ${v} of 5`}
+                  aria-pressed={answers[k] === v}
+                  onClick={() => set(k, v)}
+                  className={`flex-1 min-h-tap rounded-control border text-label font-display font-bold tabular-nums transition-colors duration-150 ${
+                    answers[k] === v
+                      ? 'bg-brand-bluefill border-brand-blueink text-white'
+                      : 'bg-white/[0.04] border-white/[0.08] text-ink-3 hover:bg-white/[0.08]'
+                  }`}
+                >
+                  {v}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+
+        <div className="flex items-center justify-between gap-3 pt-1">
+          <span className="text-ink-2 text-label font-body">Hours slept</span>
+          <input
+            type="number"
+            inputMode="decimal"
+            min={0}
+            max={24}
+            step={0.5}
+            value={answers.sleepHours ?? ''}
+            onChange={(e) =>
+              setAnswers((a) => ({
+                ...a,
+                sleepHours: e.target.value === '' ? null : Number(e.target.value),
+              }))
+            }
+            placeholder="—"
+            className="w-24 min-h-tap px-3 rounded-control bg-surface-base border border-white/[0.10] text-white text-body font-body text-right tabular-nums placeholder:text-ink-4"
+          />
+        </div>
+
+        {/* Pain is a flag, not a scale. It is last because answering yes
+            changes what the app may suggest, and it should not be the first
+            thing somebody taps by accident. */}
+        <button
+          type="button"
+          aria-pressed={answers.pain === true}
+          onClick={() => setAnswers((a) => ({ ...a, pain: a.pain === true ? false : true }))}
+          className={`w-full min-h-tap px-4 rounded-control border text-label font-body text-left transition-colors duration-150 ${
+            answers.pain === true
+              ? 'bg-state-danger/15 border-state-danger/40 text-state-dangerlight'
+              : 'bg-white/[0.04] border-white/[0.08] text-ink-3 hover:bg-white/[0.08]'
+          }`}
+        >
+          {answers.pain === true ? 'Pain or discomfort \u2014 yes' : 'Any pain or discomfort?'}
+        </button>
+      </div>
+
+      {failed && (
+        <p className="text-state-dangerlight text-body font-body mt-3">
+          That didn&rsquo;t save. Your answers are still here &mdash; try again.
+        </p>
+      )}
+
+      <div className="flex gap-2 mt-4">
+        <button
+          type="button"
+          disabled={saving}
+          onClick={async () => {
+            setSaving(true)
+            setFailed(false)
+            try {
+              await saveReadiness(userId, answers)
+              setSaved(true)
+              setOpen(false)
+              onSaved?.(answers)
+            } catch (err) {
+              console.error('[Readiness] save failed:', err)
+              setFailed(true)
+            } finally {
+              setSaving(false)
+            }
+          }}
+          className="flex-1 min-h-tap rounded-control bg-brand-bluefill text-white text-label font-display font-bold hover:bg-brand-bluefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-50"
+        >
+          {saving ? 'Saving…' : 'Save'}
+        </button>
+        {saved && (
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            className="min-h-tap px-4 rounded-control bg-white/[0.06] border border-white/[0.08] text-ink-2 text-label font-body"
+          >
+            Cancel
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}

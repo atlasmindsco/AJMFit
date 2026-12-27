@@ -51,6 +51,9 @@ import {
 } from '@/lib/nutrition'
 import MacroRing from '@/components/ui/MacroRing'
 import Image from 'next/image'
+import ReadinessCheck from '@/components/studio/ReadinessCheck'
+import { fetchTodaysReadiness } from '@/lib/readiness-store'
+import type { ReadinessInput } from '@/lib/readiness'
 import { localDate, localWeekStart } from '@/lib/dates'
 import { hasBookedOnboarding } from '@/lib/scheduling'
 
@@ -146,6 +149,9 @@ export default function ClientDashboard() {
      one screen and 72/128 on the other would trust neither. */
   const [waterOz, setWaterOz] = useState<number | null>(null)
   const [savingWater, setSavingWater] = useState(false)
+  /* undefined means not looked up yet, which keeps the card off the screen
+     rather than flashing an empty form and then replacing it. */
+  const [readiness, setReadiness] = useState<ReadinessInput | null | undefined>(undefined)
   // Hours past the reply this client's tier promised, so the app can say so
   // before they work it out from the silence.
   const [replyLateHours, setReplyLateHours] = useState<number | null>(null)
@@ -226,6 +232,16 @@ export default function ClientDashboard() {
         }
         /* Target without intake is a tile that says "0 / 2575" to somebody who
            has simply not eaten yet, so both have to be present. */
+        /* Today’s readiness, from the same daily_logs row. Read separately
+           for the same reason water is: the usual case is no row at all. */
+        try {
+          const r = await fetchTodaysReadiness(id)
+          if (active) setReadiness(r)
+        } catch (readyErr) {
+          console.error('[Today] readiness could not be read:', readyErr)
+          if (active) setReadiness(null)
+        }
+
         /* Water comes from the same daily_logs row the Food screen writes.
            Read separately from the Promise.all above so a missing row -- the
            normal case, since nobody has ever logged water -- cannot take the
@@ -626,6 +642,13 @@ export default function ClientDashboard() {
           </>
         )}
       </motion.div>
+
+      {/* The daily check. After the session card on purpose: Start Workout
+          stays the first thing on the screen, and this is read on the way
+          past it rather than standing in front of it. */}
+      {!loading && myUserId && readiness !== undefined && (
+        <ReadinessCheck userId={myUserId} existing={readiness} onSaved={setReadiness} />
+      )}
 
       {/* How the week is going, as seven marks.
           Deliberately under the session card: section 3 asks for the primary
