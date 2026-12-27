@@ -1667,3 +1667,78 @@ deploy token in scope. Pinned to `69.10.0`.
   nothing was written: 413, 400, 422, and 422 from the new ceiling on an
   otherwise complete payload — which is what proves the body still parses
   intact
+
+---
+
+# One request, one email to Anthony
+
+`/api/newsletter` takes no authentication and had no limit of any kind. When
+Kit refused to start a welcome sequence, this ran:
+
+```
+sendMail({ to: 'anthony@ajmfit.com', ... })   // on every failing request
+```
+
+The failure it reports is almost always that **the Kit plan has lapsed**,
+which disables sequences — the route's own comment says so, and calls it the
+usual cause. That is a **global, persistent** condition, not a fact about one
+signup.
+
+So while Kit sits in that state, every POST to a public URL put another
+identical message in his inbox, and **anyone could send as many as they
+liked**. No password, no token, nothing.
+
+> One email saying the plan has lapsed is worth reading. Five hundred are an
+> attack on the person they are meant to help, and the surest way to teach him
+> to ignore the next one.
+
+## What changed
+
+Every failure is now **recorded** in `ops_action_log` — that is new. Until
+today nothing was written down at all, so **there is no way to tell how long
+this has been failing**, or whether it ever has. The newsletter has sent one
+issue since June, which is consistent with a lapsed plan but proves nothing.
+From now on there will be a record.
+
+The email goes out **at most once an hour**, and says how many signups it
+covers rather than naming one.
+
+Check-then-insert is not atomic, so a burst landing in the same instant could
+still produce two or three. The race-free way needs a unique index, and the
+table that has one (`notifications_sent`) is keyed to a `users` row — **which
+the coach does not have**. Two emails an hour instead of thousands is the fix;
+airtight needs a migration and is not worth one.
+
+## Two mistakes of mine, both caught
+
+**supabase-js returns its errors, it does not throw them.** My first version
+wrapped the log reads in a `try/catch`, which would have caught nothing — a
+failed read would have looked like a clean zero and silenced the alert
+forever. That is the same class of bug as the audit two commits earlier. Every
+result is now checked, and an unreadable history **sends** rather than going
+quiet.
+
+**The first guard was decorative.** It checked that strings like
+`newsletter_kit_failed` and `alreadyAlerted` appeared somewhere in the route.
+Five of ten mutations walked straight through it, because every one of those
+strings appears in **two roles** — once in the insert that writes the row and
+once in the query that counts it. Deleting the insert left the query, the word
+was still there, and the check passed on nothing. It also failed a legitimate
+change (an hour to two hours) because it matched the literal `3_600_000`.
+
+Rewritten to read structure: `.insert(` bodies are parsed so a write can be
+told from a read, the window is read as a **number** and judged for sanity, and
+the early return has to be **inside** the `if (alreadyAlerted)` block rather
+than merely existing somewhere in the file.
+
+## Verified
+
+- 150 verifiers pass local and UTC; tsc exit 0
+- `tools/verify-alert-amplification.ts`: 19 checks; **15 of 15 mutations
+  caught**, 4 negative controls correct
+- An existing guard, `verify-service-role-exposure.ts`, **failed this change**
+  — the newsletter now uses the service-role key on a public route. That is
+  what it is for. The route is listed with its reason: it writes only its own
+  `ops_action_log` rows
+- Also checked: the Stripe webhook does verify its signature, and the two
+  lookup endpoints make no external calls at all, so neither spends anything
