@@ -1,0 +1,55 @@
+# Line endings are LF everywhere, in the repository AND in the working tree.
+#
+# Why this exists. On 26 December 2026 `npm run verify` went red on Windows
+# with two suites that had nothing to do with the change in hand. The cause
+# was core.autocrlf=true: a commit touched app/api/meal-plan/route.ts, git
+# rewrote it CRLF on checkout, and a verifier that pulls payloads out with
+#
+#     /NextResponse\.json\(([\s\S]*?)\)\n/g
+#
+# needs a bare LF after the paren. Against CRLF it matched NOTHING.
+#
+# That is the dangerous part: it failed OPEN. Checks phrased "none of these
+# payloads contains a client's name" pass trivially on zero payloads. That one
+# route went from 0 inspected to 27 once the reads stripped CR. CI never saw
+# any of it, because Linux checks out LF and CI stayed green throughout.
+#
+# Fixing each regex is whack-a-mole: 78 of the 99 file-reading verifiers do
+# not normalise. Making every checkout LF removes the whole class and makes a
+# Windows working tree byte-identical to the one CI tests.
+#
+# eol=lf is deliberate, not just `text=auto`. text=auto alone still hands
+# Windows CRLF in the working tree, which is exactly what broke.
+* text=auto eol=lf
+
+# Binary files, so git never looks for line endings in them at all. text=auto
+# already detects these by their NUL bytes, but detection is a heuristic and
+# the cost of it being wrong is a corrupted asset committed as "normalised".
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.webp   binary
+*.gif    binary
+*.ico    binary
+*.heic   binary
+*.pdf    binary
+*.ttf    binary
+*.otf    binary
+*.woff   binary
+*.woff2  binary
+*.mp4    binary
+*.mov    binary
+*.webm   binary
+*.zip    binary
+
+# A 1.7 MB iPhone HEIC with no extension to match on. It contains 24 CRLF byte
+# pairs; normalising it would silently corrupt the image, so it is named
+# outright rather than left to detection.
+"assets/About me photo" binary
+
+# Generated. Keep it out of diffs; it is read by tooling, not people.
+package-lock.json -diff
+
+# Shell scripts must stay LF even if someone later relaxes the rule above:
+# CRLF in a shebang line breaks them on Linux.
+*.sh     text eol=lf
