@@ -890,11 +890,11 @@ export default function ClientDashboard() {
       {!loading && (
         <div className="mb-5 flex items-center gap-3.5 px-4 py-4 rounded-card bg-surface-raised border border-white/[0.06]">
           <Image
-            src="/kid-striker-head.webp"
+            src="/kid-striker.webp"
             alt=""
-            width={52}
-            height={52}
-            className="w-[52px] h-[52px] rounded-full shrink-0 object-cover bg-white/[0.04]"
+            width={224}
+            height={262}
+            className="w-[52px] h-auto shrink-0 select-none"
           />
           <div className="min-w-0 flex-1">
             <p className="text-brand-orange text-label font-display font-bold">Kid Striker</p>

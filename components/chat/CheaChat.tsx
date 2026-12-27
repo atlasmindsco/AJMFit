@@ -156,12 +156,12 @@ export default function CheaChat({ portal, onNavigate }: CheaChatProps) {
       <div className={`px-4 py-3 border-b flex items-center gap-3 shrink-0 ${
         isDark ? 'border-white/[0.06]' : 'border-brand-navy/[0.06]'
       }`}>
-        <div className="relative w-11 h-11 shrink-0 flex items-end justify-center">
+        <div className="relative w-11 shrink-0 flex items-end justify-center">
           <Image
-            src="/kid-striker-head.webp"
+            src="/kid-striker.webp"
             alt=""
-            width={190}
-            height={184}
+            width={224}
+            height={262}
             className="w-11 h-auto select-none"
           />
         </div>

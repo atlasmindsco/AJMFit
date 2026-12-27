@@ -34,9 +34,17 @@ const ok = (cond: boolean, label: string, extra = '') => {
   console.log(`${cond ? '  ✓ ' : '  ✖ '}${label}${!cond && extra ? '  — ' + extra : ''}`)
 }
 
-const lib = readFileSync('lib/plan-logging.ts', 'utf8')
-const route = readFileSync('app/api/meal-plan/route.ts', 'utf8')
-const screen = readFileSync('components/studio/nutrition/MyPlan.tsx', 'utf8')
+/* Every read strips CR. Several checks below match on a newline -- e.g.
+   NextResponse.json(...)\n to find the end of a payload -- and git is set to
+   core.autocrlf=true here, so a Windows checkout hands back \r\n and those
+   patterns silently match NOTHING. That failed open: "found 0 payloads" is a
+   pass for any check phrased as "none of the payloads contains X". CI runs on
+   Linux and never saw it. */
+const read = (p: string) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n')
+
+const lib = read('lib/plan-logging.ts')
+const route = read('app/api/meal-plan/route.ts')
+const screen = read('components/studio/nutrition/MyPlan.tsx')
 
 const asLoggable = (id: string) => {
   const m = MEALS.find((x) => x.id === id)!

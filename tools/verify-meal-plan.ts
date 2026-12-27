@@ -39,7 +39,14 @@ const ok = (cond: boolean, label: string, extra = '') => {
   console.log(`${cond ? '  ✓ ' : '  ✖ '}${label}${!cond && extra ? '  — ' + extra : ''}`)
 }
 
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
+/* Every read strips CR. Several checks below match on a newline -- e.g.
+   NextResponse.json(...)\n to find the end of a payload -- and git is set to
+   core.autocrlf=true here, so a Windows checkout hands back \r\n and those
+   patterns silently match NOTHING. That failed open: "found 0 payloads" is a
+   pass for any check phrased as "none of the payloads contains X". CI runs on
+   Linux and never saw it. */
+const read = (p: string) =>
+  readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
 /** Answered the form, nothing to avoid. The safe baseline. */
 const ANSWERED: FoodPreferences = {
@@ -399,8 +406,8 @@ ok(
    Third file in this project where a check tested a function and not the
    wiring that reaches it. The lesson keeps arriving: a correct function
    reached wrongly is still a bug on somebody's screen. */
-const clientRoute = readFileSync('app/api/meal-plan/route.ts', 'utf8')
-const coachRoute = readFileSync('app/api/admin/meal-plan/route.ts', 'utf8')
+const clientRoute = read('app/api/meal-plan/route.ts')
+const coachRoute = read('app/api/admin/meal-plan/route.ts')
 
 const directCalls = clientRoute.match(/blockersFor\([^)]*\)/g) ?? []
 ok(directCalls.length > 0, 'the client route asks for blockers', 'if this is 0 the check below is vacuous')
