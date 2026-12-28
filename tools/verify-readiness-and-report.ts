@@ -145,10 +145,35 @@ for (const days of [0, 2, 4, 7]) {
     `  at ${days} days it reports logging, never intake`, text.slice(0, 70))
 }
 
-/* Training: an opened-and-abandoned session is not a workout, and zero is
-   a refusal rather than "0 of 4". */
-ok(sec(w({ workoutsCompleted: 0, workoutsScheduled: 4 }), 'training').kind === 'insufficient',
-  'no finished session is a refusal, not "0 of 4"')
+/* Training: an opened-and-abandoned session is not a workout.
+ *
+ * ZERO USED TO BE A REFUSAL EVEN WITH A TARGET, and that was changed on 27
+ * December. The old rule was written while nothing looked up the schedule,
+ * so workoutsScheduled was null for every client alive and the case was
+ * theoretical. "Insufficient" means the app cannot say anything; with a
+ * target of 4 and 0 finished it knows both numbers exactly, so answering
+ * with a definition of the word "session" pretends it does not -- and to
+ * somebody who did nothing all week it reads as though the app failed to
+ * notice, or lost their sessions.
+ *
+ * The refusal is still the right answer when there is no target, which is
+ * five of eighteen clients, and that is the check below it. */
+ok(sec(w({ workoutsCompleted: 0, workoutsScheduled: 4 }), 'training').kind === 'finding',
+  'zero against a KNOWN target is a finding')
+{
+  const t = sec(w({ workoutsCompleted: 0, workoutsScheduled: 4 }), 'training')
+  ok(t.kind === 'finding' && t.headline === '0 of 4 sessions',
+    '  and says so plainly', t.kind === 'finding' ? t.headline : t.kind)
+  /* Flatly. The brief forbids guilt-based nudges, so the sentence that
+     follows a zero is the same definition every other week gets, not a
+     telling-off. */
+  ok(t.kind === 'finding' && !/should|only|failed|missed|behind/i.test(`${t.headline} ${t.detail ?? ''}`),
+    '  and does not scold', t.kind === 'finding' ? (t.detail ?? '') : '')
+}
+ok(sec(w({ workoutsCompleted: 0, workoutsScheduled: null }), 'training').kind === 'insufficient',
+  'and with NO target zero is still a refusal')
+ok(sec(w({ workoutsCompleted: 0, workoutsScheduled: 0 }), 'training').kind === 'insufficient',
+  'as is a target of zero')
 ok(sec(w({ workoutsCompleted: 3, setsLogged: 40 }), 'training').kind === 'finding', '  three sessions is a finding')
 
 /* Strength. */

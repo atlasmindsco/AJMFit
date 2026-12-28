@@ -58,7 +58,22 @@ export type ReportSection =
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 function trainingSection(i: WeeklyReportInput): ReportSection {
-  if (i.workoutsCompleted === 0) {
+  /*
+   * A ZERO AGAINST A KNOWN TARGET IS A FINDING, NOT A GAP IN THE DATA.
+   *
+   * "insufficient" means the app cannot say anything. That was true while
+   * nothing looked up the schedule, and it is still true for the five
+   * clients who have no live program assignment. But for somebody on five
+   * days a week who did none, the app knows exactly what happened, and
+   * answering with a definition of the word "session" pretends it does
+   * not. Ten of the thirteen clients with a target were in that position
+   * in the week this was written.
+   *
+   * Stated flatly, with the same wording as any other week. "0 of 5
+   * sessions" is a fact; the report does not scold, and the priority line
+   * underneath already offers the one next step.
+   */
+  if (i.workoutsCompleted === 0 && (i.workoutsScheduled ?? 0) <= 0) {
     return {
       id: 'training',
       title: 'Training',
@@ -77,7 +92,14 @@ function trainingSection(i: WeeklyReportInput): ReportSection {
     title: 'Training',
     kind: 'finding',
     headline,
-    detail: i.setsLogged > 0 ? `${plural(i.setsLogged, 'set', 'sets')} logged.` : null,
+    /* With no sets there is nothing to total, so the detail explains what
+       the headline is counting instead of showing "0 sets logged." */
+    detail:
+      i.setsLogged > 0
+        ? `${plural(i.setsLogged, 'set', 'sets')} logged.`
+        : i.workoutsCompleted === 0
+          ? 'A session counts once it is finished with at least one set logged.'
+          : null,
   }
 }
 

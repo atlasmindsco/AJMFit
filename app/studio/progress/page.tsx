@@ -21,6 +21,7 @@ import ProgressPhotos from '@/components/studio/ProgressPhotos'
 import WeeklyReport from '@/components/studio/WeeklyReport'
 import { buildWeeklyReport, nextWeekPriority, type ReportSection } from '@/lib/weekly-report'
 import { loadWeeklyReportInput } from '@/lib/weekly-report-store'
+import { fetchScheduledPerWeek } from '@/lib/scheduled-training'
 import { weekOf } from '@/lib/check-ins'
 import {
   fetchBodyMetrics,
@@ -122,11 +123,16 @@ export default function ProgressPage() {
            300 rows of history above, because it needs sets, food days and
            readiness, which that history does not carry.
 
-           scheduledPerWeek is null: the target lives behind a program
-           assignment lookup this screen does not do, so the training section
-           reads "3 sessions" rather than "3 of 4". */
+           The target comes from the client's live program assignment. It
+           is NULL for the five clients who have no live assignment, and
+           that null has to survive: buildWeeklyReport already drops the
+           denominator and reads "3 sessions" when it has nothing real to
+           measure against. Inventing a number there would tell somebody
+           they missed sessions nobody asked them to do. */
         const thisWeek = weekOf()
-        loadWeeklyReportInput(id, thisWeek, null)
+        fetchScheduledPerWeek(id)
+          .catch(() => null)
+          .then((scheduled) => loadWeeklyReportInput(id, thisWeek, scheduled))
           .then((input) => {
             if (!active) return
             const built = buildWeeklyReport(input)
