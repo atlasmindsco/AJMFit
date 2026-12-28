@@ -6,6 +6,19 @@ import type { SessionPoint } from '@/lib/progress-lines'
 import { STALE_AFTER_HOURS, type ActiveWorkout } from '@/lib/active-workout'
 import { implausibleLift, implausibleHold } from '@/lib/records'
 import { measureOf, type Measure } from '@/lib/record-measures'
+import { groupSets, type DetailExercise, type RawSetRow } from '@/lib/workout-detail'
+
+export interface WorkoutDetailRow {
+  id: string
+  date: string
+  dayName: string
+  programName: string | null
+  durationSeconds: number | null
+  endedAt: string | null
+  exercises: DetailExercise[]
+  /** Records set during this session. The share card prints it. */
+  recordCount: number
+}
 
 export type IntensityTechnique = 'dropset' | 'restpause' | 'partial'
 
@@ -167,11 +180,22 @@ export async function fetchWorkoutHistory(userId: string, limit = 12): Promise<W
   for (let from = 0; ; from += PAGE) {
     const { data: page } = await db
       .from('workout_sets')
-      .select('workout_id, weight, reps')
+      .select('workout_id, weight, reps, completed')
       .in('workout_id', ids)
       .range(from, from + PAGE - 1)
-    const batch = (page ?? []) as Array<{ workout_id: string; weight: number | null; reps: number | null }>
+    const batch = (page ?? []) as Array<{
+      workout_id: string
+      weight: number | null
+      reps: number | null
+      completed: boolean
+    }>
     for (const s of batch) {
+      /* Ticked sets only, which is what the detail sheet lists. This used to
+         count every row, and 220 rows in the table are untouched -- so 48 of
+         157 sessions said one number here and would show another when opened,
+         once by ten sets. See lib/workout-detail.ts for where that line is
+         drawn and why reps decide countability rather than existence. */
+      if (!s.completed) continue
       counts.set(s.workout_id, (counts.get(s.workout_id) ?? 0) + 1)
       const w = Number(s.weight)
       const r = Number(s.reps)
@@ -193,6 +217,74 @@ export async function fetchWorkoutHistory(userId: string, limit = 12): Promise<W
     set_count: counts.get(w.id) ?? 0,
     volume: Math.round(volumes.get(w.id) ?? 0),
   }))
+}
+
+/**
+ * One past session in full, for the detail sheet.
+ *
+ * Scoped by user_id as well as id. RLS already does this (see the security
+ * notes -- is_trainer() reads app_metadata), but a reader that only matches
+ * on a uuid is one policy change away from being an enumeration hole, and
+ * this costs nothing.
+ */
+export async function fetchWorkoutDetail(
+  userId: string,
+  workoutId: string,
+): Promise<WorkoutDetailRow | null> {
+  const { data: w, error } = await db
+    .from('workouts')
+    .select('id, date, day_name, program_name, duration_seconds, ended_at')
+    .eq('id', workoutId)
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (error) throw error
+  if (!w) return null
+
+  const rows: RawSetRow[] = []
+  const PAGE = 1000
+  for (let from = 0; ; from += PAGE) {
+    const { data: page, error: setErr } = await db
+      .from('workout_sets')
+      .select(
+        'exercise_name, original_exercise_name, set_number, weight, reps, rir, is_intensity_set, completed, logged_at',
+      )
+      .eq('workout_id', workoutId)
+      .order('logged_at', { ascending: true })
+      .range(from, from + PAGE - 1)
+    if (setErr) throw setErr
+    const batch = (page ?? []) as RawSetRow[]
+    rows.push(...batch)
+    if (batch.length < PAGE) break
+  }
+
+  /* The share card prints this, so it is read rather than assumed to be
+     zero: a card that silently under-reports a PR is worse than one that
+     does not mention records at all. */
+  const { count: prCount, error: prErr } = await db
+    .from('exercise_prs')
+    .select('id', { count: 'exact', head: true })
+    .eq('workout_id', workoutId)
+    .eq('user_id', userId)
+  if (prErr) throw prErr
+
+  const meta = w as {
+    id: string
+    date: string
+    day_name: string
+    program_name: string | null
+    duration_seconds: number | null
+    ended_at: string | null
+  }
+  return {
+    id: meta.id,
+    date: meta.date,
+    dayName: meta.day_name,
+    programName: meta.program_name,
+    durationSeconds: meta.duration_seconds,
+    endedAt: meta.ended_at,
+    exercises: groupSets(rows),
+    recordCount: prCount ?? 0,
+  }
 }
 
 /**

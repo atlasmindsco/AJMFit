@@ -123,9 +123,16 @@ export function durationLabel(seconds: number | null): string | null {
   return `${h}h ${mins - h * 60}m`
 }
 
-/** "185 × 10", or "BW × 12" when the body is the load. */
+/**
+ * "185 × 10", or "BW × 12" when the body is the load.
+ *
+ * A set with NO rep count is not "× 0". 220 rows in workout_sets have a
+ * weight, are ticked completed, and have an empty rep box: the client did
+ * the set and never wrote down how many. Printing zero tells Anthony they
+ * failed it. "185 × ?" says what is actually known, which is the weight.
+ */
 export function setLabel(s: CoachSet): string {
-  const reps = s.reps ?? 0
   const w = Number(s.weight) || 0
+  const reps = s.reps == null ? '?' : s.reps
   return w > 0 ? `${w} × ${reps}` : `BW × ${reps}`
 }

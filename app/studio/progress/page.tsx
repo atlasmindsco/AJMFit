@@ -1,16 +1,19 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { getCurrentUserId } from '@/lib/current-user'
 import EmptyState from '@/components/ui/EmptyState'
 import {
   fetchPRs,
+  fetchWorkoutDetail,
   fetchWorkoutHistory,
   fetchWeekStreak,
   type PRRow,
+  type WorkoutDetailRow,
   type WorkoutHistoryRow,
 } from '@/lib/workout'
+import WorkoutDetailSheet from '@/components/studio/WorkoutDetailSheet'
 import { milestones, type Milestone } from '@/lib/milestones'
 import { formatRecord } from '@/lib/records'
 import { measureOf } from '@/lib/record-measures'
@@ -80,6 +83,28 @@ export default function ProgressPage() {
   const [form, setForm] = useState({ weight: '', waist: '', hips: '', chest: '', arm: '', thigh: '' })
   const [earned, setEarned] = useState<Milestone[]>([])
   const [section, setSection] = useState<Section>('Overview')
+  const [detail, setDetail] = useState<WorkoutDetailRow | null>(null)
+  const [detailBusy, setDetailBusy] = useState(false)
+  const [detailError, setDetailError] = useState<string | null>(null)
+
+  /* Loaded on tap rather than with the list: a client opens one session out
+     of twelve, and pulling every set for all of them would be most of the
+     table for a screen that usually shows none of it. */
+  const openDetail = useCallback(async (workoutId: string) => {
+    setDetailBusy(true)
+    setDetailError(null)
+    try {
+      const id = await getCurrentUserId()
+      if (!id) throw new Error('no session')
+      const d = await fetchWorkoutDetail(id, workoutId)
+      if (!d) throw new Error('not found')
+      setDetail(d)
+    } catch {
+      setDetailError('That session would not open. Pull down to refresh and try again.')
+    } finally {
+      setDetailBusy(false)
+    }
+  }, [])
   const [range, setRange] = useState<RangeKey>('90')
 
   useEffect(() => {
@@ -442,7 +467,12 @@ export default function ProgressPage() {
           ) : (
             <div className="divide-y divide-white/[0.06]">
               {historyShown.map((w) => (
-                <div key={w.id} className="px-5 py-3.5 flex items-center gap-4">
+                <button
+                  key={w.id}
+                  onClick={() => openDetail(w.id)}
+                  aria-label={`${w.day_name}, ${dayLabel(w.date)}, see every set`}
+                  className="w-full text-left px-5 py-3.5 flex items-center gap-4 min-h-tap active:bg-white/[0.04] transition-colors motion-reduce:transition-none"
+                >
                   <div className="min-w-0 flex-1">
                     <p className="text-white text-body font-body truncate">{w.day_name}</p>
                     <p className="text-ink-4 text-label font-body mt-0.5">{dayLabel(w.date)}</p>
@@ -457,7 +487,19 @@ export default function ProgressPage() {
                       </p>
                     )}
                   </div>
-                </div>
+                  {/* The only thing on the row that says it opens. Without it
+                      a client has to guess that a list item is a door. */}
+                  <svg
+                    className="w-4 h-4 text-ink-4 shrink-0"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" d="m9 18 6-6-6-6" />
+                  </svg>
+                </button>
               ))}
             </div>
           )}
@@ -551,6 +593,39 @@ export default function ProgressPage() {
       {section === 'Photos' && userId && (
         <ProgressPhotos userId={userId} latest={rows[0] ?? null} onSaved={reload} />
       )}
+
+      {/* A tap that does nothing for a second looks broken on a phone, so the
+          wait is said out loud rather than left to a spinner nobody sees. */}
+      {detailBusy && (
+        <div className="fixed inset-0 z-[71] flex items-center justify-center bg-black/60">
+          <p className="text-ink text-body font-body">Opening your session…</p>
+        </div>
+      )}
+
+      {detailError && !detailBusy && (
+        <div className="fixed inset-0 z-[71] flex items-end sm:items-center sm:justify-center">
+          <div
+            className="absolute inset-0 bg-black/80"
+            onClick={() => setDetailError(null)}
+            aria-hidden="true"
+          />
+          <div
+            className="relative w-full sm:max-w-sm bg-surface-raised border-t sm:border border-white/[0.12] rounded-t-card sm:rounded-card px-card py-5"
+            style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
+            role="alert"
+          >
+            <p className="text-ink text-body font-body">{detailError}</p>
+            <button
+              onClick={() => setDetailError(null)}
+              className="mt-4 w-full min-h-tap rounded-xl bg-white/[0.06] text-ink text-label font-display font-bold"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+
+      {detail && <WorkoutDetailSheet detail={detail} onClose={() => setDetail(null)} />}
     </div>
   )
 }

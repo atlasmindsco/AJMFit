@@ -99,6 +99,21 @@ console.log('\nBODYWEIGHT WORK READS AS BODYWEIGHT\n')
 ok(setLabel(set('w', 'd', 'Pullups', 0, 12, 1)) === 'BW × 12', 'zero load is BW', setLabel(set('w', 'd', 'Pullups', 0, 12, 1)))
 ok(setLabel(set('w', 'd', 'Pullups', null, 12, 1)) === 'BW × 12', 'so is null')
 ok(setLabel(set('w', 'd', 'Bench', 185, 10, 1)) === '185 × 10', 'and a loaded lift shows the load')
+
+/* A set the client ticked and never typed reps into. 220 rows in
+   workout_sets look like this. "185 × 0" tells Anthony they failed the set;
+   what actually happened is that nobody wrote the number down. */
+{
+  const noReps = { ...set('w', 'd', 'Bench', 185, 0, 1), reps: null } as CoachSet
+  ok(setLabel(noReps) === '185 × ?', 'a set with no rep count says so', setLabel(noReps))
+  ok(!/× 0$/.test(setLabel(noReps)), 'rather than reading as zero reps performed')
+
+  const bwNoReps = { ...set('w', 'd', 'Pullups', null, 0, 1), reps: null } as CoachSet
+  ok(setLabel(bwNoReps) === 'BW × ?', 'bodyweight too', setLabel(bwNoReps))
+
+  const real = { ...set('w', 'd', 'Bench', 185, 0, 1), reps: 0 } as CoachSet
+  ok(setLabel(real) === '185 × 0', 'while a genuine zero still reads as zero', setLabel(real))
+}
 const bwTrend = buildSessions([
   set('w1', '2026-11-12', 'Pullups', 0, 8, 1),
   set('w2', '2026-11-19', 'Pullups', 0, 12, 1),
