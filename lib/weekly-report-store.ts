@@ -109,7 +109,17 @@ export async function loadWeeklyReportInput(
       const v = scoreReadiness(r)
       return {
         date: r.date,
-        score: v.kind === 'scored' ? v.score : 0,
+        /*
+         * null, NOT 0. A check that cannot be scored is an absent answer, and
+         * 0 is not a value this scale can produce -- it runs 1 to 5. Emitting
+         * 0 put the worst possible number into an average.
+         *
+         * Not hypothetical: on 28 December 2026 one client had three rows
+         * stamped "answered" with every scale null, and the recovery section
+         * read "Averaging 0 out of 5 across 3 days of self-checks. Ran low
+         * most days." They had answered nothing at all.
+         */
+        score: v.kind === 'scored' ? v.score : null,
         pain: r.pain === true,
       }
     }),

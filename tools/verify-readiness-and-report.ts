@@ -215,5 +215,72 @@ ok(buildWeeklyReport(full).every((s) => s.kind === 'finding'),
 ok(!/does not know enough/i.test(nextWeekPriority(buildWeeklyReport(full), full)),
   'and then the priority is not an apology')
 
+console.log('\nAn unanswered check-in is never averaged')
+/*
+ * FOUND IN PRODUCTION, 28 DECEMBER 2026. One client had three daily_logs rows
+ * stamped readiness_at with every scale null -- the save button accepted an
+ * untouched form. The store turned each unscoreable check into score: 0, so
+ * three empty submissions cleared the three-day threshold AND averaged to
+ * zero, and the recovery section read:
+ *
+ *   "Ran low most days. Averaging 0 out of 5 across 3 days of self-checks."
+ *
+ * Zero cannot occur on a one-to-five scale. The report was telling somebody
+ * how their week went from three days on which they had said nothing.
+ */
+const emptyWeek = w({ readiness: [
+  { date: '2026-01-01', score: null, pain: false },
+  { date: '2026-01-02', score: null, pain: false },
+  { date: '2026-01-03', score: null, pain: false },
+] })
+const emptyRec = sec(emptyWeek, 'recovery')
+ok(emptyRec?.kind === 'insufficient', 'three empty check-ins are not enough to judge a week', String(emptyRec?.kind))
+ok(!/\b0\b/.test(JSON.stringify(emptyRec ?? {})), 'and no zero is reported anywhere in that section',
+  JSON.stringify(emptyRec?.why ?? ''))
+ok(!/ran low|average/i.test(JSON.stringify(emptyRec ?? {})), 'and it draws no conclusion about how they felt')
+
+/* Mixed: two answered, one not. The answered ones must not be dragged down. */
+const mixedRec = sec(w({ readiness: [
+  { date: '2026-01-01', score: 4, pain: false },
+  { date: '2026-01-02', score: null, pain: false },
+  { date: '2026-01-03', score: 4, pain: false },
+] }), 'recovery')
+ok(mixedRec?.kind === 'insufficient', 'two answered of three is still under the threshold', String(mixedRec?.kind))
+const fourRec = sec(w({ readiness: [
+  { date: '2026-01-01', score: 4, pain: false },
+  { date: '2026-01-02', score: null, pain: false },
+  { date: '2026-01-03', score: 4, pain: false },
+  { date: '2026-01-04', score: 4, pain: false },
+] }), 'recovery')
+ok(fourRec?.kind === 'finding', 'three answered of four is enough', String(fourRec?.kind))
+ok(/`4`|Felt good/.test(JSON.stringify(fourRec ?? {})), 'and the empty day does not drag the average down',
+  JSON.stringify(fourRec?.detail ?? fourRec?.headline ?? ''))
+ok(/3 days|three days/i.test(JSON.stringify(fourRec ?? {})), 'the day count is the answered days, not the rows',
+  JSON.stringify(fourRec?.detail ?? ''))
+
+/* Pain is read from every row, scored or not: somebody can tick "it hurts"
+   and answer nothing else, and that must still be heard. */
+const painNoScore = sec(w({ readiness: [
+  { date: '2026-01-01', score: null, pain: true },
+  { date: '2026-01-02', score: 4, pain: false },
+  { date: '2026-01-03', score: 4, pain: false },
+  { date: '2026-01-04', score: 4, pain: false },
+] }), 'recovery')
+ok(/pain/i.test(JSON.stringify(painNoScore ?? {})), 'pain on an otherwise empty day is still reported',
+  JSON.stringify(painNoScore?.headline ?? ''))
+
+/*
+ * AND THE STORE, BY SOURCE. lib/weekly-report-store.ts imports the Supabase
+ * client, so it cannot be imported here and driven with invented rows -- the
+ * checks above can only prove buildWeeklyReport behaves once a null arrives.
+ * Putting 0 back in the store was missed by every one of them, so the shape of
+ * what the store emits is pinned here instead.
+ */
+const storeSrc = readFileSync('lib/weekly-report-store.ts', 'utf8').replace(/\r\n/g, '\n')
+const scoreLine = (storeSrc.match(/^\s*score: v\.kind === 'scored' \? v\.score : .*$/m) ?? [''])[0]
+ok(scoreLine.trim().length > 0, 'the store still maps a verdict to a score', scoreLine.trim())
+ok(/: null,\s*$/.test(scoreLine), 'and an unscoreable check becomes null, never a number', scoreLine.trim())
+ok(!/: 0,/.test(scoreLine), 'and certainly never zero, which this scale cannot produce')
+
 console.log(failed === 0 ? `\nAll ${passed} checks passed.` : `\n${failed} CHECKS FAILED`)
 process.exit(failed === 0 ? 0 : 1)

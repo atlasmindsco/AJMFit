@@ -42,6 +42,9 @@ import {
 import { rotationState } from '@/lib/rotation'
 import { fetchBodyMetrics, saveBodyMetric, latestBodyWeight } from '@/lib/body-metrics'
 import { localDate } from '@/lib/dates'
+import { fetchTodaysReadiness } from '@/lib/readiness-store'
+import { scoreReadiness } from '@/lib/readiness'
+import { holdIncreaseFor } from '@/lib/readiness-progression'
 import {
   HOME_PLACE,
   placeToQuery,
@@ -550,6 +553,15 @@ export default function ProgramsPage() {
    * still, and ignoring it costs nothing.
    */
   const [weighedToday, setWeighedToday] = useState(true)
+  /*
+   * Today's readiness, reduced to "hold an increase back, and why".
+   *
+   * null means hold nothing, and that is the value it keeps for anybody who
+   * has not answered -- which, on 28 December 2026, is 17 of 18 clients. A
+   * failed read also leaves it null: not knowing how somebody slept is not a
+   * reason to change their training.
+   */
+  const [holdIncrease, setHoldIncrease] = useState<{ why: string } | null>(null)
   /**
    * Held while we ask about unsaved work: what to do if they say discard.
    *
@@ -2029,6 +2041,15 @@ export default function ProgramsPage() {
       .then((rows) => setWeighedToday(rows[0]?.recorded_on === localDate()))
       .catch(() => setWeighedToday(true))
 
+    /*
+     * Today's readiness answers, so the engine can decline an increase on a
+     * morning the client reported pain or slept badly. Scored here and turned
+     * into a decision in one place, rather than per exercise card.
+     */
+    fetchTodaysReadiness(id)
+      .then((r) => setHoldIncrease(r ? holdIncreaseFor(scoreReadiness(r)) : null))
+      .catch(() => setHoldIncrease(null))
+
     // Rehydrate an in-progress workout if one exists
     dbFetchInProgressWorkout(id)
       .then((data) => {
@@ -3367,6 +3388,7 @@ export default function ProgramsPage() {
                                     daysSinceLast: daysSince,
                                     bodyWeightLb,
                                     lookup: equipLookup,
+                                    holdIncrease,
                                   },
                                   exerciseHist
                                 )

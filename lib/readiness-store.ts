@@ -7,7 +7,7 @@
  */
 import { supabase } from '@/lib/supabase'
 import { localDate } from '@/lib/dates'
-import type { ReadinessInput } from '@/lib/readiness'
+import { hasAnyAnswer, type ReadinessInput } from '@/lib/readiness'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any
@@ -103,6 +103,17 @@ export async function saveReadiness(
   input: ReadinessInput & { painNote?: string | null },
   date: string = localDate(),
 ): Promise<void> {
+  /*
+   * NOTHING ANSWERED, NOTHING RECORDED.
+   *
+   * readiness_at used to be stamped unconditionally, so submitting an
+   * untouched form wrote "answered at 14:22" against five null scales. Three
+   * such rows existed on 28 December 2026. The screen now disables its button
+   * too, but the screen is one layer and this is the layer that writes, so
+   * the refusal lives here as well.
+   */
+  if (!hasAnyAnswer(input)) return
+
   const { error } = await db.from('daily_logs').upsert(
     {
       user_id: userId,

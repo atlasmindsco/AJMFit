@@ -334,6 +334,19 @@ export interface TargetContext {
    * mostly right, not a worse guess than nothing.
    */
   lookup?: EquipmentLookup | null
+  /*
+   * Today's readiness, already reduced to a decision by
+   * lib/readiness-progression.ts, which is the only file allowed to turn how
+   * somebody feels into a change of advice.
+   *
+   * A PLAIN SHAPE RATHER THAN THE VERDICT ITSELF, so this file goes on
+   * importing nothing but a type and a verifier can still drive it with
+   * invented numbers. It also means this file cannot grow a second opinion
+   * about what a readiness score means.
+   *
+   * Absent or null changes nothing, which is the path 17 of 18 clients take.
+   */
+  holdIncrease?: { why: string } | null
 }
 
 /**
@@ -581,6 +594,37 @@ export function nextTarget(
         suggestedWeight: last.topWeight,
         suggestedReps: range.max,
         text: `You've been at ${last.topWeight} lbs here for a while and you're well past ${range.max} reps, so adding more reps isn't doing much now. This one needs a change rather than another rep — message Anthony and he'll sort it.`,
+      }
+    }
+
+    /*
+     * RECOVERY, AND IT ONLY EVER HOLDS BACK.
+     *
+     * The increase has been earned by the sets -- that is settled above and
+     * is not revisited here. All this does is decline to spend it today,
+     * when the client has reported pain or a poor morning.
+     *
+     * IT SITS AT THE add_load RETURN ON PURPOSE, the only place in this
+     * function that asks for more weight. It cannot reach cut_back,
+     * change_exercise, push_reps, repeat, first_time or returning, so no
+     * readiness answer can ever make a session harder, and a verdict that
+     * already needs attention keeps its own words.
+     *
+     * The earned increase is still named, and the decision is handed back
+     * rather than taken. The program has not changed: the brief is explicit
+     * that the app must not rewrite somebody's program on its own, and
+     * holding one day's suggestion is not rewriting it.
+     */
+    if (ctx.holdIncrease) {
+      return {
+        verdict: 'repeat',
+        addLoad: false,
+        attention: false,
+        // Their current load: what the box should prefill with if they
+        // take this advice.
+        suggestedWeight: last.topWeight,
+        suggestedReps: range.max,
+        text: `You earned ${target} lbs here, but ${ctx.holdIncrease.why}. Stay at ${last.topWeight} and finish every set. If the first working set moves well, the increase is still there next time.`,
       }
     }
 

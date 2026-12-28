@@ -48,7 +48,9 @@ export interface WeeklyReportInput {
   /** Days in the week with at least one food log. Logging, not intake. */
   daysFoodLogged: number
   weighIns: Array<{ date: string; weightLb: number }>
-  readiness: Array<{ date: string; score: number; pain: boolean }>
+  /* score is null for a check that was opened but not answered. See
+     recoverySection: those days are counted separately and never averaged. */
+  readiness: Array<{ date: string; score: number | null; pain: boolean }>
 }
 
 export type ReportSection =
@@ -232,7 +234,17 @@ function weightSection(i: WeeklyReportInput): ReportSection {
 }
 
 function recoverySection(i: WeeklyReportInput): ReportSection {
-  const days = i.readiness.length
+  /*
+   * DAYS THAT PRODUCED A SCORE, not days that have a row. A check opened and
+   * submitted empty is not a check-in, and counting it both inflated the day
+   * count past the threshold and dragged the average to 0.
+   */
+  const scored = i.readiness.filter((r) => typeof r.score === 'number') as Array<{
+    date: string
+    score: number
+    pain: boolean
+  }>
+  const days = scored.length
   if (days < MIN_DAYS_READINESS_FOR_PATTERN) {
     return {
       id: 'recovery',
@@ -245,8 +257,11 @@ function recoverySection(i: WeeklyReportInput): ReportSection {
       whatWouldHelp: `${MIN_DAYS_READINESS_FOR_PATTERN} days is enough to see a direction. The check takes about fifteen seconds.`,
     }
   }
+  /* Pain is read from EVERY row, not only the scored ones: somebody can tick
+     "something hurts" and answer nothing else, and that must still be heard.
+     It is counted, never averaged. */
   const painDays = i.readiness.filter((r) => r.pain).length
-  const mean = Math.round((i.readiness.reduce((a, r) => a + r.score, 0) / days) * 10) / 10
+  const mean = Math.round((scored.reduce((a, r) => a + r.score, 0) / days) * 10) / 10
   if (painDays > 0) {
     return {
       id: 'recovery',

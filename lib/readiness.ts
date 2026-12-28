@@ -42,6 +42,38 @@ export interface ReadinessInput {
   pain: boolean | null
 }
 
+/**
+ * Did the person actually answer anything?
+ *
+ * FOUND 28 DECEMBER 2026, IN THE DATA. Three daily_logs rows carried a
+ * readiness_at timestamp -- the app's own record that the check was answered
+ * -- with every single scale null. The save button was disabled only while
+ * saving, so tapping it on an untouched form recorded an answer that did not
+ * exist, and saveReadiness stamped the time unconditionally.
+ *
+ * That is the email-ledger mistake again: a record that argues against
+ * looking. Anything reading readiness_at as "they told us how they feel" was
+ * reading three days on which nothing was said.
+ *
+ * `pain: false` IS an answer -- somebody said no. Only null is silence.
+ */
+export function hasAnyAnswer(input: ReadinessInput): boolean {
+  for (const s of READINESS_SCALES) {
+    /* THE SAME RANGE THE SCORER USES, deliberately. Counting a value that
+       scaleValue() will throw away would let a row be stamped "answered"
+       and still be unscoreable, which is the bug this function exists to
+       stop -- just arriving by a different door. */
+    if (scaleValue(input, s) !== null) return true
+  }
+  /* Not a 1-5 scale. Any positive figure is somebody reporting their night;
+     zero or negative is not a night anyone had. */
+  if (typeof input.sleepHours === 'number' && Number.isFinite(input.sleepHours) && input.sleepHours > 0) {
+    return true
+  }
+  if (typeof input.pain === 'boolean') return true
+  return false
+}
+
 export type ReadinessBand = 'low' | 'normal' | 'high'
 
 export type ReadinessVerdict =

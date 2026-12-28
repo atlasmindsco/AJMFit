@@ -21,6 +21,7 @@ import {
   suggestTraining,
   type ReadinessInput,
   type ReadinessScale,
+  hasAnyAnswer,
 } from '@/lib/readiness'
 import { saveReadiness } from '@/lib/readiness-store'
 
@@ -57,7 +58,17 @@ export default function ReadinessCheck({
   const [answers, setAnswers] = useState<ReadinessInput>(existing ?? EMPTY)
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(existing !== null)
+  /*
+   * A ROW IS NOT AN ANSWER. This was `existing !== null`, so a daily_logs row
+   * with every scale null collapsed the card to its answered state -- reading
+   * "Today’s check: Not answered" with a Change link, instead of showing the
+   * form. One client had three such rows on 28 December 2026 and would have
+   * had to find "Change" to answer at all.
+   *
+   * The row may exist for water or notes, which is why the fix is to read the
+   * answers rather than to stop creating the row.
+   */
+  const [saved, setSaved] = useState(existing !== null && hasAnyAnswer(existing))
   const [failed, setFailed] = useState(false)
 
   const verdict = scoreReadiness(answers)
@@ -179,7 +190,12 @@ export default function ReadinessCheck({
       <div className="flex gap-2 mt-4">
         <button
           type="button"
-          disabled={saving}
+          /* NOTHING ANSWERED, NOTHING SAVED. This was `saving` alone, so
+             tapping Save on an untouched form recorded an answer of five
+             nulls and stamped it as answered. The store refuses it too --
+             this half is here so the button is visibly off rather than
+             appearing to work and quietly doing nothing. */
+          disabled={saving || !hasAnyAnswer(answers)}
           onClick={async () => {
             setSaving(true)
             setFailed(false)
@@ -197,7 +213,7 @@ export default function ReadinessCheck({
           }}
           className="flex-1 min-h-tap rounded-control bg-brand-bluefill text-white text-label font-display font-bold hover:bg-brand-bluefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-50"
         >
-          {saving ? 'Saving…' : 'Save'}
+          {saving ? 'Saving…' : hasAnyAnswer(answers) ? 'Save' : 'Answer one to save'}
         </button>
         {saved && (
           <button
