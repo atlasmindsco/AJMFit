@@ -172,8 +172,15 @@ export async function createPost(
   /* author_is_trainer is deliberately NOT sent. The column default sets it
      and the insert policy rejects a row where it disagrees with is_trainer(),
      so a client that adds it gets refused rather than a badge. */
-  const { error } = await db.from('posts').insert({ user_id: userId, ...input })
+  /* The id comes back because an auto-shared achievement records which
+     post announced it. Existing callers ignore the return. */
+  const { data, error } = await db
+    .from('posts')
+    .insert({ user_id: userId, ...input })
+    .select('id')
+    .single()
   if (error) throw error
+  return (data?.id ?? null) as string | null
 }
 
 export async function fetchComments(postId: string): Promise<Comment[]> {

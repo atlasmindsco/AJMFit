@@ -22,6 +22,8 @@ import WeeklyReport from '@/components/studio/WeeklyReport'
 import { buildWeeklyReport, nextWeekPriority, type ReportSection } from '@/lib/weekly-report'
 import { loadWeeklyReportInput } from '@/lib/weekly-report-store'
 import { fetchScheduledPerWeek } from '@/lib/scheduled-training'
+import { fetchMyProfile } from '@/lib/community'
+import { shareNewAchievements } from '@/lib/achievements-store'
 import { weekOf } from '@/lib/check-ins'
 import {
   fetchBodyMetrics,
@@ -160,15 +162,38 @@ export default function ProgressPage() {
         const real = hist.filter((w) => w.ended_at != null && w.set_count > 0)
         setHistory(real)
         setStreak(wk)
-        setEarned(
-          milestones({
-            workoutCount: real.length,
-            firstWorkoutAt: real.length ? real[real.length - 1].date ?? null : null,
-            prs: prRows,
-            weekStreak: wk,
-            metrics: data,
+        const earnedNow = milestones({
+          workoutCount: real.length,
+          firstWorkoutAt: real.length ? real[real.length - 1].date ?? null : null,
+          prs: prRows,
+          weekStreak: wk,
+          metrics: data,
+        })
+        setEarned(earnedNow)
+
+        /*
+         * ANNOUNCE ANYTHING NEW, if the member asked for that.
+         *
+         * Here rather than in a background job because this is the one
+         * place the milestones are already computed, and because a member
+         * looking at their own progress is the honest moment to post about
+         * it. It is silent: nothing on this screen changes, and the common
+         * case by far is that there is nothing new to say.
+         *
+         * Everything that could go wrong -- no display name, restricted,
+         * offline -- ends in posting nothing. It must never end in posting
+         * twice, and the primary key on community_achievements is what
+         * guarantees that rather than this call site.
+         *
+         * Weight milestones are excluded inside the rules, not here, so a
+         * future caller cannot reintroduce them by forgetting.
+         */
+        fetchMyProfile(id)
+          .then((p) => {
+            if (!p?.autoShareAchievements || !p.visible || p.restrictedAt) return
+            return shareNewAchievements(id, earnedNow)
           })
-        )
+          .catch(() => undefined)
       } catch (e) {
         console.error('[Progress] load failed', e)
       } finally {

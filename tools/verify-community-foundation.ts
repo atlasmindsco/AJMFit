@@ -244,24 +244,31 @@ console.log('\nTHE TAB LEADS SOMEWHERE A MEMBER CAN ACTUALLY SPEAK\n')
   ok(/!nameProblem/.test(body), '  and a bad name blocks the save button')
   ok(/if \(!userId \|\| nameProblem \|\| bioTrouble\) return/.test(body), '  and blocks the save itself')
 
-  /* Both switches and nothing else. auto_share_achievements is a column with
+  /* THREE switches since 27 December. This said two, and said that
+     auto_share_achievements must NOT appear, because it was "a column with
      no engine behind it; a switch that does nothing is a lie with a nice
-     animation. */
+     animation". That was correct at the time and is the right rule to keep
+     holding -- what changed is that the engine was built, so the switch is
+     now the opposite of a lie. verify-achievement-sharing.ts is what holds
+     it to its promises, the weight one above all. */
   /* Counted as RENDERED toggles, not as role="switch" literals -- there is
-     one shared Toggle component and it is used twice, so counting the
-     literal reported one and the check was wrong, not the screen. */
+     one shared Toggle component, so counting the literal reported one. */
   const switches = (profile.match(/<Toggle\s/g) ?? []).length
-  ok(switches === 2, 'it offers exactly two switches', `${switches} found`)
+  ok(switches === 3, 'it offers exactly three switches', `${switches} found`)
   ok(
-    !/auto_share|autoShareAchievements/.test(profile),
-    'and none for a feature that is not built',
-    'the achievement engine is Phase 3',
+    /autoShareAchievements/.test(profile),
+    'and the achievement switch is wired to something real',
+    'it was a dead column until the engine was built',
   )
 
   /* Invisible and on the leaderboard is a state the UI must not be able to
      produce, because the route would then read a profile it cannot show. */
   ok(/leaderboardOptIn: visible && onBoard/.test(profile), 'you cannot be on the board while invisible')
-  ok(/if \(!v\) setOnBoard\(false\)/.test(profile), 'and turning visibility off takes you off it')
+  /* Both public settings, not just the board: going invisible has to take
+     the feed posting with it, or a hidden member keeps posting milestones
+     under a name nobody can see. */
+  ok(/setOnBoard\(false\)/.test(profile), 'and turning visibility off takes you off it')
+  ok(/setAutoShare\(false\)/.test(profile), '  and stops it posting for you as well')
 
   ok(
     !/users['"]\s*\)/.test(profile) && !/from\('users'\)/.test(profile),

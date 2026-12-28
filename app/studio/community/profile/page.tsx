@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
+import { seedFromCurrent } from '@/lib/achievements-store'
 import {
   fetchMyProfile,
   saveMyProfile,
@@ -39,6 +40,10 @@ export default function CommunityProfilePage() {
   const [bio, setBio] = useState('')
   const [visible, setVisible] = useState(false)
   const [onBoard, setOnBoard] = useState(false)
+  const [autoShare, setAutoShare] = useState(false)
+  /* What was stored when the screen loaded, so saving can tell an opt-IN
+     from a save that leaves the setting alone. Only the transition seeds. */
+  const [sharedAtLoad, setSharedAtLoad] = useState(false)
   const [restricted, setRestricted] = useState(false)
   const [blocked, setBlocked] = useState<BlockedMember[]>([])
   const [unblocking, setUnblocking] = useState<string | null>(null)
@@ -66,6 +71,8 @@ export default function CommunityProfilePage() {
           setBio(p.bio ?? '')
           setVisible(p.visible)
           setOnBoard(p.leaderboardOptIn)
+          setAutoShare(p.autoShareAchievements)
+          setSharedAtLoad(p.autoShareAchievements)
           setRestricted(!!p.restrictedAt)
         }
       } catch {
@@ -92,7 +99,24 @@ export default function CommunityProfilePage() {
            in the route, so the stored row never says something the UI does
            not. */
         leaderboardOptIn: visible && onBoard,
+        autoShareAchievements: visible && autoShare,
       })
+      /*
+       * TURNING IT ON DOES NOT ANNOUNCE YOUR HISTORY.
+       *
+       * Everything already earned is recorded as known, without posting any
+       * of it. One member has six shareable milestones and a fourteen-week
+       * streak; opting in must not drop six posts dated months ago into the
+       * feed as though they happened today.
+       *
+       * Seeded HERE, at the moment of the transition, rather than on the
+       * next Progress load -- seeding later would swallow anything earned
+       * in between and silently mark a real achievement as old news.
+       */
+      if (visible && autoShare && !sharedAtLoad) {
+        await seedFromCurrent(userId).catch(() => 0)
+        setSharedAtLoad(true)
+      }
       setSaved(true)
       setTimeout(() => setSaved(false), 2200)
     } catch {
@@ -100,7 +124,7 @@ export default function CommunityProfilePage() {
     } finally {
       setSaving(false)
     }
-  }, [userId, name, bio, visible, onBoard, nameProblem, bioTrouble])
+  }, [userId, name, bio, visible, onBoard, autoShare, sharedAtLoad, nameProblem, bioTrouble])
 
   const canSave = name.trim().length > 0 && !nameProblem && !bioTrouble && !saving
 
@@ -183,7 +207,10 @@ export default function CommunityProfilePage() {
               on={visible}
               onChange={(v) => {
                 setVisible(v)
-                if (!v) setOnBoard(false)
+                if (!v) {
+                  setOnBoard(false)
+                  setAutoShare(false)
+                }
               }}
               label="Show me in the community"
               detail="Other members see your display name and your line about you on anything you post. With this off you can still read everything, but you cannot post or comment."
@@ -196,7 +223,19 @@ export default function CommunityProfilePage() {
               label="Put me on the leaderboard"
               detail={
                 visible
-                  ? 'Your display name appears in the monthly list of workouts logged. Turn it off any time and you disappear from it.'
+                  ? 'Your display name appears in the weekly list, ranked by how much of your own plan you finished — not by who trains most. Turn it off any time and you disappear from it.'
+                  : 'Turn on “Show me in the community” first.'
+              }
+            />
+
+            <Toggle
+              on={autoShare}
+              disabled={!visible}
+              onChange={setAutoShare}
+              label="Post my milestones to the feed"
+              detail={
+                visible
+                  ? 'When you hit a milestone — your first session, 10 sessions, a run of weeks — it is posted for you. Your weight and measurements are never posted, whatever this is set to. Turning it on now does not post anything you have already done.'
                   : 'Turn on “Show me in the community” first.'
               }
             />
