@@ -246,7 +246,7 @@ export async function fetchWorkoutDetail(
     const { data: page, error: setErr } = await db
       .from('workout_sets')
       .select(
-        'exercise_name, original_exercise_name, set_number, weight, reps, rir, is_intensity_set, completed, logged_at',
+        'exercise_name, original_exercise_name, set_number, weight, reps, rir, is_intensity_set, intensity_technique, completed, logged_at',
       )
       .eq('workout_id', workoutId)
       .order('logged_at', { ascending: true })

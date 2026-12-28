@@ -113,6 +113,19 @@ ok(setLabel(set('w', 'd', 'Bench', 185, 10, 1)) === '185 × 10', 'and a loaded l
 
   const real = { ...set('w', 'd', 'Bench', 185, 0, 1), reps: 0 } as CoachSet
   ok(setLabel(real) === '185 × 0', 'while a genuine zero still reads as zero', setLabel(real))
+
+  /* All 218 rep-less sets in production are intensity sets. The logger for
+     those offers Weight and Fail and never asks for reps -- the row is
+     complete, so "× ?" misreports it as a gap. */
+  const drop = { ...set('w', 'd', 'Leg Press', 250, 0, 1), reps: null, isIntensitySet: true } as CoachSet
+  ok(setLabel(drop) === '250 to failure', 'an intensity set reads as to failure', setLabel(drop))
+  ok(!/×/.test(setLabel(drop)), 'with no rep count implied at all', setLabel(drop))
+
+  const bwDrop = { ...set('w', 'd', 'Dips', null, 0, 1), reps: null, isIntensitySet: true } as CoachSet
+  ok(setLabel(bwDrop) === 'to failure', 'bodyweight to failure needs no load', setLabel(bwDrop))
+
+  const intensityWithReps = { ...set('w', 'd', 'Curl', 40, 8, 1), isIntensitySet: true } as CoachSet
+  ok(setLabel(intensityWithReps) === '40 × 8', 'an intensity set that DOES carry reps shows them', setLabel(intensityWithReps))
 }
 const bwTrend = buildSessions([
   set('w1', '2026-11-12', 'Pullups', 0, 8, 1),

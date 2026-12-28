@@ -66,6 +66,17 @@ console.log('\nBODYWEIGHT MOVEMENTS HAVE NO WEIGHT BOX\n')
 {
   g('reps alone can log', canLogSet(null, e('', '12')))
   g('no reps still blocks', !canLogSet(null, e('', '')))
+
+  /* commitSet does `Number(row.reps) || null`, so a rep count that is zero
+     or does not parse becomes reps: null written beside completed: true --
+     a set that happened with no record of what was done. The button has to
+     refuse it rather than leave the hole open. */
+  g('a typed zero cannot be logged', !canLogSet(null, e('0', '')))
+  g('nor a zero suggestion', !canLogSet(null, e('', '0')))
+  g('nor something that is not a number', !canLogSet(null, e('abc', '')))
+  g('nor a negative', !canLogSet(null, e('-5', '')))
+  g('while a real rep count still logs', canLogSet(null, e('8', '')))
+  g('and seconds on a hold do too', canLogSet(null, e('', '45')))
 }
 
 console.log('\nTHE TWO PROPERTIES THAT MATTER, OVER EVERY COMBINATION\n')

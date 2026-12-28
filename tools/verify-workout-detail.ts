@@ -22,6 +22,7 @@ import {
   setLine,
   countSets,
   uncountedNote,
+  techniqueLabel,
   type RawSetRow,
 } from '../lib/workout-detail.ts'
 import { sessionTotals } from '../lib/session-summary.ts'
@@ -37,6 +38,7 @@ const read = (p: string) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n')
 
 const row = (o: Partial<RawSetRow> & { exercise_name: string }): RawSetRow => ({
   original_exercise_name: null,
+  intensity_technique: null,
   set_number: 1,
   weight: 100,
   reps: 8,
@@ -80,6 +82,68 @@ console.log('\nAN UNTICKED ROW IS THE PROGRAM TALKING, NOT THE CLIENT\n')
   ok(!ex.some((e) => e.name === 'Never Touched'), 'specifically, the untouched exercise is absent')
 }
 
+console.log('\nA SET TAKEN TO FAILURE IS NOT A SET SOMEBODY FORGOT\n')
+{
+  /* Every one of the 218 rep-less sets in production is an intensity set.
+     The logger for those offers Weight and Fail and never asks for reps,
+     because all three techniques are prescribed to failure. Calling that
+     "reps not recorded" tells a client they forgot something the app never
+     asked them for. */
+  const drop = groupSets([
+    row({ exercise_name: 'Leg Press', weight: 250, reps: null, is_intensity_set: true, intensity_technique: 'dropset' }),
+  ])[0].sets[0]
+  ok(setLine(drop) === '250 lb · to failure', 'an intensity set reads as to failure', setLine(drop))
+  ok(!/not recorded/.test(setLine(drop)), 'and never as missing data')
+  ok(!/× \?|× 0/.test(setLine(drop)), 'and never as a question mark or a zero')
+  ok(techniqueLabel(drop) === 'Drop Set', 'the technique is named', String(techniqueLabel(drop)))
+
+  const rp = groupSets([row({ exercise_name: 'A', reps: null, is_intensity_set: true, intensity_technique: 'restpause' })])[0].sets[0]
+  ok(techniqueLabel(rp) === 'Rest-Pause', 'rest-pause too', String(techniqueLabel(rp)))
+  const pa = groupSets([row({ exercise_name: 'A', reps: null, is_intensity_set: true, intensity_technique: 'partial' })])[0].sets[0]
+  ok(techniqueLabel(pa) === 'Partials', 'and partials', String(techniqueLabel(pa)))
+  const unknown = groupSets([row({ exercise_name: 'A', reps: null, is_intensity_set: true, intensity_technique: null })])[0].sets[0]
+  ok(techniqueLabel(unknown) === 'Intensity', 'an unnamed technique still marks the set', String(techniqueLabel(unknown)))
+  const plain = groupSets([row({ exercise_name: 'A', reps: 8 })])[0].sets[0]
+  ok(techniqueLabel(plain) === null, 'and a plain set carries no marker')
+
+  /* A PLAIN set with no reps is still a gap, and must keep saying so. */
+  const gap = groupSets([row({ exercise_name: 'A', weight: 135, reps: null })])[0].sets[0]
+  ok(setLine(gap) === '135 lb · reps not recorded', 'a plain set with no reps still reads as a gap', setLine(gap))
+
+  /* Neither counts toward the totals: no rep count, no volume. */
+  ok(drop.countsTowardTotals === false, 'a to-failure set is still not totalled')
+}
+
+console.log('\nWORK DONE AFTER THE LAST WORKING SET IS SHOWN AFTER IT\n')
+{
+  /* An intensity set's set_number restarts at 1, so sorting on the number
+     alone puts a drop set between working sets 1 and 2 -- the opposite of
+     what happened. */
+  const sets = groupSets([
+    row({ exercise_name: 'Leg Press', set_number: 1, weight: 347, reps: 6 }),
+    row({ exercise_name: 'Leg Press', set_number: 2, weight: 407, reps: 5 }),
+    row({ exercise_name: 'Leg Press', set_number: 1, weight: 250, reps: null, is_intensity_set: true, intensity_technique: 'dropset' }),
+  ])[0].sets
+  ok(sets.length === 3, 'all three sets are listed')
+  ok(
+    sets[2].isIntensitySet === true,
+    'the drop set comes last, not between working sets 1 and 2',
+    sets.map((s) => (s.isIntensitySet ? 'drop' : 'set' + s.setNumber)).join(','),
+  )
+  ok(sets[0].setNumber === 1 && sets[1].setNumber === 2, 'and the working sets keep their order')
+
+  const two = groupSets([
+    row({ exercise_name: 'A', set_number: 1, reps: 8 }),
+    row({ exercise_name: 'A', set_number: 2, weight: 60, reps: null, is_intensity_set: true, intensity_technique: 'dropset' }),
+    row({ exercise_name: 'A', set_number: 1, weight: 80, reps: null, is_intensity_set: true, intensity_technique: 'dropset' }),
+  ])[0].sets
+  ok(
+    two[1].weight === 80 && two[2].weight === 60,
+    'and intensity sets keep their own numbering among themselves',
+    two.map((s) => String(s.weight)).join(','),
+  )
+}
+
 console.log('\nTHE GAP IS EXPLAINED, NOT LEFT TO BE NOTICED\n')
 {
   const none = groupSets([row({ exercise_name: 'Row', reps: 10 })])
@@ -90,7 +154,7 @@ console.log('\nTHE GAP IS EXPLAINED, NOT LEFT TO BE NOTICED\n')
     row({ exercise_name: 'Row', set_number: 2, reps: null }),
   ])
   const n1 = uncountedNote(one)
-  ok(n1 !== null && /one set/i.test(n1), 'one missing set reads in words, not "1"', String(n1))
+  ok(n1 !== null && /^One set has no reps recorded/.test(n1), 'one missing set reads in words, not "1"', String(n1))
 
   const many = groupSets([
     row({ exercise_name: 'Row', set_number: 1, reps: 10 }),
@@ -100,6 +164,23 @@ console.log('\nTHE GAP IS EXPLAINED, NOT LEFT TO BE NOTICED\n')
   const n2 = uncountedNote(many)
   ok(n2 !== null && n2.startsWith('2 sets'), 'more than one is counted', String(n2))
   ok(n2 !== null && /not in the totals/i.test(n2), 'and says what the consequence is')
+
+  /* The two reasons do not share a sentence. */
+  const fail = uncountedNote(groupSets([
+    row({ exercise_name: 'Row', set_number: 1, reps: 10 }),
+    row({ exercise_name: 'Row', set_number: 1, reps: null, is_intensity_set: true, intensity_technique: 'dropset' }),
+  ]))
+  ok(fail !== null && /taken to failure/.test(fail), 'a to-failure set is described as that', String(fail))
+  ok(fail !== null && !/no reps recorded/.test(fail), 'and not as reps somebody failed to record', String(fail))
+
+  const both = uncountedNote(groupSets([
+    row({ exercise_name: 'Row', set_number: 1, reps: 10 }),
+    row({ exercise_name: 'Row', set_number: 2, reps: null }),
+    row({ exercise_name: 'Row', set_number: 1, reps: null, is_intensity_set: true, intensity_technique: 'partial' }),
+  ]))
+  ok(both !== null && /taken to failure/.test(both) && /no reps recorded/.test(both), 'both reasons appear when both apply', String(both))
+  ok(both !== null && /^[A-Z]/.test(both), 'the sentence starts with a capital whichever clause is first', String(both))
+  ok(both !== null && !/, and [A-Z]/.test(both), 'and the second clause does not', String(both))
 }
 
 console.log('\nEACH KIND OF SET IS WRITTEN THE WAY THAT KIND IS WRITTEN\n')
@@ -233,6 +314,24 @@ console.log('\nTHE SHEET DOES NOT INVENT A SECOND SET OF NUMBERS\n')
   )
   ok(/<ShareSheet\b/.test(sheet), 'and actually renders it, rather than only naming it')
   ok(/uncountedNote\(/.test(sheet), 'and the gap sentence is shown')
+
+  /* The set row itself. Bounded to the row, for the reason given below. */
+  const rowAt = sheet.indexOf('{setLine(s)}')
+  const setRow = rowAt < 0 ? '' : sheet.slice(sheet.lastIndexOf('<div key={j}', rowAt), sheet.indexOf('</div>', rowAt + 400))
+  ok(rowAt >= 0 && setRow.length > 0, 'found the set row to inspect')
+  ok(setRow.length < 1800, 'and the slice is the row, not the whole sheet', `${setRow.length} chars`)
+
+  ok(
+    /\{techniqueLabel\(s\)\}/.test(setRow),
+    'the marker prints the technique name',
+    'a hardcoded "intensity" loses which technique the client actually chose',
+  )
+  ok(
+    /s\.isIntensitySet \? '' :/.test(setRow),
+    'and an intensity set shows no set number',
+    'its numbering restarts at 1, so "Set 1" under working Set 2 reads as a repeat',
+  )
+  ok(/Set \$\{s\.setNumber\}/.test(setRow), 'while a working set still shows its number')
 
   const progress = read('app/studio/progress/page.tsx')
 

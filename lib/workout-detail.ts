@@ -40,6 +40,7 @@ export interface RawSetRow {
   reps: number | string | null
   rir?: number | string | null
   is_intensity_set?: boolean | null
+  intensity_technique?: string | null
   completed: boolean
   logged_at: string
 }
@@ -52,7 +53,9 @@ export interface DetailSet {
   reps: number | null
   rir: number | null
   isIntensitySet: boolean
-  /** False when the reps are missing: it happened, it cannot be added up. */
+  /** 'dropset' | 'restpause' | 'partial', when the row carries one. */
+  technique: string | null
+  /** False when there is no rep count: it happened, it cannot be added up. */
   countsTowardTotals: boolean
 }
 
@@ -110,13 +113,27 @@ export function groupSets(rows: RawSetRow[]): DetailExercise[] {
       reps: reps !== null && reps > 0 ? reps : null,
       rir: num(r.rir),
       isIntensitySet: r.is_intensity_set === true,
+      technique: (r.intensity_technique ?? '').trim() || null,
       countsTowardTotals: reps !== null && reps > 0,
     })
   }
 
   order.sort((a, b) => (firstSeen.get(a) ?? 0) - (firstSeen.get(b) ?? 0))
   const out = order.map((n) => byName.get(n)!)
-  for (const ex of out) ex.sets.sort((a, b) => a.setNumber - b.setNumber)
+  /*
+   * Working sets first, then the intensity sets, each by their own numbering.
+   *
+   * An intensity set's set_number RESTARTS at 1, so sorting on the number
+   * alone drops a drop set in between working sets 1 and 2 -- which is the
+   * opposite of what happened. All three techniques are prescribed "after
+   * your last working set", so they always come last.
+   */
+  for (const ex of out) {
+    ex.sets.sort(
+      (a, b) =>
+        Number(a.isIntensitySet) - Number(b.isIntensitySet) || a.setNumber - b.setNumber,
+    )
+  }
   return out.filter((ex) => ex.sets.length > 0)
 }
 
@@ -131,9 +148,40 @@ export function groupSets(rows: RawSetRow[]): DetailExercise[] {
  */
 export function setLine(s: DetailSet): string {
   if (s.reps === null) {
-    return s.weight !== null ? `${s.weight} lb · reps not recorded` : 'reps not recorded'
+    /*
+     * TWO DIFFERENT FACTS, AND THEY MUST NOT READ THE SAME.
+     *
+     * An intensity set has no rep count because the app never asks for one:
+     * the drop-set, rest-pause and partials loggers offer Weight and Fail,
+     * and all three techniques are prescribed "to failure". That row is a
+     * COMPLETE record of what was asked for. Every one of the 218 rep-less
+     * sets in production is one of these.
+     *
+     * A plain set with no reps would be a gap -- somebody ticked it and the
+     * number never got written down. There are none of those today, and
+     * canLogSet is what keeps it that way, but the two must not share a
+     * sentence: telling a client they forgot something the app never asked
+     * for is a lie about their own training.
+     */
+    const how = s.isIntensitySet ? 'to failure' : 'reps not recorded'
+    return s.weight !== null ? `${s.weight} lb · ${how}` : how
   }
   return s.weight !== null ? `${s.weight} lb × ${s.reps}` : `× ${s.reps}`
+}
+
+/** "Drop Set", for the marker beside a set the client pushed past failure. */
+export function techniqueLabel(s: DetailSet): string | null {
+  if (!s.isIntensitySet) return null
+  switch (s.technique) {
+    case 'dropset':
+      return 'Drop Set'
+    case 'restpause':
+      return 'Rest-Pause'
+    case 'partial':
+      return 'Partials'
+    default:
+      return 'Intensity'
+  }
 }
 
 /** How many ticked sets, and how many of those can be added up. */
@@ -154,10 +202,38 @@ export function countSets(exercises: DetailExercise[]): { ticked: number; counte
  * none. Shown rather than left for a client to notice a subtraction failing.
  */
 export function uncountedNote(exercises: DetailExercise[]): string | null {
-  const { ticked, counted } = countSets(exercises)
-  const missing = ticked - counted
-  if (missing <= 0) return null
-  return missing === 1
-    ? 'One set has no reps recorded, so it is not in the totals above.'
-    : `${missing} sets have no reps recorded, so they are not in the totals above.`
+  let toFailure = 0
+  let missing = 0
+  for (const ex of exercises) {
+    for (const s of ex.sets) {
+      if (s.countsTowardTotals) continue
+      if (s.isIntensitySet) toFailure++
+      else missing++
+    }
+  }
+  if (toFailure === 0 && missing === 0) return null
+
+  const parts: string[] = []
+  if (toFailure > 0) {
+    parts.push(
+      toFailure === 1
+        ? 'one set was taken to failure, so it has no rep count'
+        : `${toFailure} sets were taken to failure, so they have no rep count`,
+    )
+  }
+  if (missing > 0) {
+    parts.push(
+      missing === 1
+        ? 'one set has no reps recorded'
+        : `${missing} sets have no reps recorded`,
+    )
+  }
+  /* Why the numbers above do not add up from the sets below. Saying it is
+     cheaper than a client doing the subtraction and deciding the app is
+     broken.
+     Capitalised here rather than in the clauses: either one can come first,
+     so writing "One set..." into the clause gives "2 sets were taken to
+     failure, and One set has no reps recorded". */
+  const sentence = parts.join(', and ')
+  return `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}. Those are not in the totals above.`
 }

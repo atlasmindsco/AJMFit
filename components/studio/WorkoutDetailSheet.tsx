@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import ShareSheet from '@/components/studio/ShareSheet'
 import { sessionTotals, exerciseLines, type CountedSet } from '@/lib/session-summary'
-import { setLine, countSets, uncountedNote, type DetailExercise } from '@/lib/workout-detail'
+import { setLine, countSets, uncountedNote, techniqueLabel, type DetailExercise } from '@/lib/workout-detail'
 import { durationLabel } from '@/lib/coach-training'
 import type { WorkoutDetailRow } from '@/lib/workout'
 
@@ -153,8 +153,14 @@ export default function WorkoutDetailSheet({
                   <div className="mt-2 space-y-1">
                     {ex.sets.map((s, j) => (
                       <div key={j} className="flex items-baseline gap-2.5">
+                        {/* An intensity set numbers itself from 1, so a drop
+                             set printed as "Set 1" sits under working Set 2
+                             reading like a repeat of the first set. The gold
+                             technique name to the right is what identifies it,
+                             so the slot is left blank rather than filled with
+                             a number that means something else. */}
                         <span className="text-ink-4 text-caption font-body tabular-nums w-10 shrink-0">
-                          Set {s.setNumber}
+                          {s.isIntensitySet ? '' : `Set ${s.setNumber}`}
                         </span>
                         <span className="text-ink text-body font-body tabular-nums">
                           {setLine(s)}
@@ -162,8 +168,12 @@ export default function WorkoutDetailSheet({
                         {s.rir != null && (
                           <span className="text-ink-4 text-caption font-body">RIR {s.rir}</span>
                         )}
-                        {s.isIntensitySet && (
-                          <span className="text-brand-gold text-caption font-body">intensity</span>
+                        {techniqueLabel(s) && (
+                          /* "Drop Set" rather than "intensity": the client
+                             chose a named technique and the history should
+                             give it back in the same words the workout screen
+                             used. */
+                          <span className="text-brand-gold text-caption font-body">{techniqueLabel(s)}</span>
                         )}
                       </div>
                     ))}

@@ -124,15 +124,21 @@ export function durationLabel(seconds: number | null): string | null {
 }
 
 /**
- * "185 × 10", or "BW × 12" when the body is the load.
+ * "185 × 10", "BW × 12" when the body is the load, "185 to failure" for an
+ * intensity set.
  *
- * A set with NO rep count is not "× 0". 220 rows in workout_sets have a
- * weight, are ticked completed, and have an empty rep box: the client did
- * the set and never wrote down how many. Printing zero tells Anthony they
- * failed it. "185 × ?" says what is actually known, which is the weight.
+ * A set with no rep count is not "× 0", and it is not "× ?" either. All 218
+ * rep-less sets in production are intensity sets -- drop sets, rest-pause
+ * and partials -- and the logger for those offers Weight and Fail and never
+ * asks for reps, because all three are prescribed to failure. The row is
+ * complete. "× 0" says the client failed the set; "× ?" says they forgot to
+ * write it down; both are untrue about work they actually did.
+ *
+ * "× ?" is kept for a PLAIN set with no reps, which would be a real gap.
  */
 export function setLabel(s: CoachSet): string {
   const w = Number(s.weight) || 0
+  if (s.reps == null && s.isIntensitySet) return w > 0 ? `${w} to failure` : 'to failure'
   const reps = s.reps == null ? '?' : s.reps
   return w > 0 ? `${w} × ${reps}` : `BW × ${reps}`
 }

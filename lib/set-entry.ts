@@ -52,5 +52,14 @@ export function toLog(e: SetEntry): string {
  */
 export function canLogSet(weight: SetEntry | null, reps: SetEntry): boolean {
   if (weight && toLog(weight) === '') return false
-  return toLog(reps) !== ''
+  /*
+   * A POSITIVE number, not merely a non-empty box.
+   *
+   * commitSet does `Number(row.reps) || null`, so "0" -- and anything that
+   * does not parse -- becomes reps: null written alongside completed: true:
+   * a set that happened, with no record of what was done. The only reason
+   * production has none of those is that nobody has typed a zero yet.
+   */
+  const r = Number(toLog(reps))
+  return Number.isFinite(r) && r > 0
 }
