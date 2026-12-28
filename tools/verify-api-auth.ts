@@ -182,6 +182,63 @@ ok(
 )
 
 // ---- nothing about who may do what changed --------------------------------
+/* ---- two holes found on 27 December, by mutating a new admin route -------
+ *
+ * The order check above opens with
+ *
+ *     if (!/createAdminClient/.test(src) || !/isTrainer\(/.test(src)) continue
+ *
+ * which is right for what it checks -- you cannot check the ORDER of a guard
+ * that is not there -- and wrong as the only thing standing between a new
+ * admin route and the service key. A route holding the service key with NO
+ * guard at all was skipped by that line and passed the whole file. Deleting
+ * the guard from app/api/admin/community-moderate outright was not caught by
+ * anything here.
+ *
+ * The second hole is the substitution this file's own header is about.
+ * Changing
+ *
+ *     if (!isTrainer(user, role))        to     if (!user && !isTrainer(user, role))
+ *
+ * leaves the guard called, in the right order, with its refusal intact -- and
+ * open to every signed-in client, because a signed-in caller makes !user
+ * false and the condition can never fire. Caught by nothing, for the same
+ * reason the original incident was: the text a check looks for is still
+ * sitting there afterwards.
+ */
+console.log('\nEVERY ADMIN ROUTE IS GUARDED, NOT JUST THE ONES THAT TRY\n')
+
+const adminRoutes = routeFiles.filter((f) => f.replace(/\\/g, '/').includes('app/api/admin/'))
+ok(adminRoutes.length >= 14, 'the sweep found the admin routes', `${adminRoutes.length}`)
+const unguarded = adminRoutes.filter((f) => !/isTrainer\(|isTrainerCaller\(/.test(readFileSync(f, 'utf8')))
+ok(
+  unguarded.length === 0,
+  'and every one of them calls the shared guard',
+  unguarded.join('  ') || 'clean',
+)
+
+console.log('\nTHE GUARD IS THE WHOLE CONDITION\n')
+
+/* A guard joined to anything else by && or || is not a guard, it is one
+   term of an expression that may never reach it. The only acceptable shape
+   is the guard alone. */
+const impure: string[] = []
+for (const f of routeFiles) {
+  const src = readFileSync(f, 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^[ \t]*\/\/.*$/gm, '')
+  for (const m of src.matchAll(/if\s*\(([^)]*isTrainer(?:Caller)?\([^)]*\)[^)]*)\)/g)) {
+    if (/&&|\|\|/.test(m[1])) impure.push(`${f}: if (${m[1].trim()})`)
+  }
+}
+ok(impure.length > 0 === false, 'no guard is combined with another term', impure.slice(0, 6).join('  ') || 'clean')
+/* Anti-vacuous: there have to be guard conditions for the rule above to be
+   about anything. */
+const guardConditions = routeFiles.filter((f) =>
+  /if\s*\(\s*!\s*isTrainer(?:Caller)?\(/.test(readFileSync(f, 'utf8')),
+).length
+ok(guardConditions >= 13, 'and there are guard conditions to check', `${guardConditions}`)
+
 console.log('\nNOTHING ABOUT WHO MAY DO WHAT CHANGED\n')
 
 /* This was a refactor of eighteen live endpoints, two of which send email and

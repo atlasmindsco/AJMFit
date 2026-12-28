@@ -36,7 +36,28 @@ const ok = (cond: boolean, label: string, extra = '') => {
   else failed++
   console.log(`${cond ? '  ✓ ' : '  ✖ '}${label}${!cond && extra ? '  — ' + extra : ''}`)
 }
-const read = (p: string) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n')
+/*
+ * COMMENTS ARE BLANKED BEFORE ANYTHING IS SEARCHED.
+ *
+ * Found on 27 December by mutation: pointing lib/community-moderation.ts at
+ * a different URL did not fail the check that it calls
+ * /api/admin/community-moderate -- because that path is written in the
+ * file's own header comment, and the check was reading the whole file. A
+ * check satisfied by a sentence ABOUT the code is worse than no check,
+ * because it keeps passing after the code stops being true.
+ *
+ * Handles // and block comments for TypeScript and -- for SQL. Whitespace
+ * is kept so offsets, and therefore the order checks below, still line up.
+ */
+const blankComments = (src: string) =>
+  src
+    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+    .replace(/^[ \t]*\/\/.*$/gm, (m) => ' '.repeat(m.length))
+    .replace(/^[ \t]*--.*$/gm, (m) => ' '.repeat(m.length))
+
+const read = (p: string) => blankComments(readFileSync(p, 'utf8').replace(/\r\n/g, '\n'))
+/** The raw text, for the few checks that are about the prose itself. */
+const readRaw = (p: string) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n')
 
 console.log('\nTHE COMMUNITY NEVER SHOWS A REAL NAME\n')
 {
@@ -270,6 +291,96 @@ console.log('\nTHE FIFTH TAB\n')
     'it owns its profile screen too, so the tab stays lit there',
   )
   ok(/grid-cols-5/.test(read('app/studio/layout.tsx')), 'and the bar has five columns')
+}
+
+console.log('\nAN ACTION WITHOUT A RECORD IS THE FAILURE TO PREVENT\n')
+{
+  const route = read('app/api/admin/community-moderate/route.ts')
+
+  /* The log is written BEFORE the content changes. A member whose post was
+     hidden with no record of who hid it has no way to ask about it, and that
+     is the one outcome a moderation system must not produce. Checked by
+     POSITION, because both writes being present proves nothing about which
+     ran first. */
+  const logAt = route.indexOf("from('community_moderation_log').insert")
+  const hideAt = route.indexOf("if (action === 'hide')")
+  ok(logAt !== -1 && hideAt !== -1, 'both writes were located')
+  ok(logAt < hideAt, 'the log is written before anything is hidden', 'order is the whole protection here')
+  ok(
+    /if \(logError\) \{[\s\S]{0,200}return NextResponse/.test(route),
+    'and a failed log stops the action',
+    'a hidden post with no record is worse than a post still up',
+  )
+
+  /* One list, shared with the database. Two lists agree until they do not. */
+  ok(/MODERATION_ACTIONS\.includes\(action\)/.test(route), 'the action is checked against the shared list')
+  const mig = read('supabase/migrations/20261227_community_foundation.sql')
+  const inSql = (mig.match(/check \(action in \(([^)]*)\)\)/) ?? [])[1] ?? ''
+  const inTs = (read('lib/community-identity.ts').match(/MODERATION_ACTIONS = \[([\s\S]*?)\] as const/) ?? [])[1] ?? ''
+  const names = (s: string) => Array.from(s.matchAll(/'(\w+)'/g)).map((m) => m[1]).sort().join(',')
+  ok(inSql.length > 0 && inTs.length > 0, 'both action lists were located')
+  ok(names(inSql) === names(inTs), 'and the code and the database allow the same actions', `${names(inSql)} vs ${names(inTs)}`)
+
+  /* Nothing here hard-deletes. The queue is the record of what was decided,
+     and a deletion that erases the evidence is not a record. */
+  ok(!/\.delete\(\)/.test(route), 'nothing is deleted outright, only marked')
+
+  /* Restricting reaches a person, not a post. It must not touch anything
+     they pay for. */
+  /* The BRANCH, not the first mention. Anchoring on "action === 'restrict'"
+     found the argument-validation line above it and sliced four characters
+     of nothing, which failed honestly rather than passing on an empty
+     string -- but an empty slice is one edit away from passing everything,
+     so the size is bounded too. */
+  const rStart = route.indexOf("} else if (action === 'restrict') {")
+  const rEnd = route.indexOf("} else if (action === 'unrestrict') {")
+  const restrictBlock = route.slice(rStart, rEnd)
+  ok(rStart !== -1 && rEnd > rStart, 'the restrict branch was located')
+  ok(restrictBlock.length > 120 && restrictBlock.length < 600, 'and it is the branch, not half the file', `${restrictBlock.length} chars`)
+  ok(/community_profiles/.test(restrictBlock), 'restricting writes to the community profile')
+  ok(
+    !/workouts|daily_logs|food|messages|subscription/i.test(restrictBlock),
+    'and touches nothing in training, food or their coach thread',
+  )
+}
+
+console.log('\nTHE MEMBER CAN REPORT AND BLOCK, AND NOT THE COACH\n')
+{
+  const sheet = read('components/studio/ReportSheet.tsx')
+  /* CALLED, not imported. Replacing the blockMember call with a no-op left
+     the import sitting there and walked through the first version of this. */
+  ok(/await reportContent\(/.test(sheet), 'the sheet reports')
+  ok(/await blockMember\(viewerId, authorId\)/.test(sheet), 'and it blocks')
+  ok(
+    /!authorIsTrainer && \(/.test(sheet),
+    'blocking is not offered on the coach',
+    'it would silently remove the announcements a plan depends on',
+  )
+  ok(/not told/.test(sheet), 'and the member is told nobody is notified')
+
+  const feed = read('app/studio/community/page.tsx')
+  ok((feed.match(/setReporting\(\{/g) ?? []).length === 2, 'reachable from posts AND comments')
+  ok(
+    (feed.match(/p\.user_id !== userId|c\.user_id !== userId/g) ?? []).length === 2,
+    'and not offered on your own',
+  )
+}
+
+console.log('\nTHE QUEUE SHOWS WHAT WAS WRITTEN, NOT WHO WROTE IT IN REAL LIFE\n')
+{
+  const q = read('lib/community-moderation.ts')
+  ok(!/from\('users'\)/.test(q), 'the queue never reads the users table')
+  ok(/displayNameFor/.test(q), 'every name on it is a display name')
+  ok(/alsoReported/.test(q), 'and it says when several people reported the same thing')
+  ok(
+    /\/api\/admin\/community-moderate/.test(q),
+    'writes go through the guarded route',
+    'reads use RLS; writes must not',
+  )
+
+  const page = read('app/luffy/community/page.tsx')
+  ok(/role="dialog"/.test(page), 'restricting somebody asks first')
+  ok(/not affected/.test(page), 'and spells out what it does not touch')
 }
 
 console.log(`\n${failed === 0 ? `All ${passed} checks passed.` : `${failed} CHECKS FAILED`}\n`)

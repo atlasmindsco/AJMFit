@@ -101,3 +101,21 @@ export function visibleTo<T extends { user_id: string; author_is_trainer?: boole
   if (blockedIds.size === 0) return items
   return items.filter((i) => i.author_is_trainer === true || !blockedIds.has(i.user_id))
 }
+
+/**
+ * What a moderator can do, as one list.
+ *
+ * Mirrors the check constraint on community_moderation_log.action. Kept here
+ * rather than in the route so the API can validate against the same list the
+ * database enforces, instead of two lists that agree until one of them does
+ * not.
+ */
+export const MODERATION_ACTIONS = [
+  'hide',
+  'unhide',
+  'delete',
+  'restrict',
+  'unrestrict',
+  'dismiss_report',
+] as const
+export type ModerationAction = (typeof MODERATION_ACTIONS)[number]

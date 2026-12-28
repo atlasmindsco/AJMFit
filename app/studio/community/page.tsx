@@ -5,9 +5,10 @@ import { useEffect, useState, useCallback } from 'react'
 import { getCurrentUserId } from '@/lib/current-user'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
+import ReportSheet from '@/components/studio/ReportSheet'
 import {
   fetchPosts, createPost, fetchComments, addComment, fetchEvents, fetchLeaderboard,
-  fetchMyProfile,
+  fetchMyProfile, setPinned,
   POST_CATEGORIES, timeAgo,
   type Post, type Comment, type CommunityEvent, type LeaderRow,
 } from '@/lib/community'
@@ -23,6 +24,9 @@ export default function CommunityPage() {
      prompt at somebody who already has one. */
   const [hasName, setHasName] = useState<boolean | null>(null)
   const [restricted, setRestricted] = useState(false)
+  /* Whether the person looking is the coach. Drives the pin control and
+     nothing else -- what a MEMBER may do is decided by RLS, not by this. */
+  const [isCoach, setIsCoach] = useState(false)
   const [postError, setPostError] = useState<string | null>(null)
   const [posts, setPosts] = useState<Post[]>([])
   const [events, setEvents] = useState<CommunityEvent[]>([])
@@ -32,6 +36,16 @@ export default function CommunityPage() {
   const [showNew, setShowNew] = useState(false)
   const [draft, setDraft] = useState({ category: POST_CATEGORIES[0], title: '', body: '' })
   const [posting, setPosting] = useState(false)
+
+  /* What the report sheet is pointed at. One piece of state for posts and
+     comments alike, because the sheet does the same thing to both. */
+  const [reporting, setReporting] = useState<{
+    postId?: string
+    commentId?: string
+    authorId: string
+    authorName: string
+    authorIsTrainer: boolean
+  } | null>(null)
 
   const [openPost, setOpenPost] = useState<string | null>(null)
   const [comments, setComments] = useState<Comment[]>([])
@@ -46,9 +60,10 @@ export default function CommunityPage() {
         /* id only. This page used to read users.name as well, to stamp on
            posts; the display name comes from the community profile now, and
            the real name has no business on this screen. */
-        const { data: u } = await supabase.from('users').select('id').eq('auth_id', data.user.id).maybeSingle<{ id: string }>()
+        const { data: u } = await supabase.from('users').select('id, role').eq('auth_id', data.user.id).maybeSingle<{ id: string; role: string | null }>()
         if (u) {
           setUserId(u.id)
+          setIsCoach(u.role === 'trainer')
           const p = await fetchMyProfile(u.id).catch(() => null)
           setHasName(!!p?.displayName)
           setRestricted(!!p?.restrictedAt)
@@ -174,6 +189,39 @@ export default function CommunityPage() {
                     <p className="text-ink-4 text-caption font-body">{p.category} · {timeAgo(p.created_at)}</p>
                   </div>
                   {p.pinned && <span className="text-brand-orange text-caption font-display font-bold uppercase">Pinned</span>}
+                  {/* A pinned post is what an announcement is here: it sits
+                      at the top of the feed for everybody. Only the coach
+                      sees this control, and only the database lets him use
+                      it. */}
+                  {isCoach && (
+                    <button
+                      type="button"
+                      aria-label={p.pinned ? `Unpin "${p.title}"` : `Pin "${p.title}" to the top`}
+                      onClick={async () => {
+                        try { await setPinned(p.id, !p.pinned); await loadPosts() }
+                        catch { setPostError('Could not change the pin.') }
+                      }}
+                      className={`w-tap h-tap flex items-center justify-center rounded-full shrink-0 active:bg-white/[0.06] ${p.pinned ? 'text-brand-orange' : 'text-ink-4'}`}
+                    >
+                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z" />
+                      </svg>
+                    </button>
+                  )}
+                  {/* Not on your own post: reporting yourself is noise in the
+                      queue, and you can already delete it. */}
+                  {userId && p.user_id !== userId && (
+                    <button
+                      type="button"
+                      aria-label={`Report or block ${p.authorName}`}
+                      onClick={() => setReporting({ postId: p.id, authorId: p.user_id, authorName: p.authorName, authorIsTrainer: p.author_is_trainer })}
+                      className="w-tap h-tap -mr-2 flex items-center justify-center rounded-full text-ink-4 active:bg-white/[0.06] shrink-0"
+                    >
+                      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <circle cx="12" cy="5" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="12" cy="19" r="1.6" />
+                      </svg>
+                    </button>
+                  )}
                 </div>
                 <h3 className="text-white font-display font-bold text-heading">{p.title}</h3>
                 {p.body && <p className="text-ink-2 text-body font-body mt-1 leading-relaxed whitespace-pre-wrap">{p.body}</p>}
@@ -186,6 +234,18 @@ export default function CommunityPage() {
                       <div key={c.id} className="flex gap-2.5">
                         <div className="w-7 h-7 rounded-full bg-white/[0.08] flex items-center justify-center shrink-0"><span className="text-white text-badge font-display font-bold">{initials(c.authorName)}</span></div>
                         <div className="flex-1"><p className="text-ink text-label font-body"><span className="font-semibold text-white">{c.authorName}</span>{c.author_is_trainer && <span className="ml-1.5 text-brand-gold text-badge font-display font-bold uppercase">Founder</span>} · {timeAgo(c.created_at)}</p><p className="text-ink-2 text-body font-body">{c.body}</p></div>
+                        {userId && c.user_id !== userId && (
+                          <button
+                            type="button"
+                            aria-label={`Report or block ${c.authorName}`}
+                            onClick={() => setReporting({ commentId: c.id, authorId: c.user_id, authorName: c.authorName, authorIsTrainer: c.author_is_trainer })}
+                            className="w-tap h-tap flex items-center justify-center rounded-full text-ink-4 active:bg-white/[0.06] shrink-0"
+                          >
+                            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                              <circle cx="12" cy="5" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="12" cy="19" r="1.6" />
+                            </svg>
+                          </button>
+                        )}
                       </div>
                     ))}
                     <div className="flex gap-2">
@@ -229,6 +289,25 @@ export default function CommunityPage() {
           </div>
         </div>
       </div>
+
+      {reporting && userId && (
+        <ReportSheet
+          open={!!reporting}
+          onClose={() => setReporting(null)}
+          target={{ postId: reporting.postId, commentId: reporting.commentId }}
+          authorId={reporting.authorId}
+          authorName={reporting.authorName}
+          authorIsTrainer={reporting.authorIsTrainer}
+          viewerId={userId}
+          onBlocked={() => {
+            /* The block is already stored; reloading is what makes it take
+               effect on screen, because the filter runs on the way out of
+               the store rather than in the query. */
+            void loadPosts()
+            setOpenPost(null)
+          }}
+        />
+      )}
     </div>
   )
 }

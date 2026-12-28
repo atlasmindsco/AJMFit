@@ -270,3 +270,21 @@ export function timeAgo(iso: string): string {
   if (d < 7) return `${d}d ago`
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
+
+/**
+ * Pin or unpin a post. Trainer only, enforced by RLS.
+ *
+ * This is what a founder announcement IS. posts.pinned already existed and
+ * fetchPosts already orders by it, so an announcement is a post Anthony
+ * pins rather than a second kind of object with its own table, its own
+ * screen and its own bugs.
+ *
+ * No API route and no admin client: posts_modify already reads
+ * "current_user_id() = user_id or is_trainer()", so a member who calls this
+ * on somebody else's post is refused by the database. A route here would be
+ * a second copy of a rule that is already enforced.
+ */
+export async function setPinned(postId: string, pinned: boolean) {
+  const { error } = await db.from('posts').update({ pinned }).eq('id', postId)
+  if (error) throw error
+}
