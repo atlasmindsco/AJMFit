@@ -97,12 +97,24 @@ ok(!/addFoodLog|deleteFoodLog|updateFoodLog/.test(today), '  and cannot edit a m
    the other would make a client trust neither. */
 ok(/setWater\(/.test(today), 'water uses the shared helper, not its own write')
 const foodScreen = readFileSync('app/studio/nutrition/page.tsx', 'utf8')
-const foodGoal = foodScreen.match(/const WATER_GOAL_OZ = (\d+)/)?.[1]
-const todayGoal = today.match(/\/ (\d+) oz/)?.[1]
+/*
+ * THIS USED TO COMPARE TWO LITERALS -- a `const WATER_GOAL_OZ = 100` on the
+ * Food screen against a "/ 100 oz" on Today -- and assert they matched. It did
+ * its job: it is why the two never drifted. But matching literals was always
+ * the weaker guarantee, and when the daily game plan needed the same figure a
+ * THIRD copy was the obvious next step.
+ *
+ * The figure now lives once, in lib/nutrition-goals.ts, so the check is now
+ * that neither screen keeps its own. That cannot drift at all, rather than
+ * being verified not to have drifted yet.
+ */
+const declaresOwn = (src: string) => /const WATER_GOAL_OZ\s*=/.test(src)
+ok(!declaresOwn(foodScreen), '  with the Food screen keeping no copy of the goal')
+ok(!declaresOwn(today), '  nor Today')
+ok(!/\/ \d+ oz/.test(today), '  and Today hard-coding no figure in its label')
 ok(
-  !!foodGoal && foodGoal === todayGoal,
-  '  against the same goal the Food screen uses',
-  `Food ${foodGoal} / Today ${todayGoal}`,
+  foodScreen.includes('WATER_GOAL_OZ') && today.includes('WATER_GOAL_OZ'),
+  '  against the same goal the Food screen uses, from one shared constant',
 )
 
 // --- the primary action stays above what was added -----------------------

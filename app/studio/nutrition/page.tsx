@@ -50,6 +50,7 @@ import {
   calculateMaintenanceCalories,
   type ActivityLevel,
   type Sex,
+  WATER_GOAL_OZ,
 } from '@/lib/nutrition-goals'
 import {
   UNITS,
@@ -65,7 +66,7 @@ import { useRouter } from 'next/navigation'
 const MACRO_PREF_KEY = 'ajmfit_show_all_macros'
 
 const DEFAULT_TARGETS: MacroTargets = { calories: 2000, protein: 150, carbs: 250, fats: 70 }
-const WATER_GOAL_OZ = 100
+
 
 function formatTime(time: string | null) {
   if (!time) return ''

@@ -155,6 +155,21 @@ const LOW_CARB_GRAMS = 130
 export const LOW_CARB_SETS_PER_MUSCLE = 10
 
 /**
+ * The daily water goal, in ounces.
+ *
+ * It was a literal in three places -- a const on the Food screen and two bare
+ * 100s on Today -- and the comment beside one of them already warned why that
+ * is dangerous: "a client seeing 72/100 on one screen and 72/128 on the other
+ * would trust neither". Adding a fourth copy for the daily plan is how that
+ * eventually happens, so it lives here now.
+ *
+ * Worth knowing before tuning it: across the whole database, total water ever
+ * logged by anybody is 0 oz. The number has never been tested against a
+ * client's behaviour because no client has ever used the control.
+ */
+export const WATER_GOAL_OZ = 100
+
+/**
  * Fat as a share of calories. Inside RES-015's 15-30% and inside the IOM
  * AMDR's 20-35% (RES-017), toward the upper end of the first and the middle
  * of the second.

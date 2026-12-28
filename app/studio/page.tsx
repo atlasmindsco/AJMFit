@@ -52,6 +52,9 @@ import {
 import MacroRing from '@/components/ui/MacroRing'
 import Image from 'next/image'
 import ReadinessCheck from '@/components/studio/ReadinessCheck'
+import GamePlan from '@/components/studio/GamePlan'
+import { hasAnyAnswer } from '@/lib/readiness'
+import { WATER_GOAL_OZ } from '@/lib/nutrition-goals'
 import { fetchTodaysReadiness } from '@/lib/readiness-store'
 import type { ReadinessInput } from '@/lib/readiness'
 import { localDate, localWeekStart } from '@/lib/dates'
@@ -450,6 +453,38 @@ export default function ClientDashboard() {
         />
       )}
 
+      {/* Today's plan: what to do, in order.
+          BELOW the attention stack and ABOVE the session, which is the order
+          the two actually belong in -- the stack is news and this is routine,
+          and the session card underneath is the first step's destination.
+
+          It renders nothing at all when there are no steps to give, so a
+          client with no program and nothing logged does not meet an empty card
+          headed "Today". See lib/game-plan.ts on why it is a short list and
+          not a dashboard. */}
+      {!loading && myUserId && (
+        <GamePlan
+          input={{
+            hasProgram: !!myProgram,
+            restDay: shape.rest,
+            nextLabel: shape.nextLabel,
+            /* lastWorkoutDate is a local calendar date, same as localDate(). */
+            trainedToday: lastWorkoutDate === localDate(),
+            /* undefined means the readiness row has not been read yet; null
+               means there is no row. Neither is an answer. */
+            readinessAnswered: !!readiness && hasAnyAnswer(readiness),
+            /* A boolean on purpose -- lib/game-plan.ts refuses to report how
+               much anybody has eaten. null while fuel has not loaded, so no
+               eating step is claimed before the read lands. */
+            foodLoggedToday: fuel ? fuel.kcal > 0 : null,
+            waterOz,
+            waterGoalOz: WATER_GOAL_OZ,
+            coached: isCoached(tier as Tier),
+            checkInDoneThisWeek: isCoached(tier as Tier) ? checkInDone : null,
+          }}
+        />
+      )}
+
       {/* The session. This is the screen.
           It used to sit fourth, below calories, records and calls, and name
           the program rather than the day. It is now the only thing competing
@@ -787,12 +822,12 @@ export default function ClientDashboard() {
             </p>
             <p className="text-white text-body font-body mt-2 tabular-nums">
               <span className="font-display font-bold text-heading">{waterOz ?? 0}</span>
-              <span className="text-ink-3 text-label"> / 100 oz</span>
+              <span className="text-ink-3 text-label"> / {WATER_GOAL_OZ} oz</span>
             </p>
             <div className="mt-2 h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
               <div
                 className="h-full bg-brand-blue rounded-full transition-[width] duration-700"
-                style={{ width: `${Math.min(100, Math.round(((waterOz ?? 0) / 100) * 100))}%` }}
+                style={{ width: `${Math.min(100, Math.round(((waterOz ?? 0) / WATER_GOAL_OZ) * 100))}%` }}
               />
             </div>
             <button
