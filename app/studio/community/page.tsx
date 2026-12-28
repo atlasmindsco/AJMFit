@@ -8,6 +8,7 @@ import Link from 'next/link'
 import ReportSheet from '@/components/studio/ReportSheet'
 import {
   fetchPosts, createPost, fetchComments, addComment, fetchEvents, fetchLeaderboard,
+  fetchChallenges, setChallengeJoined, type ChallengeCard,
   fetchMyProfile, setPinned, react, REACTION_KINDS,
   POST_CATEGORIES, timeAgo,
   type Post, type Comment, type CommunityEvent, type Leaderboard, type ReactionKind,
@@ -31,6 +32,11 @@ export default function CommunityPage() {
   const [posts, setPosts] = useState<Post[]>([])
   const [events, setEvents] = useState<CommunityEvent[]>([])
   const [board, setBoard] = useState<Leaderboard>({ leaders: [], eligible: 0, unranked: 0, windowDays: 7 })
+  const [challenges, setChallenges] = useState<ChallengeCard[]>([])
+  /* Null means "not asked yet or the read failed". The card shows nothing
+     at all in that case rather than claiming there are no challenges. */
+  const [challengesKnown, setChallengesKnown] = useState(false)
+  const [joining, setJoining] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
   const [showNew, setShowNew] = useState(false)
@@ -76,7 +82,17 @@ export default function CommunityPage() {
         }
       }
     })
-    Promise.all([loadPosts(), fetchEvents().then(setEvents), fetchLeaderboard().then(setBoard)]).finally(() => setLoading(false))
+    Promise.all([
+      loadPosts(),
+      fetchEvents().then(setEvents),
+      fetchLeaderboard().then(setBoard),
+      fetchChallenges()
+        .then((c) => {
+          setChallenges(c)
+          setChallengesKnown(true)
+        })
+        .catch(() => undefined),
+    ]).finally(() => setLoading(false))
   }, [loadPosts])
 
   const submitPost = async () => {
@@ -315,6 +331,101 @@ export default function CommunityPage() {
                 ))}
             </div>
           </div>
+
+          {/*
+            * CHALLENGES.
+            *
+            * Hidden entirely when there are none, rather than showing an
+            * empty card: the community already has three opt-ins nobody has
+            * taken, and a fourth empty box on the same screen reads as a
+            * broken app rather than an invitation.
+            *
+            * Every figure shown here was computed on the server. Nothing on
+            * this screen works out a score.
+            */}
+          {challengesKnown && challenges.length > 0 && (
+            <div className="bg-surface-raised rounded-card border border-white/[0.10]">
+              <div className="px-5 py-4 border-b border-white/[0.10]">
+                <h2 className="font-display font-bold text-heading text-white">Challenges</h2>
+                <p className="text-ink-3 text-caption font-body mt-tight">
+                  Against your own plan
+                </p>
+              </div>
+              <div className="divide-y divide-white/[0.06]">
+                {challenges.map((c) => (
+                  <div key={c.id} className="px-5 py-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-white text-body font-body font-semibold">{c.title}</p>
+                        <p className="text-ink-3 text-caption font-body mt-tight">
+                          {c.phase === 'upcoming'
+                            ? 'Starts ' + new Date(c.startsOn + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+                            : c.phase === 'finished'
+                              ? 'Finished'
+                              : 'Ends ' + new Date(c.endsOn + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                          {c.goalType === 'plan_completion' && c.goalPercent != null
+                            ? ' · finish ' + c.goalPercent + '% of your plan'
+                            : c.goalType === 'weekly_consistency'
+                              ? ' · train every week'
+                              : ''}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={joining === c.id || c.phase === 'finished'}
+                        onClick={() => {
+                          setJoining(c.id)
+                          setChallengeJoined(c.id, !c.joined)
+                            .then(() => fetchChallenges())
+                            .then(setChallenges)
+                            .catch(() => undefined)
+                            .finally(() => setJoining(null))
+                        }}
+                        className={`shrink-0 h-tap px-4 rounded-control text-label font-body font-semibold transition-colors disabled:opacity-50 ${
+                          c.joined
+                            ? 'bg-white/[0.06] text-ink-2 border border-white/[0.10]'
+                            : 'bg-brand-bluefill text-white'
+                        }`}
+                      >
+                        {c.joined ? 'Joined' : 'Join'}
+                      </button>
+                    </div>
+
+                    {c.joined && c.description && (
+                      <p className="text-ink-2 text-label font-body mt-snug">{c.description}</p>
+                    )}
+
+                    {/* Somebody with no live program has no plan to finish, and
+                        is told so rather than shown "0 of 0". */}
+                    {c.joined && !c.hasPlan && c.goalType === 'plan_completion' && (
+                      <p className="text-ink-2 text-body font-body mt-snug">
+                        Coach Anthony has not set your weekly sessions yet, so this one cannot be measured for you.
+                      </p>
+                    )}
+
+                    {c.joined && c.progress != null && (c.hasPlan || c.goalType === 'weekly_consistency') && (
+                      <div className="mt-snug">
+                        <div className="h-2 rounded-full bg-white/[0.06] overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${c.completed ? 'bg-state-success' : 'bg-brand-blue'}`}
+                            style={{ width: `${c.progress}%` }}
+                          />
+                        </div>
+                        <p className="text-ink-3 text-caption font-body mt-tight">
+                          {c.goalType === 'weekly_consistency' && c.weeks
+                            ? `${c.weeks.trained} of ${c.weeks.of} weeks`
+                            : c.sessions
+                              ? `${c.sessions.done} of ${c.sessions.of} sessions`
+                              : `${c.progress}%`}
+                          {c.completed ? ' · done' : ''}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="bg-surface-raised rounded-card border border-white/[0.10]">
             <div className="px-5 py-4 border-b border-white/[0.10]"><h2 className="font-display font-bold text-heading text-white">Leaderboard</h2>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { fetchQueue, moderate, REASON_LABEL, type QueueItem } from '@/lib/community-moderation'
 import { timeAgo } from '@/lib/community'
 import type { ModerationAction } from '@/lib/community-identity'
+import ChallengeAdmin from '@/components/admin/ChallengeAdmin'
 
 /**
  * Reported posts and comments, for Anthony.
@@ -205,6 +206,11 @@ export default function AdminCommunityPage() {
           </div>
         </div>
       )}
+
+      {/* Challenges live under the report queue because reports are
+          what Anthony opens this screen for; a challenge is something he
+          decides to do, not something waiting on him. */}
+      <ChallengeAdmin />
     </div>
   )
 }

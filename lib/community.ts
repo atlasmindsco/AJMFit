@@ -413,3 +413,46 @@ export async function setPinned(postId: string, pinned: boolean) {
   const { error } = await db.from('posts').update({ pinned }).eq('id', postId)
   if (error) throw error
 }
+
+/* ---------------------------------------------------------------- *
+ * CHALLENGES
+ *
+ * Every number comes from the server. "Never trust client-generated
+ * leaderboard scores or achievement calculations" -- so this layer only
+ * carries what the route computed and never works any of it out.
+ * ---------------------------------------------------------------- */
+
+export interface ChallengeCard {
+  id: string
+  title: string
+  description: string | null
+  startsOn: string
+  endsOn: string
+  goalType: 'plan_completion' | 'weekly_consistency'
+  goalPercent: number | null
+  phase: 'upcoming' | 'running' | 'finished'
+  joined: boolean
+  progress: number | null
+  completed: boolean | null
+  hasPlan: boolean
+  sessions: { done: number; of: number } | null
+  weeks: { trained: number; of: number } | null
+}
+
+export async function fetchChallenges(): Promise<ChallengeCard[]> {
+  const res = await fetch('/api/community/challenges')
+  /* A failed read is "we do not know", never an empty list presented as
+     fact -- the screen says nothing rather than "no challenges". */
+  if (!res.ok) throw new Error('challenges unavailable')
+  const json = (await res.json()) as { challenges?: ChallengeCard[] }
+  return json.challenges ?? []
+}
+
+export async function setChallengeJoined(challengeId: string, join: boolean): Promise<void> {
+  const res = await fetch('/api/community/challenges', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ challengeId, join }),
+  })
+  if (!res.ok) throw new Error('could not change that')
+}
