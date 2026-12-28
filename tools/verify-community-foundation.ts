@@ -383,5 +383,98 @@ console.log('\nTHE QUEUE SHOWS WHAT WAS WRITTEN, NOT WHO WROTE IT IN REAL LIFE\n
   ok(/not affected/.test(page), 'and spells out what it does not touch')
 }
 
+console.log('\nTHE APP KEEPS THE PROMISE IT MAKES ABOUT BLOCKING\n')
+{
+  /* The block sheet says "you can undo this from your profile". For a day
+     that was false: unblockMember existed and nothing called it. A promise
+     the interface does not keep is worse than not offering the undo at all,
+     because somebody blocks a training partner after an argument expecting
+     to take it back. */
+  const sheet = readRaw('components/studio/ReportSheet.tsx')
+  const profile = read('app/studio/community/profile/page.tsx')
+  const promises = /undo this from your profile/.test(sheet)
+  ok(promises, 'the block sheet still promises an undo', 'if this wording changed, change the check with it')
+  ok(
+    !promises || /await unblockMember\(/.test(profile),
+    'and the profile screen actually unblocks',
+    'the function existed and nothing called it',
+  )
+  ok(/fetchBlockedMembers\(/.test(profile), 'the profile lists who you blocked')
+  ok(/blocked\.length > 0 &&/.test(profile), 'and shows nothing when you have blocked nobody')
+}
+
+console.log('\nTHREE WAYS TO SAY WELL DONE, AND NO WAY TO SAY ANYTHING ELSE\n')
+{
+  const store = read('lib/community.ts')
+  const kinds = Array.from(
+    ((store.match(/REACTION_KINDS = \[([\s\S]*?)\] as const/) ?? [])[1] ?? '').matchAll(/kind: '(\w+)'/g),
+  ).map((m) => m[1])
+  ok(kinds.length === 3, 'there are three', kinds.join(', '))
+  ok(
+    !kinds.some((k) => /down|dislike|boo|angry|sad|disagree/.test(k)),
+    'and none of them is disapproval',
+    'a beginner who gets thumbs-downed posts once',
+  )
+
+  /* One list, shared with the database, same rule as the moderation
+     actions. */
+  const mig = read('supabase/migrations/20261227_post_reactions.sql')
+  const inSql = Array.from(
+    ((mig.match(/check \(kind in \(([^)]*)\)\)/) ?? [])[1] ?? '').matchAll(/'(\w+)'/g),
+  ).map((m) => m[1])
+  ok(inSql.length === 3, 'the database allows three too', inSql.join(', '))
+  ok(
+    inSql.slice().sort().join(',') === kinds.slice().sort().join(','),
+    'and they are the same three',
+    `${inSql.join(',')} vs ${kinds.join(',')}`,
+  )
+
+  /* One per person per post, in the KEY. An interface rule can be bypassed
+     by a double tap; a primary key cannot. */
+  ok(
+    /primary key \(post_id, user_id\)/.test(mig),
+    'one reaction per person per post is a key, not a convention',
+  )
+  /* The POST_ID line specifically. "on delete cascade" appears twice in
+     this table -- post_id and user_id -- so testing the file passed with
+     the post's cascade removed and only the user's left. */
+  ok(
+    /post_id uuid not null references public\.posts\(id\) on delete cascade/.test(mig),
+    'and a deleted post takes its reactions with it',
+  )
+
+  /* Counted from rows. A counter column is a second thing that can be wrong
+     and it goes wrong quietly. */
+  ok(!/reaction_count/.test(read('lib/community.ts')), 'counts are not denormalised')
+
+  /* Tapping the one you already picked takes it off. */
+  ok(
+    /if \(current === kind\) \{[\s\S]{0,200}\.delete\(\)/.test(store),
+    'tapping the same one again removes it',
+  )
+
+  const feed = read('app/studio/community/page.tsx')
+  ok(/await react\(/.test(feed), 'the feed calls it')
+  ok(/n > 0 \? n : r\.label/.test(feed), 'and a post nobody reacted to shows no zeroes')
+  /* The viewer has to reach fetchPosts or nothing is ever shown as yours. */
+  /* Counted the other way round. ">= 4 calls that pass the viewer" has
+     slack in it: there are five, so dropping one still passed. What matters
+     is that NO reload forgets the viewer, and exactly one call legitimately
+     cannot pass it -- the first load, which runs before we know who is
+     signed in. */
+  const bareReloads = (feed.match(/loadPosts\(\)/g) ?? []).length
+  ok(
+    bareReloads === 1,
+    'only the very first load runs without knowing who is looking',
+    `${bareReloads} reloads pass no viewer; the rest would clear your own reaction`,
+  )
+  /* Five: after posting, after commenting, after pinning, after blocking,
+     and after reacting. Pinned exactly, so a sixth reload has to come here
+     and say why it is allowed to forget the viewer. */
+  const withViewer = (feed.match(/loadPosts\(userId\)/g) ?? []).length
+  ok(withViewer === 5, 'and all five later reloads say who it is', `${withViewer}`)
+  ok(/viewerId: viewer/.test(feed), 'and the store is told')
+}
+
 console.log(`\n${failed === 0 ? `All ${passed} checks passed.` : `${failed} CHECKS FAILED`}\n`)
 process.exit(failed === 0 ? 0 : 1)

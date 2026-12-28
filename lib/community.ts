@@ -32,7 +32,29 @@ export interface Post {
   /** Resolved from community_profiles. Never the member's real name. */
   authorName: string
   commentCount?: number
+  /** How many of each kind. Only kinds with at least one are present. */
+  reactions?: Partial<Record<ReactionKind, number>>
+  /** Which one you picked, if any. */
+  myReaction?: ReactionKind | null
 }
+
+/**
+ * Three ways to say well done, and no way to say anything else.
+ *
+ * There is deliberately no thumbs-down. A gym community where the feedback
+ * runs both ways is a place where a beginner posts once and never again,
+ * and this one has eighteen members and three people training this week --
+ * it cannot afford to make anybody feel judged for turning up.
+ *
+ * One per person per post, enforced by the primary key rather than here, so
+ * a double tap cannot inflate a count.
+ */
+export const REACTION_KINDS = [
+  { kind: 'respect', emoji: '\u{1F4AA}', label: 'Respect' },
+  { kind: 'fired_up', emoji: '\u{1F525}', label: 'Fired up' },
+  { kind: 'congrats', emoji: '\u{1F64C}', label: 'Congrats' },
+] as const
+export type ReactionKind = (typeof REACTION_KINDS)[number]['kind']
 
 export interface Comment {
   id: string
@@ -77,7 +99,10 @@ async function namesFor(userIds: string[]): Promise<Map<string, string>> {
   return m
 }
 
-export async function fetchPosts(opts: { before?: string; limit?: number } = {}): Promise<Post[]> {
+export async function fetchPosts(
+  opts: { before?: string; limit?: number; viewerId?: string } = {},
+): Promise<Post[]> {
+  const viewerId = opts.viewerId
   const limit = opts.limit ?? FEED_PAGE_SIZE
   let q = db
     .from('posts')
@@ -92,18 +117,35 @@ export async function fetchPosts(opts: { before?: string; limit?: number } = {})
   const rows = (posts ?? []) as Omit<Post, 'authorName' | 'commentCount'>[]
   if (rows.length === 0) return []
 
-  const [names, blocked, { data: comments }] = await Promise.all([
+  const ids = rows.map((p) => p.id)
+  const [names, blocked, { data: comments }, { data: reactions }] = await Promise.all([
     namesFor(rows.map((p) => p.user_id)),
     fetchBlockedIds(),
-    db.from('post_comments').select('post_id').in('post_id', rows.map((p) => p.id)),
+    db.from('post_comments').select('post_id').in('post_id', ids),
+    db.from('post_reactions').select('post_id, user_id, kind').in('post_id', ids),
   ])
   const counts = new Map<string, number>()
   for (const c of (comments ?? []) as { post_id: string }[]) counts.set(c.post_id, (counts.get(c.post_id) ?? 0) + 1)
+
+  /* Counted from the rows rather than read from a counter column. A
+     denormalised count is a second thing that can be wrong, and it goes
+     wrong quietly -- the number says 4, the rows say 3, and nobody notices
+     for a month. */
+  const byPost = new Map<string, Partial<Record<ReactionKind, number>>>()
+  const mine = new Map<string, ReactionKind>()
+  for (const r of (reactions ?? []) as { post_id: string; user_id: string; kind: ReactionKind }[]) {
+    const m = byPost.get(r.post_id) ?? {}
+    m[r.kind] = (m[r.kind] ?? 0) + 1
+    byPost.set(r.post_id, m)
+    if (viewerId && r.user_id === viewerId) mine.set(r.post_id, r.kind)
+  }
 
   return visibleTo(rows, blocked).map((p) => ({
     ...p,
     authorName: names.get(p.user_id) ?? 'Member',
     commentCount: counts.get(p.id) ?? 0,
+    reactions: byPost.get(p.id) ?? {},
+    myReaction: mine.get(p.id) ?? null,
   }))
 }
 
@@ -230,12 +272,67 @@ export async function blockMember(blockerId: string, blockedId: string) {
   if (error && error.code !== '23505') throw error
 }
 
+export interface BlockedMember {
+  userId: string
+  name: string
+  since: string
+}
+
+/**
+ * Who this member has blocked, with names, for the undo list.
+ *
+ * WITHOUT THIS A BLOCK IS A ONE-WAY DOOR. The block sheet tells people they
+ * can undo it from their profile, and for a day that sentence was not true:
+ * unblockMember existed and nothing called it. A promise in the interface
+ * that the interface does not keep is worse than not offering the undo,
+ * because somebody blocks a training partner after an argument expecting to
+ * be able to take it back.
+ *
+ * A name that will not resolve reads "Member" -- somebody can make their
+ * profile invisible after being blocked, and the blocker still has to be
+ * able to find the row and undo it.
+ */
+export async function fetchBlockedMembers(): Promise<BlockedMember[]> {
+  const { data, error } = await db
+    .from('community_blocks')
+    .select('blocked_id, created_at')
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  const rows = (data ?? []) as { blocked_id: string; created_at: string }[]
+  if (rows.length === 0) return []
+  const names = await namesFor(rows.map((r) => r.blocked_id))
+  return rows.map((r) => ({
+    userId: r.blocked_id,
+    name: names.get(r.blocked_id) ?? 'Member',
+    since: r.created_at,
+  }))
+}
+
 export async function unblockMember(blockerId: string, blockedId: string) {
   const { error } = await db.from('community_blocks').delete().eq('blocker_id', blockerId).eq('blocked_id', blockedId)
   if (error) throw error
 }
 
 /* -------------------------------------------------------------------------- */
+
+/**
+ * Add, change or remove your reaction.
+ *
+ * Tapping the one you already picked removes it -- the same control both
+ * ways, because a reaction you cannot take back is a reaction people are
+ * careful about giving, and being careful is the opposite of the point.
+ */
+export async function react(postId: string, userId: string, kind: ReactionKind, current: ReactionKind | null) {
+  if (current === kind) {
+    const { error } = await db.from('post_reactions').delete().eq('post_id', postId).eq('user_id', userId)
+    if (error) throw error
+    return
+  }
+  const { error } = await db
+    .from('post_reactions')
+    .upsert({ post_id: postId, user_id: userId, kind }, { onConflict: 'post_id,user_id' })
+  if (error) throw error
+}
 
 export async function fetchEvents(): Promise<CommunityEvent[]> {
   const { data, error } = await db

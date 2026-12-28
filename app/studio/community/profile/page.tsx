@@ -4,7 +4,14 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
-import { fetchMyProfile, saveMyProfile } from '@/lib/community'
+import {
+  fetchMyProfile,
+  saveMyProfile,
+  fetchBlockedMembers,
+  unblockMember,
+  timeAgo,
+  type BlockedMember,
+} from '@/lib/community'
 import { displayNameProblem, bioProblem, DISPLAY_NAME_MAX, BIO_MAX } from '@/lib/community-identity'
 
 /**
@@ -33,6 +40,8 @@ export default function CommunityProfilePage() {
   const [visible, setVisible] = useState(false)
   const [onBoard, setOnBoard] = useState(false)
   const [restricted, setRestricted] = useState(false)
+  const [blocked, setBlocked] = useState<BlockedMember[]>([])
+  const [unblocking, setUnblocking] = useState<string | null>(null)
 
   const nameProblem = name.trim() === '' ? null : displayNameProblem(name)
   const bioTrouble = bioProblem(bio)
@@ -46,8 +55,12 @@ export default function CommunityProfilePage() {
         } = await supabase.auth.getUser()
         if (!user || !alive) return
         setUserId(user.id)
-        const p = await fetchMyProfile(user.id)
+        const [p, b] = await Promise.all([
+          fetchMyProfile(user.id),
+          fetchBlockedMembers().catch(() => [] as BlockedMember[]),
+        ])
         if (!alive) return
+        setBlocked(b)
         if (p) {
           setName(p.displayName ?? '')
           setBio(p.bio ?? '')
@@ -193,6 +206,49 @@ export default function CommunityProfilePage() {
             <p className="text-state-dangerlight text-body font-body mt-4" role="alert">
               {error}
             </p>
+          )}
+
+          {/* THE UNDO THE BLOCK SHEET PROMISES. Without this, blocking is a
+              one-way door and the sentence "you can undo this from your
+              profile" is false. Shown only when there is something to undo,
+              so it is not a permanent reminder of an argument. */}
+          {blocked.length > 0 && (
+            <div className="bg-surface-raised rounded-card border border-white/[0.10] p-5 mt-4">
+              <p className="font-display font-bold text-white text-label">People you have blocked</p>
+              <p className="text-ink-3 text-body font-body mt-0.5 mb-3 leading-relaxed">
+                You do not see their posts or comments. They were not told.
+              </p>
+              <div className="divide-y divide-white/[0.06]">
+                {blocked.map((b) => (
+                  <div key={b.userId} className="flex items-center gap-3 py-2.5">
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-white text-body font-body font-semibold truncate">{b.name}</span>
+                      <span className="block text-ink-4 text-caption font-body">Blocked {timeAgo(b.since)}</span>
+                    </span>
+                    <button
+                      type="button"
+                      disabled={unblocking === b.userId}
+                      aria-label={`Unblock ${b.name}`}
+                      onClick={async () => {
+                        if (!userId) return
+                        setUnblocking(b.userId)
+                        try {
+                          await unblockMember(userId, b.userId)
+                          setBlocked((list) => list.filter((x) => x.userId !== b.userId))
+                        } catch {
+                          setError('Could not unblock them. Try again.')
+                        } finally {
+                          setUnblocking(null)
+                        }
+                      }}
+                      className="min-h-tap px-4 rounded-xl bg-white/[0.06] text-ink-2 text-body font-display font-bold uppercase tracking-wide active:bg-white/[0.10] disabled:opacity-40 shrink-0"
+                    >
+                      {unblocking === b.userId ? '…' : 'Unblock'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
 
           <motion.button

@@ -8,9 +8,9 @@ import Link from 'next/link'
 import ReportSheet from '@/components/studio/ReportSheet'
 import {
   fetchPosts, createPost, fetchComments, addComment, fetchEvents, fetchLeaderboard,
-  fetchMyProfile, setPinned,
+  fetchMyProfile, setPinned, react, REACTION_KINDS,
   POST_CATEGORIES, timeAgo,
-  type Post, type Comment, type CommunityEvent, type LeaderRow,
+  type Post, type Comment, type CommunityEvent, type LeaderRow, type ReactionKind,
 } from '@/lib/community'
 
 function initials(name: string) {
@@ -51,7 +51,12 @@ export default function CommunityPage() {
   const [comments, setComments] = useState<Comment[]>([])
   const [commentText, setCommentText] = useState('')
 
-  const loadPosts = useCallback(async () => setPosts(await fetchPosts()), [])
+  /* The viewer is passed in so the feed knows which reaction is YOURS.
+     Without it every tap would look unselected until a reload. */
+  const loadPosts = useCallback(
+    async (viewer?: string | null) => setPosts(await fetchPosts({ viewerId: viewer ?? undefined })),
+    [],
+  )
 
   useEffect(() => {
     const supabase = createClient()
@@ -67,6 +72,7 @@ export default function CommunityPage() {
           const p = await fetchMyProfile(u.id).catch(() => null)
           setHasName(!!p?.displayName)
           setRestricted(!!p?.restrictedAt)
+          await loadPosts(u.id)
         }
       }
     })
@@ -81,7 +87,7 @@ export default function CommunityPage() {
       await createPost(userId, { category: draft.category, title: draft.title.trim(), body: draft.body.trim() })
       setDraft({ category: POST_CATEGORIES[0], title: '', body: '' })
       setShowNew(false)
-      await loadPosts()
+      await loadPosts(userId)
     } catch (e) {
       /* The two refusals a member can act on get a sentence. Anything else
          is a real fault and says so rather than failing silently, which is
@@ -104,7 +110,7 @@ export default function CommunityPage() {
     await addComment(postId, userId, commentText.trim())
     setCommentText('')
     setComments(await fetchComments(postId))
-    await loadPosts()
+    await loadPosts(userId)
   }
 
   return (
@@ -198,7 +204,7 @@ export default function CommunityPage() {
                       type="button"
                       aria-label={p.pinned ? `Unpin "${p.title}"` : `Pin "${p.title}" to the top`}
                       onClick={async () => {
-                        try { await setPinned(p.id, !p.pinned); await loadPosts() }
+                        try { await setPinned(p.id, !p.pinned); await loadPosts(userId) }
                         catch { setPostError('Could not change the pin.') }
                       }}
                       className={`w-tap h-tap flex items-center justify-center rounded-full shrink-0 active:bg-white/[0.06] ${p.pinned ? 'text-brand-orange' : 'text-ink-4'}`}
@@ -225,6 +231,42 @@ export default function CommunityPage() {
                 </div>
                 <h3 className="text-white font-display font-bold text-heading">{p.title}</h3>
                 {p.body && <p className="text-ink-2 text-body font-body mt-1 leading-relaxed whitespace-pre-wrap">{p.body}</p>}
+                {/* Three ways to say well done and no way to say anything
+                    else. A count only shows once somebody has reacted, so a
+                    post nobody has reacted to does not display three
+                    zeroes and look ignored. */}
+                <div className="flex items-center gap-2 mt-3 flex-wrap">
+                  {REACTION_KINDS.map((r) => {
+                    const n = p.reactions?.[r.kind] ?? 0
+                    const mine = p.myReaction === r.kind
+                    return (
+                      <button
+                        key={r.kind}
+                        type="button"
+                        disabled={!userId || !hasName}
+                        aria-pressed={mine}
+                        aria-label={`${r.label}${n ? `, ${n} so far` : ''}`}
+                        onClick={async () => {
+                          if (!userId) return
+                          try {
+                            await react(p.id, userId, r.kind as ReactionKind, p.myReaction ?? null)
+                            await loadPosts(userId)
+                          } catch { setPostError('That did not save.') }
+                        }}
+                        className={`min-h-tap inline-flex items-center gap-1.5 px-3 rounded-control border transition-colors duration-150 disabled:opacity-40 ${
+                          mine
+                            ? 'bg-brand-blue/15 border-brand-blue text-white'
+                            : 'bg-white/[0.04] border-white/[0.08] text-ink-3 active:bg-white/[0.08]'
+                        }`}
+                      >
+                        <span aria-hidden="true">{r.emoji}</span>
+                        <span className="text-caption font-display font-bold uppercase tracking-wide">
+                          {n > 0 ? n : r.label}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
                 <button onClick={() => toggleComments(p.id)} className="min-h-tap inline-flex items-center justify-center mt-3 text-ink-3 text-label font-body hover:text-ink-2">
                   {p.commentCount ? `${p.commentCount} comment${p.commentCount === 1 ? '' : 's'}` : 'Comment'} {openPost === p.id ? '▲' : '▼'}
                 </button>
@@ -303,7 +345,7 @@ export default function CommunityPage() {
             /* The block is already stored; reloading is what makes it take
                effect on screen, because the filter runs on the way out of
                the store rather than in the query. */
-            void loadPosts()
+            void loadPosts(userId)
             setOpenPost(null)
           }}
         />
