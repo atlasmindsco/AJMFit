@@ -344,16 +344,35 @@ export default function ClientPortalLayout({
 
       {/* Mobile tab bar. This app gets used between sets, one-handed, so the
           destinations sit under the thumb rather than behind a menu at the
-          top of the screen. Four slots and no More button: still nothing left
-          to wonder about.
+          top of the screen. FIVE slots now and still no More button: nothing
+          left to wonder about.
 
-          grid-cols-4 is written out because Tailwind cannot generate a class
+          WHY FIVE, AND WHY NOTHING ELSE HAD TO CHANGE. Anthony set four as
+          the ceiling on 23 December and chose the fifth on 27 December.
+
+          I expected "COMMUNITY" not to fit and had already tightened the
+          letter-spacing for it. Then I measured, in a browser at four phone
+          widths, and I was wrong: uppercase text-caption in this display
+          font is far narrower than I guessed. "COMMUNITY" is 57.4px with the
+          tracking-wide this bar has always used, in a 64px column at 320px --
+          the narrowest screen this has to work on -- so it fits everywhere
+          with room to spare, on one line, and the tab bar keeps the look the
+          other four tabs already had. The tightening was reverted.
+
+            320px  column 64.0  COMMUNITY 57.4  slack 6.6  no wrap
+            375px  column 75.0  COMMUNITY 57.4  slack 17.6 no wrap
+
+          Each tab is 64 x 59 at 320px, so every one still clears the 44px
+          target. verify-nav.ts holds the label against the column so a
+          longer one cannot be added without the check failing.
+
+          grid-cols-5 is written out because Tailwind cannot generate a class
           from a variable — grid-cols-${NAV_TABS.length} compiles to nothing and
           the bar silently collapses to one column. So the number lives in two
           places, which is exactly the drift that is invisible in a diff and
           obvious on a phone. verify-nav.ts holds them equal. */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface-base/95 backdrop-blur border-t border-white/[0.08] pb-[env(safe-area-inset-bottom)]">
-        <div className="grid grid-cols-4">
+        <div className="grid grid-cols-5">
           {NAV_TABS.map((tab) => {
             const isActive = owns(tab, pathname)
             return (

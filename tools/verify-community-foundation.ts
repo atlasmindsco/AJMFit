@@ -198,5 +198,79 @@ console.log('\nMODERATION IS RECORDED, AND A BLOCK LIST IS NOBODY ELSE\u2019S BU
   )
 }
 
+console.log('\nTHE TAB LEADS SOMEWHERE A MEMBER CAN ACTUALLY SPEAK\n')
+{
+  /* The whole point of the fifth tab. A profile starts with no name, and
+     posting refuses without one, so a tab with no profile screen behind it
+     opens a room nobody can speak in. */
+  const profile = read('app/studio/community/profile/page.tsx')
+  ok(profile.length > 2000, 'the profile screen exists', `${profile.length} chars`)
+  ok(/saveMyProfile/.test(profile), 'and it saves a display name')
+  /* CALLED, not merely imported. The first version of this check matched
+     the import line, so replacing the call with "null" walked straight
+     through it. The guard has to run AND gate the save. */
+  const body = profile.slice(profile.indexOf('export default'))
+  ok(
+    /displayNameProblem\(name\)/.test(body),
+    'refusing a reserved or too-short one before it is sent',
+    'the import alone proves nothing',
+  )
+  ok(/!nameProblem/.test(body), '  and a bad name blocks the save button')
+  ok(/if \(!userId \|\| nameProblem \|\| bioTrouble\) return/.test(body), '  and blocks the save itself')
+
+  /* Both switches and nothing else. auto_share_achievements is a column with
+     no engine behind it; a switch that does nothing is a lie with a nice
+     animation. */
+  /* Counted as RENDERED toggles, not as role="switch" literals -- there is
+     one shared Toggle component and it is used twice, so counting the
+     literal reported one and the check was wrong, not the screen. */
+  const switches = (profile.match(/<Toggle\s/g) ?? []).length
+  ok(switches === 2, 'it offers exactly two switches', `${switches} found`)
+  ok(
+    !/auto_share|autoShareAchievements/.test(profile),
+    'and none for a feature that is not built',
+    'the achievement engine is Phase 3',
+  )
+
+  /* Invisible and on the leaderboard is a state the UI must not be able to
+     produce, because the route would then read a profile it cannot show. */
+  ok(/leaderboardOptIn: visible && onBoard/.test(profile), 'you cannot be on the board while invisible')
+  ok(/if \(!v\) setOnBoard\(false\)/.test(profile), 'and turning visibility off takes you off it')
+
+  ok(
+    !/users['"]\s*\)/.test(profile) && !/from\('users'\)/.test(profile),
+    'the profile screen never reads the real name',
+  )
+
+  const feed = read('app/studio/community/page.tsx')
+  ok(!/from\('users'\)\.select\('id, name'\)/.test(feed), 'and neither does the feed any more')
+  ok(/NEEDS_DISPLAY_NAME/.test(feed), 'the feed handles a member with no name')
+  ok(/community\/profile/.test(feed), 'and sends them to the screen that fixes it')
+  /* The GENERIC branch, not any branch. setPostError appears in the two
+     known-refusal branches too, so testing the whole file let the fallback
+     go back to a bare console.error unnoticed. */
+  const catchAt = feed.indexOf('const m = e instanceof Error')
+  const fallback = feed.slice(feed.indexOf('else {', catchAt), feed.indexOf('} finally', catchAt))
+  ok(fallback.length > 20 && fallback.length < 400, 'the fallback branch was located', `${fallback.length} chars`)
+  ok(
+    /setPostError/.test(fallback),
+    'a post that fails for any other reason still says so',
+    'it used to console.error and look to the member like nothing happened',
+  )
+}
+
+console.log('\nTHE FIFTH TAB\n')
+{
+  const nav = read('lib/nav.ts')
+  ok(/label: 'Community'/.test(nav), 'Community is a tab')
+  const labels = Array.from(nav.matchAll(/label: '([^']+)'/g)).map((m) => m[1]).slice(0, 5)
+  ok(labels[4] === 'Community', 'and it is last, so the first four did not move', labels.join(' · '))
+  ok(
+    /'\/studio\/community', '\/studio\/community\/profile'/.test(nav),
+    'it owns its profile screen too, so the tab stays lit there',
+  )
+  ok(/grid-cols-5/.test(read('app/studio/layout.tsx')), 'and the bar has five columns')
+}
+
 console.log(`\n${failed === 0 ? `All ${passed} checks passed.` : `${failed} CHECKS FAILED`}\n`)
 process.exit(failed === 0 ? 0 : 1)

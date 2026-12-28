@@ -81,6 +81,10 @@ const REACH: Record<string, string[]> = {
   'app/studio/programs/page.tsx': ['goToExercise(i)'],
   // a 24px switch in settings rows that sit ~60px apart
   'app/studio/settings/page.tsx': ['role="switch"'],
+  /* The community profile's two privacy switches. Same control as the
+     settings ones: a 24px-tall switch with a 44px invisible reach around it,
+     because a thumb aiming at a toggle should not have to hit the toggle. */
+  'app/studio/community/profile/page.tsx': ['role="switch"'],
 }
 const REACH_CLS = /before:absolute before:inset-x-0 before:top-1\/2 before:-translate-y-1\/2 before:h-tap before:content-\[''\]/
 
@@ -153,7 +157,11 @@ console.log('\nThe only exception is a measured reach')
    status is a line of text and a 16px chevron when nothing has been logged,
    about 36px, and the builder's day row measured 42. An exemption nobody
    measured is a guess, and a floor costs a tall button nothing. */
-ok(reach === 2, 'two controls grow their reach instead of their box', `${reach}`)
+/* Three since 27 December: the two settings switches and the community
+   profile's privacy switches are the same control, a 24px toggle with a
+   44px invisible reach around it. The number is pinned so a fourth has to
+   be justified here rather than appearing quietly. */
+ok(reach === 3, 'three controls grow their reach instead of their box', `${reach}`)
 /* Nothing may carry a reach that is not on the list, because two reaches
    near each other steal one another's taps. */
 let strays: string[] = []

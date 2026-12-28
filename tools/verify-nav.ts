@@ -28,6 +28,8 @@ const ok = (cond: boolean, label: string, extra = '') => {
 /** Every page under app/studio, written out rather than globbed. */
 const EVERY_STUDIO_ROUTE = [
   '/studio',
+  '/studio/community',
+  '/studio/community/profile',
   '/studio/programs',
   '/studio/nutrition',
   '/studio/setup-nutrition',
@@ -45,16 +47,15 @@ const EVERY_STUDIO_ROUTE = [
 const DELIBERATELY_UNOWNED = [
   /* /studio/progress left this list on 23 Dec 2026 when it became a tab. */
   '/studio/settings', // avatar menu
-  '/studio/community', // off the navigation until there is a community
   '/studio/onboarding', // a nudge on Today, coached tiers only
   '/studio/food', // a redirect kept for old links
 ]
 
-console.log('FOUR TABS\n')
-ok(NAV_TABS.length === 4, 'there are four', String(NAV_TABS.length))
+console.log('FIVE TABS\n')
+ok(NAV_TABS.length === 5, 'there are five', String(NAV_TABS.length))
 ok(
-  NAV_TABS.map((t) => t.label).join(' · ') === 'Today · Food · Coach · Progress',
-  'Today, Food, Coach, Progress, in that order',
+  NAV_TABS.map((t) => t.label).join(' · ') === 'Today · Food · Coach · Progress · Community',
+  'Today, Food, Coach, Progress, Community, in that order',
   NAV_TABS.map((t) => t.label).join(' · ')
 )
 /* The bar's column count is a literal, because Tailwind cannot build a class
@@ -66,9 +67,31 @@ ok(
   `the mobile bar has ${NAV_TABS.length} columns, matching the tabs`,
   (layoutSrc.match(/grid grid-cols-\d/) ?? ['none'])[0]
 )
-/* Five is where this stops. Five labels do not fit a 375px phone, and the
-   answer to "we need another" would be a More button wearing a new hat. */
-ok(NAV_TABS.length <= 4, 'and no more than four — five would need a More button')
+/* FIVE IS WHERE THIS STOPS, and now for a measured reason rather than an
+    assumed one.
+
+    This file used to say "five labels do not fit a 375px phone". I measured
+    it in a browser on 27 December, at 320, 360, 375 and 390, and that was
+    wrong: uppercase text-caption in the display font is much narrower than
+    it reads. At the tightest width a phone has to handle,
+
+      320px  column 64.0px  "COMMUNITY" 57.4px  6.6px to spare, one line
+      375px  column 75.0px  "COMMUNITY" 57.4px  17.6px to spare, one line
+
+    and every tab is 64 x 59, clear of the 44px target. So five fits. SIX
+    does not: six columns at 320px are 53.3px, narrower than the label that
+    is already there.
+
+    The 9-character ceiling is the measurement turned into a rule. A longer
+    label has not been measured and must not be added on the assumption that
+    it is fine -- which is the mistake this comment is replacing. */
+ok(NAV_TABS.length <= 5, 'and no more than five — six would need a More button')
+const longest = NAV_TABS.reduce((a, t) => (t.label.length > a.label.length ? t : a))
+ok(
+  longest.label.length <= 9,
+  `the longest label fits the column — "${longest.label}" is ${longest.label.length} characters`,
+  'measured at 9; anything longer needs measuring again, not assuming',
+)
 ok(!NAV_TABS.some((t) => t.label === 'Train'), 'Train is not one of them')
 ok(!NAV_TABS.some((t) => t.label === 'More'), 'and there is still no More button')
 

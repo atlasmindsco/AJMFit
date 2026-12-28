@@ -18,10 +18,12 @@
  *   before they buy is Anthony's decision, not a side effect of an in-app
  *   redesign, so app/(site)/** and the OG image are left alone.
  *
- *   Four navigation tabs, not the five in the design concepts. The concepts
- *   disagree with each other -- three mockups, three different tab sets -- and
- *   the written brief says to follow the spec where they do. Anthony also set
- *   four as the ceiling himself on 23 December.
+ *   FIVE navigation tabs as of 27 December. This said four, because the
+ *   redesign concepts disagreed with each other -- three mockups, three
+ *   different tab sets -- and Anthony had set four as the ceiling on
+ *   23 December. He chose the fifth himself on 27 December, for Community,
+ *   and it is measured to fit; see verify-nav.ts for the numbers. The first
+ *   four keep their order, so nothing a client has learned moved.
  */
 import { readFileSync, readdirSync } from 'fs'
 import { join } from 'path'
@@ -128,12 +130,16 @@ ok(/display: \['var\(--font-barlow-condensed\)'/.test(tw), '  and the display to
 ok(/body: \['var\(--font-inter\)'/.test(tw), '  and the token points at it')
 ok(!/var\(--font-barlow\)/.test(css), '  with no stale reference left in the stylesheet')
 
-// --- navigation: four tabs, unchanged -------------------------------------
+// --- navigation: five tabs, the first four unmoved ------------------------
 const nav = read('lib/nav.ts')
 const labels = Array.from(nav.matchAll(/label: '([^']+)'/g)).map((m) => m[1])
-const tabs = labels.slice(0, 4)
-ok(tabs.join(',') === 'Today,Food,Coach,Progress', 'the four tabs the brief asks to preserve', tabs.join(' · '))
-ok(/grid-cols-4/.test(read('app/studio/layout.tsx')), 'and the bar is still laid out for four')
+/* The first FIVE labels in nav.ts are the tab bar; anything after is
+   PROFILE_LINKS. This said 4 and the Community tab walked straight past it,
+   reporting four tabs while five were on screen. */
+const tabs = labels.slice(0, 5)
+ok(tabs.join(',') === 'Today,Food,Coach,Progress,Community', 'the five tabs, Community last', tabs.join(' · '))
+ok(tabs.slice(0, 4).join(',') === 'Today,Food,Coach,Progress', '  and the original four did not move')
+ok(/grid-cols-5/.test(read('app/studio/layout.tsx')), 'and the bar is laid out for five')
 
 console.log(failed === 0 ? '\nAll checks passed.\n' : `\n${failed} CHECKS FAILED\n`)
 process.exit(failed === 0 ? 0 : 1)

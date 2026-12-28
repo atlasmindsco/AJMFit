@@ -4,8 +4,10 @@ import { motion } from 'framer-motion'
 import { useEffect, useState, useCallback } from 'react'
 import { getCurrentUserId } from '@/lib/current-user'
 import { createClient } from '@/lib/supabase/client'
+import Link from 'next/link'
 import {
   fetchPosts, createPost, fetchComments, addComment, fetchEvents, fetchLeaderboard,
+  fetchMyProfile,
   POST_CATEGORIES, timeAgo,
   type Post, type Comment, type CommunityEvent, type LeaderRow,
 } from '@/lib/community'
@@ -16,7 +18,12 @@ function initials(name: string) {
 
 export default function CommunityPage() {
   const [userId, setUserId] = useState<string | null>(null)
-  const [name, setName] = useState('')
+  /* Whether this member has a community profile with a name on it. Null
+     while we do not know yet, so the page does not flash a "set your name"
+     prompt at somebody who already has one. */
+  const [hasName, setHasName] = useState<boolean | null>(null)
+  const [restricted, setRestricted] = useState(false)
+  const [postError, setPostError] = useState<string | null>(null)
   const [posts, setPosts] = useState<Post[]>([])
   const [events, setEvents] = useState<CommunityEvent[]>([])
   const [leaders, setLeaders] = useState<LeaderRow[]>([])
@@ -36,8 +43,16 @@ export default function CommunityPage() {
     const supabase = createClient()
     supabase.auth.getUser().then(async ({ data }) => {
       if (data.user) {
-        const { data: u } = await supabase.from('users').select('id, name').eq('auth_id', data.user.id).maybeSingle<{ id: string; name: string }>()
-        if (u) { setUserId(u.id); setName(u.name) }
+        /* id only. This page used to read users.name as well, to stamp on
+           posts; the display name comes from the community profile now, and
+           the real name has no business on this screen. */
+        const { data: u } = await supabase.from('users').select('id').eq('auth_id', data.user.id).maybeSingle<{ id: string }>()
+        if (u) {
+          setUserId(u.id)
+          const p = await fetchMyProfile(u.id).catch(() => null)
+          setHasName(!!p?.displayName)
+          setRestricted(!!p?.restrictedAt)
+        }
       }
     })
     Promise.all([loadPosts(), fetchEvents().then(setEvents), fetchLeaderboard().then(setLeaders)]).finally(() => setLoading(false))
@@ -47,11 +62,20 @@ export default function CommunityPage() {
     if (!userId || !draft.title.trim()) return
     setPosting(true)
     try {
+      setPostError(null)
       await createPost(userId, { category: draft.category, title: draft.title.trim(), body: draft.body.trim() })
       setDraft({ category: POST_CATEGORIES[0], title: '', body: '' })
       setShowNew(false)
       await loadPosts()
-    } catch (e) { console.error(e) } finally { setPosting(false) }
+    } catch (e) {
+      /* The two refusals a member can act on get a sentence. Anything else
+         is a real fault and says so rather than failing silently, which is
+         what this used to do. */
+      const m = e instanceof Error ? e.message : ''
+      if (m === 'NEEDS_DISPLAY_NAME') { setHasName(false); setPostError('Pick a name for the community first.') }
+      else if (m === 'RESTRICTED') { setRestricted(true); setPostError('Posting is paused on your account.') }
+      else { console.error(e); setPostError('That did not post. Check your connection and try again.') }
+    } finally { setPosting(false) }
   }
 
   const toggleComments = async (postId: string) => {
@@ -75,10 +99,36 @@ export default function CommunityPage() {
           <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-white tracking-tight">Community</h1>
           <p className="text-ink-3 text-body font-body mt-1">Share wins, ask questions, stay accountable.</p>
         </div>
-        <button onClick={() => setShowNew((v) => !v)} className="min-h-tap inline-flex items-center justify-center px-5 py-2.5 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-wide rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200">
-          {showNew ? 'Close' : 'New Post'}
-        </button>
+        {/* Without a display name there is nothing to post AS, so the
+            button goes where that gets fixed rather than opening a box that
+            refuses on submit. */}
+        {hasName === false || restricted ? (
+          <Link href="/studio/community/profile" className="min-h-tap inline-flex items-center justify-center px-5 py-2.5 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-wide rounded-control active:scale-[0.98] transition-all duration-200">
+            {restricted ? 'Your profile' : 'Join in'}
+          </Link>
+        ) : (
+          <button onClick={() => setShowNew((v) => !v)} disabled={hasName === null} className="min-h-tap inline-flex items-center justify-center px-5 py-2.5 bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-wide rounded-control hover:bg-brand-orangefillhover active:scale-[0.98] transition-all duration-200 disabled:opacity-40">
+            {showNew ? 'Close' : 'New Post'}
+          </button>
+        )}
       </div>
+
+      {hasName === false && (
+        <div className="bg-surface-raised rounded-card border border-white/[0.10] p-5 mb-6">
+          <p className="font-display font-bold text-white text-body">Pick a name before you post</p>
+          <p className="text-ink-3 text-body font-body mt-1 leading-relaxed">
+            The community sees a name you choose, never your real one. You can read everything without
+            setting one.
+          </p>
+          <Link href="/studio/community/profile" className="min-h-tap inline-flex items-center mt-3 text-brand-blueink text-body font-body font-semibold">
+            Set it up
+          </Link>
+        </div>
+      )}
+
+      {postError && (
+        <p className="text-state-dangerlight text-body font-body mb-4" role="alert">{postError}</p>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Feed */}
