@@ -86,6 +86,7 @@ import {
   experienceFrom,
   experienceKnown,
   isBodyweightMovement,
+  loadIsActuallyBodyweight,
   loadLabel,
   nextTarget,
   parseRepRange,
@@ -3302,6 +3303,19 @@ export default function ProgramsPage() {
                           // these, and a set is done once the efforts are in.
                           const explosive = isExplosiveMovement(displayName)
                           const needsWeight = !explosive
+                          /*
+                           * A chin-up has no load to type, and the box used to
+                           * insist on one: canLogSet refused an empty weight,
+                           * so the client had to put SOMETHING in, and the
+                           * thing to hand is their own bodyweight. 321 sets
+                           * across 4 clients carry it -- 37% of all volume in
+                           * the database -- and ten reached a personal record.
+                           *
+                           * The box stays -- a weighted dip with a 25 lb belt
+                           * is real and must still be recordable -- but it is
+                           * OPTIONAL here, and empty means bodyweight.
+                           */
+                          const bodyLoaded = isBodyweightMovement(displayName, equipLookup)
                           const currentLogs = timed ? [] : backingLogs.slice(0, workingSetCount)
                           /**
                            * Open while there is still work in it.
@@ -4244,7 +4258,7 @@ export default function ProgramsPage() {
                                         <div className={`grid ${needsWeight ? 'grid-cols-[32px_1.35fr_1fr_44px]' : 'grid-cols-[32px_1fr_44px]'} gap-2 mb-2`}>
                                           <span className="text-ink-4 text-caption font-display font-bold uppercase tracking-wide text-center">Set</span>
                                           {needsWeight && (
-                                            <span className="text-ink-3 text-caption font-display font-bold uppercase tracking-wide text-center">Weight (lbs)</span>
+                                            <span className="text-ink-3 text-caption font-display font-bold uppercase tracking-wide text-center">{bodyLoaded ? 'Added (lbs)' : 'Weight (lbs)'}</span>
                                           )}
                                           <span className="text-ink-3 text-caption font-display font-bold uppercase tracking-wide text-center">{hold ? 'Seconds' : explosive ? 'Efforts' : 'Reps'}</span>
                                           <span />
@@ -4268,7 +4282,7 @@ export default function ProgramsPage() {
                                         const shownReps = toLog(repsEntry)
                                         const isSuggestion = !log.logged && log.weight === '' && log.reps === ''
                                         const isActive = si === activeSet
-                                        const canLog = canLogSet(needsWeight ? weightEntry : null, repsEntry)
+                                        const canLog = canLogSet(needsWeight && !bodyLoaded ? weightEntry : null, repsEntry)
                                         const setWeight = Number(shownWeight) || 0
                                         const setBeatsPR = filled && pr != null && setWeight > pr.weight
                                         const setTimerKey = `${logKey}-set${si}`
@@ -4346,9 +4360,21 @@ export default function ProgramsPage() {
                                               // reached production on 22 December. A record for a
                                               // hold is a real feature, and this is it: the longest
                                               // one, with the weight column left out of it.
+                                              /*
+                                                * A BODYWEIGHT FIGURE IS NOT A LOAD RECORD.
+                                                *
+                                                * Nothing in the record path asked this before, which
+                                                * is how "Push-Ups, Close Triceps - 235 lb x 15" and
+                                                * "Decline Push-Up - 170 lb x 40" became personal
+                                                * bests. judgeSet is handed no weight at all in that
+                                                * case, so the set can still take a REP record, which
+                                                * is the real achievement on these movements.
+                                                */
+                                              const loadIsBody =
+                                                w != null && loadIsActuallyBodyweight(displayName, w, bodyWeightLb, equipLookup)
                                               const hit = hold
                                                 ? judgeHold(r, best ? best.reps : null)
-                                                : judgeSet({ weight: w as number, reps: r }, best)
+                                                : judgeSet({ weight: loadIsBody ? 0 : (w as number), reps: r }, best)
                                               if (hit) {
                                                 setSessionRecords((prevRecs) => {
                                                   const rest = prevRecs.filter((x) => x.exerciseName !== displayName)
@@ -4359,16 +4385,17 @@ export default function ProgramsPage() {
                                               // what the next session's target is built from. A
                                               // rep record at the same weight updates the reps
                                               // beside it so the comparison stays honest.
+                                              const storedWeight = loadIsBody ? 0 : (w as number)
                                               const beatsStored = hold
                                                 ? !best || r > best.reps
-                                                : !best || (w as number) > best.weight || (w === best.weight && r > best.reps)
+                                                : !best || storedWeight > best.weight || (storedWeight === best.weight && r > best.reps)
                                               if (beatsStored) {
-                                                dbUpsertPR({ userId, exerciseName: displayName, weight: w ?? 0, reps: r, workoutId: wid, measure: hold ? 'hold' : measureOf(displayName) })
+                                                dbUpsertPR({ userId, exerciseName: displayName, weight: loadIsBody ? 0 : (w ?? 0), reps: r, workoutId: wid, measure: hold ? 'hold' : measureOf(displayName) })
                                                   .then(() => {
                                                     setDbPRs((prevPRs) => ({
                                                       ...prevPRs,
                                                       [displayName]: {
-                                                        weight: w ?? 0,
+                                                        weight: storedWeight || 0,
                                                         reps: r,
                                                         previous: best?.weight || undefined,
                                                         date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
@@ -4384,14 +4411,16 @@ export default function ProgramsPage() {
                                                 setPrCelebration({
                                                   name: displayName,
                                                   achievement: formatRecord(
-                                                    { exercise_name: displayName, weight: w ?? 0, reps: r },
+                                                    { exercise_name: displayName, weight: storedWeight || 0, reps: r },
                                                     hold ? 'hold' : measureOf(displayName),
                                                   ).headline,
                                                 })
                                                 fetch('/api/studio/pr-notify', {
                                                   method: 'POST',
                                                   headers: { 'Content-Type': 'application/json' },
-                                                  body: JSON.stringify({ exerciseName: displayName, weight: w ?? 0, reps: r, previousWeight: hit.previous }),
+                                                  /* The email Anthony gets. Without this it announces
+                                                     "new record: 235 lb push-up" to a real person. */
+                                                  body: JSON.stringify({ exerciseName: displayName, weight: storedWeight || 0, reps: r, previousWeight: hit.previous }),
                                                 }).catch(() => {})
                                               }
                                             }
@@ -4483,12 +4512,17 @@ export default function ProgramsPage() {
                                                 <input
                                                   type="number"
                                                   inputMode="numeric"
-                                                  placeholder={boxPlaceholder(weightEntry, prevWeight, 'lbs')}
+                                                  /* prevWeight is suppressed here deliberately: with
+                                                     the engine no longer suggesting a load, the
+                                                     placeholder would fall through to LAST SESSION'S
+                                                     number -- which on these rows is the bodyweight
+                                                     this change exists to stop echoing. */
+                                                  placeholder={boxPlaceholder(weightEntry, bodyLoaded ? null : prevWeight, bodyLoaded ? 'body' : 'lbs')}
                                                   value={log.weight}
                                                   onFocus={selectAllOnFocus}
                                                   onChange={(e) => handleLogChange('weight', e.target.value)}
                                                   className={`w-full px-3 py-3 bg-white/[0.04] border border-white/[0.08] rounded-control min-h-taplg text-body font-body text-center focus:outline-none focus:border-brand-blueink transition-colors duration-200 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${numberTone} ${suggested.weight ? 'placeholder:text-ink-3' : 'placeholder:text-ink-4'}`}
-                                                  aria-label={`Set ${si + 1} weight in pounds`}
+                                                  aria-label={bodyLoaded ? `Set ${si + 1} added weight in pounds, optional` : `Set ${si + 1} weight in pounds`}
                                                 />
                                               )}
                                               <input

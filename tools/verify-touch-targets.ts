@@ -63,11 +63,24 @@ const floored = (cls: string) => {
  * visible up arrow move an exercise DOWN. A control gets a reach only where
  * the geometry proves nothing interactive is within 22px of it.
  */
-const REACH: Record<string, number[]> = {
+/*
+ * Keyed on the control, not on its line number.
+ *
+ * This was a list of line numbers, and a one-line import added 150 lines
+ * further up renamed both entries: the allowlisted strip became a stray and
+ * the check failed on a change that touched nothing it guards. A guard that
+ * cries wolf on unrelated edits gets its numbers bumped without thought,
+ * which is the same as not having it.
+ *
+ * Each string must appear in the control's OWN attributes -- buttonsIn reads
+ * only as far as the tag's end -- so these identify one control each rather
+ * than a region of the file.
+ */
+const REACH: Record<string, string[]> = {
   // the 6px exercise progress strip: padding above, label text below
-  'app/studio/programs/page.tsx': [3164],
+  'app/studio/programs/page.tsx': ['goToExercise(i)'],
   // a 24px switch in settings rows that sit ~60px apart
-  'app/studio/settings/page.tsx': [262],
+  'app/studio/settings/page.tsx': ['role="switch"'],
 }
 const REACH_CLS = /before:absolute before:inset-x-0 before:top-1\/2 before:-translate-y-1\/2 before:h-tap before:content-\[''\]/
 
@@ -84,7 +97,7 @@ function tagEnd(s: string, from: number): number {
   }
   return i
 }
-type Btn = { file: string; line: number; cls: string }
+type Btn = { file: string; line: number; cls: string; attrs: string }
 function buttonsIn(f: string): Btn[] {
   const s = read(f)
   const out: Btn[] = []
@@ -97,7 +110,7 @@ function buttonsIn(f: string): Btn[] {
       ?? attrs.match(/className=\{`([\s\S]*?)`\}/)?.[1]
       ?? null
     if (cls === null) continue
-    out.push({ file: f, line: s.slice(0, m.index).split('\n').length, cls })
+    out.push({ file: f, line: s.slice(0, m.index).split('\n').length, cls, attrs })
   }
   return out
 }
@@ -117,7 +130,7 @@ let checked = 0, reach = 0
 const bare: string[] = []
 for (const f of FILES) {
   for (const b of buttonsIn(f)) {
-    if ((REACH[f] ?? []).includes(b.line)) {
+    if ((REACH[f] ?? []).some((marker) => b.attrs.includes(marker))) {
       reach++
       ok(REACH_CLS.test(b.cls), `${basename(f)}:${b.line} keeps its 44px reach`)
       continue
@@ -146,7 +159,7 @@ ok(reach === 2, 'two controls grow their reach instead of their box', `${reach}`
 let strays: string[] = []
 for (const f of FILES) {
   for (const b of buttonsIn(f)) {
-    if ((REACH[f] ?? []).includes(b.line)) continue
+    if ((REACH[f] ?? []).some((marker) => b.attrs.includes(marker))) continue
     if (/before:h-tap|before:w-tap/.test(b.cls)) strays.push(`${basename(f)}:${b.line}`)
   }
 }

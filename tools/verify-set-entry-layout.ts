@@ -90,8 +90,12 @@ ok(
 )
 
 /* The labels sit over their boxes. */
+/* The weight header is conditional now -- "Added (lbs)" on a movement the
+   body loads, where the box takes a belt and not a bar. Matching the literal
+   string pinned a label that had a reason to change; what this check is
+   actually for is that BOTH headers exist and sit over their columns. */
 const headerBlock = src.match(
-  /\{needsWeight && \(\s*<span[^>]*>Weight \(lbs\)<\/span>\s*\)\}\s*<span[^>]*>\{hold \?/,
+  /\{needsWeight && \(\s*<span[^>]*>\{bodyLoaded \? 'Added \(lbs\)' : 'Weight \(lbs\)'\}<\/span>\s*\)\}\s*<span[^>]*>\{hold \?/,
 )
 ok(Boolean(headerBlock), 'the weight and reps headers are present to check')
 const headerText = headerBlock ? headerBlock[0] : ''
@@ -100,18 +104,27 @@ ok(
   'both the weight and reps headers are centred over their columns',
 )
 ok(
-  !/text-ink-4[^>]*>Weight \(lbs\)/.test(headerText),
+  !/text-ink-4[^>]*>\{bodyLoaded \?/.test(headerText),
   'the headers are not in the dimmest ink',
 )
 
 /* The inputs stay centred, so a centred label sits over a centred number. */
 ok(
-  (src.match(/aria-label=\{`Set \$\{si \+ 1\} weight in pounds`\}/g) ?? []).length === 1,
+  (src.match(/aria-label=\{bodyLoaded \? `Set \$\{si \+ 1\} added weight in pounds, optional` : `Set \$\{si \+ 1\} weight in pounds`\}/g) ?? []).length === 1,
   'the weight input is still labelled for screen readers',
 )
+/*
+ * The previous weight is still offered -- EXCEPT on a movement the body
+ * loads, where it is exactly the thing that must not be offered.
+ *
+ * 321 sets across 4 clients carry a bodyweight in the load field because the
+ * box demanded a number and then proposed last session's. Suppressing the
+ * engine's suggestion without suppressing this one would have left the loop
+ * running through the placeholder.
+ */
 ok(
-  /placeholder=\{boxPlaceholder\(weightEntry, prevWeight, 'lbs'\)\}/.test(src),
-  'the weight box still offers the previous weight as a placeholder',
+  /placeholder=\{boxPlaceholder\(weightEntry, bodyLoaded \? null : prevWeight, bodyLoaded \? 'body' : 'lbs'\)\}/.test(src),
+  'the weight box offers the previous weight, but never on a bodyweight movement',
 )
 
 console.log(failed === 0 ? `\nAll 10 checks passed.\n` : `\n${failed} CHECKS FAILED\n`)

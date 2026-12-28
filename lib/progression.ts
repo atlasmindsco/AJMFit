@@ -346,7 +346,7 @@ export interface TargetContext {
  * on a movement with no bar. Guarding the input stops new bad rows; this stops
  * the rows already there from producing nonsense advice.
  */
-function loadIsActuallyBodyweight(
+export function loadIsActuallyBodyweight(
   exerciseName: string,
   weight: number,
   bodyWeightLb: number | null | undefined,
@@ -457,6 +457,31 @@ export function nextTarget(
 
   const last = sessions[0]
 
+  /*
+   * THE LOAD IN THE FIELD IS THEIR OWN BODYWEIGHT -- HANDLED FIRST.
+   *
+   * This guard already existed, and it ran in exactly one branch: the one
+   * that fires when an increase has been EARNED. Every other branch handed
+   * last.topWeight straight back as the suggestion, which on these rows is
+   * the client's bodyweight. The box then proposed it, the client tapped Log
+   * Set, and the number wrote itself back for the next session to suggest
+   * again.
+   *
+   * That loop is visible in the data: 321 sets across 4 clients that this
+   * guard identifies, 65 of them Chin-Ups averaging 165 lb, one client's
+   * figure drifting 148 -> 170 as his own weight moved. They carry 1,089,380
+   * lb of 2,904,024 total volume -- 37% -- and ten of them reached a personal
+   * record: "Decline Push-Up 170 lb x 40", "Push-Ups, Close Triceps 235 lb
+   * x 15", "Butt Lift (Bridge) 210 lb x 30".
+   *
+   * So the question is asked ONCE, here, before any branch can quote the
+   * number. Below this line no advice names a load, because on these rows
+   * there is no load to name.
+   */
+  if (loadIsActuallyBodyweight(exerciseName, last.topWeight, ctx.bodyWeightLb, ctx.lookup)) {
+    return bodyweightTarget(range, last, ctx.daysSinceLast ?? 0, consecutiveDeclines(sessions))
+  }
+
   // --- Coming back from a layoff outranks everything else -------------------
   //
   // Handing someone the same targets they left on, a month later, is how a
@@ -518,18 +543,8 @@ export function nextTarget(
   const atTop = sessionsAtTopOfRange(sessions, range.max)
   const needed = sessionsBeforeAdding(rules.sessionsAtTopToAdd, jump, last.topWeight)
 
-  // On a movement the body loads, with the body's weight in the load field,
-  // "add 5 lbs" is meaningless. Progress the reps instead and say so plainly.
-  if (atTop >= needed && loadIsActuallyBodyweight(exerciseName, last.topWeight, ctx.bodyWeightLb, ctx.lookup)) {
-    return {
-      verdict: 'push_reps',
-      addLoad: false,
-      attention: false,
-      suggestedWeight: null,
-      suggestedReps: Math.min(range.max, last.topReps + 1),
-      text: `Strong — you're on top of this one. Add a rep or two rather than weight, and leave the weight box at 0 unless you're holding a plate.`,
-    }
-  }
+  // The bodyweight case used to be caught here, and only here. It is handled
+  // above now, before any branch can quote the number -- see bodyweightTarget.
 
   if (atTop >= needed) {
     const target = roundLoad(last.topWeight + jump, loadStep)
@@ -612,6 +627,65 @@ export function nextTarget(
       range.min === range.max
         ? `Stay at ${last.topWeight} lbs and get all ${range.max}s. Lowest set last time was ${last.lowestReps}.`
         : `Stay at ${last.topWeight} lbs and push toward ${range.max}. Lowest set last time was ${last.lowestReps}.`,
+  }
+}
+
+/**
+ * Advice for a movement whose recorded "load" is the client's own body.
+ *
+ * Same shape of decision as the main chain -- a layoff still matters, going
+ * backwards still matters -- but nothing here prescribes or quotes a weight,
+ * because there is no weight. "Run 165 lbs back" on a chin-up is not advice,
+ * it is the app repeating a typo at somebody.
+ *
+ * suggestedWeight is null throughout. That is the whole point of this
+ * function, and the workout screen must not demand a figure on these
+ * movements or the client cannot log a chin-up at all -- the weight box in
+ * app/studio/programs/page.tsx is optional here for exactly that reason.
+ */
+function bodyweightTarget(
+  range: { min: number; max: number },
+  last: ExerciseSession,
+  away: number,
+  declining: number
+): NextTarget {
+  if (away >= LAYOFF_DAYS) {
+    return {
+      verdict: 'returning',
+      addLoad: false,
+      attention: false,
+      suggestedWeight: null,
+      suggestedReps: Math.max(1, Math.round(last.topReps * 0.8)),
+      text: `Welcome back — it's been ${Math.round(away / 7)} weeks. Stop a couple of reps short today and build back up.`,
+    }
+  }
+  if (declining >= DECLINE_BEFORE_CUTBACK) {
+    return {
+      verdict: 'cut_back',
+      addLoad: false,
+      attention: true,
+      suggestedWeight: null,
+      suggestedReps: Math.max(1, Math.round(last.topReps * (1 - CUTBACK_FRACTION))),
+      text: `This one's slipped ${declining} sessions running. Take the reps back a little and build up again — that clears it faster than grinding.`,
+    }
+  }
+  if (declining >= 1) {
+    return {
+      verdict: 'repeat',
+      addLoad: false,
+      attention: false,
+      suggestedWeight: null,
+      suggestedReps: last.topReps,
+      text: `Last time was a bit down on the one before. Match ${last.topReps} today — everyone has an off day.`,
+    }
+  }
+  return {
+    verdict: 'push_reps',
+    addLoad: false,
+    attention: false,
+    suggestedWeight: null,
+    suggestedReps: Math.min(range.max, last.topReps + 1),
+    text: `Strong — you're on top of this one. Add a rep or two rather than weight, and leave the weight box empty unless you're holding a plate.`,
   }
 }
 
