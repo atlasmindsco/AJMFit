@@ -80,14 +80,28 @@ console.log('\nEvery read that adds sets up filters on it\n')
     ok(n > 0, `${f} filters warm-ups out`, `${n} filters`)
     filters += n
   }
-  ok(filters === 14, 'and the filter count is exactly what was audited', `${filters}`)
+  /*
+   * FIFTEEN SINCE 28 DECEMBER 2026, up from fourteen.
+   *
+   * The new one is the session-history read in gatherClientFacts, which feeds
+   * the progression engine's verdicts to the assistant. It was audited when it
+   * was added: warm-ups out, completed sets only, a finished session, and a
+   * load and rep count actually entered.
+   *
+   * Counting exactly, rather than >= 14, is the point. A read added without a
+   * warm-up filter would otherwise pass unnoticed -- which is how 220 ticked
+   * sets with no reps got counted as achievements in the first place. Raising
+   * this number means someone looked at the new read.
+   */
+  ok(filters === 15, 'and the filter count is exactly what was audited', `${filters}`)
 
   /* Anti-vacuous: there have to BE reads of workout_sets for the above to
      mean anything. If somebody deletes the queries the counts go to zero
      and every check above would otherwise pass trivially. */
   let reads = 0
   for (const f of files) reads += (read(f).match(/from\('workout_sets'\)/g) ?? []).length
-  ok(reads === 14, 'and there are workout_sets reads to check', `${reads}`)
+  /* Fifteen since 28 December 2026: the assistant's session-history read. */
+  ok(reads === 15, 'and there are workout_sets reads to check', `${reads}`)
 
   /* THE THREE READS THAT DELIBERATELY DO NOT FILTER, named so the count
      above cannot be satisfied by filtering one of them by mistake:

@@ -43,6 +43,12 @@
  * assertNoIdentifiers, which is enforced by the verifier rather than trusted.
  */
 import { experienceKnown, experienceFrom, type ExperienceLevel } from '@/lib/progression'
+import {
+  progressionVerdicts,
+  renderVerdicts,
+  type Prescription,
+  type ProgressionVerdict,
+} from '@/lib/assistant-progression'
 
 /**
  * A value that may not exist, carried as an absence rather than flattened.
@@ -72,6 +78,15 @@ export interface TrainingFacts {
   /** Heaviest recorded set per movement, newest first, capped. */
   records: Known<Array<{ exercise: string; weight: number; reps: number; setOn: string }>>
   recentPerformance: Known<Array<{ exercise: string; weight: number | null; reps: number | null; on: string }>>
+  /**
+   * The progression engine's standing verdict per exercise -- the same answer
+   * the client sees on the exercise card, because it is the same call.
+   *
+   * This is the deterministic half of brief step 8. Without it the model held
+   * raw sets and a rule forbidding it to calculate, so "should I go up on
+   * bench?" had no answer available to it that the app did not already know.
+   */
+  progression: Known<ProgressionVerdict[]>
 }
 
 export interface ClientFacts {
@@ -127,6 +142,17 @@ export interface RawClientRows {
   recentSets: Array<{ exercise_name: string; weight: number | null; reps: number | null; logged_at: string }>
   /** Distinct dates with at least one food log row, within the last 14 days. */
   foodLogDates: string[]
+  /** What the assigned program prescribes, per exercise. */
+  prescriptions?: Prescription[]
+  /** Past sessions per exercise, newest first, keyed by lowercased name. */
+  sessionsByExercise?: Record<
+    string,
+    Array<{ date: string; topWeight: number; topReps: number; lowestReps: number; sets: number; rir: number | null }>
+  >
+  /** The program's training goal, when it has one. */
+  programGoal?: string | null
+  /** Most recent recorded bodyweight, for the bodyweight-as-load guard. */
+  bodyWeightLb?: number | null
   today: string
 }
 
@@ -278,9 +304,38 @@ export function buildClientFacts(raw: RawClientRows): ClientFacts {
         )
       : miss<never>('recent performance', 'no completed sets logged')
 
+  /*
+   * The engine's verdicts. Goal falls back to 'muscle' to MATCH THE EXERCISE
+   * CARD, which does the same (app/studio/programs/page.tsx reads
+   * programGoal ?? 'muscle'). Two of the thirteen assigned programs carry no
+   * goal, and an assistant that answered differently from the card for those
+   * two clients would be worse than one that answered the same way.
+   */
+  const rawGoal = raw.programGoal
+  const goalForEngine =
+    rawGoal === 'strength' || rawGoal === 'lean_out' || rawGoal === 'muscle' ? rawGoal : 'muscle'
+  const verdicts =
+    (raw.prescriptions ?? []).length > 0 && raw.sessionsByExercise
+      ? progressionVerdicts({
+          prescriptions: raw.prescriptions ?? [],
+          sessionsByExercise: raw.sessionsByExercise,
+          goal: goalForEngine,
+          level: experience.known ? experience.value.level : 'beginner',
+          bodyWeightLb: raw.bodyWeightLb ?? null,
+          today: raw.today,
+        })
+      : []
+  const progression =
+    verdicts.length > 0
+      ? known(verdicts)
+      : miss<never>(
+          'progression guidance',
+          'no exercise has both a prescribed rep range and a recorded session yet'
+        )
+
   return {
     nutrition: { targets, goal, logging, preferences },
-    training: { program, experience, consistency, records, recentPerformance },
+    training: { program, experience, consistency, records, recentPerformance, progression },
     missing,
   }
 }
@@ -438,6 +493,21 @@ export function renderClientFacts(f: ClientFacts): string {
     )
   )
 
+  const pg = f.training.progression
+  out.push(
+    line(
+      "the app's progression verdicts",
+      pg.known ? known('\n  ' + renderVerdicts(pg.value)) : pg
+    )
+  )
+  /* Said once, plainly, next to the verdicts: these are the app's conclusion
+     and the model's job is to explain them, not to improve on them. */
+  if (pg.known) {
+    out.push(
+      'Those verdicts come from the app\'s own progression engine, the same one behind the exercise card. Relay and explain them. Do not compute a different answer, and do not soften or override one marked NEEDS COACH ANTHONY.'
+    )
+  }
+
   if (f.missing.length) {
     out.push(
       '',
@@ -535,7 +605,8 @@ export async function gatherClientFacts(
     return d.toISOString().slice(0, 10)
   }
 
-  const [userRes, assignRes, workoutRes, lastWorkoutRes, prRes, setRes, foodRes] = await Promise.all([
+  const [userRes, assignRes, workoutRes, lastWorkoutRes, prRes, setRes, foodRes, sessionRes, weightRes] =
+    await Promise.all([
     admin
       .from('users')
       .select(
@@ -548,7 +619,7 @@ export async function gatherClientFacts(
       .maybeSingle(),
     admin
       .from('program_assignments')
-      .select('assigned_at, block_weeks, ended_at, programs(name, split, days_per_week)')
+      .select('assigned_at, block_weeks, ended_at, program_id, programs(name, split, days_per_week, goal)')
       .eq('user_id', userId)
       .is('ended_at', null)
       .order('assigned_at', { ascending: false })
@@ -589,14 +660,112 @@ export async function gatherClientFacts(
       .eq('user_id', userId)
       .gte('date', since(14))
       .limit(200),
+    /*
+     * Sessions per exercise, for the progression engine.
+     *
+     * The same filters the rest of the app uses when a workout counts as real:
+     * a finished session, no warm-ups, completed sets only, and a load and rep
+     * count actually entered. 90 days and 400 rows is comfortably more than the
+     * six sessions per exercise the engine reads, while staying one query.
+     */
+    admin
+      .from('workout_sets')
+      .select('exercise_name, weight, reps, rir, workout_id, logged_at, workouts!inner(date, ended_at)')
+      .eq('user_id', userId)
+      .eq('is_warmup', false)
+      .eq('completed', true)
+      .gt('weight', 0)
+      .gt('reps', 0)
+      .not('workouts.ended_at', 'is', null)
+      .gte('workouts.date', since(90))
+      .order('logged_at', { ascending: false })
+      .limit(400),
+    /* For the bodyweight-as-load guard inside nextTarget. */
+    admin
+      .from('body_metrics')
+      .select('weight_lb')
+      .eq('user_id', userId)
+      .not('weight_lb', 'is', null)
+      .order('recorded_on', { ascending: false })
+      .limit(1),
   ])
 
   const assignRow = (assignRes?.data ?? [])[0] as
     | { assigned_at?: string; block_weeks?: number; programs?: { name?: string; split?: string; days_per_week?: number } }
     | undefined
 
+  /*
+   * Flat set rows -> one session per exercise per workout, newest first.
+   *
+   * lowestReps IS THE FIELD THE ENGINE DECIDES ON -- topping the range on set
+   * one and falling apart on set three has earned nothing -- so it is computed
+   * here rather than left to default. rir takes the LOWEST reported value in
+   * the session, matching lib/workout.ts, because the hardest set is the one
+   * that says how hard the session was.
+   */
+  const byKey = new Map<
+    string,
+    Map<string, { date: string; topWeight: number; topReps: number; lowestReps: number; sets: number; rir: number | null }>
+  >()
+  for (const row of (sessionRes?.data ?? []) as Array<{
+    exercise_name: string
+    weight: number | null
+    reps: number | null
+    rir: number | null
+    workout_id: string
+    workouts?: { date?: string } | Array<{ date?: string }>
+  }>) {
+    const w = Array.isArray(row.workouts) ? row.workouts[0] : row.workouts
+    const date = String(w?.date ?? '').slice(0, 10)
+    if (!date || !row.exercise_name) continue
+    const weight = Number(row.weight)
+    const reps = Number(row.reps)
+    if (!Number.isFinite(weight) || !Number.isFinite(reps) || weight <= 0 || reps <= 0) continue
+    const key = row.exercise_name.trim().toLowerCase()
+    if (!byKey.has(key)) byKey.set(key, new Map())
+    const perWorkout = byKey.get(key)!
+    const prev = perWorkout.get(row.workout_id)
+    const rirRaw = row.rir == null ? null : Number(row.rir)
+    const rir = rirRaw != null && Number.isFinite(rirRaw) ? rirRaw : null
+    if (!prev) {
+      perWorkout.set(row.workout_id, { date, topWeight: weight, topReps: reps, lowestReps: reps, sets: 1, rir })
+    } else {
+      if (weight > prev.topWeight) {
+        prev.topWeight = weight
+        prev.topReps = reps
+      }
+      if (reps < prev.lowestReps) prev.lowestReps = reps
+      prev.sets += 1
+      if (rir != null && (prev.rir == null || rir < prev.rir)) prev.rir = rir
+    }
+  }
+  const sessionsByExercise: NonNullable<RawClientRows['sessionsByExercise']> = {}
+  for (const [key, perWorkout] of byKey) {
+    sessionsByExercise[key] = Array.from(perWorkout.values()).sort((a, b) => b.date.localeCompare(a.date))
+  }
+
+  /* What the live program prescribes. A client with no assignment simply gets
+     no prescriptions, and therefore no verdicts. */
+  const programId = (assignRes?.data ?? [])[0]?.program_id ?? null
+  let prescriptions: Prescription[] = []
+  if (programId) {
+    const presRes = await admin
+      .from('program_exercises')
+      .select('exercise_name, reps, program_days!inner(program_id)')
+      .eq('program_days.program_id', programId)
+      .limit(200)
+    prescriptions = ((presRes?.data ?? []) as Array<{ exercise_name: string; reps: string | null }>)
+      .filter((r) => r.exercise_name && r.reps)
+      .map((r) => ({ exercise: r.exercise_name, reps: String(r.reps) }))
+  }
+
   return {
     user: userRes?.data ?? {},
+    prescriptions,
+    sessionsByExercise,
+    programGoal:
+      ((assignRes?.data ?? [])[0]?.programs as { goal?: string } | undefined)?.goal ?? null,
+    bodyWeightLb: ((weightRes?.data ?? [])[0] as { weight_lb?: number } | undefined)?.weight_lb ?? null,
     assignment: assignRow
       ? {
           program_name: assignRow.programs?.name ?? null,
