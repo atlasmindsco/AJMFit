@@ -277,9 +277,18 @@ ok(/pain/i.test(JSON.stringify(painNoScore ?? {})), 'pain on an otherwise empty 
  * what the store emits is pinned here instead.
  */
 const storeSrc = readFileSync('lib/weekly-report-store.ts', 'utf8').replace(/\r\n/g, '\n')
-const scoreLine = (storeSrc.match(/^\s*score: v\.kind === 'scored' \? v\.score : .*$/m) ?? [''])[0]
+const scoreLine = (storeSrc.match(/^\s*score: v\.kind === 'scored'.*$/m) ?? [''])[0]
 ok(scoreLine.trim().length > 0, 'the store still maps a verdict to a score', scoreLine.trim())
 ok(/: null,\s*$/.test(scoreLine), 'and an unscoreable check becomes null, never a number', scoreLine.trim())
+/* AND IT MUST NOT KEY ON kind ALONE. scoreReadiness returns
+   { kind: 'scored', score: 0, used: [] } for a check with pain ticked and
+   nothing else answered -- deliberately, so the pain message still reaches
+   the client. Keying on kind let that 0 back into the average. Pinned here
+   by driving the real function, not by reading the line. */
+const painOnlyVerdict = scoreReadiness({ sleepHours: null, sleepQuality: null, energy: null, soreness: null, stress: null, motivation: null, pain: true })
+ok(painOnlyVerdict.kind === 'scored', 'a pain-only check is still reported as scored, so the pain is heard', painOnlyVerdict.kind)
+ok(painOnlyVerdict.kind === 'scored' && painOnlyVerdict.used.length === 0, 'but no scale fed it')
+ok(/v\.used\.length > 0/.test(storeSrc), 'so the store checks used.length, not kind alone')
 ok(!/: 0,/.test(scoreLine), 'and certainly never zero, which this scale cannot produce')
 
 console.log(failed === 0 ? `\nAll ${passed} checks passed.` : `\n${failed} CHECKS FAILED`)

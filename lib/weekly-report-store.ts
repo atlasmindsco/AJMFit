@@ -119,7 +119,20 @@ export async function loadWeeklyReportInput(
          * read "Averaging 0 out of 5 across 3 days of self-checks. Ran low
          * most days." They had answered nothing at all.
          */
-        score: v.kind === 'scored' ? v.score : null,
+        /*
+         * used.length, NOT kind, AND THIS CAUGHT ME OUT ONCE. A check with
+         * pain ticked and nothing else answered comes back as
+         * { kind: 'scored', score: 0, answered: 0, used: [] } -- scoreReadiness
+         * reports it as scored so that the pain message still reaches the
+         * client, which is right. But its score is 0, a value this one-to-five
+         * scale cannot produce, and keying on `kind` alone let that 0 straight
+         * back into the average. That is the pain case, which is the single
+         * most likely way somebody submits a check having answered one thing.
+         *
+         * `used` is the list of scales that actually fed the score. Empty
+         * means there is no score, whatever kind says.
+         */
+        score: v.kind === 'scored' && v.used.length > 0 ? v.score : null,
         pain: r.pain === true,
       }
     }),
