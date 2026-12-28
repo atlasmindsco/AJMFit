@@ -43,6 +43,9 @@ const counted = (exercises: DetailExercise[]): Array<{ name: string; rows: Count
          which is how it stays out of the volume without a second rule. */
       logged: true,
       isIntensitySet: s.isIntensitySet,
+      /* A warm-up HAS reps, so sessionTotals' rep guard will not catch it
+         the way it catches a set taken to failure. It has to be told. */
+      isWarmup: s.isWarmup,
     })),
   }))
 
@@ -167,6 +170,13 @@ export default function WorkoutDetailSheet({
                         </span>
                         {s.rir != null && (
                           <span className="text-ink-4 text-caption font-body">RIR {s.rir}</span>
+                        )}
+                        {s.isWarmup && (
+                          /* Listed, because somebody looking back at a
+                             session wants to see what they actually did --
+                             and marked, because the number at the top of
+                             this sheet does not include it. */
+                          <span className="text-ink-4 text-caption font-body">Warm-up</span>
                         )}
                         {techniqueLabel(s) && (
                           /* "Drop Set" rather than "intensity": the client

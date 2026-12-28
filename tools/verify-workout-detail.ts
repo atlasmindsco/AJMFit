@@ -319,7 +319,11 @@ console.log('\nTHE SHEET DOES NOT INVENT A SECOND SET OF NUMBERS\n')
   const rowAt = sheet.indexOf('{setLine(s)}')
   const setRow = rowAt < 0 ? '' : sheet.slice(sheet.lastIndexOf('<div key={j}', rowAt), sheet.indexOf('</div>', rowAt + 400))
   ok(rowAt >= 0 && setRow.length > 0, 'found the set row to inspect')
-  ok(setRow.length < 1800, 'and the slice is the row, not the whole sheet', `${setRow.length} chars`)
+  /* Raised from 1800 when the warm-up marker was added to the row. Still a
+     bound, not a removal: the point is that the slice is the ROW and not the
+     whole sheet, so a wrong anchor fails instead of matching anywhere. */
+  ok(setRow.length < 2200, 'and the slice is the row, not the whole sheet', `${setRow.length} chars`)
+  ok(/s\.isWarmup && \(/.test(setRow), 'and a warm-up is marked as one in the row')
 
   ok(
     /\{techniqueLabel\(s\)\}/.test(setRow),

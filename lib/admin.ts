@@ -260,6 +260,7 @@ export async function fetchStalledLifts(): Promise<Map<string, StalledLift[]>> {
     const { data, error } = await db
       .from('workout_sets')
       .select('user_id, exercise_name, weight, reps, rir, workout_id, is_intensity_set')
+      .eq('is_warmup', false)
       .in('workout_id', workoutIds)
       .range(from, from + PAGE - 1)
     if (error) break
@@ -444,6 +445,7 @@ export async function fetchBriefSource(days = 70): Promise<{
     const { data: sets } = await db
       .from('workout_sets')
       .select('workout_id, exercise_name, weight, reps, is_intensity_set')
+      .eq('is_warmup', false)
       .in('workout_id', rows.map((w) => w.id))
 
     // Top set per exercise per session, which is what the brief compares.
@@ -659,6 +661,7 @@ export async function fetchClientSessions(
     const { data, error } = await db
       .from('workout_sets')
       .select('workout_id, exercise_name, original_exercise_name, weight, reps, rir, set_number, is_intensity_set, completed')
+      .eq('is_warmup', false)
       .in('workout_id', ids)
       .order('set_number', { ascending: true })
       .range(from, from + 999)

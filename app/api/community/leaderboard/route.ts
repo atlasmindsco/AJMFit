@@ -75,6 +75,7 @@ export async function GET() {
   const { data: workouts } = await db
     .from('workouts')
     .select('user_id, workout_sets!inner(id)')
+    .eq('workout_sets.is_warmup', false)
     .in('user_id', Array.from(names.keys()))
     .gte('date', monthStart)
     .not('ended_at', 'is', null)

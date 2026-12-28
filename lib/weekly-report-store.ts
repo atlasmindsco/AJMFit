@@ -34,7 +34,7 @@ export async function loadWeeklyReportInput(
   const [workoutsRes, foodRes, prRes, weighRes, readiness] = await Promise.all([
     db
       .from('workouts')
-      .select('id, ended_at, workout_sets(exercise_name, weight, reps)')
+      .select('id, ended_at, workout_sets(exercise_name, weight, reps, is_warmup)')
       .eq('user_id', userId)
       .not('ended_at', 'is', null)
       .gte('ended_at', fromTs)
@@ -52,24 +52,28 @@ export async function loadWeeklyReportInput(
     fetchReadinessBetween(userId, weekStart, weekEnd).catch(() => []),
   ])
 
-  interface SetRow { exercise_name: string; weight: number | string | null; reps: number | null }
+  interface SetRow { exercise_name: string; weight: number | string | null; reps: number | null; is_warmup?: boolean | null }
   interface WorkoutRow { id: string; ended_at: string; workout_sets: SetRow[] | null }
+
+  /* WARM-UPS ARE DROPPED BEFORE ANY OF THIS, once, so every number below is
+     counted the same way. Filtering in three places is three chances for
+     one of them to disagree -- which is exactly how the set count and the
+     detail sheet came to tell a client two different numbers in December. */
+  const working = (w: WorkoutRow): SetRow[] => (w.workout_sets ?? []).filter((s) => !s.is_warmup)
 
   /* AN OPENED SESSION IS NOT A WORKOUT. A workouts row is created the moment
      somebody taps into a day, so a finished row with no sets is a session
      that was opened and walked away from. Counting those would have told
      eighteen clients they trained more than they did. */
-  const workouts = ((workoutsRes.data ?? []) as WorkoutRow[]).filter(
-    (w) => (w.workout_sets ?? []).length > 0,
-  )
-  const setsLogged = workouts.reduce((n, w) => n + (w.workout_sets ?? []).length, 0)
+  const workouts = ((workoutsRes.data ?? []) as WorkoutRow[]).filter((w) => working(w).length > 0)
+  const setsLogged = workouts.reduce((n, w) => n + working(w).length, 0)
 
   /* Top set per lift per session, oldest session first, so the report can see
      whether a weight moved across the week. */
   const byLift = new Map<string, number[]>()
   for (const w of workouts) {
     const topThisSession = new Map<string, number>()
-    for (const s of w.workout_sets ?? []) {
+    for (const s of working(w)) {
       const lb = Number(s.weight)
       if (!Number.isFinite(lb) || lb <= 0) continue
       const prev = topThisSession.get(s.exercise_name)

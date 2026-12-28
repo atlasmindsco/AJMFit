@@ -210,9 +210,15 @@ interface SetRow {
   reps: string
   /** False while the numbers are only a suggestion. */
   logged: boolean
+  /**
+   * Ticked as a warm-up. Recorded, shown in history, and out of every
+   * total, target and record -- see lib/workout.ts, where upsertPR refuses
+   * one outright.
+   */
+  warmup: boolean
 }
 
-const emptyRow = (): SetRow => ({ weight: '', reps: '', logged: false })
+const emptyRow = (): SetRow => ({ weight: '', reps: '', logged: false, warmup: false })
 
 /* ── Current Program ──
  * Self-guided sample routine. A personalized program is generated for each
@@ -2088,6 +2094,10 @@ export default function ProgramsPage() {
               // A row that came back from the database is something the client
               // did, not something being suggested to them.
               logged: set.completed,
+              // Resuming a session restores the ticks. Without this, walking
+              // away mid-workout and coming back would silently promote every
+              // warm-up to a working set.
+              warmup: set.is_warmup === true,
             }
           }
         }
@@ -4101,7 +4111,9 @@ export default function ProgramsPage() {
                                               // costs one more tap, not a retype.
                                               const next = doneCount === n ? n - 1 : n
                                               const updated = [...backingLogs]
-                                              updated[si] = { weight: '', reps: next > 0 ? String(next) : '', logged: next >= prescribed }
+                                              /* Explosive work: reps are taps, there is no weight
+                                                   box, and nothing here is a warm-up. */
+                                                updated[si] = { weight: '', reps: next > 0 ? String(next) : '', logged: next >= prescribed, warmup: false }
                                               setSetLogs((prevLogs) => ({ ...prevLogs, [logKey]: updated }))
 
                                               const wid = startedWid ?? (selectedDay !== null ? workoutIds[selectedDay] : null)
@@ -4255,12 +4267,19 @@ export default function ProgramsPage() {
                                           stop lining up. verify-set-entry.ts
                                           holds them together. */}
                                       {!explosive && currentLogs.length > 0 && (
-                                        <div className={`grid ${needsWeight ? 'grid-cols-[32px_1.35fr_1fr_44px]' : 'grid-cols-[32px_1fr_44px]'} gap-2 mb-2`}>
+                                        <div className={`grid ${needsWeight ? 'grid-cols-[32px_1.1fr_1fr_44px_44px]' : 'grid-cols-[32px_1fr_44px_44px]'} gap-2 mb-2`}>
                                           <span className="text-ink-4 text-caption font-display font-bold uppercase tracking-wide text-center">Set</span>
                                           {needsWeight && (
                                             <span className="text-ink-3 text-caption font-display font-bold uppercase tracking-wide text-center">{bodyLoaded ? 'Added (lbs)' : 'Weight (lbs)'}</span>
                                           )}
                                           <span className="text-ink-3 text-caption font-display font-bold uppercase tracking-wide text-center">{hold ? 'Seconds' : explosive ? 'Efforts' : 'Reps'}</span>
+                                          {/* ITS OWN COLUMN, not a hidden tap on the set
+                                              number. A control nobody can see is a control
+                                              nobody uses, and this one has to be used on the
+                                              first two sets of most sessions or the totals go
+                                              back to being wrong. "Warm" rather than "Warm-up"
+                                              because the column is 36px. */}
+                                          <span className="text-ink-4 text-caption font-display font-bold uppercase tracking-wide text-center">Warm</span>
                                           <span />
                                         </div>
                                       )}
@@ -4317,6 +4336,9 @@ export default function ProgramsPage() {
                                             weight: field === 'weight' ? value : shownWeight,
                                             reps: field === 'reps' ? value : shownReps,
                                             logged: false,
+                                            /* Editing a number un-ticks the set; it does not
+                                               stop it being a warm-up. */
+                                            warmup: backingLogs[si]?.warmup ?? false,
                                           }
                                           setSetLogs((prev) => ({ ...prev, [logKey]: updated }))
                                         }
@@ -4347,10 +4369,21 @@ export default function ProgramsPage() {
                                               weight: w,
                                               reps: r,
                                               isIntensitySet: false,
+                                              isWarmup: row.warmup,
                                               completed: true,
                                             })
 
-                                            if (r && (hold || (w && needsWeight))) {
+                                            /*
+                                             * A WARM-UP IS NOT JUDGED AT ALL.
+                                             *
+                                             * Not just "no record written" -- no record BANNER
+                                             * either. Congratulating somebody for an empty-bar
+                                             * set of ten is the app telling them it was not
+                                             * paying attention. upsertPR refuses a warm-up on
+                                             * its own as well, so forgetting this would be
+                                             * caught; this is here so nothing is celebrated.
+                                             */
+                                            if (!row.warmup && r && (hold || (w && needsWeight))) {
                                               const best = pr ? { weight: pr.weight, reps: pr.reps } : null
                                               // A held exercise IS judged here now, on seconds. The
                                               // rep field is seconds on a plank, so "25 lb × 10" is
@@ -4435,7 +4468,12 @@ export default function ProgramsPage() {
                                           // against — see commitSet.
                                           const wid = await ensureSession()
                                           const updated = [...backingLogs]
-                                          updated[si] = { weight: shownWeight, reps: shownReps, logged: true }
+                                          updated[si] = {
+                                            weight: shownWeight,
+                                            reps: shownReps,
+                                            logged: true,
+                                            warmup: backingLogs[si]?.warmup ?? false,
+                                          }
                                           setSetLogs((prevLogs) => ({ ...prevLogs, [logKey]: updated }))
                                           commitSet(si, updated, wid)
                                           if (!isLastSet) {
@@ -4496,7 +4534,7 @@ export default function ProgramsPage() {
 
                                         return (
                                           <div key={si} className={`rounded-control mb-1 ${isActive && !filled ? 'bg-white/[0.04] px-1.5 py-1.5' : ''}`}>
-                                            <div className={`grid ${needsWeight ? 'grid-cols-[32px_1.35fr_1fr_44px]' : 'grid-cols-[32px_1fr_44px]'} gap-2 items-center rounded-control px-1 py-0.5 ${setBeatsPR ? 'bg-brand-gold/[0.08]' : ''}`}>
+                                            <div className={`grid ${needsWeight ? 'grid-cols-[32px_1.1fr_1fr_44px_44px]' : 'grid-cols-[32px_1fr_44px_44px]'} gap-2 items-center rounded-control px-1 py-0.5 ${setBeatsPR ? 'bg-brand-gold/[0.08]' : ''}`}>
                                               <span className={`text-label font-display font-bold text-center ${setBeatsPR ? 'text-brand-gold' : 'text-ink-4'}`}>{si + 1}</span>
                                               {/* The suggestion is a PLACEHOLDER, not a value.
                                                   It used to be a real value, which meant tapping
@@ -4535,6 +4573,23 @@ export default function ProgramsPage() {
                                                 className={`w-full px-3 py-3 bg-white/[0.04] border border-white/[0.08] rounded-control min-h-taplg text-body font-body text-center focus:outline-none focus:border-brand-blueink transition-colors duration-200 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${numberTone} ${suggested.reps ? 'placeholder:text-ink-3' : 'placeholder:text-ink-4'}`}
                                                 aria-label={`Set ${si + 1} ${hold ? 'seconds held' : explosive ? 'efforts' : 'reps'}`}
                                               />
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  const updated = [...backingLogs]
+                                                  updated[si] = { ...updated[si], warmup: !updated[si].warmup }
+                                                  setSetLogs((prevLogs) => ({ ...prevLogs, [logKey]: updated }))
+                                                }}
+                                                aria-pressed={log.warmup}
+                                                aria-label={`Set ${si + 1} is a warm-up`}
+                                                className={`h-taplg w-full rounded-control border text-caption font-display font-bold flex items-center justify-center active:scale-95 transition-all duration-150 ${
+                                                  log.warmup
+                                                    ? 'bg-brand-gold/20 border-brand-gold/40 text-brand-gold'
+                                                    : 'bg-white/[0.02] border-white/[0.08] text-ink-4'
+                                                }`}
+                                              >
+                                                W
+                                              </button>
                                               <div className="flex items-center justify-center">
                                                 {setBeatsPR ? (
                                                   <div className="w-6 h-6 rounded-full bg-brand-gold/20 flex items-center justify-center">
@@ -4721,6 +4776,12 @@ export default function ProgramsPage() {
                                                 weight: last?.weight ?? '',
                                                 reps: '',
                                                 logged: false,
+                                                /* Deliberately NOT carried forward from the
+                                                   last row. An extra set added at the end of
+                                                   an exercise is working volume; inheriting
+                                                   "warm-up" from set one would quietly drop
+                                                   it out of the totals. */
+                                                warmup: false,
                                               })
                                               setSetLogs((prev) => ({ ...prev, [logKey]: rows }))
                                             }}

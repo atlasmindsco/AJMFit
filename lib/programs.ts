@@ -182,6 +182,7 @@ export async function gatherReviewInputs(
     db
       .from('workout_sets')
       .select('exercise_name, weight, reps, workout_id, workouts!inner(date)')
+      .eq('is_warmup', false)
       .eq('user_id', userId)
       .eq('completed', true)
       .eq('is_intensity_set', false)

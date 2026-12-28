@@ -578,6 +578,7 @@ export async function gatherClientFacts(
     admin
       .from('workout_sets')
       .select('exercise_name, weight, reps, logged_at')
+      .eq('is_warmup', false)
       .eq('user_id', userId)
       .eq('completed', true)
       .order('logged_at', { ascending: false })

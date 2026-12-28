@@ -59,10 +59,18 @@ console.log('\nThe weight box and the rep box\n')
 
 /* Every grid template used by the set-entry table. */
 const grids = Array.from(src.matchAll(/grid-cols-\[32px_([^\]]+)\]/g)).map((m) => m[1])
-ok(grids.length >= 4, 'the set-entry grids are present to check', `found ${grids.length}`)
+/* EXACTLY six, not "at least four". A floor lets a grid be deleted and the
+   check still pass -- and two of these six are the explosive rows, which
+   have no weight box and no warm-up column, so the count is the only thing
+   holding the set apart. */
+ok(grids.length === 6, 'the set-entry grids are present to check', `found ${grids.length}`)
 
-/* The weight+reps shape, which must appear exactly twice: header and row. */
-const withWeight = grids.filter((g) => g.split('_').length === 3 && g.endsWith('_44px'))
+/* Since the warm-up column arrived these are FOUR parts, not three:
+   weight, reps, warm-up (44px), done (44px). The old filter matched three
+   parts ending 44px, which after the change silently matched the BODYWEIGHT
+   template instead and read "weight 1fr, reps 44px" off it -- a check that
+   went on running against the wrong row. */
+const withWeight = grids.filter((g) => g.split('_').length === 4 && g.endsWith('_44px_44px'))
 ok(
   withWeight.length === 2,
   'the weight+reps grid appears exactly twice (one header, one row)',
@@ -73,6 +81,17 @@ ok(
   'the header grid and the row grid are the same template',
   withWeight.join(' vs '),
 )
+
+/* THE WARM-UP COLUMN IS A TAP TARGET. 36px was the first draft and it is
+   the touch-target bug this app already fixed once: a control you hit with
+   a wet thumb between sets cannot be narrower than 44px. Measured at 320px
+   in a browser before shipping -- 32 / 62.9 / 57.2 / 44 / 44, no overflow. */
+const bodyOnly = grids.filter((g) => g.split('_').length === 3 && g.endsWith('_44px_44px'))
+ok(bodyOnly.length === 2, 'the bodyweight grid appears exactly twice', `found ${bodyOnly.length}`)
+for (const g of withWeight.concat(bodyOnly)) {
+  const parts = g.split('_')
+  ok(parts[parts.length - 2] === '44px', 'the warm-up column is a full tap target wide', g)
+}
 
 /* The two boxes must not be the same width. */
 const cols = withWeight[0] ? withWeight[0].split('_') : []

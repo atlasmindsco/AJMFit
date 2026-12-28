@@ -111,8 +111,14 @@ ok(/measure: hold \? 'hold' : measureOf\(displayName\)/.test(logger),
 /* The bug: the guard stopped the banner and the write ran anyway. */
 ok(!/const hit = hold \? null : judgeSet/.test(logger),
   'the old suppress-the-banner-and-write-anyway line is gone')
-ok(/if \(r && \(hold \|\| \(w && needsWeight\)\)\) \{/.test(logger),
+ok(/if \(!row\.warmup && r && \(hold \|\| \(w && needsWeight\)\)\) \{/.test(logger),
   'and a plank with no weight typed still reaches the record path')
+/* The warm-up guard is part of that same condition and is checked here
+   rather than separately, because the two cannot be allowed to drift: a
+   future edit that drops "!row.warmup" has to fail SOMETHING, and this is
+   the line that already pins the condition's exact shape. */
+ok(/if \(!row\.warmup &&/.test(logger),
+  'and a warm-up never reaches it at all')
 
 console.log('\nThe celebration says what was achieved')
 ok(!/\{weight\} lbs<\/p>/.test(logger), 'it no longer prints a number of pounds whatever the record was')

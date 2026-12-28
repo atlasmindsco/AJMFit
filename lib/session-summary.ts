@@ -36,6 +36,12 @@ export interface CountedSet {
   logged: boolean
   /** Drop set, rest-pause, partials. Real work, done after the working sets. */
   isIntensitySet?: boolean
+  /**
+   * Ticked as a warm-up. Out of every total here: sets, reps and volume.
+   * An empty-bar ten before a heavy triple is a third of the set count and
+   * none of the work.
+   */
+  isWarmup?: boolean
 }
 
 export interface SessionTotals {
@@ -68,6 +74,7 @@ export function sessionTotals(rows: CountedSet[]): SessionTotals {
   let volume = 0
   for (const row of rows) {
     if (!row.logged) continue
+    if (row.isWarmup) continue
     const r = Number(row.reps)
     if (!Number.isFinite(r) || r <= 0) continue
     sets++

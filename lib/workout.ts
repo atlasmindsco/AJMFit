@@ -181,6 +181,10 @@ export async function fetchWorkoutHistory(userId: string, limit = 12): Promise<W
     const { data: page } = await db
       .from('workout_sets')
       .select('workout_id, weight, reps, completed')
+      /* Warm-ups are out of the count and the volume here. An empty-bar
+         ten before a heavy triple is a third of the set count and none
+         of the work. */
+      .eq('is_warmup', false)
       .in('workout_id', ids)
       .range(from, from + PAGE - 1)
     const batch = (page ?? []) as Array<{
@@ -246,7 +250,7 @@ export async function fetchWorkoutDetail(
     const { data: page, error: setErr } = await db
       .from('workout_sets')
       .select(
-        'exercise_name, original_exercise_name, set_number, weight, reps, rir, is_intensity_set, intensity_technique, completed, logged_at',
+        'exercise_name, original_exercise_name, set_number, weight, reps, rir, is_intensity_set, intensity_technique, is_warmup, completed, logged_at',
       )
       .eq('workout_id', workoutId)
       .order('logged_at', { ascending: true })
@@ -332,6 +336,9 @@ export async function fetchTrainedDays(
   const { data: sets } = await db
     .from('workout_sets')
     .select('workout_id')
+    /* A session where the client only warmed up did not train that
+       day, so it must not move them past it. */
+    .eq('is_warmup', false)
     .in('workout_id', rows.map((w) => w.id))
   const logged = new Set((sets ?? []).map((s: { workout_id: string }) => s.workout_id))
 
@@ -356,6 +363,13 @@ export interface SaveSetInput {
   /** Timed work: a run, a row, an interval. Null for anything counted in reps. */
   durationSeconds?: number | null
   distanceMi?: number | null
+  /**
+   * Ticked by the client while logging. A warm-up is recorded and still
+   * proves they trained; it never counts toward a record, a total, a
+   * target or the leaderboard. Every aggregating read in this file filters
+   * on it, and a flag the app ignores would be worse than no flag.
+   */
+  isWarmup?: boolean
 }
 
 export async function saveSet(input: SaveSetInput) {
@@ -384,6 +398,7 @@ export async function saveSet(input: SaveSetInput) {
         reps: input.reps,
         is_intensity_set: input.isIntensitySet ?? false,
         intensity_technique: input.intensityTechnique ?? null,
+        is_warmup: input.isWarmup ?? false,
         completed: input.completed ?? false,
         rir: input.rir ?? null,
         duration_seconds: input.durationSeconds ?? null,
@@ -409,9 +424,24 @@ export interface UpsertPRInput {
    * Passed explicitly by the logger, which already knows.
    */
   measure?: Measure
+  /**
+   * Whether the set this came from was ticked as a warm-up. Refused below.
+   */
+  isWarmup?: boolean
 }
 
 export async function upsertPR(input: UpsertPRInput) {
+  /*
+   * A WARM-UP IS NEVER A RECORD, and the refusal lives HERE rather than at
+   * the call site.
+   *
+   * The logger is not the only thing that could ever write a record, and a
+   * rule enforced in the caller is a rule the next caller does not know
+   * about. The same reasoning as the implausible-hold refusal below: the
+   * function that writes the row is the last place that can say no.
+   */
+  if (input.isWarmup) return
+
   const measure = input.measure ?? measureOf(input.exerciseName)
   const { data: existing } = await db
     .from('exercise_prs')
@@ -525,6 +555,7 @@ export async function fetchWorkoutsThisWeek(userId: string): Promise<number> {
   const { data, error } = await db
     .from('workouts')
     .select('id, workout_sets!inner(id)')
+    .eq('workout_sets.is_warmup', false)
     .eq('user_id', userId)
     .gte('date', startStr)
     .not('ended_at', 'is', null)
@@ -611,6 +642,7 @@ export interface WorkoutSetRow {
   reps: number | null
   is_intensity_set: boolean
   intensity_technique: IntensityTechnique | null
+  is_warmup: boolean
   completed: boolean
 }
 
@@ -644,7 +676,7 @@ export async function fetchInProgressWorkout(
 
   const { data: sets, error: sErr } = await db
     .from('workout_sets')
-    .select('exercise_name, original_exercise_name, set_number, weight, reps, is_intensity_set, intensity_technique, completed')
+    .select('exercise_name, original_exercise_name, set_number, weight, reps, is_intensity_set, intensity_technique, is_warmup, completed')
     .eq('workout_id', workout.id)
     .order('set_number', { ascending: true })
 
@@ -721,6 +753,7 @@ export async function fetchTimedHistory(
   const { data, error } = await db
     .from('workout_sets')
     .select('exercise_name, duration_seconds, distance_mi, workouts!inner(date)')
+    .eq('is_warmup', false)
     .eq('user_id', userId)
     .eq('completed', true)
     .not('duration_seconds', 'is', null)
@@ -756,6 +789,7 @@ export async function fetchExerciseHistory(
   const { data, error } = await db
     .from('workout_sets')
     .select('exercise_name, weight, reps, rir, workout_id, workouts!inner(date)')
+    .eq('is_warmup', false)
     .eq('user_id', userId)
     .eq('completed', true)
     .eq('is_intensity_set', false)
@@ -826,6 +860,7 @@ export async function fetchLastSets(userId: string): Promise<Record<string, Last
   const { data, error } = await db
     .from('workout_sets')
     .select('exercise_name, set_number, weight, reps, workout_id, logged_at')
+    .eq('is_warmup', false)
     .eq('user_id', userId)
     .eq('completed', true)
     .eq('is_intensity_set', false)
@@ -882,6 +917,7 @@ export async function fetchWeekStreak(userId: string): Promise<number> {
   const { data, error } = await db
     .from('workouts')
     .select('date, workout_sets!inner(id)')
+    .eq('workout_sets.is_warmup', false)
     .eq('user_id', userId)
     .not('ended_at', 'is', null)
     .limit(1, { foreignTable: 'workout_sets' })
@@ -939,6 +975,7 @@ export async function fetchLiftHistory(userId: string): Promise<Record<string, S
     const { data, error } = await db
       .from('workout_sets')
       .select('exercise_name, weight, workout_id, workouts!inner(date)')
+      .eq('is_warmup', false)
       .eq('user_id', userId)
       .eq('completed', true)
       .eq('is_intensity_set', false)

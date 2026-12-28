@@ -41,6 +41,7 @@ export interface RawSetRow {
   rir?: number | string | null
   is_intensity_set?: boolean | null
   intensity_technique?: string | null
+  is_warmup?: boolean | null
   completed: boolean
   logged_at: string
 }
@@ -53,6 +54,12 @@ export interface DetailSet {
   reps: number | null
   rir: number | null
   isIntensitySet: boolean
+  /**
+   * Ticked as a warm-up. It is still LISTED -- somebody looking back at a
+   * session wants to see what they actually did, warm-ups included -- and
+   * it is marked, and it is out of the totals.
+   */
+  isWarmup: boolean
   /** 'dropset' | 'restpause' | 'partial', when the row carries one. */
   technique: string | null
   /** False when there is no rep count: it happened, it cannot be added up. */
@@ -113,8 +120,12 @@ export function groupSets(rows: RawSetRow[]): DetailExercise[] {
       reps: reps !== null && reps > 0 ? reps : null,
       rir: num(r.rir),
       isIntensitySet: r.is_intensity_set === true,
+      isWarmup: r.is_warmup === true,
       technique: (r.intensity_technique ?? '').trim() || null,
-      countsTowardTotals: reps !== null && reps > 0,
+      /* A warm-up never counts, whatever its reps say. This is the same
+         field the rep-less intensity sets use, so the "not in the totals
+         above" note below covers warm-ups too without a second mechanism. */
+      countsTowardTotals: r.is_warmup !== true && reps !== null && reps > 0,
     })
   }
 
@@ -202,18 +213,27 @@ export function countSets(exercises: DetailExercise[]): { ticked: number; counte
  * none. Shown rather than left for a client to notice a subtraction failing.
  */
 export function uncountedNote(exercises: DetailExercise[]): string | null {
+  let warmups = 0
   let toFailure = 0
   let missing = 0
   for (const ex of exercises) {
     for (const s of ex.sets) {
       if (s.countsTowardTotals) continue
-      if (s.isIntensitySet) toFailure++
+      /* Checked FIRST. A warm-up usually has a perfectly good rep count --
+         it is excluded because it is a warm-up, not because anything is
+         missing -- so without this it would be reported as "no reps
+         recorded", which is both wrong and alarming. */
+      if (s.isWarmup) warmups++
+      else if (s.isIntensitySet) toFailure++
       else missing++
     }
   }
-  if (toFailure === 0 && missing === 0) return null
+  if (warmups === 0 && toFailure === 0 && missing === 0) return null
 
   const parts: string[] = []
+  if (warmups > 0) {
+    parts.push(warmups === 1 ? 'one set was a warm-up' : `${warmups} sets were warm-ups`)
+  }
   if (toFailure > 0) {
     parts.push(
       toFailure === 1
@@ -235,5 +255,11 @@ export function uncountedNote(exercises: DetailExercise[]): string | null {
      so writing "One set..." into the clause gives "2 sets were taken to
      failure, and One set has no reps recorded". */
   const sentence = parts.join(', and ')
-  return `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}. Those are not in the totals above.`
+  /* "One set was a warm-up. Those are not in the totals above." did not
+     agree with itself. The tail follows the number of uncounted sets, not
+     the number of clauses. */
+  const tail = warmups + toFailure + missing === 1
+    ? 'That one is not in the totals above.'
+    : 'Those are not in the totals above.'
+  return `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}. ${tail}`
 }
