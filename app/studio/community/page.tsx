@@ -47,7 +47,7 @@ export default function CommunityPage() {
     if (!userId || !draft.title.trim()) return
     setPosting(true)
     try {
-      await createPost(userId, name || 'Member', { category: draft.category, title: draft.title.trim(), body: draft.body.trim() })
+      await createPost(userId, { category: draft.category, title: draft.title.trim(), body: draft.body.trim() })
       setDraft({ category: POST_CATEGORIES[0], title: '', body: '' })
       setShowNew(false)
       await loadPosts()
@@ -62,7 +62,7 @@ export default function CommunityPage() {
 
   const submitComment = async (postId: string) => {
     if (!userId || !commentText.trim()) return
-    await addComment(postId, userId, name || 'Member', commentText.trim())
+    await addComment(postId, userId, commentText.trim())
     setCommentText('')
     setComments(await fetchComments(postId))
     await loadPosts()
@@ -110,10 +110,17 @@ export default function CommunityPage() {
               <motion.div key={p.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="bg-surface-raised rounded-card border border-white/[0.10] p-5">
                 <div className="flex items-center gap-3 mb-3">
                   <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-orange to-brand-orangedark flex items-center justify-center shrink-0">
-                    <span className="text-white text-caption font-display font-bold">{initials(p.author_name ?? 'Member')}</span>
+                    <span className="text-white text-caption font-display font-bold">{initials(p.authorName)}</span>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-white text-body font-body font-semibold">{p.author_name ?? 'Member'}</p>
+                    <p className="text-white text-body font-body font-semibold">
+                      {p.authorName}
+                      {/* Stamped by the database on insert and re-checked by
+                          the insert policy, so a member cannot mint it. */}
+                      {p.author_is_trainer && (
+                        <span className="ml-2 align-middle text-brand-gold text-badge font-display font-bold uppercase tracking-wide">Founder</span>
+                      )}
+                    </p>
                     <p className="text-ink-4 text-caption font-body">{p.category} · {timeAgo(p.created_at)}</p>
                   </div>
                   {p.pinned && <span className="text-brand-orange text-caption font-display font-bold uppercase">Pinned</span>}
@@ -127,8 +134,8 @@ export default function CommunityPage() {
                   <div className="mt-3 pt-3 border-t border-white/[0.06] space-y-3">
                     {comments.map((c) => (
                       <div key={c.id} className="flex gap-2.5">
-                        <div className="w-7 h-7 rounded-full bg-white/[0.08] flex items-center justify-center shrink-0"><span className="text-white text-badge font-display font-bold">{initials(c.author_name ?? 'M')}</span></div>
-                        <div className="flex-1"><p className="text-ink text-label font-body"><span className="font-semibold text-white">{c.author_name ?? 'Member'}</span> · {timeAgo(c.created_at)}</p><p className="text-ink-2 text-body font-body">{c.body}</p></div>
+                        <div className="w-7 h-7 rounded-full bg-white/[0.08] flex items-center justify-center shrink-0"><span className="text-white text-badge font-display font-bold">{initials(c.authorName)}</span></div>
+                        <div className="flex-1"><p className="text-ink text-label font-body"><span className="font-semibold text-white">{c.authorName}</span>{c.author_is_trainer && <span className="ml-1.5 text-brand-gold text-badge font-display font-bold uppercase">Founder</span>} · {timeAgo(c.created_at)}</p><p className="text-ink-2 text-body font-body">{c.body}</p></div>
                       </div>
                     ))}
                     <div className="flex gap-2">

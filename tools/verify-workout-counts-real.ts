@@ -57,9 +57,14 @@ ok(/\.from\('workouts'\)/.test(fw), 'first-workout-notify queries workouts at al
 // --- the leaderboard ------------------------------------------------------
 ok(/workout_sets!inner/.test(lb), 'the leaderboard counts only workouts holding a set')
 ok(/\.not\('ended_at', 'is', null\)/.test(lb), '  and only finished ones')
-// The privacy narrowing already in this file must survive the change.
-ok(/TOP_N/.test(lb) && /\.in\('id', ranked\.map/.test(lb),
-  '  and still reads only the names it will return')
+/* The privacy protection already in this file must survive the change.
+   It used to be a NARROWING -- read real names, but only for the top eight.
+   The board is opt-in now and shows display names, so there is no real name
+   left to narrow; the stronger property is that the table holding the real
+   name is not read here at all. */
+ok(/TOP_N/.test(lb), '  and still caps how many it returns')
+ok(!/from\('users'\)/.test(lb), '  and never reads the real name at all')
+ok(/leaderboard_opt_in', true/.test(lb), '  and only ranks members who opted in')
 
 // --- the streak -----------------------------------------------------------
 const streakFn = wo.slice(wo.indexOf('export async function fetchWeekStreak'))

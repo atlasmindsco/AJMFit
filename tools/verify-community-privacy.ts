@@ -50,25 +50,41 @@ console.log('\nTHE LEADERBOARD READS ONLY THE NAMES IT SENDS\n')
    or everything below passes by reading an empty string. */
 ok(code.includes('leaders'), 'the leaderboard route still exists and returns leaders',
   'if this moved, these checks are pointing at the wrong file')
-ok(/from\('users'\)/.test(code), 'and still reads the users table at all',
-  'otherwise the narrowing check below proves nothing')
+/*
+ * THE READ IS GONE, WHICH IS STRONGER THAN NARROWING IT.
+ *
+ * These checks used to require a `users` read to exist so that the
+ * narrowing could be proven -- correct while the route still fetched real
+ * names for the top eight. It no longer reads that table at all: the board
+ * is opt-in and shows the DISPLAY name from community_profiles, so there is
+ * no real name in the response to narrow.
+ *
+ * The anti-vacuous pair is kept, pointed at the thing that IS read now, so
+ * this cannot pass by reading an empty file.
+ */
+ok(!/from\('users'\)/.test(code), 'the route does not read the users table at all',
+  'that table holds the real name on the coaching record')
 
-/* The property. A `users` read with no `.in(` filter is the whole roster. */
-const usersReads = code.match(/from\('users'\)[^\n]*/g) ?? []
-ok(usersReads.length > 0, 'there is a users read to check')
-for (const read of usersReads) {
-  ok(/\.in\(/.test(read),
-    'the users read is filtered to specific ids',
-    `"${read.trim().slice(0, 72)}" — an unfiltered read pulls every client's name through an RLS-bypassing client`)
+const profileReads = code.match(/from\('community_profiles'\)[\s\S]{0,240}/g) ?? []
+ok(profileReads.length > 0, 'there is a display-name read to check',
+  'if this moved, everything below proves nothing')
+for (const read of profileReads) {
+  ok(/leaderboard_opt_in', true/.test(read),
+    'the display-name read is filtered to members who opted in',
+    `"${read.trim().slice(0, 72)}" — an unfiltered read puts people on a public board who never agreed`)
 }
 
-/* Ranking must happen before the name lookup, or the filter above can only
-   have been written by listing every id anyway. */
-const rankedAt = code.indexOf('ranked')
-const usersAt = code.indexOf("from('users')")
-ok(rankedAt !== -1 && rankedAt < usersAt,
-  'the ranking is computed before any name is fetched',
-  'fetch names for the winners, not winners from the names')
+/* The opt-in list must be read BEFORE the workouts, so the counting is
+   scoped to people who chose to be ranked rather than filtered afterwards. */
+const optAt = code.indexOf("from('community_profiles')")
+const workoutsAt = code.indexOf("from('workouts')")
+ok(optAt !== -1 && workoutsAt !== -1 && optAt < workoutsAt,
+  'the opt-in list is read before anybody is counted',
+  'count the people who agreed, not everybody and then drop some')
+ok(/\.in\('user_id', Array\.from\(names\.keys\(\)\)\)/.test(code),
+  'and the workout query is scoped to them')
+
+const usersAt = code.indexOf("from('community_profiles')")
 
 /* The cap has to be a real bound, not decoration. */
 ok(/TOP_N\s*=\s*\d+/.test(code), 'the number of leaders returned is a named constant')
