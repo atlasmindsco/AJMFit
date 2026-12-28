@@ -10,7 +10,7 @@ import {
   fetchPosts, createPost, fetchComments, addComment, fetchEvents, fetchLeaderboard,
   fetchMyProfile, setPinned, react, REACTION_KINDS,
   POST_CATEGORIES, timeAgo,
-  type Post, type Comment, type CommunityEvent, type LeaderRow, type ReactionKind,
+  type Post, type Comment, type CommunityEvent, type Leaderboard, type ReactionKind,
 } from '@/lib/community'
 
 function initials(name: string) {
@@ -30,7 +30,7 @@ export default function CommunityPage() {
   const [postError, setPostError] = useState<string | null>(null)
   const [posts, setPosts] = useState<Post[]>([])
   const [events, setEvents] = useState<CommunityEvent[]>([])
-  const [leaders, setLeaders] = useState<LeaderRow[]>([])
+  const [board, setBoard] = useState<Leaderboard>({ leaders: [], eligible: 0, unranked: 0, windowDays: 7 })
   const [loading, setLoading] = useState(true)
 
   const [showNew, setShowNew] = useState(false)
@@ -76,7 +76,7 @@ export default function CommunityPage() {
         }
       }
     })
-    Promise.all([loadPosts(), fetchEvents().then(setEvents), fetchLeaderboard().then(setLeaders)]).finally(() => setLoading(false))
+    Promise.all([loadPosts(), fetchEvents().then(setEvents), fetchLeaderboard().then(setBoard)]).finally(() => setLoading(false))
   }, [loadPosts])
 
   const submitPost = async () => {
@@ -317,16 +317,52 @@ export default function CommunityPage() {
           </div>
 
           <div className="bg-surface-raised rounded-card border border-white/[0.10]">
-            <div className="px-5 py-4 border-b border-white/[0.10]"><h2 className="font-display font-bold text-heading text-white">Leaderboard</h2><p className="text-ink-4 text-caption font-body">Workouts this month</p></div>
+            <div className="px-5 py-4 border-b border-white/[0.10]"><h2 className="font-display font-bold text-heading text-white">Leaderboard</h2>
+              {/* Says what it measures, because "Leaderboard" alone reads as
+                  "who trained most" and that is exactly what this is not. */}
+              <p className="text-ink-4 text-caption font-body">
+                Your own plan, last {board.windowDays} days
+              </p>
+            </div>
             <div className="p-4 space-y-2">
-              {leaders.length === 0 ? <p className="text-ink-3 text-body font-body">No workouts logged yet this month.</p>
-                : leaders.map((l, i) => (
+              {board.leaders.length === 0 ? (
+                <p className="text-ink-3 text-body font-body">
+                  Nobody has finished a session in the last {board.windowDays} days.
+                </p>
+              ) : (
+                board.leaders.map((l, i) => (
                   <div key={l.name + i} className="flex items-center gap-3">
-                    <span className={`w-5 text-center text-label font-display font-bold ${i === 0 ? 'text-brand-orange' : 'text-ink-4'}`}>{i + 1}</span>
+                    {/* l.rank, NOT i + 1. The route shares a rank between
+                        members who finished the same share of their plan,
+                        and numbering the rows 1,2,3 here threw that away
+                        and told two equal people they were first and
+                        second. */}
+                    <span
+                      className={`w-5 text-center text-label font-display font-bold ${
+                        l.rank === 1 ? 'text-brand-orange' : 'text-ink-4'
+                      }`}
+                    >
+                      {l.rank}
+                    </span>
                     <span className="flex-1 text-ink text-body font-body truncate">{l.name}</span>
-                    <span className="text-ink-2 text-label font-body">{l.workouts}</span>
+                    {/* "4 of 5", not "80%". It is the same sentence the
+                        weekly report uses, and a count of real sessions is
+                        easier to trust than a percentage. */}
+                    <span className="text-ink-2 text-label font-body tabular-nums">
+                      {l.completed} of {l.scheduled}
+                    </span>
                   </div>
-                ))}
+                ))
+              )}
+              {board.unranked > 0 && (
+                /* Said out loud. Being quietly absent from a list looks
+                   like a bug to the person who is missing from it. */
+                <p className="text-ink-4 text-caption font-body pt-2">
+                  {board.unranked === 1
+                    ? 'One member is not ranked yet, because they have no program to measure against.'
+                    : `${board.unranked} members are not ranked yet, because they have no program to measure against.`}
+                </p>
+              )}
             </div>
           </div>
         </div>

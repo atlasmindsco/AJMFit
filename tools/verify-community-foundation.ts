@@ -147,7 +147,12 @@ console.log('\nNOBODY IS PUT ON A PUBLIC BOARD WITHOUT AGREEING\n')
   ok(/display_name/.test(route), 'the name shown is the display name')
   ok(/eligible\.length === 0/.test(route), 'an empty opt-in list short-circuits')
   ok(/ended_at/.test(route) && /workout_sets!inner/.test(route), 'and an empty session still does not count')
-  ok(/rank: lastRank/.test(route), 'ties share a rank')
+  /* The tie rule moved into lib/leaderboard.ts on 27 December, where it is
+     tested by being RUN rather than read -- see verify-leaderboard-fair.ts.
+     What this file still holds is that the route uses that tested ranking
+     instead of sorting the members itself. */
+  ok(/rankContenders\(/.test(route), 'the board uses the tested ranking, where ties share a rank')
+  ok(!/\.sort\(/.test(route), 'and does not order the members itself')
 }
 
 console.log('\nA BLOCK WORKS EVERYWHERE, NOT JUST ON THE FEED\n')

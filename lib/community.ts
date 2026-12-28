@@ -345,16 +345,37 @@ export async function fetchEvents(): Promise<CommunityEvent[]> {
 }
 
 export interface LeaderRow {
-  /** Shared when two members did the same work -- see the route. */
+  /** Shared when two members finished the same share of their plan. */
   rank: number
   name: string
-  workouts: number
+  /** Finished sessions with real work in them, over the window. */
+  completed: number
+  /** What that member's own live program asks for in a week. */
+  scheduled: number
+  /** Share of their own plan, capped at 100. What the order is built on. */
+  pct: number
 }
-export async function fetchLeaderboard(): Promise<LeaderRow[]> {
+
+export interface Leaderboard {
+  leaders: LeaderRow[]
+  /** Members who opted in. */
+  eligible: number
+  /** Opted in but with no live program, so no honest denominator. */
+  unranked: number
+  windowDays: number
+}
+
+export async function fetchLeaderboard(): Promise<Leaderboard> {
+  const empty: Leaderboard = { leaders: [], eligible: 0, unranked: 0, windowDays: 7 }
   const res = await fetch('/api/community/leaderboard')
-  if (!res.ok) return []
-  const body = (await res.json()) as { leaders?: LeaderRow[] }
-  return body.leaders ?? []
+  if (!res.ok) return empty
+  const body = (await res.json()) as Partial<Leaderboard>
+  return {
+    leaders: body.leaders ?? [],
+    eligible: body.eligible ?? 0,
+    unranked: body.unranked ?? 0,
+    windowDays: body.windowDays ?? 7,
+  }
 }
 
 export function timeAgo(iso: string): string {

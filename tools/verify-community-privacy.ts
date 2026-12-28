@@ -81,8 +81,15 @@ const workoutsAt = code.indexOf("from('workouts')")
 ok(optAt !== -1 && workoutsAt !== -1 && optAt < workoutsAt,
   'the opt-in list is read before anybody is counted',
   'count the people who agreed, not everybody and then drop some')
-ok(/\.in\('user_id', Array\.from\(names\.keys\(\)\)\)/.test(code),
-  'and the workout query is scoped to them')
+/* The id list is built once from the opt-in names and reused, so this
+   matches the variable rather than the expression it came from. Both the
+   assignment read and the workout read must be scoped by it: an unscoped
+   read would pull rows for members who are not on the board. */
+ok(/const ids = Array\.from\(names\.keys\(\)\)/.test(code),
+  'the id list comes from the opt-in names')
+ok((code.match(/\.in\('user_id', ids\)/g) ?? []).length === 2,
+  'and every read of member data is scoped to them',
+  String((code.match(/\.in\('user_id', ids\)/g) ?? []).length))
 
 const usersAt = code.indexOf("from('community_profiles')")
 
@@ -91,7 +98,10 @@ ok(/TOP_N\s*=\s*\d+/.test(code), 'the number of leaders returned is a named cons
 const topN = Number(code.match(/TOP_N\s*=\s*(\d+)/)?.[1] ?? '0')
 ok(topN > 0 && topN <= 25, `the leaderboard is capped at a sane size (${topN})`,
   'an uncapped board would return the entire active roster')
-ok(new RegExp(`slice\\(0,\\s*TOP_N\\)`).test(code), 'and the cap is actually applied to the ranking')
+/* The slice moved into rankContenders with the rest of the ordering, so
+   the cap is applied by passing TOP_N to it. verify-leaderboard-fair.ts
+   checks that the function honours it. */
+ok(/rankContenders\(contenders, TOP_N\)/.test(code), 'and the cap is actually applied to the ranking')
 
 console.log('\nTHE LEADERBOARD IS NOT PUBLIC\n')
 
