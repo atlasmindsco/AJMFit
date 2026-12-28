@@ -41,9 +41,15 @@ const step3Schema = z.object({
 
      It is read from the catalog now, so a plan that goes on sale is
      applicable for on the day it does. */
+  /* zod 4 merged required_error and invalid_type_error into one `error`,
+     which covers both the missing answer and the wrong one. The MESSAGE is
+     what matters here and it is unchanged: somebody skipping this must not
+     meet a programmer's error string, and must never meet the internal word
+     "tier". tools/verify-buy-paths.ts pins that, and it had to learn this
+     key name too -- the rename alone would have switched its check off
+     without failing anything. */
   tier: z.enum(TIERS_ON_SALE as [Tier, ...Tier[]], {
-    required_error: 'Please choose a plan.',
-    invalid_type_error: 'Please choose a plan.',
+    error: 'Please choose a plan.',
   }),
   billingCycle: z.enum(['monthly', 'weekly']),
   referral: z.string().optional(),

@@ -163,7 +163,10 @@ console.log('\nAND THE APPLICATION FORM OFFERS WHAT THE CATALOG SELLS')
        field name in a JSX expression, not a word on the screen, and the
        first version of this flagged it. */
     if (/>[^<>{}]*\btiers?\b[^<>{}]*</i.test(line)) jargon.push(`${rel(file)}:${i + 1} heading`)
-    if (/(?:required_error|invalid_type_error|message):\s*'[^']*\btiers?\b/i.test(line)) {
+    /* `error` is zod 4's unified key, which replaced required_error and
+       invalid_type_error. Without it here the rename would have quietly
+       ended this check: the message would go unread and nothing fail. */
+    if (/(?:required_error|invalid_type_error|error|message):\s*'[^']*\btiers?\b/i.test(line)) {
       jargon.push(`${rel(file)}:${i + 1} message`)
     }
   })
