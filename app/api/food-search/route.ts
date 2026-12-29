@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { provenanceOf, isUsdaVerified, type FoodProvenance } from '@/lib/food-provenance'
 
 export const runtime = 'nodejs'
 export const maxDuration = 15
@@ -47,6 +48,7 @@ export interface FoodSearchHit {
   brand: string | null
   /** Data straight from USDA / the product label, not an AI estimate. */
   verified: boolean
+  provenance: FoodProvenance
   per100: { calories: number; protein: number; carbs: number; fats: number }
   servings: FoodServing[]
   /** Precomputed for the results list: macros at the first serving option. */
@@ -77,6 +79,26 @@ function calmCaps(s: string): string {
 }
 
 /** Household serving text uses odd unit codes and sometimes its own gram note. */
+/*
+ * WHAT IS NOT WRONG HERE, recorded because it looks wrong and was measured.
+ *
+ * Branded servings come through in millilitres as often as grams -- 45 of 123
+ * on 29 Dec 2026, every Gatorade and every juice -- and the code below files
+ * a millilitre figure as a gram figure. That reads like the label-basis bug
+ * fixed in lib/label-scaling.ts on 28 Dec, and it is not the same thing.
+ *
+ * USDA computes its per-100 values for a Branded record FROM the label's
+ * per-serving values, using the serving number as given. So where the serving
+ * is 120 ml, USDA's "per 100 g" is really per 100 ml, and multiplying it back
+ * by 120 returns the label's own figure. Measured against labelNutrients on
+ * 31 millilitre products: mean absolute error 0.1%, worst 0.3%, with a gram
+ * control at the same 0.1%. Gatorade Prime: 79 per 100 x 120 = 94.8, and the
+ * label says 94.8.
+ *
+ * The basis cancels because it never changes hands. DO NOT "FIX" THIS by
+ * converting millilitres to grams -- that would introduce the error it looks
+ * like it has.
+ */
 function cleanHousehold(text: string, grams: number): string {
   const cleaned = text
     .replace(/\bONZ\b/gi, 'oz')
@@ -99,7 +121,8 @@ function normalise(food: FdcFood): FoodSearchHit | null {
     return null
   }
 
-  const isBranded = food.dataType === 'Branded'
+  const provenance = provenanceOf(food.dataType)
+  const isBranded = provenance === 'manufacturer'
   const brand = isBranded ? titleCase(food.brandName || food.brandOwner || '') || null : null
 
   const servings: FoodServing[] = []
@@ -123,7 +146,13 @@ function normalise(food: FdcFood): FoodSearchHit | null {
     id: food.fdcId,
     name: isBranded ? titleCase(food.description) : calmCaps(food.description),
     brand,
-    verified: true,
+    /*
+     * WAS A HARDCODED true. See lib/food-provenance.ts: on 300 real results
+     * 123 were manufacturer label submissions, and every one of them drew a
+     * green "Verified nutrition data" shield. It is a judgment now.
+     */
+    verified: isUsdaVerified(provenance),
+    provenance,
     per100,
     servings,
     defaultServing: {

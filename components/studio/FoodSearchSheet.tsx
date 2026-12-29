@@ -11,6 +11,11 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { addFoodLogSafely, fetchRecentFoods, type FoodLogRow, type MealRow, type RecentFood } from '@/lib/nutrition'
 import { servingChoices, formatServing, type ServingChoice } from '@/lib/servings'
 import UnitPickerSheet from '@/components/studio/UnitPickerSheet'
+import {
+  provenanceLabel,
+  provenanceShortLabel,
+  type FoodProvenance,
+} from '@/lib/food-provenance'
 
 interface FoodServing {
   label: string
@@ -22,6 +27,7 @@ interface FoodHit {
   name: string
   brand: string | null
   verified: boolean
+  provenance: FoodProvenance
   /** Per-100g macros. Null for recents, whose macros are fixed per serving. */
   per100: { calories: number; protein: number; carbs: number; fats: number } | null
   /** Fixed per-serving macros (recents only). */
@@ -61,14 +67,26 @@ function recentToHit(r: RecentFood, i: number): FoodHit {
     name: r.food_name,
     brand: null,
     verified: false,
+    // A recent is a copy of what the client logged before. Whatever its
+    // numbers originally came from is not carried on the row, so claiming
+    // anything about it would be inventing provenance.
+    provenance: 'unknown',
     per100: null,
     fixed: { calories: r.calories, protein: r.protein, carbs: r.carbs, fats: r.fats },
     servings: [{ label: r.serving_size || '1 serving', grams: 0 }],
   }
 }
 
-const VerifiedShield = () => (
-  <svg className="w-3.5 h-3.5 text-emerald-500 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-label="Verified nutrition data">
+/*
+ * ONLY FOR USDA'S OWN DATA. This used to be drawn on every result, because
+ * the route set verified: true as a literal. Measured on 300 real results,
+ * 123 of them were manufacturer label submissions wearing it.
+ *
+ * The aria-label is the provenance in words, so a screen reader is told who
+ * produced the number rather than just "verified".
+ */
+const VerifiedShield = ({ label }: { label: string }) => (
+  <svg className="w-3.5 h-3.5 text-emerald-500 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-label={label}>
     <path
       fillRule="evenodd"
       d="M12.516 2.17a.75.75 0 0 0-1.032 0 11.209 11.209 0 0 1-7.877 3.08.75.75 0 0 0-.722.515A12.74 12.74 0 0 0 2.25 9.75c0 5.942 4.064 10.933 9.563 12.348a.749.749 0 0 0 .374 0c5.499-1.415 9.563-6.406 9.563-12.348 0-1.39-.223-2.73-.635-3.985a.75.75 0 0 0-.722-.516l-.143.001c-2.996 0-5.717-1.17-7.734-3.08Zm3.094 8.016a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.75-5.25Z"
@@ -334,9 +352,19 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
               <div>
                 <div className="flex items-center gap-1.5">
                   <h2 className="font-display font-bold text-lg text-ink leading-tight">{selected.name}</h2>
-                  {selected.verified && <VerifiedShield />}
+                  {selected.verified && <VerifiedShield label={provenanceLabel(selected.provenance)} />}
                 </div>
                 {selected.brand && <p className="text-ink-3 text-body font-body mt-0.5">{selected.brand}</p>}
+                {/*
+                  Said in words, not just by an icon. An icon alone cannot
+                  tell a client that a number is the manufacturer's own claim
+                  rather than a measurement, and that is the whole point.
+                */}
+                {selected.provenance !== 'unknown' && (
+                  <p className="text-ink-4 text-caption font-body mt-1">
+                    {provenanceLabel(selected.provenance)}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-3">
@@ -484,7 +512,16 @@ export default function FoodSearchSheet({ meal, userId, onClose, onAdded }: Prop
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
                           <p className="font-body font-semibold text-label text-ink truncate">{hit.name}</p>
-                          {hit.verified && <VerifiedShield />}
+                          {hit.verified ? (
+                            <VerifiedShield label={provenanceLabel(hit.provenance)} />
+                          ) : hit.provenance === 'manufacturer' ? (
+                            <span
+                              className="shrink-0 text-caption font-body text-ink-4 px-1 rounded bg-white/[0.06]"
+                              title={provenanceLabel(hit.provenance)}
+                            >
+                              {provenanceShortLabel(hit.provenance)}
+                            </span>
+                          ) : null}
                         </div>
                         <p className="text-ink-3 text-label font-body truncate">
                           {hit.per100

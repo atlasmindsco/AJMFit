@@ -12,6 +12,7 @@
 import { gramsFor, unitKind, OZ_IN_G, FL_OZ_IN_ML, type FoodMeasure } from '@/lib/portion-weight'
 import type { BasisUnit } from '@/lib/label-scaling'
 import { pickBestMatch } from '@/lib/food-match'
+import { provenanceOf, type FoodProvenance } from '@/lib/food-provenance'
 
 export type AnalysisSource = 'usda' | 'mixed' | 'gpt' | 'off'
 
@@ -29,6 +30,12 @@ export interface RecognizedFood {
     grams: number
     source: 'usda' | 'gpt' | 'off'
   }>
+  /**
+   * Who produced these numbers, when one USDA record answered the whole
+   * query. Absent where several records did, or where no database answered
+   * at all -- in which case nothing may be claimed about provenance.
+   */
+  provenance?: FoodProvenance
   /**
    * What components[].grams is actually counted in.
    *
@@ -87,6 +94,13 @@ const TEXT_SYSTEM_PROMPT = `You analyze food descriptions typed by users for a f
 
 interface UsdaFood {
   description: string
+  /**
+   * Which USDA dataset this came from. It arrives in every search response
+   * and was being discarded, which is how the app came to tell clients that a
+   * manufacturer's own label submission was "USDA verified". See
+   * lib/food-provenance.ts.
+   */
+  dataType?: string
   foodNutrients: Array<{ nutrientName: string; value: number; unitName: string }>
   /**
    * Portion weights, e.g. { disseminationText: '1 cup', gramWeight: 25 }.
@@ -446,7 +460,8 @@ export async function lookupTypedFood(query: string): Promise<RecognizedFood> {
         if (calories > 0 || protein > 0 || carbs > 0 || fats > 0) {
           return {
             foodName: ingredientName,
-            servingSize: parsed ? `${parsed.amount} ${parsed.unit} ${ingredientName}` : '100 g',
+            provenance: provenanceOf(usda.dataType),
+          servingSize: parsed ? `${parsed.amount} ${parsed.unit} ${ingredientName}` : '100 g',
             calories: Math.round(calories),
             protein: Number(protein.toFixed(1)),
             carbs: Number(carbs.toFixed(1)),

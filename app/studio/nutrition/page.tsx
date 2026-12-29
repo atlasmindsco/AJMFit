@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { getCurrentUserId } from '@/lib/current-user'
 import { needsEstimateMark, sourceLabel, type FoodLogSource } from '@/lib/food-log-quality'
+import { provenanceShortLabel, type FoodProvenance } from '@/lib/food-provenance'
 import ResumeSession from '@/components/studio/ResumeSession'
 import MacroRing from '@/components/ui/MacroRing'
 import { remaining, eatenLine } from '@/lib/remaining'
@@ -148,6 +149,13 @@ export default function NutritionPage() {
   const [analyzing, setAnalyzing] = useState<string | null>(null)
   const [analysisError, setAnalysisError] = useState<string | null>(null)
   const [analysisSource, setAnalysisSource] = useState<'usda' | 'mixed' | 'gpt' | 'off' | null>(null)
+  /*
+   * Which USDA dataset answered, when one did. Null means the app cannot say,
+   * and the badge falls back to the unspecific-but-true "USDA data" rather
+   * than the old "USDA verified" -- see lib/food-provenance.ts for why that
+   * word was wrong on a manufacturer's label submission.
+   */
+  const [analysisProvenance, setAnalysisProvenance] = useState<FoodProvenance | null>(null)
   const [analysisComponents, setAnalysisComponents] = useState<Array<{ name: string; grams: number; source: 'usda' | 'gpt' | 'off' }>>([])
   const [analysisConfidence, setAnalysisConfidence] = useState<'high' | 'medium' | 'low' | null>(null)
   const [typedLookupActive, setTypedLookupActive] = useState(false)
@@ -371,6 +379,7 @@ export default function NutritionPage() {
     setAddForm({ name: '', calories: '', protein: '', carbs: '', fats: '', serving: '', quantity: '1' })
     setAddingToMeal(null)
     setAnalysisSource(null)
+    setAnalysisProvenance(null)
     setAnalysisConfidence(null)
     setAnalysisError(null)
     setAnalysisComponents([])
@@ -612,6 +621,7 @@ export default function NutritionPage() {
         fats: String(data.fats),
       }))
       setAnalysisSource(data.source)
+      setAnalysisProvenance(data.provenance ?? null)
       setAnalysisConfidence(data.confidence ?? null)
       setAnalysisComponents(data.components ?? [])
     } catch (err) {
@@ -671,6 +681,7 @@ export default function NutritionPage() {
           setServingUnit(parsed.unit)
         }
         setAnalysisSource(data.source)
+        setAnalysisProvenance(data.provenance ?? null)
         setAnalysisConfidence(data.confidence ?? null)
         setAnalysisComponents(data.components ?? [])
       } catch (err) {
@@ -733,6 +744,7 @@ export default function NutritionPage() {
         fats: String(data.fats),
       }))
       setAnalysisSource(data.source)
+      setAnalysisProvenance(data.provenance ?? null)
       setAnalysisConfidence(data.confidence ?? null)
       setAnalysisComponents(data.components ?? [])
       /* THE GRAM WEIGHT IS WHAT MAKES THE LABEL SCALABLE. The lookup already
@@ -1510,11 +1522,13 @@ export default function NutritionPage() {
                                           : 'bg-white/[0.10] text-ink'
                                       }`}>
                                         {analysisSource === 'usda'
-                                          ? 'USDA verified'
+                                          ? analysisProvenance
+                                            ? provenanceShortLabel(analysisProvenance)
+                                            : 'USDA data'
                                           : analysisSource === 'off'
-                                          ? 'Open Food Facts'
+                                          ? 'Product label'
                                           : analysisSource === 'mixed'
-                                          ? 'partially verified'
+                                          ? 'part database'
                                           : 'AI estimate'}
                                       </span>
                                     </div>
