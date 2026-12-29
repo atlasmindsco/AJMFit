@@ -26,6 +26,7 @@ import {
   CUP_IN_ML,
   type FoodMeasure,
 } from '../lib/portion-weight.ts'
+import { parseServingMeasure } from '../lib/food-recognition.ts'
 
 let failed = 0
 let passed = 0
@@ -196,6 +197,51 @@ ok(nullGuard !== -1 && sourceUsda !== -1 && nullGuard < sourceUsda,
 // loses the word "chicken".
 ok(/if \(unitKind\(unit\) === null\) return null/.test(rec),
   'a word that is not a unit is not treated as one')
+
+// --- 8. Reading a label's serving size ---------------------------------
+console.log('\n  -- a label serving is read WITH its unit --')
+
+const m = (t: string) => parseServingMeasure(t)
+
+// The bug: both of these used to come back as a bare number, and the caller
+// filed every one of them as grams.
+ok(m('4 oz (112 g)')?.unit === 'g' && m('4 oz (112 g)')?.amount === 112,
+  '"4 oz (112 g)" is 112 GRAMS', JSON.stringify(m('4 oz (112 g)')))
+ok(m('12 fl oz (355 ml)')?.unit === 'ml' && m('12 fl oz (355 ml)')?.amount === 355,
+  '"12 fl oz (355 ml)" is 355 MILLILITRES, not 355 grams',
+  JSON.stringify(m('12 fl oz (355 ml)')))
+ok(m('1 serving (240 ml)')?.unit === 'ml', 'and a bare "(240 ml)" is millilitres too',
+  JSON.stringify(m('1 serving (240 ml)')))
+ok(m('1 bagel (95 g)')?.unit === 'g' && m('1 bagel (95 g)')?.amount === 95,
+  'a bagel is still weighed', JSON.stringify(m('1 bagel (95 g)')))
+ok(m('112g')?.unit === 'g' && m('112g')?.amount === 112,
+  'a bare "112g" still works -- no space needed', JSON.stringify(m('112g')))
+ok(m('250ml')?.unit === 'ml', 'and a bare "250ml" is a volume', JSON.stringify(m('250ml')))
+
+// A FLUID ounce must be read before the weight ounce or it becomes 227 g.
+ok(m('8 fl oz')?.unit === 'ml', '"8 fl oz" with no parenthesis is a VOLUME',
+  JSON.stringify(m('8 fl oz')))
+ok(Math.abs((m('8 fl oz')?.amount ?? 0) - 236.6) < 0.1,
+  'and comes to 236.6 ml', String(m('8 fl oz')?.amount))
+ok(m('4 oz')?.unit === 'g', 'while "4 oz" with no parenthesis is a WEIGHT',
+  JSON.stringify(m('4 oz')))
+ok(Math.abs((m('4 oz')?.amount ?? 0) - 113.4) < 0.1,
+  'and comes to 113.4 g', String(m('4 oz')?.amount))
+ok(m('8 fl oz')?.unit !== m('8 oz')?.unit,
+  'so the two ounces are read as different kinds of thing')
+
+ok(m('13') === null, 'a bare number with no unit is still refused')
+ok(m('') === null, 'and so is an empty serving size')
+ok(m(undefined) === null, 'and a missing one')
+
+// The barcode path must not call a millilitre figure grams.
+const recSrc = read('lib/food-recognition.ts')
+ok(!recSrc.includes('parseServingGrams'),
+  'nothing still reads a serving as grams regardless of its unit')
+ok(/unit: fromText\?\.unit \?\? \('g' as const\)/.test(recSrc),
+  "Open Food Facts' unitless figure takes its unit from the label text")
+ok(/servingUnit: macros\.basis === 'serving' && measure\?\.unit === 'ml' \? 'ml' : 'g'/.test(recSrc),
+  'and the volume is reported to the screen only when the label itself said so')
 
 console.log(
   failed === 0 ? `\nAll ${passed} checks passed.\n` : `\n${failed} CHECKS FAILED (${passed} passed)\n`

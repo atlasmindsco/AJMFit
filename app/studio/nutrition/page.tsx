@@ -60,7 +60,7 @@ import {
   unitsFor,
   type UnitKey,
 } from '@/lib/servings'
-import { macrosForAmount, type LabelBasis } from '@/lib/label-scaling'
+import { macrosForAmount, VOLUME_UNIT_KEYS, type LabelBasis } from '@/lib/label-scaling'
 import { useRouter } from 'next/navigation'
 
 /** Per-viewer display preference. Never anything the coach needs to read. */
@@ -174,6 +174,22 @@ export default function NutritionPage() {
    * estimates; multiplying an estimate would dress a guess as a measurement.
    */
   const [labelBasis, setLabelBasis] = useState<LabelBasis | null>(null)
+  /*
+   * A drink's label states a volume and nothing on it says what that volume
+   * weighs, so grams are not on offer for one. Offering them would invite a
+   * client to type 355 g against a 355 ml serving and call it a coincidence.
+   */
+  const volumeBasis = labelBasis?.basisUnit === 'ml'
+  const unitChoices: readonly UnitKey[] = volumeBasis
+    ? VOLUME_UNIT_KEYS
+    : unitsFor(addForm.name)
+  /*
+   * On a drink, "oz" means FLUID ounces -- the bottle says "16 FL OZ" and the
+   * client types 16. lib/label-scaling.ts reads it that way, so the label the
+   * client reads has to say the same thing.
+   */
+  const unitLabel = (u: UnitKey) =>
+    volumeBasis && u === 'oz' ? 'fluid ounces (fl oz)' : UNITS[u].label
 
   // Calories and protein are what decide the result for almost everyone.
   // Carbs and fat stay available but are off by default, because three rings
@@ -760,7 +776,8 @@ export default function NutritionPage() {
               protein: Number(data.protein),
               carbs: Number(data.carbs),
               fats: Number(data.fats),
-              gramsPerServing: scannedGrams,
+              perServing: scannedGrams,
+              basisUnit: data.servingUnit === 'ml' ? 'ml' : 'g',
             }
           : null
       )
@@ -827,9 +844,9 @@ export default function NutritionPage() {
           <UnitPickerSheet
             title="Measure in"
             selectedKey={servingUnit}
-            options={unitsFor(addForm.name).map((u) => ({
+            options={unitChoices.map((u) => ({
               key: u,
-              label: UNITS[u].label,
+              label: unitLabel(u),
               detail: null,
               calories: null,
             }))}
@@ -1527,7 +1544,9 @@ export default function NutritionPage() {
                                           // only while the client has not picked one
                                           // themselves — overriding a deliberate
                                           // choice mid-typing would be maddening.
-                                          const allowed = unitsFor(next)
+                                          const allowed: readonly UnitKey[] = volumeBasis
+                                            ? VOLUME_UNIT_KEYS
+                                            : unitsFor(next)
                                           if (!unitTouchedRef.current && !allowed.includes(servingUnit)) {
                                             setServingUnit(defaultUnitFor(next))
                                           }
@@ -1577,7 +1596,7 @@ export default function NutritionPage() {
                                         onClick={() => setUnitSheetOpen(true)}
                                         className="min-h-tap flex-1 min-w-0 flex items-center justify-between gap-2 px-2.5 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body text-left hover:border-white/[0.22] focus:outline-none focus:border-brand-blueink transition-colors duration-150"
                                       >
-                                        <span className="truncate text-ink">{UNITS[servingUnit].label}</span>
+                                        <span className="truncate text-ink">{unitLabel(servingUnit)}</span>
                                         <svg className="w-3.5 h-3.5 text-ink-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                           <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
                                         </svg>

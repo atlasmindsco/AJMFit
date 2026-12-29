@@ -9,7 +9,8 @@
  * fallback so a single missing ingredient doesn't tank the whole result.
  */
 
-import { gramsFor, unitKind, type FoodMeasure } from '@/lib/portion-weight'
+import { gramsFor, unitKind, OZ_IN_G, FL_OZ_IN_ML, type FoodMeasure } from '@/lib/portion-weight'
+import type { BasisUnit } from '@/lib/label-scaling'
 
 export type AnalysisSource = 'usda' | 'mixed' | 'gpt' | 'off'
 
@@ -27,6 +28,14 @@ export interface RecognizedFood {
     grams: number
     source: 'usda' | 'gpt' | 'off'
   }>
+  /**
+   * What components[].grams is actually counted in.
+   *
+   * 'ml' for a label that states only a volume -- a drink says "12 fl oz
+   * (355 ml)" and nothing on it says what 355 ml of it weighs. Absent means
+   * grams, which is every food with a weight on the packet.
+   */
+  servingUnit?: BasisUnit
 }
 
 interface GPTComponent {
@@ -415,16 +424,36 @@ const num = (v: unknown): number | null =>
  * just "13", and that could be grams, slices or pieces — guessing grams there
  * would quietly invent a serving weight and scale every macro by it.
  */
-export function parseServingGrams(text: string | undefined): number | null {
+export function parseServingMeasure(
+  text: string | undefined
+): { amount: number; unit: BasisUnit } | null {
   const s = String(text ?? '').toLowerCase()
   if (!s.trim()) return null
-  // Prefer a weight in parentheses: "1 bagel (95 g)".
-  const paren = s.match(/\(\s*(\d+(?:\.\d+)?)\s*(g|gram|ml)\b/)
-  if (paren) return parseFloat(paren[1])
-  const plain = s.match(/(\d+(?:\.\d+)?)\s*(g|gram|ml)\b/)
-  if (plain) return parseFloat(plain[1])
-  const oz = s.match(/(\d+(?:\.\d+)?)\s*(oz|ounce)/)
-  if (oz) return Math.round(parseFloat(oz[1]) * 28.35 * 10) / 10
+
+  const g = (v: string) => ({ amount: parseFloat(v), unit: 'g' as const })
+  const ml = (v: string) => ({ amount: parseFloat(v), unit: 'ml' as const })
+
+  // Prefer a figure in parentheses: "1 bagel (95 g)", "12 fl oz (355 ml)".
+  // Grams and millilitres are read SEPARATELY. They used to share one
+  // alternation, so a drink's 355 ml was returned as 355 grams.
+  const parenG = s.match(/\(\s*(\d+(?:\.\d+)?)\s*(?:g|gram|grams)\b/)
+  if (parenG) return g(parenG[1])
+  const parenMl = s.match(/\(\s*(\d+(?:\.\d+)?)\s*(?:ml|millilitres?|milliliters?)\b/)
+  if (parenMl) return ml(parenMl[1])
+
+  const plainG = s.match(/(\d+(?:\.\d+)?)\s*(?:g|gram|grams)\b/)
+  if (plainG) return g(plainG[1])
+  const plainMl = s.match(/(\d+(?:\.\d+)?)\s*(?:ml|millilitres?|milliliters?)\b/)
+  if (plainMl) return ml(plainMl[1])
+
+  // A FLUID ounce is a volume and must be read before the weight ounce, or
+  // "8 fl oz" matches the ounce branch and becomes 227 grams of liquid.
+  const flOz = s.match(/(\d+(?:\.\d+)?)\s*fl\.?\s*(?:oz|ounces?)\b/)
+  if (flOz) return { amount: Math.round(parseFloat(flOz[1]) * FL_OZ_IN_ML * 10) / 10, unit: 'ml' }
+
+  const oz = s.match(/(\d+(?:\.\d+)?)\s*(?:oz|ounce|ounces)\b/)
+  if (oz) return { amount: Math.round(parseFloat(oz[1]) * OZ_IN_G * 10) / 10, unit: 'g' }
+
   return null
 }
 
@@ -578,8 +607,19 @@ export async function lookupBarcode(barcode: string): Promise<RecognizedFood> {
   const nutriments = product.nutriments ?? {}
   // serving_quantity is the parsed figure and is often absent even when the
   // label text still names a weight, so fall back to reading the text.
-  const servingGrams =
-    num(product.serving_quantity) ?? num(nutriments.serving_quantity) ?? parseServingGrams(product.serving_size)
+  /*
+   * serving_quantity is Open Food Facts' parsed figure and carries no unit of
+   * its own, so it is taken as grams only when the label text agrees that the
+   * serving is a weight. For a drink the text says millilitres and the figure
+   * is millilitres, and calling it grams is the bug this guards.
+   */
+  const fromText = parseServingMeasure(product.serving_size)
+  const rawQuantity = num(product.serving_quantity) ?? num(nutriments.serving_quantity)
+  const measure =
+    rawQuantity !== null
+      ? { amount: rawQuantity, unit: fromText?.unit ?? ('g' as const) }
+      : fromText
+  const servingGrams = measure?.amount ?? null
 
   const macros = offMacros(nutriments, servingGrams)
 
@@ -611,5 +651,8 @@ export async function lookupBarcode(barcode: string): Promise<RecognizedFood> {
         source: 'off',
       },
     ],
+    // Only when the label itself said millilitres. A per-100 g fallback is a
+    // weight whatever the serving text said, so it is left as grams.
+    servingUnit: macros.basis === 'serving' && measure?.unit === 'ml' ? 'ml' : 'g',
   }
 }

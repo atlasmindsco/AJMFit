@@ -33,7 +33,17 @@
 
 /** Grams in one ounce. The same constant lib/servings.ts uses. */
 export { OZ_IN_G } from '@/lib/portion-weight'
-import { OZ_IN_G } from '@/lib/portion-weight'
+import { OZ_IN_G, FL_OZ_IN_ML, CUP_IN_ML } from '@/lib/portion-weight'
+
+/**
+ * What a label's serving is measured in.
+ *
+ * A packet of chicken says "4 oz (112 g)" and a can of drink says
+ * "12 fl oz (355 ml)". The first is a WEIGHT and the second is a VOLUME, and
+ * filing the second as 355 grams -- which this app did until 28 Dec 2026 -- is
+ * the same mistake as weighing something with a measuring jug.
+ */
+export type BasisUnit = 'g' | 'ml'
 
 export interface LabelBasis {
   /** What the label states for one serving. */
@@ -41,9 +51,30 @@ export interface LabelBasis {
   protein: number
   carbs: number
   fats: number
-  /** What that one serving weighs, in grams. 0 or less means unusable. */
-  gramsPerServing: number
+  /**
+   * What one serving measures, in the unit named by basisUnit.
+   * 0 or less means unusable.
+   */
+  perServing: number
+  /**
+   * Grams or millilitres. Absent means grams, which keeps every caller that
+   * predates drinks working: a weight basis was the only kind there was.
+   */
+  basisUnit?: BasisUnit
 }
+
+/**
+ * The units a volume label can be measured in.
+ *
+ * No grams: a label that states only millilitres does not say what the food
+ * weighs, and offering grams would invite a client to type their millilitres
+ * into a weight box. "oz" is here and means FLUID ounces -- see
+ * amountInBasisUnits for why that reading is the right one on a drink.
+ */
+export const VOLUME_UNIT_KEYS = ['ml', 'oz', 'cup', 'serving'] as const
+
+/** Grams unless the label said otherwise. */
+export const basisUnitOf = (basis: LabelBasis): BasisUnit => basis.basisUnit ?? 'g'
 
 export interface ScaledMacros {
   calories: number
@@ -62,7 +93,8 @@ export interface ScaledMacros {
  */
 export function usableBasis(basis: LabelBasis | null | undefined): basis is LabelBasis {
   if (!basis) return false
-  if (!Number.isFinite(basis.gramsPerServing) || basis.gramsPerServing <= 0) return false
+  if (!Number.isFinite(basis.perServing) || basis.perServing <= 0) return false
+  if (basis.basisUnit !== undefined && basis.basisUnit !== 'g' && basis.basisUnit !== 'ml') return false
   for (const v of [basis.calories, basis.protein, basis.carbs, basis.fats]) {
     if (!Number.isFinite(v) || v < 0) return false
   }
@@ -70,18 +102,32 @@ export function usableBasis(basis: LabelBasis | null | undefined): basis is Labe
 }
 
 /**
- * How many grams is `amount` of `unit`, for a food whose serving we know?
+ * `amount` of `unit`, expressed in whatever the label's serving is measured in.
  *
- * null means "we cannot say", and the caller must not guess.
+ * null means "we cannot say", and the caller must not guess. The rule is that
+ * a weight basis takes weights and a volume basis takes volumes; the two never
+ * cross, because crossing them needs the food's density and this module does
+ * not know the food.
  *
- *   g        1 gram is 1 gram
+ * A WEIGHT basis ("4 oz (112 g)"):
+ *   g        a gram is a gram
  *   oz       28.35 g, a definition rather than an estimate
  *   serving  whatever the label says one serving weighs
  *
- * Everything else -- cup, tbsp, tsp, slice, piece, scoop, ml -- depends on the
- * food, and this module does not know the food.
+ * A VOLUME basis ("12 fl oz (355 ml)"):
+ *   ml       a millilitre is a millilitre
+ *   fl oz    29.5735 ml, also a definition
+ *   oz       READ AS FLUID OUNCES. This is the one inference in this file and
+ *            it is worth stating. A client looking at a bottle marked "16 FL
+ *            OZ" and typing "16 oz" means the bottle, not a pound of liquid.
+ *            Reading it as weight is what produced the error this fixes.
+ *   cup      240 ml, the figure used for labelling
+ *   serving  whatever the label says one serving holds
+ *
+ * Grams against a volume basis is refused, and so is a volume against a weight
+ * basis: a label that states only a volume cannot say what the food weighs.
  */
-export function gramsForAmount(
+export function amountInBasisUnits(
   amount: number,
   unit: string,
   basis: LabelBasis | null | undefined
@@ -89,9 +135,18 @@ export function gramsForAmount(
   if (!Number.isFinite(amount) || amount <= 0) return null
   if (!usableBasis(basis)) return null
 
+  if (unit === 'serving') return amount * basis.perServing
+
+  if (basisUnitOf(basis) === 'ml') {
+    if (unit === 'ml') return amount
+    if (unit === 'fl oz' || unit === 'floz') return amount * FL_OZ_IN_ML
+    if (unit === 'oz') return amount * FL_OZ_IN_ML
+    if (unit === 'cup') return amount * CUP_IN_ML
+    return null
+  }
+
   if (unit === 'g') return amount
   if (unit === 'oz') return amount * OZ_IN_G
-  if (unit === 'serving') return amount * basis.gramsPerServing
   return null
 }
 
@@ -103,8 +158,8 @@ export function gramsForAmount(
  * needs, and trailing noise makes a computed figure look less certain than it
  * is.
  */
-export function scaleLabel(basis: LabelBasis, grams: number): ScaledMacros {
-  const f = grams / basis.gramsPerServing
+export function scaleLabel(basis: LabelBasis, measured: number): ScaledMacros {
+  const f = measured / basis.perServing
   return {
     calories: Math.round(basis.calories * f),
     protein: Math.round(basis.protein * f * 10) / 10,
@@ -124,7 +179,7 @@ export function macrosForAmount(
   unit: string,
   basis: LabelBasis | null | undefined
 ): ScaledMacros | null {
-  const grams = gramsForAmount(amount, unit, basis)
-  if (grams == null || !usableBasis(basis)) return null
-  return scaleLabel(basis, grams)
+  const measured = amountInBasisUnits(amount, unit, basis)
+  if (measured == null || !usableBasis(basis)) return null
+  return scaleLabel(basis, measured)
 }

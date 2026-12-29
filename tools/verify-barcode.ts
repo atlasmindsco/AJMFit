@@ -1,4 +1,4 @@
-import { offMacros, parseServingGrams } from '../lib/food-recognition.ts'
+import { offMacros, parseServingMeasure } from '../lib/food-recognition.ts'
 
 const W = (s: any, n: number) => String(s).padEnd(n)
 let fail = 0
@@ -69,36 +69,51 @@ console.log('\nNO DATA IS NOT ZERO DATA\n')
 
 console.log('\nREADING A WEIGHT OUT OF THE LABEL TEXT\n')
 {
-  const cases: Array<[string | undefined, number | null]> = [
-    ['1 bagel (95 g)', 95],
-    ['1 bagel (95g)', 95],
-    ['90.0g', 90],
-    ['100 g', 100],
-    ['1 portion (45 g)', 45],
-    ['250 ml', 250],
-    ['2 oz', 56.7],
+  // The unit is part of the answer now. A label stating millilitres used to
+  // come back as that many GRAMS, which is how a 355 ml drink was filed as
+  // 355 g. Volume and weight are read separately and reported separately.
+  const cases: Array<[string | undefined, number | null, 'g' | 'ml' | null]> = [
+    ['1 bagel (95 g)', 95, 'g'],
+    ['1 bagel (95g)', 95, 'g'],
+    ['90.0g', 90, 'g'],
+    ['100 g', 100, 'g'],
+    ['1 portion (45 g)', 45, 'g'],
+    ['250 ml', 250, 'ml'],
+    ['12 fl oz (355 ml)', 355, 'ml'],
+    ['8 fl oz', 236.6, 'ml'],
+    ['2 oz', 56.7, 'g'],
     // A bare number could be grams, slices or pieces. Guessing would invent a
     // serving weight and scale every macro by it. Open Food Facts really does
     // carry entries like this.
-    ['13', null],
-    ['1 bagel', null],
-    ['', null],
-    [undefined, null],
+    ['13', null, null],
+    ['1 bagel', null, null],
+    ['', null, null],
+    [undefined, null, null],
   ]
-  for (const [text, want] of cases) {
-    const got = parseServingGrams(text)
-    const ok = want === null ? got === null : Math.abs((got ?? 0) - want) < 0.05
+  for (const [text, want, wantUnit] of cases) {
+    const got = parseServingMeasure(text)
+    const ok =
+      want === null
+        ? got === null
+        : got !== null && Math.abs(got.amount - want) < 0.05 && got.unit === wantUnit
     if (!ok) fail++
-    console.log(W(ok ? '  ok' : '  FAIL', 7), W(JSON.stringify(text ?? null), 22), W(String(got), 10), ok ? '' : `expected ${want}`)
+    console.log(
+      W(ok ? '  ok' : '  FAIL', 7),
+      W(JSON.stringify(text ?? null), 22),
+      W(got ? `${got.amount} ${got.unit}` : 'null', 12),
+      ok ? '' : `expected ${want} ${wantUnit}`
+    )
   }
 }
 
 console.log('\nA PARSED WEIGHT RESCUES A BROKEN PRODUCT\n')
 {
   // serving_quantity missing, but the label text still names the weight.
-  const grams = parseServingGrams('1 bagel (95 g)')
+  const measure = parseServingMeasure('1 bagel (95 g)')
+  const grams = measure?.unit === 'g' ? measure.amount : null
   const m = offMacros({ 'energy-kcal_100g': 250, proteins_100g: 20, carbohydrates_100g: 40, fat_100g: 3 }, grams)
   g('weight recovered from the text', grams === 95)
+  g('and recovered AS A WEIGHT', measure?.unit === 'g', String(measure?.unit))
   g('so it reports a real serving, not per-100g', m?.basis === 'serving', String(m?.basis))
   g('scaled to the bagel', Math.round(m?.protein ?? 0) === 19, String(m?.protein))
 }
