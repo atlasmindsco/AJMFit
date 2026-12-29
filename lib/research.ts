@@ -813,6 +813,103 @@ export const FINDINGS: Finding[] = [
     conflicts: null,
     lastReviewed: '2026-12-20',
   },
+  {
+    id: 'RES-021',
+    topic: 'the 3,500-calorie-per-pound rule: where it comes from',
+    citation: {
+      title: 'Caloric equivalents of gained or lost weight',
+      authors: 'Wishnofsky M',
+      journal: 'American Journal of Clinical Nutrition 6(5):542-546',
+      published: '1958-09',
+      doi: '10.1093/ajcn/6.5.542',
+      sourceType: 'journal',
+      pmid: '13594881',
+      openAccess: null,
+      licence:
+        'Oxford Academic, subscription. NOT READ IN FULL. Recorded from the citation and the quotation given by [[RES-023]], which is explicit about that; the figure itself is uncontested and the point here is its provenance.',
+    },
+    design: 'narrative_review',
+    populations: ['healthy_adults'],
+    sampleSize: null,
+    participantExperience:
+      'Not a trial. An argument from the energy content of adipose tissue, originally published in Metabolism in 1952 and restated here.',
+    outcome:
+      'A pound of body weight is taken to be worth about 3,500 calories, so a 3,500-calorie cumulative deficit should produce a pound of loss. [[RES-023]] quotes Wishnofsky himself noting the limit that is usually dropped when the rule is repeated: "as weight loss occurs, caloric expenditure decreases."',
+    practicalRecommendation:
+      'This is the source of CALORIES_PER_POUND in lib/nutrition-goals.ts. It is kept, because converting one week of energy imbalance into pounds needs some figure and this is the accepted one. It is NOT used alone for anything longer: see [[RES-022]] and [[RES-023]] for why, and projectGoal for what the app does instead.',
+    limitations:
+      'Nearly seventy years old, not a trial, and states a constant for a quantity the same author said is not constant. It cannot support a projection of more than about a week.',
+    grade: 'limited',
+    contraindications:
+      'Must not be extrapolated across months or years. See [[RES-023]], which measures what happens when it is.',
+    conflicts: null,
+    lastReviewed: '2026-12-28',
+  },
+  {
+    id: 'RES-022',
+    topic: 'the 3,500-calorie rule measured against real weight loss',
+    citation: {
+      title:
+        'Can a weight loss of one pound a week be achieved with a 3,500 kcal deficit? Commentary on a commonly accepted rule',
+      authors: 'Thomas DM, Martin CK, Lettieri S, Bredlau C, Kaiser K, Church T, Bouchard C, Heymsfield SB',
+      journal: 'International Journal of Obesity 37(12):1611-1613',
+      published: '2013-04',
+      doi: '10.1038/ijo.2013.51',
+      sourceType: 'journal',
+      pmid: '23628852',
+      openAccess: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4024447/',
+      licence: 'Author manuscript on PMC (NIHMS580043).',
+    },
+    design: 'systematic_review',
+    populations: ['healthy_adults', 'mixed'],
+    sampleSize: 103,
+    participantExperience:
+      'Seven confined or objectively monitored weight-loss studies, 103 adults (71 men, 32 women), baseline weight 82.1 +/- 22.0 kg. Intake was measured rather than self-reported, which is what makes the comparison worth anything.',
+    outcome:
+      'The rule overestimated loss for most participants. Measured loss was 20.1 +/- 11.3 lb against the rule\'s predicted 27.6 +/- 16.0 lb -- short by 7.4 +/- 12.6 lb. The authors write that the rule "grossly overestimates actual weight loss". A dynamic model over five of the studies came far closer: 17.0 +/- 11.0 lb measured against 18.4 +/- 13.8 lb predicted.',
+    practicalRecommendation:
+      'A client told a flat-rule date will on average reach the goal LATER than the date says. This is the evidence behind showing a range whose fast end is the flat figure, rather than showing the flat figure as the answer.',
+    limitations:
+      '103 adults across seven studies, so the spread is wide -- the standard deviation on the shortfall (12.6 lb) is larger than the shortfall itself (7.4 lb), meaning some individuals did match or beat the prediction. It establishes a direction of error reliably and a magnitude only loosely.',
+    grade: 'moderate',
+    contraindications:
+      'Adults in monitored weight-loss trials. Says nothing about weight gain, and nothing about minors.',
+    conflicts: null,
+    lastReviewed: '2026-12-28',
+  },
+  {
+    id: 'RES-023',
+    topic: 'what the 3,500-calorie rule does over a year and a decade',
+    citation: {
+      title:
+        'Linear extrapolation results in erroneous overestimation of plausible stressor-related yearly weight changes',
+      authors: 'Bohan Brown MM, Brown AW, Allison DB',
+      journal: 'Biological Psychiatry 78(4):e10-e11',
+      published: '2014-12',
+      doi: '10.1016/j.biopsych.2014.10.028',
+      sourceType: 'journal',
+      pmid: '25842201',
+      openAccess: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4459915/',
+      licence: 'Author manuscript on PMC.',
+    },
+    design: 'narrative_review',
+    populations: ['healthy_adults'],
+    sampleSize: null,
+    participantExperience:
+      'Not a trial. A worked comparison of the flat rule against Hall and colleagues\' dynamic model (Hall KD, Sacks G, Chandramohan D, Chow CC, Wang YC, Gortmaker SL, Swinburn BA. Lancet 2011;378:826-37, doi:10.1016/S0140-6736(11)60812-X) on a stated energy gap.',
+    outcome:
+      'On the same -435 kJ/d change in resting energy expenditure: over one year the flat rule gives 10.8 lb where the dynamic model gives 6.4 lb; OVER TEN YEARS the flat rule gives 108.4 lb where the model gives 12.3 lb. The authors write that linear extrapolation for long-term projections "will grossly misestimate weight change", and that it can produce "biologically implausible weight gain or loss, including zero and negative weights".',
+    practicalRecommendation:
+      'THIS IS THE ENTRY THAT GOVERNS PROJECTION_HORIZON_WEEKS. The error is not proportional -- it grows with the horizon, from a factor of about 1.7 at a year to about 9 at ten years. A long projection is not a slightly worse short one; it is a different kind of statement. The app refuses to put a figure past six months for this reason.',
+    limitations:
+      'A letter, not a study. It demonstrates the arithmetic of the two models rather than measuring either against people, and it rests on the dynamic model being the better description -- which [[RES-022]] supports with measured data but this paper does not itself test.',
+    grade: 'limited',
+    contraindications:
+      'The specific figures belong to the energy gap the authors chose and must not be reused as general conversion factors. What transfers is the shape of the error, not its size.',
+    conflicts:
+      'Disclosure statement, verbatim: "MMBB, AWB, DBA - No pertinent commercial support." Funded by NIDDK award R25DK099080. (Checked against the page, 28 Dec 2026, after a first draft of this entry asserted an extensive commercial disclosure from memory. It says the opposite.)',
+    lastReviewed: '2026-12-28',
+  },
 ]
 
 /* ── Where the sources disagree (brief section 3) ──────────────────────── */
@@ -871,6 +968,15 @@ export interface RuleAlignment {
  * list. Three rules come out supported, which matters as much as the gaps.
  */
 export const ALIGNMENT: RuleAlignment[] = [
+  {
+    rule: 'lib/nutrition-goals.ts projectGoal and PROJECTION_HORIZON_WEEKS',
+    current:
+      'The goal timeline is a RANGE of weeks, refused entirely past 26 weeks. The fast end is the flat 3,500-calorie arithmetic; the slow end re-runs the app\'s own calculateBMR and maintenanceFor week by week at the client\'s changing weight, with intake held at the target.',
+    findings: ['RES-021', 'RES-022', 'RES-023'],
+    alignment: 'above_evidence',
+    note:
+      'FIXED 28 December 2026. BEFORE: a single number from the flat rule, which the setup screen turned into a calendar month. On the live roster, measured 28 Dec 2026, that produced projections of 13, 14, 22, 34, 65, 67, 79 and 1000 weeks for the eight clients who have completed setup -- all eight shown a specific calendar month, the last rendered as "February 2046", nineteen years ahead, for a client with ten pounds to lose. Afterwards three of the eight see a range and five see no figure, which is a visible loss of something clients were shown and is Anthony\'s to accept. RES-023 is the entry that governs this: on one worked example the flat rule gives 10.8 lb at one year where a dynamic model gives 6.4, and 108.4 lb at ten years where the model gives 12.3. The error is not proportional, it compounds with the horizon, so a long projection is a different kind of statement rather than a slightly worse short one. RES-022 measured the direction against 103 adults in monitored trials: 20.1 lb actual against 27.6 lb predicted. WHY THIS IS MARKED ABOVE THE EVIDENCE RATHER THAN SUPPORTED, AND IT MATTERS. Three things. First, 26 weeks is OURS. No source names a horizon at which a linear projection becomes unacceptable; RES-023 shows the error at one year and ten years and says nothing about six months, so the cut-off is a judgment about how far ahead this app should speak, not a finding. Second, the slow end is the app\'s own Mifflin-St Jeor expenditure applied iteratively -- which is the right direction, because expenditure is no longer frozen, but it is NOT the Hall model RES-023 compares against, and it has not been validated against measured weight change by anyone. Third, CALORIES_PER_POUND still converts energy to mass at both ends, which is the part RES-021 is weakest on; removing it needs body-composition data AJM Fit does not collect. So the range is better founded than the single number it replaces and is still an estimate from a simplified model. The client-facing copy says "a guide and not a date" for that reason, and no date at all past the horizon.',
+  },
   {
     rule: 'app/(site)/about/page.tsx "The Other Half"',
     current:

@@ -530,19 +530,38 @@ export default function SetupNutritionPage() {
                       </span>
                     </div>
                   )}
-                  {calculated.weeksToGoal !== null && (
+                  {calculated.weeksToGoal !== null && !calculated.weeksToGoal.beyondHorizon && (
                     <div className="flex justify-between px-4 py-2.5">
                       <span className="text-body font-body text-ink-3">
-                        {setup.goalWeight} lbs by about
+                        {setup.goalWeight} lbs in about
                       </span>
                       <span className="text-body font-body font-semibold text-ink">
-                        {new Date(
-                          Date.now() + calculated.weeksToGoal * 7 * 86400000
-                        ).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                        {calculated.weeksToGoal.weeksFast === calculated.weeksToGoal.weeksSlow
+                          ? `${calculated.weeksToGoal.weeksFast} weeks`
+                          : `${calculated.weeksToGoal.weeksFast}\u2013${calculated.weeksToGoal.weeksSlow} weeks`}
                       </span>
                     </div>
                   )}
                 </div>
+
+                {/*
+                  A range, and what it does not promise.
+
+                  This screen used to turn one number into a calendar month --
+                  one client was shown "September 2040". The honest version
+                  says a span of weeks and says why it is a span. Body size
+                  because these are sentences, which the readable-mobile
+                  verifier will not allow at label or caption size.
+                */}
+                {calculated.weeksToGoal !== null && (
+                  <p className="px-1 font-body text-body text-ink-3 leading-relaxed">
+                    {calculated.weeksToGoal.beyondHorizon
+                      ? `Reaching ${setup.goalWeight} lbs is far enough out that we will not put a date on it. The weekly rate above is the part worth watching.`
+                      : calculated.expectedLbsPerWeek < 0
+                        ? 'Treat that as a guide and not a date. Losing slows down as you get lighter, because a lighter body burns fewer calories.'
+                        : 'Treat that as a guide and not a date. Gaining slows down as you get heavier, because a heavier body burns more calories.'}
+                  </p>
+                )}
 
                 {calculated.clamp && (
                   <div className="p-4 rounded-control bg-brand-orange/[0.06] border border-brand-orange/20">

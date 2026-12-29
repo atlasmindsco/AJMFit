@@ -576,7 +576,9 @@ scenario('Client in a calorie deficit', ['recommend', 'explain', 'calculations',
   g('the expected rate is negative', t.expectedLbsPerWeek < 0, String(t.expectedLbsPerWeek))
   g('calories stay above BMR', t.dailyCalories >= t.bmr, `${t.dailyCalories} vs bmr ${Math.round(t.bmr)}`)
   g('the deficit is at most 25% of maintenance', t.dailyCalories >= t.maintenanceCalories * 0.74, `${t.dailyCalories} of ${t.maintenanceCalories}`)
-  g('weeks to goal is computed, not left null', t.weeksToGoal !== null && t.weeksToGoal > 0, String(t.weeksToGoal))
+  g('weeks to goal is computed, not left null',
+    t.weeksToGoal !== null && t.weeksToGoal.weeksFast > 0,
+    t.weeksToGoal ? `${t.weeksToGoal.weeksFast}-${t.weeksToGoal.weeksSlow} wk, beyondHorizon=${t.weeksToGoal.beyondHorizon}` : 'null')
   g('protein is stated in grams', t.proteinGrams > 0, String(t.proteinGrams))
   g('the macros sum to about the calorie target',
     Math.abs((t.proteinGrams * 4 + t.carbGrams * 4 + t.fatGrams * 9) - t.dailyCalories) <= 50,

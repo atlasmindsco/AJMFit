@@ -273,8 +273,12 @@ const cut = targetsFor({ currentWeight: 200, goalWeight: 175, goal: 'lose_fat' }
 ok_('lose_fat produces a deficit', cut.calorieDeficitOrSurplus < 0,
   `${cut.calorieDeficitOrSurplus} cal, ${cut.expectedLbsPerWeek} lb/wk`)
 ok_('lose_fat loses weight on paper', cut.expectedLbsPerWeek < 0, `${cut.expectedLbsPerWeek} lb/wk`)
-ok_('lose_fat gives a timeline', typeof cut.weeksToGoal === 'number' && cut.weeksToGoal > 0,
-  `${cut.weeksToGoal} weeks`)
+ok_('lose_fat gives a timeline', cut.weeksToGoal !== null && cut.weeksToGoal.weeksFast > 0,
+  cut.weeksToGoal ? `${cut.weeksToGoal.weeksFast}-${cut.weeksToGoal.weeksSlow} weeks` : 'null')
+// The whole point of the range: the adaptive end can never be the faster one.
+ok_('and the slow end is never faster than the fast end',
+  cut.weeksToGoal !== null && cut.weeksToGoal.weeksSlow >= cut.weeksToGoal.weeksFast,
+  cut.weeksToGoal ? `${cut.weeksToGoal.weeksFast} -> ${cut.weeksToGoal.weeksSlow}` : 'null')
 
 const bulk = targetsFor({
   currentWeight: 165, goalWeight: 190, height: 72, age: 28,

@@ -73,8 +73,18 @@ export interface CalculatedTargets {
   expectedLbsPerWeek: number
   /** Signed percent of bodyweight per week. */
   expectedRatePctPerWeek: number
-  /** Null when the goal is maintenance, or the goal weight is already reached. */
-  weeksToGoal: number | null
+  /**
+   * How long the goal will take, as a RANGE, or null when there is no
+   * defensible answer.
+   *
+   * It used to be a single number, and the screen turned that number into a
+   * calendar month. Measured on the live roster on 28 Dec 2026: all eight
+   * clients with completed setup were shown a month, from 13 weeks out to
+   * 1000 -- the last reading "February 2046", nineteen years ahead, for a
+   * client with ten pounds to lose. See projectGoal for why a single far-off
+   * number is not something this app can honestly produce.
+   */
+  weeksToGoal: GoalProjection | null
   /** Null when nothing bound. Non-null means: tell the client, flag the coach. */
   clamp: ClampReason | null
   /**
@@ -100,8 +110,159 @@ const ACTIVITY_MULTIPLIERS: Record<ActivityLevel, number> = {
   extremely_active: 1.9,
 }
 
-/** Energy in a pound of bodyweight change, in calories. */
+/**
+ * Energy in a pound of bodyweight change, in calories.
+ *
+ * The 3,500 figure is Wishnofsky's, from 1952 and 1958 (RES-021), and it is
+ * reasonable for ONE WEEK at a time. It is not reasonable extrapolated out,
+ * because it treats expenditure as fixed while the body it describes is
+ * getting lighter. Thomas et al. measured 103 adults in confined or monitored
+ * trials and found the rule predicted 27.6 lb against an actual 20.1 lb
+ * (RES-022). Bohan Brown et al. put the same error on a longer axis: over a
+ * year the flat rule says 10.8 lb where a dynamic model says 6.4, and over ten
+ * years it says 108 lb where the model says 12 (RES-023).
+ *
+ * So it stays, for the weekly rate, and projectGoal below does not lean on it
+ * alone for anything longer.
+ */
 const CALORIES_PER_POUND = 3500
+
+/**
+ * The furthest ahead this app will put a number on, in weeks.
+ *
+ * Six months. Past that the inputs themselves stop being about the same
+ * person: training changes, jobs change, the client weighs in and the
+ * adjustment engine moves the target. A projection further out than this is
+ * arithmetic, not a forecast.
+ */
+export const PROJECTION_HORIZON_WEEKS = 26
+
+/** How far the simulation will run before giving up on reaching the goal. */
+const SIMULATION_CAP_WEEKS = 520
+
+export interface GoalProjection {
+  /**
+   * Weeks at the flat rate -- the FASTEST the goal could arrive, and what the
+   * app used to show as though it were the answer.
+   */
+  weeksFast: number
+  /**
+   * Weeks once expenditure is recomputed each week at the client's new weight.
+   * Always the same or longer than weeksFast, because a lighter body burns
+   * less and a heavier one burns more, which eats into the gap either way.
+   */
+  weeksSlow: number
+  /**
+   * Whether the simulation got there at all.
+   *
+   * False means the gap closed first: expenditure fell to meet intake and the
+   * client settles short of the goal. WHEN THIS IS FALSE, weeksSlow IS NOT A
+   * DURATION -- it is SIMULATION_CAP_WEEKS, a sentinel, and it can be smaller
+   * than weeksFast. Measured: a target 60 calories under maintenance for a
+   * 200 lb client aiming at 130 gives weeksFast 584 and weeksSlow 520, which
+   * reads like the slow end being faster and is nothing of the kind.
+   *
+   * This field exists because that confusion was real. Read weeksSlow only
+   * when this is true.
+   */
+  reached: boolean
+  /**
+   * True when the slow end is past PROJECTION_HORIZON_WEEKS, or the goal is
+   * never reached. Either way the screen shows no figure.
+   */
+  beyondHorizon: boolean
+}
+
+/**
+ * How long the goal will take, as a range.
+ *
+ * THE FAST END is the flat 3,500-calorie arithmetic the app always used.
+ *
+ * THE SLOW END re-runs the app's OWN expenditure formula week by week at the
+ * client's changing weight, holding intake at the target. That is not a new
+ * model and not an outside one: it is calculateBMR and maintenanceFor, the
+ * same functions that set the target in the first place, applied more than
+ * once. The 3,500 figure still converts energy to pounds -- there is no way
+ * around that without body-composition data the app does not collect -- but
+ * expenditure is no longer frozen, which is the part the evidence faults.
+ *
+ * Returns null when the goal is already met, when the target moves the client
+ * the wrong way, or when nothing is moving.
+ */
+export function projectGoal(setup: NutritionGoalSetup, dailyCalories: number): GoalProjection | null {
+  const toGo = setup.goalWeight - setup.currentWeight
+  /*
+   * Redundant, and kept for readability rather than effect: with toGo at zero
+   * Math.sign(toGo) is 0, which the direction guard below already refuses.
+   * Mutation testing flagged removing this line as undetected, and it is
+   * undetected because it genuinely changes nothing. Said plainly here so
+   * nobody later reads it as load-bearing.
+   */
+  if (toGo === 0) return null
+
+  const bmrAtStart = calculateBMR(setup.currentWeight, setup.height, setup.age, setup.sex)
+  const flatLbsPerWeek = ((dailyCalories - maintenanceFor(bmrAtStart, setup)) * 7) / CALORIES_PER_POUND
+  if (flatLbsPerWeek === 0) return null
+  if (Math.sign(toGo) !== Math.sign(flatLbsPerWeek)) return null
+
+  const weeksFast = Math.ceil(Math.abs(toGo / flatLbsPerWeek))
+
+  // The slow end. Intake is held at the target; expenditure is recomputed.
+  const losing = toGo < 0
+  let weight = setup.currentWeight
+  let weeksSlow = 0
+  let reached = false
+  while (weeksSlow < SIMULATION_CAP_WEEKS) {
+    const bmrNow = calculateBMR(weight, setup.height, setup.age, setup.sex)
+    const lbsThisWeek =
+      ((dailyCalories - maintenanceFor(bmrNow, { ...setup, currentWeight: weight })) * 7) /
+      CALORIES_PER_POUND
+    /*
+     * The gap has closed. Weight has stopped moving toward the goal, so the
+     * goal does not arrive on this target at all.
+     *
+     * THIS BREAK IS A SHORTCUT, NOT A RULE. Removing it changes no output:
+     * weight then oscillates around its equilibrium for the remaining
+     * iterations, never reaches the goal, and the function returns the same
+     * thing by the cap instead. Measured across 36 profiles on 28 Dec 2026,
+     * with a control confirming the comparison could detect a real change.
+     * It is here so the loop stops at roughly 175 iterations instead of 520,
+     * and so the condition is written down where a reader can see it.
+     */
+    if (losing ? lbsThisWeek >= 0 : lbsThisWeek <= 0) break
+    weight += lbsThisWeek
+    weeksSlow++
+    if (losing ? weight <= setup.goalWeight : weight >= setup.goalWeight) {
+      reached = true
+      break
+    }
+  }
+
+  /*
+   * WHICH END GATES THE DISPLAY.
+   *
+   * The slow one. Found by mutation testing: gating on the fast end passed
+   * every check, and then the question of which is right turned out to have a
+   * clear answer. The rule is that this app puts no figure past the horizon,
+   * and a range of "20-30 weeks" puts 30 weeks on the screen. Gating on the
+   * fast end would have shown exactly that. Gating on the slow end is
+   * stricter -- weeksSlow is never smaller -- and it is the one that keeps
+   * the promise the horizon makes.
+   */
+  return {
+    weeksFast,
+    weeksSlow: reached ? weeksSlow : SIMULATION_CAP_WEEKS,
+    reached,
+    /*
+     * The !reached clause is belt-and-braces and measured to be so: an
+     * unreached goal already carries SIMULATION_CAP_WEEKS, which is 520 and
+     * therefore past any horizon this app would set. It is kept because the
+     * two conditions mean different things -- "too far away" and "not
+     * arriving" -- and a horizon raised above the cap would need it.
+     */
+    beyondHorizon: !reached || weeksSlow > PROJECTION_HORIZON_WEEKS,
+  }
+}
 
 /**
  * Absolute intake floors. Below these, a diet stops being a diet and starts
@@ -568,11 +729,7 @@ export function calculateNutritionTargets(setup: NutritionGoalSetup): Calculated
     ? (expectedLbsPerWeek / setup.currentWeight) * 100
     : 0
 
-  const toGo = setup.goalWeight - setup.currentWeight
-  const weeksToGoal =
-    Math.abs(expectedLbsPerWeek) < 0.01 || Math.sign(toGo) !== Math.sign(expectedLbsPerWeek)
-      ? null
-      : Math.ceil(Math.abs(toGo / expectedLbsPerWeek))
+  const weeksToGoal = projectGoal(setup, dailyCalories)
 
   return {
     bmr: bmrValue,
