@@ -60,6 +60,7 @@ import {
   unitsFor,
   type UnitKey,
 } from '@/lib/servings'
+import { macrosForAmount, type LabelBasis } from '@/lib/label-scaling'
 import { useRouter } from 'next/navigation'
 
 /** Per-viewer display preference. Never anything the coach needs to read. */
@@ -161,6 +162,18 @@ export default function NutritionPage() {
   const macroFieldsTouchedRef = useRef(false)
   /** Once the client picks a unit, stop re-guessing it from the food name. */
   const unitTouchedRef = useRef(false)
+  /**
+   * The scanned label, kept so changing the amount can MULTIPLY it.
+   *
+   * Without this the screen had no memory that its numbers came off a packet,
+   * so typing a new amount re-asked a text lookup and overwrote them with an
+   * estimate of a phrase. See lib/label-scaling.ts for the Kirkwood ground
+   * chicken this was reported from.
+   *
+   * ONLY A SCANNED BARCODE SETS THIS. A photo and a typed description are both
+   * estimates; multiplying an estimate would dress a guess as a measurement.
+   */
+  const [labelBasis, setLabelBasis] = useState<LabelBasis | null>(null)
 
   // Calories and protein are what decide the result for almost everyone.
   // Carbs and fat stay available but are off by default, because three rings
@@ -345,6 +358,7 @@ export default function NutritionPage() {
     setAnalysisConfidence(null)
     setAnalysisError(null)
     setAnalysisComponents([])
+    setLabelBasis(null)
     macroFieldsTouchedRef.current = false
     unitTouchedRef.current = false
     if (lookupTimerRef.current) clearTimeout(lookupTimerRef.current)
@@ -362,7 +376,34 @@ export default function NutritionPage() {
    * explicit request for the right numbers, so it should override an earlier
    * manual edit rather than be blocked by it.
    */
-  const applyServing = (serving: string) => {
+  const applyServing = (amount: number, unit: UnitKey) => {
+    const serving = formatServing(amount, unit)
+
+    /* SCANNED A LABEL? THEN THIS IS ARITHMETIC. The packet already states what
+       one serving holds and what it weighs, so every other amount is a
+       multiplication: the same answer every time, no network call, nothing
+       estimated. Re-reading a phrase with a model here is what turned a 16 oz
+       packet of 4 x 160 into a number nowhere near 640. */
+    const scaled = macrosForAmount(amount, unit, labelBasis)
+    if (scaled) {
+      macroFieldsTouchedRef.current = false
+      setAddForm((prev) => ({
+        ...prev,
+        serving,
+        calories: String(scaled.calories),
+        protein: String(scaled.protein),
+        carbs: String(scaled.carbs),
+        fats: String(scaled.fats),
+      }))
+      /* A lookup already in flight would land after this and overwrite it. */
+      if (lookupTimerRef.current) clearTimeout(lookupTimerRef.current)
+      lookupAbortRef.current?.abort()
+      setTypedLookupActive(false)
+      return
+    }
+
+    /* No label, or a unit whose weight nobody can know (a cup of ground
+       chicken). Fall back to the lookup, exactly as before. */
     setAddForm((prev) => ({ ...prev, serving }))
     const name = addForm.name.trim()
     if (serving && name.length >= 3) {
@@ -594,6 +635,10 @@ export default function NutritionPage() {
         const data = await res.json()
         if (controller.signal.aborted) return
         if (macroFieldsTouchedRef.current) return
+        /* A TYPED LOOKUP IS NOT A LABEL. Its numbers are an estimate of a
+           phrase, so they must not become a basis that later amounts are
+           multiplied from. */
+        setLabelBasis(null)
         setAddForm((prev) => ({
           ...prev,
           serving: prev.serving || data.servingSize,
@@ -674,6 +719,51 @@ export default function NutritionPage() {
       setAnalysisSource(data.source)
       setAnalysisConfidence(data.confidence ?? null)
       setAnalysisComponents(data.components ?? [])
+      /* THE GRAM WEIGHT IS WHAT MAKES THE LABEL SCALABLE. The lookup already
+         returns it on the component; it was simply never kept. Without a
+         weight there is nothing to multiply, so the basis stays null and the
+         old lookup behaviour applies unchanged. */
+      const scannedGrams = Number(data.components?.[0]?.grams)
+      /*
+       * SHOW WHAT THE MACROS ARE FOR.
+       *
+       * The scan filled the macro boxes with the label's per-serving figures
+       * and left the controls reading "1 g" -- one gram, beside numbers for a
+       * 112 g serving. Typing 16 then meant 16 GRAMS: about 23 calories of a
+       * 640 calorie packet, with nothing on screen to say so.
+       *
+       * THE LABEL TEXT IS NOT RELIABLE ENOUGH TO READ THE UNIT OFF. Checked
+       * against the real serving strings this app receives, parseServing gives
+       * null for "112g", "110g" and "36g" -- a bare number and g, which is the
+       * commonest shape of all -- and worse, reads "1 bagel (95 g)" as ONE
+       * GRAM, because it finds the g in the bracket. So the gram weight, which
+       * the lookup has already worked out and which the macros are actually
+       * for, is what the controls are set from.
+       *
+       * A unit the client would recognise off the packet wins when the text
+       * does give one: "4 oz" shows as 4 oz, not 112 g.
+       */
+      const scannedServing = parseServing(String(data.servingSize ?? ''))
+      if (!unitTouchedRef.current) {
+        if (scannedServing && scannedServing.unit !== 'g') {
+          setServingAmount(String(scannedServing.amount))
+          setServingUnit(scannedServing.unit)
+        } else if (Number.isFinite(scannedGrams) && scannedGrams > 0) {
+          setServingAmount(String(scannedGrams))
+          setServingUnit('g')
+        }
+      }
+      setLabelBasis(
+        Number.isFinite(scannedGrams) && scannedGrams > 0
+          ? {
+              calories: Number(data.calories),
+              protein: Number(data.protein),
+              carbs: Number(data.carbs),
+              fats: Number(data.fats),
+              gramsPerServing: scannedGrams,
+            }
+          : null
+      )
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Could not look up barcode'
       setAnalysisError(message)
@@ -748,7 +838,7 @@ export default function NutritionPage() {
               unitTouchedRef.current = true
               setServingUnit(u)
               const n = Number(servingAmount)
-              if (Number.isFinite(n) && n > 0) applyServing(formatServing(n, u))
+              if (Number.isFinite(n) && n > 0) applyServing(n, u)
               setUnitSheetOpen(false)
             }}
             onClose={() => setUnitSheetOpen(false)}
@@ -1474,7 +1564,7 @@ export default function NutritionPage() {
                                           setServingAmount(e.target.value)
                                           const n = Number(e.target.value)
                                           if (Number.isFinite(n) && n > 0) {
-                                            applyServing(formatServing(n, servingUnit))
+                                            applyServing(n, servingUnit)
                                           }
                                         }}
                                         className="min-h-tap text-ink w-20 shrink-0 px-2.5 py-2 text-body bg-surface-raised border border-white/[0.10] rounded-control font-body text-center focus:outline-none focus:border-brand-blueink [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
@@ -1502,7 +1592,7 @@ export default function NutritionPage() {
                                           type="button"
                                           onClick={() => {
                                             setServingAmount(String(q))
-                                            applyServing(formatServing(q, servingUnit))
+                                            applyServing(q, servingUnit)
                                           }}
                                           className={`min-h-tap inline-flex items-center justify-center px-2 py-0.5 rounded text-caption font-body transition-colors duration-150 ${
                                             Number(servingAmount) === q
