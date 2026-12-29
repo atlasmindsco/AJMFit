@@ -213,6 +213,21 @@ export interface DayPlan {
 /** A day is close enough when calories and protein are both inside a tenth. */
 export const TOLERANCE = 0.1
 
+/**
+ * The two macros the band is judged on. CARBS AND FATS ARE NOT AMONG THEM, and
+ * that is deliberate: calories set the direction of travel and protein protects
+ * lean mass, so those are what the generator optimises. Carbs and fats fall
+ * where they fall once those two are met.
+ *
+ * It is left that way because changing it would change which plans the
+ * generator accepts, which is a change to what clients are served and not
+ * something to slip into an audit. What is fixed instead is the CLAIM: see
+ * driftedMacros and plainSummary below. Measured across 108 plans, 92 reported
+ * being inside the band, and 9 of those 92 had carbs or fats more than a tenth
+ * out, worst 15%. The arithmetic was right; the sentence was not.
+ */
+export const BAND_MACROS = ['calories', 'protein'] as const
+
 /** Calories AND protein both inside tolerance. The definition of an acceptable day. */
 export function withinBand(totals: MacroTargets, targets: MacroTargets): boolean {
   const off = (k: keyof MacroTargets) =>
@@ -730,6 +745,31 @@ export function shoppingList(plan: DayPlan): ShoppingItem[] {
     .sort((a, b) => a.food.localeCompare(b.food))
 }
 
+/**
+ * The macros OUTSIDE the band that are nonetheless more than a tenth out.
+ *
+ * withinBand judges calories and protein. A plan can satisfy it while carbs or
+ * fats sit well wide, and "Both inside a tenth of target" then reads to a coach
+ * as though the plan matches the client's macros. Measured: 9 of 92 accepted
+ * plans, worst 15%. This returns what those are so the sentence can say so.
+ *
+ * Returns an empty array when there is nothing to report, which is the common
+ * case -- carbs and fats land a median 1.1% and 1.6% out respectively, so this
+ * must not turn an ordinary good plan into a page of warnings.
+ */
+export function driftedMacros(
+  totals: MacroTargets,
+  targets: MacroTargets
+): Array<{ macro: 'carbs' | 'fats'; offBy: number }> {
+  const out: Array<{ macro: 'carbs' | 'fats'; offBy: number }> = []
+  for (const macro of ['carbs', 'fats'] as const) {
+    const target = Math.max(1, targets[macro])
+    const offBy = ((totals[macro] - targets[macro]) / target) * 100
+    if (Math.abs(offBy) > TOLERANCE * 100) out.push({ macro, offBy })
+  }
+  return out
+}
+
 /** One sentence a coach can read without decoding anything. */
 export function plainSummary(plan: DayPlan, targets: MacroTargets): string {
   if (plan.meals.length === 0) {
@@ -738,11 +778,31 @@ export function plainSummary(plan: DayPlan, targets: MacroTargets): string {
   const meals = `${plan.meals.length} meal${plan.meals.length === 1 ? '' : 's'}`
   const cal = `${Math.round(plan.totals.calories)} cal against a target of ${Math.round(targets.calories)}`
   const pro = `${Math.round(plan.totals.protein)}g protein against ${Math.round(targets.protein)}g`
+  /*
+   * "Both" named the two figures in the sentence before it -- calories and
+   * protein -- which is accurate and still easy to read as "this plan matches
+   * their macros". So it now says which two, and any macro sitting wide is
+   * named rather than left out. The generator is unchanged; only the claim is.
+   */
+  const drifted = driftedMacros(plan.totals, targets)
+  const driftNote =
+    drifted.length === 0
+      ? ''
+      : ` ${drifted
+          .map(
+            (d, i) =>
+              // Only the first is capitalised: the second is mid-sentence,
+              // and "and Fats are 11% under" reads as a proper noun.
+              `${i === 0 ? (d.macro === 'carbs' ? 'Carbs' : 'Fats') : d.macro === 'carbs' ? 'carbs' : 'fats'} are ${Math.abs(
+                Math.round(d.offBy)
+              )}% ${d.offBy > 0 ? 'over' : 'under'}`
+          )
+          .join(' and ')}, which the band does not check.`
   const verdict = plan.withinTolerance
-    ? 'Both inside a tenth of target.'
+    ? `Calories and protein are both inside a tenth of target.${driftNote}`
     : plan.limitedBy === 'library'
-      ? `${Math.round(-plan.gap.calories)} calories short, and no other meal in the library gets closer without overshooting the protein — this target needs bigger meals or portions raised by hand, not another shuffle.`
-      : 'Outside a tenth of target — worth adjusting a portion or swapping a meal before sending it.'
+      ? `${Math.round(-plan.gap.calories)} calories short, and no other meal in the library gets closer without overshooting the protein — this target needs bigger meals or portions raised by hand, not another shuffle.${driftNote}`
+      : `Outside a tenth of target on calories or protein — worth adjusting a portion or swapping a meal before sending it.${driftNote}`
   return `${meals}: ${cal}, ${pro}. ${verdict} Every meal has swaps attached, so this is a starting point rather than a prescription.`
 }
 

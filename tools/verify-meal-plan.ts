@@ -113,17 +113,39 @@ console.log('\nWHAT IT WILL NEVER PUT IN FRONT OF SOMEBODY\n')
 const nutsAndDairy: FoodPreferences = { ...ANSWERED, allergens: ['peanuts', 'dairy'] }
 const allergic = buildDay(REAL, nutsAndDairy)
 ok(!isRefusal(allergic), 'a client with allergies still gets a day')
+/*
+ * THESE READ THE RAW TAG RATHER THAN ASKING isSafe.
+ *
+ * They used to call isSafe(pm.meal, allergens) -- the function that does the
+ * filtering, asked to grade its own work. Mutation testing on 29 Dec 2026
+ * showed what that costs: rewriting isSafe to return true for everything left
+ * these checks passing, while a peanut-allergic client would have been served
+ * peanuts. A safety property tested through its own implementation is not
+ * tested.
+ *
+ * meal.allergens is data in lib/meal-library.ts, and a change to the filter
+ * cannot reach it. isSafe's own behaviour is asserted separately below.
+ */
+const carriesAny = (m: { allergens: readonly string[] }, flagged: readonly string[]) =>
+  flagged.some((a) => m.allergens.includes(a))
+
 if (!isRefusal(allergic)) {
   ok(
-    allergic.meals.every((pm) => isSafe(pm.meal, nutsAndDairy.allergens)),
+    allergic.meals.every((pm) => !carriesAny(pm.meal, nutsAndDairy.allergens)),
     'and not one meal in it contains something they are allergic to',
-    allergic.meals.filter((pm) => !isSafe(pm.meal, nutsAndDairy.allergens)).map((pm) => pm.meal.name).join(', '),
+    allergic.meals.filter((pm) => carriesAny(pm.meal, nutsAndDairy.allergens)).map((pm) => pm.meal.name).join(', '),
   )
   ok(
-    allergic.meals.every((pm) => pm.swaps.every((s) => isSafe(s, nutsAndDairy.allergens))),
+    allergic.meals.every((pm) => pm.swaps.every((s) => !carriesAny(s, nutsAndDairy.allergens))),
     'and neither does a single one of the swaps offered alongside it',
     'a safe meal with an unsafe alternative beside it is not safe',
   )
+  /* isSafe is the thing doing the work, so its own behaviour is stated here
+     rather than assumed by the two checks above. */
+  const unsafeMeal = MEALS.find((m) => carriesAny(m, nutsAndDairy.allergens))
+  ok(unsafeMeal !== undefined && !isSafe(unsafeMeal, nutsAndDairy.allergens),
+    'and isSafe itself rejects a meal that really does carry one',
+    unsafeMeal?.name ?? 'none found')
 }
 
 const vegan: FoodPreferences = { ...ANSWERED, eatingPattern: 'vegan' }
