@@ -11,6 +11,7 @@
 
 import { gramsFor, unitKind, OZ_IN_G, FL_OZ_IN_ML, type FoodMeasure } from '@/lib/portion-weight'
 import type { BasisUnit } from '@/lib/label-scaling'
+import { pickBestMatch } from '@/lib/food-match'
 
 export type AnalysisSource = 'usda' | 'mixed' | 'gpt' | 'off'
 
@@ -179,26 +180,110 @@ async function callGptText(query: string): Promise<GPTAnalysis> {
   return JSON.parse(content) as GPTAnalysis
 }
 
+/**
+ * How many results to judge between.
+ *
+ * It was 3, and the record the client actually meant was routinely 4th or
+ * lower: "Spinach, raw" sat behind "Spinach, creamed", and "Yogurt, Greek,
+ * plain, lowfat" behind two dishes. Ten is one request either way.
+ */
+const USDA_PAGE_SIZE = 10
+
+/**
+ * How many times to ask before giving up.
+ *
+ * USDA refuses requests intermittently with a 400. Measured 28 Dec 2026, four
+ * of five queries failed on the first attempt and succeeded on the second or
+ * third, with 3,583 of 3,600 requests still left on the key -- so it is not a
+ * quota. A single attempt made the app non-deterministic: the same food typed
+ * twice returned a database answer once and an estimate the next time.
+ */
+const USDA_ATTEMPTS = 3
+
+async function usdaSearch(foodName: string, apiKey: string): Promise<UsdaFood[] | null> {
+  const url = new URL('https://api.nal.usda.gov/fdc/v1/foods/search')
+  url.searchParams.set('api_key', apiKey)
+  url.searchParams.set('query', foodName)
+  url.searchParams.set('pageSize', String(USDA_PAGE_SIZE))
+  url.searchParams.set('dataType', 'Foundation,SR Legacy,Survey (FNDDS)')
+
+  for (let attempt = 1; attempt <= USDA_ATTEMPTS; attempt++) {
+    try {
+      const res = await fetch(url.toString())
+      if (res.ok) {
+        const json = await res.json()
+        return (json.foods as UsdaFood[] | undefined) ?? []
+      }
+    } catch {
+      // Network error. Same treatment as a refusal: try again.
+    }
+    if (attempt < USDA_ATTEMPTS) {
+      await new Promise((resolve) => setTimeout(resolve, 400 * attempt))
+    }
+  }
+  return null
+}
+
+/**
+ * The database record for this food, or null if the database has not got it.
+ *
+ * It used to return foods[0] whatever it was, which is how typing "spinach"
+ * logged creamed spinach and "rolled oats" logged dinner rolls. The records
+ * are now judged -- see lib/food-match.ts -- and a response with nothing that
+ * IS the food returns null, which sends the caller to an estimate that is
+ * labelled as one. Refusing is the improvement: the old failure was not a
+ * missing answer but a wrong one wearing the database's name.
+ */
 async function lookupUsda(foodName: string): Promise<UsdaFood | null> {
   const apiKey = process.env.USDA_API_KEY
   if (!apiKey) return null
 
-  const url = new URL('https://api.nal.usda.gov/fdc/v1/foods/search')
-  url.searchParams.set('api_key', apiKey)
-  url.searchParams.set('query', foodName)
-  url.searchParams.set('pageSize', '3')
-  url.searchParams.set('dataType', 'Foundation,SR Legacy,Survey (FNDDS)')
+  const foods = await usdaSearch(foodName, apiKey)
+  if (!foods || foods.length === 0) return null
 
-  try {
-    const res = await fetch(url.toString())
-    if (!res.ok) return null
-    const json = await res.json()
-    const foods = json.foods as UsdaFood[] | undefined
-    if (!foods || foods.length === 0) return null
-    return foods[0]
-  } catch {
-    return null
-  }
+  const candidates = foods.map((food) => ({
+    food,
+    description: String(food.description ?? ''),
+    /*
+     * A record with no usable macros is not a match however well its words
+     * read. Several Foundation records carry no energy figure at all --
+     * "Oats, whole grain, rolled, old fashioned" is one -- and scaling zeros
+     * by a serving size produces a food with no calories.
+     */
+    hasNutrients: usdaCalories(food) > 0,
+    portionCount: (food.foodMeasures ?? []).length,
+  }))
+
+  const best = pickBestMatch(foodName, candidates)
+  return best ? best.candidate.food : null
+}
+
+/**
+ * Calories per 100 g for a USDA record.
+ *
+ * SOME RECORDS CARRY NO ENERGY FIGURE AT ALL. "Chicken, breast, boneless,
+ * skinless, raw" is a Foundation record with 22.5 g of protein, 1.9 g of fat
+ * and no Energy nutrient. Reading energy alone logged that food at ZERO
+ * calories with 25 g of protein, which is worse than refusing it outright: a
+ * zero reads as a measurement, and the brief is explicit that a missing value
+ * is not a confirmed zero.
+ *
+ * Where energy is absent it is worked out from the macros with the Atwater
+ * factors -- 4 per gram of protein and carbohydrate, 9 for fat -- exactly as
+ * offMacros already does for a label that gives macros and no energy.
+ *
+ * It NEVER overrides a stated figure. A record that states its energy keeps
+ * it, which is the brief's rule about not recomputing a manufacturer's
+ * calories from a simplified sum.
+ */
+function usdaCalories(food: UsdaFood): number {
+  const stated = extractMacro(food, USDA_NUTRIENTS.calories)
+  if (stated > 0) return stated
+  return (
+    extractMacro(food, USDA_NUTRIENTS.protein) * 4 +
+    extractMacro(food, USDA_NUTRIENTS.carbs) * 4 +
+    extractMacro(food, USDA_NUTRIENTS.fats) * 9
+  )
 }
 
 function extractMacro(food: UsdaFood, nutrientName: string): number {
@@ -226,7 +311,7 @@ async function macrosForComponent(comp: GPTComponent): Promise<ComponentMacros> 
   const usda = await lookupUsda(comp.name)
   if (usda && comp.grams > 0) {
     const factor = comp.grams / 100
-    const calories = extractMacro(usda, USDA_NUTRIENTS.calories) * factor
+    const calories = usdaCalories(usda) * factor
     const protein = extractMacro(usda, USDA_NUTRIENTS.protein) * factor
     const carbs = extractMacro(usda, USDA_NUTRIENTS.carbs) * factor
     const fats = extractMacro(usda, USDA_NUTRIENTS.fats) * factor
@@ -354,7 +439,7 @@ export async function lookupTypedFood(query: string): Promise<RecognizedFood> {
        */
       if (grams !== null) {
         const factor = grams / 100
-        const calories = extractMacro(usda, USDA_NUTRIENTS.calories) * factor
+        const calories = usdaCalories(usda) * factor
         const protein = extractMacro(usda, USDA_NUTRIENTS.protein) * factor
         const carbs = extractMacro(usda, USDA_NUTRIENTS.carbs) * factor
         const fats = extractMacro(usda, USDA_NUTRIENTS.fats) * factor
