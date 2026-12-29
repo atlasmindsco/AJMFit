@@ -56,6 +56,16 @@ export type FoodProvenance =
   | 'usda_derived'
   /** The manufacturer's own label, standardised but not checked by USDA. Branded. */
   | 'manufacturer'
+  /**
+   * Entered by a volunteer contributor, not by the manufacturer and not by
+   * USDA. Open Food Facts, which is what a barcode scan reads. A step further
+   * from the label than 'manufacturer': OFF's own pages describe it as "a
+   * collaborative project with contributors from all around the world" who
+   * "add products to the database", and say nothing anywhere about the
+   * nutrition data being verified, checked or reviewed. Measured 29 Dec 2026
+   * across 200 US products: 1 had been checked by a contributor.
+   */
+  | 'crowdsourced'
   /** A dataType we do not recognise. Never claim anything about it. */
   | 'unknown'
 
@@ -91,6 +101,8 @@ export function provenanceOf(dataType: string | null | undefined): FoodProvenanc
  * staleness is communicated in the label instead of by withholding the mark.
  */
 export function isUsdaVerified(provenance: FoodProvenance): boolean {
+  // 'crowdsourced' and 'manufacturer' both fall through to false. Neither
+  // has been checked by USDA, which is the only thing this function claims.
   return provenance === 'usda_analysed' || provenance === 'usda_reference'
 }
 
@@ -111,6 +123,8 @@ export function provenanceLabel(provenance: FoodProvenance): string {
       return 'Worked out by USDA from its other food data'
     case 'manufacturer':
       return "From the manufacturer's own label"
+    case 'crowdsourced':
+      return 'Entered by a volunteer, not checked by anyone'
     case 'unknown':
       return 'Source not recorded'
   }
@@ -127,6 +141,8 @@ export function provenanceShortLabel(provenance: FoodProvenance): string {
       return 'USDA est.'
     case 'manufacturer':
       return 'Label'
+    case 'crowdsourced':
+      return 'Community'
     case 'unknown':
       return 'Unknown'
   }

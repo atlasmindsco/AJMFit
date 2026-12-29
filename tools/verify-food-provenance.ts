@@ -36,6 +36,21 @@ const ok = (cond: boolean, label: string, extra = '') => {
   }
 }
 
+/*
+ * THE ORDER OF THESE THREE MATTERS, and getting it wrong cost two checks.
+ *
+ * The JSX rule used to run first, matching \{ ... /* ... *\/ ... \}. In a
+ * className template a comment sits inside \${ ... }, so that pattern starts
+ * at the \${, finds the comment's closing marker, then needs a closing brace
+ * -- and when the next character is code instead, the lazy match runs ON to a
+ * later comment that does end in a brace, blanking everything between. It ate
+ * the whole badge region of the nutrition screen, and two assertions failed
+ * against source that was no longer there.
+ *
+ * Blanking ordinary /* *\/ comments FIRST removes the comment body, so
+ * nothing is left for the JSX rule to over-span. The stray braces it leaves
+ * behind match nothing anybody asserts on.
+ */
 const blankComments = (src: string) =>
   src
     .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))

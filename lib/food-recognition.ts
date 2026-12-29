@@ -12,7 +12,8 @@
 import { gramsFor, unitKind, OZ_IN_G, FL_OZ_IN_ML, type FoodMeasure } from '@/lib/portion-weight'
 import type { BasisUnit } from '@/lib/label-scaling'
 import { pickBestMatch } from '@/lib/food-match'
-import { provenanceOf, type FoodProvenance } from '@/lib/food-provenance'
+import { provenanceOf, isUsdaVerified, type FoodProvenance } from '@/lib/food-provenance'
+import { judgeScan, type OffQualitySignals, type QualityJudgment } from '@/lib/food-quality'
 
 export type AnalysisSource = 'usda' | 'mixed' | 'gpt' | 'off'
 
@@ -25,6 +26,12 @@ export interface RecognizedFood {
   fats: number
   source: AnalysisSource
   confidence: 'high' | 'medium' | 'low'
+  /**
+   * Plain-words caveat shown beside a scanned product, or null when the
+   * record has nothing wrong worth saying. Set on the barcode path only;
+   * see lib/food-quality.ts.
+   */
+  qualityNote?: string | null
   components: Array<{
     name: string
     grams: number
@@ -290,9 +297,32 @@ async function lookupUsda(foodName: string): Promise<UsdaFood | null> {
  * it, which is the brief's rule about not recomputing a manufacturer's
  * calories from a simplified sum.
  */
+/*
+ * Calories for a USDA record, with a narrow fallback.
+ *
+ * WHY THE FALLBACK EXISTS. Some Foundation records carry no Energy nutrient
+ * at all -- "Chicken, breast, boneless, skinless, raw" is one, and it logged
+ * as 0 cal with 25.5 g protein until this was added on 28 Dec 2026. For a
+ * USDA record, deriving from the macros recovers a real figure.
+ *
+ * WHY IT MUST NOT APPLY TO A BRANDED RECORD. A Branded record is the
+ * manufacturer's own label, and the brief is explicit: "Do not automatically
+ * overwrite manufacturer calories using a simplified macro calculation." A
+ * 4/4/9 sum is precisely that. Where a label states 0 calories it is usually
+ * saying so on purpose, and where it states nothing the honest answer is to
+ * return 0, which makes the matcher refuse the record rather than invent a
+ * figure for it.
+ *
+ * MEASURED BEFORE ADDING THE GUARD, 121 branded records across 12 real client
+ * queries, 29 Dec 2026: Energy was absent on 0 of them, and the 40 reporting
+ * 0 kcal had zero macros too, so the derivation would have returned 0 anyway.
+ * Nothing changes today. The guard is here because nothing in the code said
+ * this was not allowed to happen, and the next record is not measured.
+ */
 function usdaCalories(food: UsdaFood): number {
   const stated = extractMacro(food, USDA_NUTRIENTS.calories)
   if (stated > 0) return stated
+  if (provenanceOf(food.dataType) === 'manufacturer') return 0
   return (
     extractMacro(food, USDA_NUTRIENTS.protein) * 4 +
     extractMacro(food, USDA_NUTRIENTS.carbs) * 4 +
@@ -467,7 +497,15 @@ export async function lookupTypedFood(query: string): Promise<RecognizedFood> {
             carbs: Number(carbs.toFixed(1)),
             fats: Number(fats.toFixed(1)),
             source: 'usda',
-            confidence: 'high',
+            /*
+             * This was 'high' as a literal, beside the one removed from the
+             * barcode path. For a Foundation or SR Legacy record it is
+             * defensible -- USDA's own data, and the match was judged by
+             * pickBestMatch. For a BRANDED record it is the manufacturer's
+             * label, which USDA states it does not check, so the same claim
+             * is not available. Provenance already knows which this is.
+             */
+            confidence: isUsdaVerified(provenanceOf(usda.dataType)) ? 'high' : 'medium',
             components: [{ name: ingredientName, grams: Math.round(grams), source: 'usda' }],
           }
         }
@@ -508,6 +546,43 @@ interface OffResponse {
   status: 0 | 1
   product?: OffProduct
   status_verbose?: string
+}
+
+/*
+ * Open Food Facts' own quality signals, which the app had never asked for.
+ * states_tags says whether a contributor has reviewed the product and whether
+ * its nutrition facts are finished; the data_quality_* tags include OFF's own
+ * check that the stated calories match the stated nutrients. See
+ * lib/food-quality.ts for what is done with them and for the measurements.
+ */
+interface OffQualityFields {
+  states_tags?: string[]
+  data_quality_errors_tags?: string[]
+  data_quality_warnings_tags?: string[]
+}
+
+export function offQualitySignals(
+  product: OffProduct & OffQualityFields
+): OffQualitySignals {
+  const n = product.nutriments ?? {}
+  const states = product.states_tags ?? []
+  return {
+    humanChecked: states.includes('en:checked'),
+    // Absent tags mean OFF has not said the facts are unfinished. Only the
+    // explicit to-be-completed state counts as incomplete, so a product
+    // whose states are missing is not punished for OFF's own gaps.
+    nutritionComplete: !states.includes('en:nutrition-facts-to-be-completed'),
+    // num() returns null for an absent value, and that null is carried all
+    // the way through. MISSING IS NOT ZERO.
+    statedCaloriesPer100: num(n['energy-kcal_100g']),
+    proteinPer100: num(n.proteins_100g),
+    carbsPer100: num(n.carbohydrates_100g),
+    fatsPer100: num(n.fat_100g),
+    qualityTags: [
+      ...(product.data_quality_errors_tags ?? []),
+      ...(product.data_quality_warnings_tags ?? []),
+    ],
+  }
 }
 
 const num = (v: unknown): number | null =>
@@ -735,6 +810,23 @@ export async function lookupBarcode(barcode: string): Promise<RecognizedFood> {
       ? '100 g'
       : product.serving_size || (servingGrams ? `${servingGrams}g` : '1 serving')
 
+  /*
+   * THIS USED TO SAY confidence: 'high', AS A LITERAL, ON EVERY SCAN.
+   *
+   * It is written to food_logs.confidence, so the app was recording a
+   * confident judgment it had never made, about contributor-entered data
+   * nobody has checked. Measured across 200 US products: 1 had been reviewed
+   * by a contributor, and more than a quarter state calories that their own
+   * protein, carbs and fat cannot account for.
+   *
+   * judgeScan answers a narrower question that can actually be answered from
+   * the record -- does the label agree with itself -- and who supplied it is
+   * carried separately as provenance, which for a scan is always
+   * 'crowdsourced'. Conflating those two is what put a green tick on 123 of
+   * 300 USDA search results until 28 Dec 2026.
+   */
+  const judgment = judgeScan(offQualitySignals(product))
+
   return {
     foodName,
     servingSize,
@@ -743,7 +835,9 @@ export async function lookupBarcode(barcode: string): Promise<RecognizedFood> {
     carbs: Number(macros.carbs.toFixed(1)),
     fats: Number(macros.fats.toFixed(1)),
     source: 'off',
-    confidence: 'high',
+    provenance: 'crowdsourced',
+    confidence: judgment.confidence,
+    qualityNote: judgment.note,
     components: [
       {
         name: baseName,

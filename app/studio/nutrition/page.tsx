@@ -159,6 +159,9 @@ export default function NutritionPage() {
   const [analysisProvenance, setAnalysisProvenance] = useState<FoodProvenance | null>(null)
   const [analysisComponents, setAnalysisComponents] = useState<Array<{ name: string; grams: number; source: 'usda' | 'gpt' | 'off' }>>([])
   const [analysisConfidence, setAnalysisConfidence] = useState<'high' | 'medium' | 'low' | null>(null)
+  /* What is wrong with a scanned record, in plain words, or null when nothing
+     is. Set on the barcode path only; see lib/food-quality.ts. */
+  const [analysisQualityNote, setAnalysisQualityNote] = useState<string | null>(null)
   const [typedLookupActive, setTypedLookupActive] = useState(false)
   /** Amount and unit are chosen separately; the stored serving string is built from them. */
   const [servingAmount, setServingAmount] = useState('1')
@@ -382,6 +385,7 @@ export default function NutritionPage() {
     setAnalysisSource(null)
     setAnalysisProvenance(null)
     setAnalysisConfidence(null)
+    setAnalysisQualityNote(null)
     setAnalysisError(null)
     setAnalysisComponents([])
     setLabelBasis(null)
@@ -624,6 +628,7 @@ export default function NutritionPage() {
       setAnalysisSource(data.source)
       setAnalysisProvenance(data.provenance ?? null)
       setAnalysisConfidence(data.confidence ?? null)
+      setAnalysisQualityNote(data.qualityNote ?? null)
       setAnalysisComponents(data.components ?? [])
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Could not analyze photo'
@@ -684,6 +689,7 @@ export default function NutritionPage() {
         setAnalysisSource(data.source)
         setAnalysisProvenance(data.provenance ?? null)
         setAnalysisConfidence(data.confidence ?? null)
+        setAnalysisQualityNote(data.qualityNote ?? null)
         setAnalysisComponents(data.components ?? [])
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return
@@ -747,6 +753,7 @@ export default function NutritionPage() {
       setAnalysisSource(data.source)
       setAnalysisProvenance(data.provenance ?? null)
       setAnalysisConfidence(data.confidence ?? null)
+      setAnalysisQualityNote(data.qualityNote ?? null)
       setAnalysisComponents(data.components ?? [])
       /* THE GRAM WEIGHT IS WHAT MAKES THE LABEL SCALABLE. The lookup already
          returns it on the component; it was simply never kept. Without a
@@ -1522,8 +1529,15 @@ export default function NutritionPage() {
                                       </svg>
                                       Auto-filled
                                       <span className={`ml-1 px-1.5 py-0.5 rounded ${
-                                        analysisSource === 'usda' || analysisSource === 'off'
+                                        /* 'off' used to sit in the green branch beside
+                                           'usda' and read "Product label". Open Food Facts
+                                           is neither: it is a volunteer's transcription of
+                                           a label, and their own pages claim no checking of
+                                           it. Green is for USDA's own measured data. */
+                                        analysisSource === 'usda'
                                           ? 'bg-state-success/[0.16] text-state-success'
+                                          : analysisSource === 'off'
+                                          ? 'bg-white/[0.10] text-ink-2'
                                           : analysisSource === 'mixed'
                                           ? 'bg-state-warning/[0.16] text-state-warning'
                                           : 'bg-white/[0.10] text-ink'
@@ -1533,7 +1547,7 @@ export default function NutritionPage() {
                                             ? provenanceShortLabel(analysisProvenance)
                                             : 'USDA data'
                                           : analysisSource === 'off'
-                                          ? 'Product label'
+                                          ? provenanceShortLabel(analysisProvenance ?? 'crowdsourced')
                                           : analysisSource === 'mixed'
                                           ? 'part database'
                                           : 'AI estimate'}
@@ -1541,8 +1555,19 @@ export default function NutritionPage() {
                                     </div>
                                   </div>
                                 )}
+                                {/* A caveat about the RECORD, not about the client. It sits
+                                    above the numbers because reading it after typing the
+                                    amount is reading it too late. text-body because it is a
+                                    sentence, which verify-readable-mobile enforces. */}
+                                {analysisQualityNote && (
+                                  <div className="mb-2 rounded-control border border-white/[0.10] bg-white/[0.04] px-3 py-2">
+                                    <p className="text-body font-body text-ink-2 leading-relaxed">
+                                      {analysisQualityNote}
+                                    </p>
+                                  </div>
+                                )}
                                 {analysisError && (
-                                  <div className="text-state-danger text-caption font-body mb-2">{analysisError}</div>
+                                  <div className="text-state-dangerlight text-caption font-body mb-2">{analysisError}</div>
                                 )}
                                 <div className="grid grid-cols-1 sm:grid-cols-[2fr_1fr_1fr] gap-2 mb-2">
                                   <label className="block">
