@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic'
 import { getCurrentUserId } from '@/lib/current-user'
 import { needsEstimateMark, sourceLabel, type FoodLogSource } from '@/lib/food-log-quality'
 import { provenanceShortLabel, type FoodProvenance } from '@/lib/food-provenance'
+import { CALORIES_PER_POUND } from '@/lib/nutrition-goals'
 import ResumeSession from '@/components/studio/ResumeSession'
 import MacroRing from '@/components/ui/MacroRing'
 import { remaining, eatenLine } from '@/lib/remaining'
@@ -1051,14 +1052,20 @@ export default function NutritionPage() {
 
             {/* Why this number is this number. A target a client does not
                 understand is a target they stop following. */}
+            {/* "Estimated" is not padding. The setup screen already says these
+                numbers are "a starting estimate ... not a measurement of you";
+                this line restated the same figure as fact, on the screen
+                clients actually live on. RES-025 is explicit that the equation
+                carries "noteworthy errors ... when it is applied to
+                individuals", which is this exact use. */}
             {maintenance !== null && (
               <p className="text-ink-3 text-label font-body mt-3 leading-relaxed">
-                You burn roughly{' '}
+                You burn an estimated{' '}
                 <span className="text-ink font-semibold">{maintenance.toLocaleString()}</span> kcal a
                 day.{' '}
                 {(() => {
                   const delta = targets.calories - maintenance
-                  const lbs = Math.abs((delta * 7) / 3500).toFixed(1)
+                  const lbs = Math.abs((delta * 7) / CALORIES_PER_POUND).toFixed(1)
                   if (Math.abs(delta) < 60) return 'Your target holds you roughly level.'
                   return delta < 0
                     ? `Eating ${Math.abs(delta)} under that is about ${lbs} lbs of loss a week.`

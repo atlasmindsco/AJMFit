@@ -124,8 +124,17 @@ const ACTIVITY_MULTIPLIERS: Record<ActivityLevel, number> = {
  *
  * So it stays, for the weekly rate, and projectGoal below does not lean on it
  * alone for anything longer.
+ *
+ * EXPORTED, AND IT MUST NOT BE RETYPED. Measured 29 Dec 2026, the figure 3500
+ * was written out as a bare literal in two other places -- the nutrition
+ * screen's "about X lbs a week" line and lib/nutrition-evaluate.ts, which
+ * works out the rate the ADJUSTMENT ENGINE reasons from. Both predate the
+ * limits above, so the documentation reached one of three uses. A number with
+ * known limits in one file and no limits in two others is worse than one with
+ * none anywhere, because it reads as governed. tools/verify-metabolic.ts
+ * counts the literal.
  */
-const CALORIES_PER_POUND = 3500
+export const CALORIES_PER_POUND = 3500
 
 /**
  * The furthest ahead this app will put a number on, in weeks.

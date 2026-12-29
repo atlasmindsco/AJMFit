@@ -910,6 +910,69 @@ export const FINDINGS: Finding[] = [
       'Disclosure statement, verbatim: "MMBB, AWB, DBA - No pertinent commercial support." Funded by NIDDK award R25DK099080. (Checked against the page, 28 Dec 2026, after a first draft of this entry asserted an extensive commercial disclosure from memory. It says the opposite.)',
     lastReviewed: '2026-12-28',
   },
+  {
+    id: 'RES-024',
+    topic: 'the equation that sets every calorie target in this app',
+    citation: {
+      title: 'A new predictive equation for resting energy expenditure in healthy individuals',
+      authors: 'Mifflin MD, St Jeor ST, Hill LA, Scott BJ, Daugherty SA, Koh YO',
+      journal: 'American Journal of Clinical Nutrition 51(2):241-247',
+      published: '1990-02',
+      doi: '10.1093/ajcn/51.2.241',
+      sourceType: 'journal',
+      pmid: '2305711',
+      openAccess: null,
+      licence: 'Oxford Academic, subscription. Abstract read via NCBI E-utilities, 29 Dec 2026.',
+    },
+    design: 'observational',
+    populations: ['healthy_adults', 'mixed', 'women'],
+    sampleSize: 498,
+    participantExperience:
+      '247 women and 251 men, AGED 19-78 (45 +/- 14). 264 of normal weight and 234 obese. Resting energy expenditure measured by indirect calorimetry, not estimated.',
+    outcome:
+      'Multiple regression on weight, height and age gave R2 = 0.71. The simplified sex-separated form is the one in use here and is quoted from the abstract exactly: "REE (males) = 10 x weight (kg) + 6.25 x height (cm) - 5 x age (y) + 5; REE (females) = 10 x weight (kg) + 6.25 x height (cm) - 5 x age (y) - 161." Adding relative body weight and body-weight distribution "did not significantly improve the predictive value". Harris-Benedict, derived 1919, overestimated measured REE by 5%. Fat-free mass alone was the best single predictor (R2 = 0.64).',
+    practicalRecommendation:
+      'This is lib/nutrition-goals.ts calculateBMR, implemented exactly once and matching the published form to the digit -- verified 28 Dec 2026, including the 0.453592 and 2.54 conversions. TWO THINGS FOLLOW FOR THE PRODUCT. R2 = 0.71 means roughly 29% of the variation between people is not explained by weight, height, age and sex, which is the arithmetic behind telling a client this is a starting estimate and not a measurement of them. And fat-free mass predicts better than the equation does, which is exactly the body-composition data AJM Fit does not collect -- so the honest position is that a better estimate is available in principle and not to us.',
+    limitations:
+      'DERIVED ON AGES 19-78. The app accepts 18 to 100, deliberately wider at both ends, so a client at either extreme is outside the range this equation was fitted on. 498 people in one US study in 1990; the paper reports a group-level R2 and no individual error bound, which is what [[RES-025]] was found to address.',
+    grade: 'moderate',
+    contraindications:
+      'Healthy adults. Says nothing about minors -- lib/nutrition-goals.ts gates those out at MIN_AGE -- nor about pregnancy, which the health screen blocks. See [[RES-025]] for the groups where the authors of the validation work advise suspicion.',
+    conflicts: null,
+    lastReviewed: '2026-12-29',
+  },
+  {
+    id: 'RES-025',
+    topic: 'how well that equation actually predicts a single person',
+    citation: {
+      title:
+        'Comparison of predictive equations for resting metabolic rate in healthy nonobese and obese adults: a systematic review',
+      authors: 'Frankenfield D, Roth-Yousey L, Compher C',
+      journal: 'Journal of the American Dietetic Association 105(5):775-789',
+      published: '2005-05',
+      doi: '10.1016/j.jada.2005.02.005',
+      sourceType: 'journal',
+      pmid: '15883556',
+      openAccess: null,
+      licence: 'Elsevier, subscription. Abstract read via NCBI E-utilities, 29 Dec 2026.',
+    },
+    design: 'systematic_review',
+    populations: ['healthy_adults', 'older_adults', 'mixed'],
+    sampleSize: null,
+    participantExperience:
+      'A systematic review for the American Dietetic Association across the four equations most used in clinical practice: Harris-Benedict, Mifflin-St Jeor, Owen and WHO/FAO/UNU. "Because these equations are applied by dietetics practitioners to individuals, a key inclusion criterion was research reports of individual data."',
+    outcome:
+      'Mifflin-St Jeor came out best: "the Mifflin-St Jeor equation was the most reliable, predicting RMR within 10% of measured in more nonobese and obese individuals than any other equation, and it also had the narrowest error range." The abstract states no percentage for how many individuals fall within 10%, and none is recorded here rather than inferred. Its own conclusion carries the limit in the same sentence: Mifflin-St Jeor "is more likely than the other equations tested to estimate RMR to within 10% of that measured, but noteworthy errors and limitations exist when it is applied to individuals and possibly when it is generalized to certain age and ethnic groups."',
+    practicalRecommendation:
+      'This is the entry that justifies the choice of equation AND bounds the claim made for it. AJM Fit applies it to one person at a time, which is precisely the use the authors flag. It is still the right pick -- it beat the other three on individual error -- so the response is not to change the formula but to describe its output as an estimate wherever a client sees it, which lib/nutrition-goals.ts and the setup screen now do. DO NOT AVERAGE IT WITH ANOTHER EQUATION to split the difference: this review tested four and found one better, and blending them would discard that result.',
+    limitations:
+      'The authors name their own gap: "Older adults and US-residing ethnic minorities were underrepresented both in the development of predictive equations and in validation studies", and "For members of groups that are greatly underrepresented by existing validation studies of predictive equations, a high level of suspicion regarding the accuracy of the equations is warranted." 2005, so twenty years of later validation work is not in it.',
+    grade: 'moderate',
+    contraindications:
+      'The Expert Panel "advises clinical judgment regarding when to accept estimated RMR using predictive equations in any given individual" -- judgment AJM Fit cannot exercise and Anthony is not qualified to substitute for. Where an estimate matters clinically the paper points to indirect calorimetry, which is a measurement no app can make.',
+    conflicts: null,
+    lastReviewed: '2026-12-29',
+  },
 ]
 
 /* ── Where the sources disagree (brief section 3) ──────────────────────── */
@@ -968,6 +1031,15 @@ export interface RuleAlignment {
  * list. Three rules come out supported, which matters as much as the gaps.
  */
 export const ALIGNMENT: RuleAlignment[] = [
+  {
+    rule: 'lib/nutrition-goals.ts calculateBMR',
+    current:
+      'Resting energy expenditure from the Mifflin-St Jeor equation, sex-separated, implemented once. Every calorie target in the app is built on its output.',
+    findings: ['RES-024', 'RES-025'],
+    alignment: 'supported',
+    note:
+      'RECORDED 29 December 2026, and it should have been recorded long before: this equation set the calories of every client in the app while lib/research.ts said nothing about it at all. The code was right -- the implementation matches the published form to the digit, conversions included -- but a rule nobody has sourced is a rule nobody can check. RES-025 is why the choice is defensible: of the four equations in common clinical use it was "the most reliable, predicting RMR within 10% of measured in more nonobese and obese individuals than any other equation". Its own authors bound that in the next clause -- "noteworthy errors and limitations exist when it is applied to individuals" -- which is exactly what AJM Fit does, one client at a time. TWO RULES FOLLOW AND BOTH ARE ALREADY KEPT. Do not average it with another equation to hedge: the review tested four and found one better, so blending discards the finding. And describe the output as an estimate wherever a client reads it, which the setup screen does in words ("a starting estimate from your height, weight, age and activity, not a measurement of you"). WHAT IS NOT COVERED. RES-024 was derived on ages 19-78 and the app accepts 18 to 100. Nobody on the roster is outside 19-78 -- measured 29 Dec 2026, eight clients have an age on file and they run 20 to 38 -- so this is latent rather than live, and the gate is left wider on purpose because refusing to coach an eighty-year-old is a business decision and not an engineering one. RES-025 names the same gap from the other side: older adults were "underrepresented both in the development of predictive equations and in validation studies".',
+  },
   {
     rule: 'lib/nutrition-goals.ts projectGoal and PROJECTION_HORIZON_WEEKS',
     current:

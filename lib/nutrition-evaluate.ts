@@ -1,5 +1,12 @@
 import { decideAdjustment, type AdjustmentInputs, type AdjustmentResult } from '@/lib/nutrition-adjustment'
-import { calculateBMR, maintenanceFor, type FitnessGoal, type NutritionGoalSetup, type Sex } from '@/lib/nutrition-goals'
+import {
+  calculateBMR,
+  maintenanceFor,
+  CALORIES_PER_POUND,
+  type FitnessGoal,
+  type NutritionGoalSetup,
+  type Sex,
+} from '@/lib/nutrition-goals'
 import { recordTargetChange } from '@/lib/nutrition-history'
 import { isCoached } from '@/lib/tiers'
 
@@ -202,7 +209,7 @@ export async function evaluateClient(
   const currentCalories = Number(user.custom_cal_target ?? user.daily_cal_target)
   const targetRatePctPerWeek =
     setup.currentWeight > 0
-      ? (((currentCalories - maintenance) * 7) / 3500 / setup.currentWeight) * 100
+      ? (((currentCalories - maintenance) * 7) / CALORIES_PER_POUND / setup.currentWeight) * 100
       : 0
 
   const screen = user.health_screen ?? {}
