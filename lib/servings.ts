@@ -222,7 +222,7 @@ export interface ServingChoice {
   allowsFraction: boolean
 }
 
-const OZ_IN_G = 28.35
+import { OZ_IN_G } from '@/lib/portion-weight'
 
 const choiceFor = (unit: UnitKey, gramsPerUnit: number, label: string): ServingChoice => ({
   unit,

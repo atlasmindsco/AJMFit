@@ -32,7 +32,8 @@
  */
 
 /** Grams in one ounce. The same constant lib/servings.ts uses. */
-export const OZ_IN_G = 28.35
+export { OZ_IN_G } from '@/lib/portion-weight'
+import { OZ_IN_G } from '@/lib/portion-weight'
 
 export interface LabelBasis {
   /** What the label states for one serving. */

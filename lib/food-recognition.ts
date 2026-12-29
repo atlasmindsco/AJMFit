@@ -9,6 +9,8 @@
  * fallback so a single missing ingredient doesn't tank the whole result.
  */
 
+import { gramsFor, unitKind, type FoodMeasure } from '@/lib/portion-weight'
+
 export type AnalysisSource = 'usda' | 'mixed' | 'gpt' | 'off'
 
 export interface RecognizedFood {
@@ -76,6 +78,16 @@ const TEXT_SYSTEM_PROMPT = `You analyze food descriptions typed by users for a f
 interface UsdaFood {
   description: string
   foodNutrients: Array<{ nutrientName: string; value: number; unitName: string }>
+  /**
+   * Portion weights, e.g. { disseminationText: '1 cup', gramWeight: 25 }.
+   *
+   * These arrive in the same search response as the nutrients and were being
+   * discarded. They are the only honest way to turn a cup of THIS food into
+   * grams. Optional because USDA sends them for some records and not others:
+   * measured 28 Dec 2026, present on Survey/FNDDS records and absent on the
+   * Foundation and SR Legacy records checked.
+   */
+  foodMeasures?: FoodMeasure[]
 }
 
 const USDA_NUTRIENTS = {
@@ -269,50 +281,38 @@ function looksLikeSingleIngredient(query: string): boolean {
 }
 
 interface ParsedQuantity {
-  grams: number
-  servingDescription: string
+  amount: number
+  unit: string
   ingredientName: string
 }
 
-const UNIT_TO_GRAMS: Record<string, number> = {
-  g: 1,
-  gram: 1,
-  grams: 1,
-  oz: 28.35,
-  ounce: 28.35,
-  ounces: 28.35,
-  lb: 453.6,
-  lbs: 453.6,
-  pound: 453.6,
-  pounds: 453.6,
-  cup: 240,
-  cups: 240,
-  tbsp: 15,
-  tablespoon: 15,
-  tablespoons: 15,
-  tsp: 5,
-  teaspoon: 5,
-  teaspoons: 5,
-  ml: 1,
-}
 
-function parseQuantity(query: string): ParsedQuantity {
+/**
+ * Split "2 cups rice" into the amount, the unit and the food.
+ *
+ * Deliberately does NOT return grams. What a cup of something weighs depends
+ * on the something, so the gram weight is resolved later, once the food has
+ * been identified and its own portion weights are in hand. See
+ * lib/portion-weight.ts for why this separation is the whole fix.
+ *
+ * Returns null when the text names no amount, which is the ordinary case for
+ * a query like "chicken breast".
+ */
+function parseQuantity(query: string): ParsedQuantity | null {
   const trimmed = query.trim()
-  const match = trimmed.match(/^(\d+(?:\.\d+)?)\s*([a-zA-Z]+)\s+(.+)$/)
-  if (match) {
-    const qty = parseFloat(match[1])
-    const unit = match[2].toLowerCase()
-    const name = match[3].trim()
-    const gramsPerUnit = UNIT_TO_GRAMS[unit]
-    if (gramsPerUnit && qty > 0) {
-      return {
-        grams: qty * gramsPerUnit,
-        servingDescription: `${match[1]} ${unit} ${name}`,
-        ingredientName: name,
-      }
-    }
-  }
-  return { grams: 100, servingDescription: '100g', ingredientName: trimmed }
+  // "2 cups rice", and also "2 fl oz milk" -- a two-word unit is allowed
+  // because "fl oz" is one, and reading it as plain "oz" is exactly the
+  // volume-for-weight mistake this change exists to stop.
+  const match = trimmed.match(/^(\d+(?:\.\d+)?)\s*([a-zA-Z]+(?:\s+oz)?)\s+(.+)$/)
+  if (!match) return null
+  const amount = parseFloat(match[1])
+  const unit = match[2].toLowerCase()
+  const name = match[3].trim()
+  if (!(amount > 0) || !name) return null
+  // A word that is not a unit at all ("2 chicken breasts") is not a quantity:
+  // treating "chicken" as a unit would drop it from the food's name.
+  if (unitKind(unit) === null) return null
+  return { amount, unit, ingredientName: name }
 }
 
 export async function lookupTypedFood(query: string): Promise<RecognizedFood> {
@@ -321,24 +321,46 @@ export async function lookupTypedFood(query: string): Promise<RecognizedFood> {
 
   if (looksLikeSingleIngredient(trimmed)) {
     const parsed = parseQuantity(trimmed)
-    const usda = await lookupUsda(parsed.ingredientName)
+    const ingredientName = parsed?.ingredientName ?? trimmed
+    const usda = await lookupUsda(ingredientName)
     if (usda) {
-      const factor = parsed.grams / 100
-      const calories = extractMacro(usda, USDA_NUTRIENTS.calories) * factor
-      const protein = extractMacro(usda, USDA_NUTRIENTS.protein) * factor
-      const carbs = extractMacro(usda, USDA_NUTRIENTS.carbs) * factor
-      const fats = extractMacro(usda, USDA_NUTRIENTS.fats) * factor
-      if (calories > 0 || protein > 0 || carbs > 0 || fats > 0) {
-        return {
-          foodName: parsed.ingredientName,
-          servingSize: parsed.servingDescription,
-          calories: Math.round(calories),
-          protein: Number(protein.toFixed(1)),
-          carbs: Number(carbs.toFixed(1)),
-          fats: Number(fats.toFixed(1)),
-          source: 'usda',
-          confidence: 'high',
-          components: [{ name: parsed.ingredientName, grams: Math.round(parsed.grams), source: 'usda' }],
+      /*
+       * THE ORDER HERE IS THE FIX. The food is identified first, then its
+       * amount is weighed using that food's own portion list.
+       *
+       * It used to run the other way round: a flat table turned the unit into
+       * grams before anything knew what the food was, so every cup weighed
+       * 240 g. "1 cup spinach" came out at 65 calories against a true 7.
+       *
+       * With no amount in the query at all, USDA's figures are per 100 g and
+       * 100 g is what gets logged -- unchanged behaviour, and the serving
+       * says so plainly.
+       */
+      const grams = parsed ? gramsFor(parsed.amount, parsed.unit, usda.foodMeasures) : 100
+      /*
+       * A null means this food has no portion weight for this unit, so there
+       * is no honest gram figure here. Falling through to the estimate path
+       * is deliberate: that path labels its numbers as an estimate, where
+       * returning a guess from here would label it 'usda' and 'high'.
+       */
+      if (grams !== null) {
+        const factor = grams / 100
+        const calories = extractMacro(usda, USDA_NUTRIENTS.calories) * factor
+        const protein = extractMacro(usda, USDA_NUTRIENTS.protein) * factor
+        const carbs = extractMacro(usda, USDA_NUTRIENTS.carbs) * factor
+        const fats = extractMacro(usda, USDA_NUTRIENTS.fats) * factor
+        if (calories > 0 || protein > 0 || carbs > 0 || fats > 0) {
+          return {
+            foodName: ingredientName,
+            servingSize: parsed ? `${parsed.amount} ${parsed.unit} ${ingredientName}` : '100 g',
+            calories: Math.round(calories),
+            protein: Number(protein.toFixed(1)),
+            carbs: Number(carbs.toFixed(1)),
+            fats: Number(fats.toFixed(1)),
+            source: 'usda',
+            confidence: 'high',
+            components: [{ name: ingredientName, grams: Math.round(grams), source: 'usda' }],
+          }
         }
       }
     }

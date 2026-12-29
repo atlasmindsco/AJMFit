@@ -23,7 +23,7 @@
 import { readFileSync } from 'node:fs'
 import { macrosForAmount, gramsForAmount, usableBasis, scaleLabel, OZ_IN_G, type LabelBasis } from '../lib/label-scaling.ts'
 import { parseServing } from '../lib/servings.ts'
-import { OZ_IN_G as SERVINGS_OZ } from '../lib/label-scaling.ts'
+import { OZ_IN_G as UNIT_MODULE_OZ } from '../lib/portion-weight.ts'
 
 let failed = 0
 let passed = 0
@@ -63,7 +63,9 @@ ok(gramsForAmount(1, 'oz', kirkwood) === 28.35, 'and an ounce is 28.35 g, by def
 ok(OZ_IN_G === 28.35, 'the constant itself is 28.35', String(OZ_IN_G))
 ok(gramsForAmount(16, 'oz', kirkwood) === 16 * 28.35, 'so a 16 oz packet is 453.6 g',
   String(gramsForAmount(16, 'oz', kirkwood)))
-ok(OZ_IN_G === SERVINGS_OZ, 'one ounce constant, not two')
+ok(OZ_IN_G === UNIT_MODULE_OZ,
+  'one ounce constant for the whole app, defined in lib/portion-weight.ts',
+  `label-scaling ${OZ_IN_G}, portion-weight ${UNIT_MODULE_OZ}`)
 
 console.log('\nA basis has to be real')
 ok(usableBasis(kirkwood), 'the fixture itself is usable (anti-vacuous)')
