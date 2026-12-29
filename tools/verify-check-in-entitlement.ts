@@ -150,6 +150,93 @@ ok(
   'a client who downgrades would lose sight of every check-in they ever filed',
 )
 
+// ---- 4. the client never reaches a form that cannot save ---------------
+
+/*
+ * The gate above is correct, and until 28 December 2026 the UI ignored it.
+ *
+ * The Coach screen showed a "Weekly update" button with no plan check at all.
+ * A self-guided client could tap it, answer all six questions, press Send --
+ * and the gate would correctly refuse the row while the screen said NOTHING.
+ * No error, no confirmation; the button simply stopped spinning. 15 of 16
+ * active clients were in exactly that position, because every paying client
+ * is on Blueprint.
+ *
+ * NOTE THE DIVISION OF LABOUR. The gate fails OPEN on purpose (section 2):
+ * someone with no subscription row at all -- a hand-onboarded client -- may
+ * still check in. The UI below fails CLOSED: an unknown or unreadable plan
+ * hides the button. They disagree deliberately. The database must not lock
+ * out a client Anthony added by hand; the screen must not offer a button that
+ * leads nowhere. A client the gate allows but the UI hides can still be sent
+ * straight to the form, and it will save.
+ */
+
+const blankComments = (src: string) =>
+  src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+     .replace(/^[ \t]*\/\/.*$/gm, (m) => ' '.repeat(m.length))
+const readSrc = (p: string) => blankComments(readFileSync(p, 'utf8').replace(/\r\n/g, '\n'))
+
+const coach = readSrc('app/studio/messages/page.tsx')
+const form = readSrc('app/studio/check-in/page.tsx')
+
+ok(/const \[coached, setCoached\] = useState<boolean \| null>\(null\)/.test(coach),
+  'the Coach screen starts not knowing the plan',
+  'starting true shows the button to everyone for one render')
+ok(/\{coached === true && \(/.test(coach),
+  'and shows the button only once the answer is yes')
+ok(!/\{coached && \(/.test(coach),
+  'an unknown plan does not render it',
+  'truthiness would treat null as "not yet", which renders nothing, but === true says it outright')
+/* Pin the gate to the check-in link itself. An identifier check alone would
+   pass while the gate wrapped something else entirely. */
+const gateAt = coach.indexOf('{coached === true && (')
+const hrefAt = coach.indexOf('href="/studio/check-in"')
+ok(gateAt > 0 && hrefAt > gateAt && hrefAt - gateAt < 400,
+  'and it is the check-in link inside that gate', `${hrefAt - gateAt} chars apart`)
+ok(/setCoached\(isCoached\(t\)\)/.test(coach),
+  'the answer comes from isCoached, not a typed-out list',
+  'a hard-coded list is what omitted Momentum everywhere coaching is handled')
+ok(/\.catch\(\(\) => active && setCoached\(false\)\)/.test(coach),
+  'and a failed read hides the button rather than showing it')
+
+ok(/if \(coached === false\) \{/.test(form),
+  'the form itself turns a self-guided client away',
+  '/studio/check-in is a URL: a bookmark or back button reaches it whatever the button does')
+const refuseAt = form.indexOf('if (coached === false) {')
+const submittedAt = form.indexOf('if (submitted) {')
+ok(refuseAt > 0 && submittedAt > refuseAt,
+  'before the rest of the screen is drawn',
+  'after it, the refusal refuses nothing')
+ok(/href="\/studio\/messages"/.test(form.slice(refuseAt, refuseAt + 1200)),
+  'and offers what they CAN do', 'messaging Anthony is on every plan')
+ok(/fetchMyTier\(id\)\.catch\(\(\) => null\)/.test(form),
+  'an unreadable plan reads as self-guided here too')
+
+ok(/const \[saveError, setSaveError\] = useState<string \| null>\(null\)/.test(form),
+  'there is somewhere to put a failed save')
+const catchAt = form.indexOf("console.error('[Check-in] submit failed'")
+ok(catchAt > 0, 'the catch is still there')
+ok(/setSaveError\(/.test(form.slice(catchAt, catchAt + 400)),
+  'and it sets a message instead of only logging',
+  'this is the silence the whole change is about')
+ok(/\{saveError && \(/.test(form), 'which is rendered')
+/* A LEADING SPACE: data-role="alert" contains role="alert" and would
+   otherwise satisfy this. Mutation testing found that the check could not
+   fail. */
+ok(/\srole="alert"/.test(form), 'and announced to a screen reader')
+ok(/\{!canSubmit && !saveError && \(/.test(form),
+  'the optional-fields hint steps aside for it',
+  'otherwise two messages stack under the button')
+/* JUST THE <p> TAG. A wider slice reached the next paragraph, so shrinking
+   the error to text-label went unnoticed -- a later text-body satisfied it. */
+const errAt = form.indexOf('{saveError && (')
+const errBlock = form.slice(errAt, form.indexOf('>', form.indexOf('<p', errAt)) + 1)
+ok(/text-state-dangerlight/.test(errBlock),
+  'in a red that passes contrast', 'text-state-danger fails AA on a tinted panel')
+ok(/text-body/.test(errBlock),
+  'at a size a sentence is allowed to be', 'verify-readable-mobile forbids a sentence at label size')
+ok(/setSaveError\(null\)/.test(form), 'and a retry clears the old message')
+
 console.log(`\n(gate read from ${file}; plans compared against isCoached(), which reads each plan's weeklyCheckIn promise)`)
 console.log(`(may check in: ${TIER_ORDER.filter((t) => isCoached(t as Tier)).join(', ')})`)
 console.log(failed === 0 ? '\nAll check-in entitlement checks passed.' : `\n${failed} CHECK${failed === 1 ? '' : 'S'} FAILED`)

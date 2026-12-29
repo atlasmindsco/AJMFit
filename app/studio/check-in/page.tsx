@@ -13,6 +13,8 @@ import {
   weekOf,
   type CheckIn,
 } from '@/lib/check-ins'
+import { fetchMyTier } from '@/lib/scheduling'
+import { isCoached } from '@/lib/tiers'
 
 const labelCls = 'font-display font-bold text-white text-label'
 const hintCls = 'text-ink-3 text-label font-body mt-0.5 mb-2.5'
@@ -61,6 +63,16 @@ export default function CheckInPage() {
   const [history, setHistory] = useState<CheckIn[]>([])
   const [saving, setSaving] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  /** null until the plan is known; false sends them away rather than into a form. */
+  const [coached, setCoached] = useState<boolean | null>(null)
+  /**
+   * WHY THIS EXISTS. submitCheckIn throws when the row is refused, and the
+   * catch below logged to the console and set nothing. The client pressed
+   * Save, the spinner stopped, and the screen said nothing at all. A silent
+   * failure is worse than an error, because the client walks away believing
+   * Anthony has their week.
+   */
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   const [weight, setWeight] = useState('')
   /**
@@ -108,13 +120,18 @@ export default function CheckInPage() {
         return
       }
       try {
-        const [mine, logged, metrics, past] = await Promise.all([
+        const [mine, logged, metrics, past, tier] = await Promise.all([
           fetchCheckInForWeek(id, week),
           fetchWorkoutsThisWeek(id).catch(() => 0),
           fetchBodyMetrics(id, 3).catch(() => []),
           fetchMyCheckIns(id, 8).catch(() => []),
+          /* An unreadable plan is treated as self-guided. The database refuses
+             the row either way, so guessing "coached" would only put the
+             client back in front of a form that cannot save. */
+          fetchMyTier(id).catch(() => null),
         ])
         if (!active) return
+        setCoached(isCoached(tier))
         setHistory(past)
         if (mine) {
           setExisting(mine)
@@ -186,6 +203,7 @@ export default function CheckInPage() {
 
   const submit = async () => {
     if (!userId || !canSubmit) return
+    setSaveError(null)
     setSaving(true)
     try {
       const w = weight.trim() === '' ? null : Number(weight)
@@ -210,6 +228,9 @@ export default function CheckInPage() {
       setSubmitted(true)
     } catch (e) {
       console.error('[Check-in] submit failed', e)
+      setSaveError(
+        'That did not save. Your plan may not include the weekly update \u2014 message Anthony and he can sort it.'
+      )
     } finally {
       setSaving(false)
     }
@@ -219,6 +240,31 @@ export default function CheckInPage() {
     return (
       <div className="min-h-[50vh] flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-white/10 border-t-white/40 rounded-full animate-spin" />
+      </div>
+    )
+  }
+
+  /*
+   * THE PLAN DECIDES WHO SEES THE FORM, not just who sees the button.
+   * The button on the Coach screen is hidden for a self-guided client now, but
+   * /studio/check-in is a URL: a bookmark, a back button or a shared link all
+   * reach it. Filling in six questions to be refused is the dead end this
+   * whole change is about, so it is cut off here too.
+   */
+  if (coached === false) {
+    return (
+      <div className="max-w-xl mx-auto text-center py-16">
+        <h1 className="font-display font-extrabold text-2xl text-white tracking-tight">Not on your plan</h1>
+        <p className="text-ink-2 text-body font-body mt-2 max-w-sm mx-auto leading-relaxed">
+          The weekly update is part of the coached plans, where Anthony reads your week and writes back. You can
+          still message him any time.
+        </p>
+        <Link
+          href="/studio/messages"
+          className="inline-block mt-6 px-5 py-3 rounded-control bg-brand-orangefill text-white text-label font-display font-bold uppercase tracking-[0.12em] hover:bg-brand-orangefillhover transition-colors duration-200"
+        >
+          Message Anthony
+        </Link>
       </div>
     )
   }
@@ -396,7 +442,12 @@ export default function CheckInPage() {
         >
           {saving ? 'Sending…' : existing ? 'Update check-in' : 'Send check-in'}
         </button>
-        {!canSubmit && (
+        {saveError && (
+          <p className="text-state-dangerlight text-body font-body text-center" role="alert">
+            {saveError}
+          </p>
+        )}
+        {!canSubmit && !saveError && (
           <p className="text-ink-4 text-body font-body text-center">
             Rate eating, energy and training to send. The rest is optional.
           </p>

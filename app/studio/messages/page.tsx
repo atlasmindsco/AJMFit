@@ -13,6 +13,8 @@ import {
   type Message,
 } from '@/lib/messages'
 import { fetchCheckInForWeek, weekOf } from '@/lib/check-ins'
+import { fetchMyTier } from '@/lib/scheduling'
+import { isCoached } from '@/lib/tiers'
 
 export default function ClientMessagesPage() {
   const [userId, setUserId] = useState<string | null>(null)
@@ -33,6 +35,14 @@ export default function ClientMessagesPage() {
    * highlight that arrives late.
    */
   const [checkInDone, setCheckInDone] = useState(true)
+  /**
+   * Does this client's plan include a weekly check-in?
+   *
+   * null until we know, and the button stays hidden until it is true. See the
+   * comment on that button for why this default runs the other way to
+   * checkInDone's.
+   */
+  const [coached, setCoached] = useState<boolean | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -55,6 +65,11 @@ export default function ClientMessagesPage() {
       void fetchCheckInForWeek(id, weekOf())
         .then((row) => active && setCheckInDone(!!row))
         .catch(() => {})
+      /* A failed read leaves this false, not true. We would rather hide a
+         button a coached client has earned than show one that cannot work. */
+      void fetchMyTier(id)
+        .then((t) => active && setCoached(isCoached(t)))
+        .catch(() => active && setCoached(false))
       load(id).finally(() => active && setLoading(false))
       timer = setInterval(() => active && load(id), 5000)
     })
@@ -107,26 +122,44 @@ export default function ClientMessagesPage() {
         like three small features — and neither was ever used. They belong
         with the person they are about. */}
     <div className="flex gap-2 mb-3">
-      {/* Outstanding, or done. Highlighted only while there is something
-          to do — a card that looks urgent every week of the year stops
-          looking like anything at all. */}
-      <Link
-        href="/studio/check-in"
-        className={`flex-1 px-4 py-3 rounded-card border text-center transition-colors duration-200 ${
-          checkInDone
-            ? 'bg-surface-raised border-white/[0.10] hover:border-white/[0.18]'
-            : 'bg-brand-orange/[0.10] border-brand-orange/30 hover:bg-brand-orange/[0.16]'
-        }`}
-      >
-        <span className="block font-display font-bold text-white text-label">Weekly update</span>
-        <span
-          className={`block text-caption font-body mt-0.5 ${
-            checkInDone ? 'text-ink-3' : 'text-brand-orange'
-          }`}
-        >
-          {checkInDone ? 'Sent this week' : 'Three taps'}
-        </span>
-      </Link>
+      {/* THE CHECK-IN IS A PAID PROMISE, so the button exists only where the
+          plan includes one.
+
+          It used to show for everybody. A self-guided client could tap it,
+          answer all six questions, press submit, and watch the database
+          correctly refuse the row while the screen said nothing at all --
+          no error, no confirmation, the button just stopped spinning.
+          Fifteen of sixteen active clients were in exactly that position.
+
+          HIDDEN WHILE `coached` IS STILL NULL, not shown. That is the
+          opposite of checkInDone's default below, and deliberately: an
+          outstanding highlight that arrives late is a cosmetic flaw, but a
+          button that leads nowhere is a dead end. Most clients are
+          self-guided, so absent is also the common case. */}
+      {coached === true && (
+        <>
+          {/* Outstanding, or done. Highlighted only while there is something
+              to do -- a card that looks urgent every week of the year stops
+              looking like anything at all. */}
+          <Link
+            href="/studio/check-in"
+            className={`flex-1 px-4 py-3 rounded-card border text-center transition-colors duration-200 ${
+              checkInDone
+                ? 'bg-surface-raised border-white/[0.10] hover:border-white/[0.18]'
+                : 'bg-brand-orange/[0.10] border-brand-orange/30 hover:bg-brand-orange/[0.16]'
+            }`}
+          >
+            <span className="block font-display font-bold text-white text-label">Weekly update</span>
+            <span
+              className={`block text-caption font-body mt-0.5 ${
+                checkInDone ? 'text-ink-3' : 'text-brand-orange'
+              }`}
+            >
+              {checkInDone ? 'Sent this week' : 'Three taps'}
+            </span>
+          </Link>
+        </>
+      )}
       <Link
         href="/studio/schedule"
         className="flex-1 px-4 py-3 rounded-card bg-surface-raised border border-white/[0.10] text-center hover:border-white/[0.18] transition-colors duration-200"
