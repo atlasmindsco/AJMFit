@@ -152,10 +152,28 @@ ok(/isLogged \? 'bg-state-success\/10' : 'bg-white\/\[0\.06\]'/.test(page),
 ok(/\{mealsLogged\} \/ \{meals\.length\} logged/.test(page), 'the list header counts them')
 
 console.log('\nThe weekly average still ignores days nobody logged')
-ok(/const logged = weekly\.filter\(\(d\) => d\.calories > 0\)/.test(page),
-  'unlogged days are excluded from the average')
-ok(/\{logged\.length\} logged \{logged\.length === 1 \? 'day' : 'days'\}/.test(page),
+/*
+ * THESE TWO PINNED THE OLD IMPLEMENTATION, NOT THE PROPERTY.
+ *
+ * They asserted the literal line `weekly.filter((d) => d.calories > 0)` and
+ * the literal "N logged days" label. On 29 Dec 2026 that filter was replaced:
+ * it counted a day with one logged apple as a fully logged day, and two
+ * clients were being shown averages of 513 and 390 cal/day as statements of
+ * fact. The property these checks were named for -- unlogged days stay out of
+ * the average, and the screen says how many days it used -- is now enforced
+ * MORE strictly, by lib/log-completeness.ts, which also excludes partly
+ * logged days and says how many it left out.
+ *
+ * So they now assert the property through the new mechanism. The rule itself,
+ * with its measurements, is covered in depth by
+ * tools/verify-log-completeness.ts.
+ */
+ok(/const week = weeklyIntake\(weekly\)/.test(page),
+  'unlogged days are excluded from the average, by the completeness rule')
+ok(/cal across \{week\.countedDays\} fully logged/.test(page),
   'and the screen says how many days it averaged')
+ok(/\{week\.note\}/.test(page),
+  'and says how many it left out, which the old filter never did')
 
 console.log('\nThe macro rings lost their light-theme track')
 ok(!/bgStroke="#E5E7EB"/.test(page), 'the near-white ring track override is gone')

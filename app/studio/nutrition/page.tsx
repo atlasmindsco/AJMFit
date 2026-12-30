@@ -7,6 +7,7 @@ import { getCurrentUserId } from '@/lib/current-user'
 import { needsEstimateMark, sourceLabel, type FoodLogSource } from '@/lib/food-log-quality'
 import { provenanceShortLabel, type FoodProvenance } from '@/lib/food-provenance'
 import { CALORIES_PER_POUND } from '@/lib/nutrition-goals'
+import { weeklyIntake, onTargetDays } from '@/lib/log-completeness'
 import ResumeSession from '@/components/studio/ResumeSession'
 import MacroRing from '@/components/ui/MacroRing'
 import { remaining, eatenLine } from '@/lib/remaining'
@@ -1899,31 +1900,48 @@ export default function NutritionPage() {
                   a streak resets to zero after one bad Saturday, which is
                   exactly the all-or-nothing thinking that makes people quit.
                   "Five of the last seven" survives a bad Saturday. */}
+              {/* THIS USED TO AVERAGE ANY DAY WITH A SINGLE CALORIE IN IT.
+                  `weekly.filter((d) => d.calories > 0)` counted a logged apple
+                  as a logged day, and three of five clients were shown an
+                  average hundreds of calories below what their properly
+                  logged days actually said. lib/log-completeness.ts carries
+                  the rule and the measurements behind it. */}
               {(() => {
-                const logged = weekly.filter((d) => d.calories > 0)
-                if (logged.length === 0) return null
-                const avg = Math.round(
-                  logged.reduce((s, d) => s + d.calories, 0) / logged.length
-                )
-                const onTargetDays = logged.filter(
-                  (d) => Math.abs(d.calories - targets.calories) < targets.calories * 0.15
-                ).length
+                const week = weeklyIntake(weekly)
+                const target = onTargetDays(weekly, targets.calories)
+                if (week.average === null && week.partialDays === 0) return null
                 return (
                   <div className="mt-4 pt-4 border-t border-white/[0.06] flex flex-wrap items-baseline gap-x-6 gap-y-1.5">
-                    <p className="text-ink-3 text-label font-body">
-                      Average{' '}
-                      <span className="text-ink font-semibold">{avg.toLocaleString()}</span> cal across{' '}
-                      {logged.length} logged {logged.length === 1 ? 'day' : 'days'}
-                    </p>
-                    <p className="text-ink-3 text-label font-body">
-                      On target{' '}
-                      <span className="text-ink font-semibold">
-                        {onTargetDays} of {logged.length}
-                      </span>
-                    </p>
-                    <p className="text-ink-3 text-body font-body w-full leading-relaxed">
-                      The average is what moves the scale. One day either way barely registers.
-                    </p>
+                    {week.average !== null && (
+                      <>
+                        <p className="text-ink-3 text-label font-body">
+                          Average{' '}
+                          <span className="text-ink font-semibold">
+                            {week.average.toLocaleString()}
+                          </span>{' '}
+                          cal across {week.countedDays} fully logged{' '}
+                          {week.countedDays === 1 ? 'day' : 'days'}
+                        </p>
+                        <p className="text-ink-3 text-label font-body">
+                          On target{' '}
+                          <span className="text-ink font-semibold">
+                            {target.onTarget} of {target.outOf}
+                          </span>
+                        </p>
+                      </>
+                    )}
+                    {/* Why days are missing from the figure. A filtered average
+                        shown without its exclusions is its own kind of lie. */}
+                    {week.note && (
+                      <p className="text-ink-3 text-body font-body w-full leading-relaxed">
+                        {week.note}
+                      </p>
+                    )}
+                    {week.average !== null && (
+                      <p className="text-ink-3 text-body font-body w-full leading-relaxed">
+                        The average is what moves the scale. One day either way barely registers.
+                      </p>
+                    )}
                   </div>
                 )
               })()}

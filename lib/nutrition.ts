@@ -536,6 +536,16 @@ export async function setWater(userId: string, waterOz: number) {
 export interface DailyCalories {
   date: string
   calories: number
+  /**
+   * Distinct meal slots with an entry that day, and the number of entries.
+   *
+   * ADDED 29 Dec 2026, because the screen's weekly average counted any day
+   * with a single calorie as a fully logged day. lib/log-completeness.ts
+   * holds the rule and the measurements; it needs meal coverage, which this
+   * query did not fetch. Both default to 0 for a day with nothing logged.
+   */
+  mealsCovered: number
+  entries: number
 }
 
 export async function fetchWeeklyCalories(userId: string): Promise<DailyCalories[]> {
@@ -545,23 +555,39 @@ export async function fetchWeeklyCalories(userId: string): Promise<DailyCalories
 
   const { data, error } = await db
     .from('food_logs')
-    .select('date, calories')
+    .select('date, calories, meal_id')
     .eq('user_id', userId)
     .gte('date', startStr)
     .lte('date', endStr)
   if (error) throw error
 
-  // Sum calories per day
+  // Sum calories per day, and track which meal slots were touched. meal_id
+  // points at the client's own Breakfast/Lunch/Dinner/Snack row, so counting
+  // distinct ids counts distinct meals of the day. A null meal_id is counted
+  // as an entry but covers no slot: it is food with no meal against it.
   const byDate: Record<string, number> = {}
-  for (const row of (data ?? []) as { date: string; calories: number }[]) {
+  const slotsByDate: Record<string, Set<string>> = {}
+  const entriesByDate: Record<string, number> = {}
+  for (const row of (data ?? []) as { date: string; calories: number; meal_id: string | null }[]) {
     byDate[row.date] = (byDate[row.date] ?? 0) + row.calories
+    entriesByDate[row.date] = (entriesByDate[row.date] ?? 0) + 1
+    if (row.meal_id) {
+      const set = slotsByDate[row.date] ?? new Set<string>()
+      set.add(row.meal_id)
+      slotsByDate[row.date] = set
+    }
   }
 
   // Build 7-day array, earliest first
   const result: DailyCalories[] = []
   for (let i = 6; i >= 0; i--) {
     const key = localDateDaysAgo(i, today)
-    result.push({ date: key, calories: byDate[key] ?? 0 })
+    result.push({
+      date: key,
+      calories: byDate[key] ?? 0,
+      mealsCovered: slotsByDate[key]?.size ?? 0,
+      entries: entriesByDate[key] ?? 0,
+    })
   }
   return result
 }
