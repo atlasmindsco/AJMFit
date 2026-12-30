@@ -237,9 +237,12 @@ export async function getAllStoredExerciseVideos(client?: {
   from: (table: string) => any
 }): Promise<Record<string, { videoUrl?: string; thumbnailUrl?: string }>> {
   const source: any = client ?? db
-  const { data } = await source
+  const { data, error } = await source
     .from('exercise_videos')
     .select('exercise_name, video_url, thumbnail_url')
+  /* A failed read is not "no videos". The library page would label every
+     exercise "No video", so let the route answer 500 instead. */
+  if (error) throw new Error(`exercise_videos: ${error.message}`)
 
   const map: Record<string, { videoUrl?: string; thumbnailUrl?: string }> = {}
   for (const row of data ?? []) {

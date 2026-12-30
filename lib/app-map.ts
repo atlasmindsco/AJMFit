@@ -28,8 +28,15 @@ export const CLIENT_APP_MAP: AppDestination[] = [
     route: '/studio/programs',
     label: 'Programs',
     title: 'Programs & Training',
-    does: 'See the program Coach Anthony assigned you, browse the full exercise library (800+ exercises with demos), and log your workouts, sets and PRs.',
+    does: 'See the program Coach Anthony assigned you, and log your workouts, sets and PRs.',
     keywords: ['program', 'workout', 'training', 'exercise', 'lift', 'routine', 'split', 'log a workout', 'sets', 'reps', 'demo'],
+  },
+  {
+    route: '/studio/exercises',
+    label: 'Exercise library',
+    title: 'Exercise library',
+    does: 'Browse and search 800+ exercises with photos and steps, and see which ones have a video. Also under your initials, top right.',
+    keywords: ['exercise library', 'exercises', 'how to do', 'demo', 'video', 'form'],
   },
   {
     route: '/studio/nutrition',

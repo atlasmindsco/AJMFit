@@ -115,7 +115,13 @@ export const NAV_TABS: NavTab[] = [
  * else on a phone means "account settings" is the one arrangement that tested
  * worse than changing nothing.
  */
-export const PROFILE_LINKS = [{ label: 'Settings', href: '/studio/settings' }]
+export const PROFILE_LINKS = [
+  /* Asked for by Anthony on 30 December 2026: the library could only be reached
+     by searching inside a workout. It is a reference, not a daily destination,
+     so it goes here rather than becoming a sixth tab. */
+  { label: 'Exercise library', href: '/studio/exercises' },
+  { label: 'Settings', href: '/studio/settings' },
+]
 
 /** Is this tab the one you are under right now? */
 export function owns(tab: NavTab, pathname: string): boolean {

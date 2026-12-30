@@ -71,6 +71,15 @@ const navItems = [
     ),
   },
   {
+    label: 'Exercises',
+    href: '/luffy/exercises',
+    icon: (
+      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M3 9.75v4.5M6 7.5v9M18 7.5v9M21 9.75v4.5M6 12h12" />
+      </svg>
+    ),
+  },
+  {
     label: 'Meal photos',
     href: '/luffy/meals',
     icon: (

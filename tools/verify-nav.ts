@@ -38,6 +38,7 @@ const EVERY_STUDIO_ROUTE = [
   '/studio/schedule',
   '/studio/progress',
   '/studio/settings',
+  '/studio/exercises',
   '/studio/community',
   '/studio/onboarding',
   '/studio/food',
@@ -47,6 +48,7 @@ const EVERY_STUDIO_ROUTE = [
 const DELIBERATELY_UNOWNED = [
   /* /studio/progress left this list on 23 Dec 2026 when it became a tab. */
   '/studio/settings', // avatar menu
+  '/studio/exercises', // avatar menu
   '/studio/onboarding', // a nudge on Today, coached tiers only
   '/studio/food', // a redirect kept for old links
 ]
@@ -167,7 +169,11 @@ for (const tab of NAV_TABS) {
 ok(ghosts === 0, 'every owned route is a real page', `${ghosts} ghosts`)
 
 console.log('\nTHE AVATAR MENU HOLDS WHAT IT SHOULD, AND NOT MY PLAN\n')
-ok(PROFILE_LINKS.length === 1, 'one item, since Progress became a tab', String(PROFILE_LINKS.length))
+ok(
+  PROFILE_LINKS.map((l) => l.href).join() === '/studio/exercises,/studio/settings',
+  'the exercise library and settings, nothing else',
+  PROFILE_LINKS.map((l) => l.href).join()
+)
 ok(
   !PROFILE_LINKS.some((l) => l.href === '/studio/progress'),
   'Progress is NOT also in the avatar menu — one screen, one route',
