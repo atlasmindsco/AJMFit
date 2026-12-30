@@ -4,6 +4,10 @@ import { isTrainer, roleOf } from '@/lib/api-auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { applyAdjustment } from '@/lib/nutrition-evaluate'
 import { calorieFloorFor, calculateBMR, deriveMacros, type FitnessGoal, type Sex } from '@/lib/nutrition-goals'
+import {
+  explainEmptyQueue,
+  type ClientEvidence,
+} from '@/lib/coach-nutrition-readiness'
 
 export const runtime = 'nodejs'
 
@@ -64,8 +68,61 @@ export async function GET() {
     ])
   )
 
+  /*
+   * WHY AN EMPTY QUEUE NEEDS ITS OWN ANSWER.
+   *
+   * The page used to tell Anthony "Clients on track never appear here" when
+   * the queue was empty. Measured 29 Dec 2026: nutrition_adjustments has never
+   * held a single row, because the engine needs four weigh-ins per client and
+   * the whole database holds seven. The queue was empty because nothing could
+   * reach it, and the screen read that as everybody doing well.
+   *
+   * So the queue is served with the roster's readiness beside it. Counted here
+   * rather than on the page because body_metrics and users are read through
+   * the service role; lib/coach-nutrition-readiness.ts does the judging.
+   */
+  const { data: roster } = await admin
+    .from('users')
+    .select('id, daily_cal_target, custom_cal_target')
+  const rosterIds = (roster ?? []).map((u: { id: string }) => u.id)
+
+  const { data: metrics } = rosterIds.length
+    ? await admin
+        .from('body_metrics')
+        .select('user_id, recorded_on, weight_lb')
+        .in('user_id', rosterIds)
+        .not('weight_lb', 'is', null)
+    : { data: [] }
+
+  const weighByUser = new Map<string, string[]>()
+  for (const m of (metrics ?? []) as { user_id: string; recorded_on: string }[]) {
+    const list = weighByUser.get(m.user_id) ?? []
+    list.push(m.recorded_on)
+    weighByUser.set(m.user_id, list)
+  }
+
+  const evidence: ClientEvidence[] = (roster ?? []).map(
+    (u: { id: string; daily_cal_target: number | null; custom_cal_target: number | null }) => {
+      const dates = (weighByUser.get(u.id) ?? []).slice().sort()
+      const spanDays =
+        dates.length >= 2
+          ? Math.round((Date.parse(dates[dates.length - 1]) - Date.parse(dates[0])) / 86400000)
+          : 0
+      return {
+        weighIns: dates.length,
+        weighInSpanDays: spanDays,
+        /* Not read here: check_ins has no bearing on whether the engine can
+           form a view, only on how much colour the proposal carries. */
+        checkIns: 0,
+        substantialLogDays: 0,
+        hasTarget: (u.custom_cal_target ?? u.daily_cal_target) != null,
+      }
+    }
+  )
+
   return NextResponse.json({
     rows: rows.map((r: { user_id: string }) => ({ ...r, client_name: nameOf.get(r.user_id) ?? 'Client' })),
+    readiness: explainEmptyQueue(evidence),
   })
 }
 

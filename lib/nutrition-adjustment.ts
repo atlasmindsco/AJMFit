@@ -106,7 +106,14 @@ export interface AdjustmentResult {
 }
 
 /** Minimum data before any decision. Two weeks, and enough weigh-ins to mean it. */
-const MIN_DAYS = 13
+/**
+ * Days that must separate the two weight averages.
+ *
+ * EXPORTED 29 Dec 2026 so lib/coach-nutrition-readiness.ts can tell Anthony
+ * what the engine is waiting for without retyping the figure. A readiness
+ * panel that says "needs 2" while the engine needs 3 is worse than no panel.
+ */
+export const MIN_DAYS = 13
 /**
  * Two weigh-ins per window, not three.
  *
@@ -121,7 +128,11 @@ const MIN_DAYS = 13
  * per window and a daily weigher gives a dozen. Two is still enough to honour
  * the rule that matters: never act on a single weigh-in.
  */
-const MIN_WEIGH_INS = 2
+/**
+ * Weigh-ins needed IN EACH WINDOW -- so four in total, two recent and two
+ * prior. Exported for the same reason as MIN_DAYS above.
+ */
+export const MIN_WEIGH_INS = 2
 /** Wait this long after a change before judging it. */
 const COOLDOWN_DAYS = 13
 /** Rate within this much of target counts as on track. */

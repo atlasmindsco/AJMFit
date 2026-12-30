@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 
+import type { QueueMeaning } from '@/lib/coach-nutrition-readiness'
+
 /**
  * Coach review queue for proposed nutrition adjustments.
  *
@@ -42,6 +44,7 @@ const VERDICT_LABEL: Record<string, string> = {
 
 export default function LuffyNutritionPage() {
   const [rows, setRows] = useState<Row[]>([])
+  const [readiness, setReadiness] = useState<QueueMeaning | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
   const [edits, setEdits] = useState<Record<string, string>>({})
@@ -55,6 +58,7 @@ export default function LuffyNutritionPage() {
       if (!res.ok) throw new Error('Failed to load')
       const data = await res.json()
       setRows((data.rows ?? []) as Row[])
+      setReadiness((data.readiness ?? null) as QueueMeaning | null)
     } catch (e) {
       console.error('[luffy/nutrition] load failed', e)
       setError('Could not load the queue.')
@@ -117,12 +121,28 @@ export default function LuffyNutritionPage() {
         </div>
       )}
 
+      {/* THIS USED TO SAY "Clients on track never appear here", which read an
+          empty queue as everybody doing well. Measured 29 Dec 2026: the queue
+          has never held a single proposal, because the engine needs four
+          weigh-ins per client and the database holds seven in total. An empty
+          queue that looks calm is indistinguishable from a healthy one, so it
+          now says which of the two it is. lib/coach-nutrition-readiness.ts
+          decides; the server counts, because these tables are service-role. */}
       {rows.length === 0 ? (
         <div className="bg-surface-raised rounded-card border border-white/[0.10] p-10 text-center">
-          <p className="font-body text-body text-ink-2">Nothing waiting.</p>
-          <p className="text-ink-3 text-label font-body mt-1.5">
-            The review runs weekly. Clients on track never appear here.
+          <p className="font-body text-body text-ink-2">
+            {readiness ? readiness.headline : 'Nothing waiting'}
           </p>
+          <p className="text-ink-3 text-body font-body mt-1.5 max-w-xl mx-auto leading-relaxed">
+            {readiness
+              ? readiness.detail
+              : 'The review runs weekly.'}
+          </p>
+          {readiness && !readiness.silenceIsMeaningful && readiness.total > 0 && (
+            <p className="text-ink-3 text-body font-body mt-3 max-w-xl mx-auto leading-relaxed">
+              Getting clients weighing in is what unblocks this.
+            </p>
+          )}
         </div>
       ) : (
         <div className="space-y-3">
