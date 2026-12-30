@@ -55,6 +55,7 @@ import {
   servedMacros,
   servedPortions,
   applySwaps,
+  TOLERANCE,
   blockersFor,
   buildDay,
   isRefusal,
@@ -81,6 +82,11 @@ import {
 } from '@/lib/meal-plan-store'
 import { mealImageUrl } from '@/lib/meal-images'
 import { ingredientsFor, portionLine } from '@/lib/meal-portions'
+import {
+  swapsForIngredient,
+  applyIngredientSwapsToDay,
+  isIngredientSwapRefusal,
+} from '@/lib/ingredient-swap'
 import { ALLERGENS, type Allergen, type FoodPreferences } from '@/lib/food-preferences'
 import type { MacroTargets } from '@/lib/nutrition'
 
@@ -133,7 +139,7 @@ async function whoIsAsking() {
 }
 
 /** A day of food, shaped for the screen. Photos resolved, portions spelled out. */
-function forTheScreen(plan: DayPlan, targets: MacroTargets) {
+function forTheScreen(plan: DayPlan, targets: MacroTargets, prefs: FoodPreferences) {
   return {
     meals: plan.meals.map((m) => {
       /* What the meal provides AT THE SIZE ASKED FOR, and the grams to match.
@@ -153,7 +159,24 @@ function forTheScreen(plan: DayPlan, targets: MacroTargets) {
       servingChoices: SERVING_CHOICES,
       prepMinutes: m.meal.prep,
       photo: mealImageUrl(`${m.meal.id}.jpg`),
-      ingredients: portions.map((p) => ({ amount: p.amount, food: p.food })),
+      /* The ref travels with each ingredient now, because an ingredient swap
+         needs the screen to be able to name one. It is an opaque key into the
+         food table, not anything about the client. */
+      ingredients: portions.map((p) => ({
+        ref: p.ref,
+        amount: p.amount,
+        food: p.food,
+        /* What this ingredient could become, already filtered on the client's
+           allergies and diet. As with meal swaps, the list being visible is
+           not the list being trusted -- applyIngredientSwaps checks membership
+           again, and checks safety directly, server-side. */
+        swaps: swapsForIngredient(p, prefs).map((o) => ({
+          ref: o.ref,
+          label: o.label,
+          caloriesDelta: o.caloriesDelta,
+          proteinDelta: o.proteinDelta,
+        })),
+      })),
       ingredientLine: portionLine(portions),
       /* The alternatives this day offers for this slot. The screen may send
          one of these ids back; applySwaps checks membership again server-side,
@@ -228,6 +251,7 @@ export async function POST(request: Request) {
     planId?: unknown
     shape?: unknown
     swaps?: unknown
+    ingredientSwaps?: unknown
     /* The CLIENT'S date, not the server's. See lib/plan-logging.ts: this path
        runs on a server in UTC, and stamping that would file an evening meal
        under tomorrow for everybody west of Greenwich. */
@@ -290,6 +314,32 @@ export async function POST(request: Request) {
             s && typeof s.index === 'number' && typeof s.mealId === 'string' && s.mealId
         )
         .map((s: any) => ({ index: Math.floor(s.index), mealId: s.mealId }))
+    : []
+
+  /* And it may name an INGREDIENT inside a meal. Same rule as a meal swap: the
+     browser names two food refs and a position, never a number, and
+     applyIngredientSwapsToDay checks the replacement against the alternatives
+     that ingredient actually offered AND re-checks it against the client's
+     allergies and diet. A ref here is an opaque key into the food table. */
+  const ingredientSwaps: Array<{ index: number; ref: string; toRef: string }> = Array.isArray(
+    input.ingredientSwaps
+  )
+    ? input.ingredientSwaps
+        .slice(0, 12)
+        .filter(
+          (s: any) =>
+            s &&
+            typeof s.index === 'number' &&
+            typeof s.ref === 'string' &&
+            s.ref &&
+            typeof s.toRef === 'string' &&
+            s.toRef
+        )
+        .map((s: any) => ({
+          index: Math.floor(s.index),
+          ref: String(s.ref).slice(0, 48),
+          toRef: String(s.toRef).slice(0, 48),
+        }))
     : []
 
   /* Logging is NOT behind the membership gate, and that is deliberate rather
@@ -546,7 +596,78 @@ export async function POST(request: Request) {
   }
 
   if (input.action === 'build') {
-    return NextResponse.json({ day: forTheScreen(day, who.targets), variant, shape })
+    const screen = forTheScreen(day, who.targets, who.prefs)
+    if (!ingredientSwaps.length) {
+      return NextResponse.json({ day: screen, variant, shape })
+    }
+
+    /*
+     * INGREDIENT SWAPS RUN LAST, after meals and after sizes.
+     *
+     * They have to. finaliseDay rebuilds every portion list from the library,
+     * so anything applied before a meal swap or a resize is wiped by it. And
+     * the macro line stored on a meal stops being true the moment an
+     * ingredient changes, so the meals that were swapped are recosted from
+     * what is actually in them -- see lib/ingredient-swap.ts.
+     *
+     * The totals, the gap and the within-tolerance verdict are all recomputed
+     * from the new numbers. A plan that still claimed to hit a target it no
+     * longer hits is the one thing this feature could get badly wrong.
+     */
+    const recosted = applyIngredientSwapsToDay(
+      day,
+      who.targets,
+      who.prefs,
+      ingredientSwaps,
+      TOLERANCE
+    )
+    if (isIngredientSwapRefusal(recosted)) {
+      return NextResponse.json(
+        {
+          error: recosted.message,
+          ingredientSwapRefused: recosted.ingredientSwapRefused,
+        },
+        { status: 400 }
+      )
+    }
+
+    return NextResponse.json({
+      day: {
+        ...screen,
+        meals: screen.meals.map((m, i) => {
+          const r = recosted.meals[i]
+          if (!r) return m
+          return {
+            ...m,
+            calories: r.calories,
+            protein: r.protein,
+            carbs: r.carbs,
+            fats: r.fats,
+            /* Says which number the client is reading. A meal costed from its
+               own ingredients is a different claim from one costed off the
+               library's stored line, and the screen should be able to say so
+               rather than presenting both as the same kind of fact. */
+            costedFromIngredients: r.costedFromIngredients,
+            ingredients: r.ingredients.map((p) => ({
+              ref: p.ref,
+              amount: p.amount,
+              food: p.food,
+              swaps: swapsForIngredient(p, who.prefs).map((o) => ({
+                ref: o.ref,
+                label: o.label,
+                caloriesDelta: o.caloriesDelta,
+                proteinDelta: o.proteinDelta,
+              })),
+            })),
+          }
+        }),
+        totals: recosted.totals,
+        gap: recosted.gap,
+        withinTolerance: recosted.withinTolerance,
+      },
+      variant,
+      shape,
+    })
   }
 
   /* SAVE. The day stored is the one this server just built and swapped, not
@@ -567,7 +688,7 @@ export async function POST(request: Request) {
   )
   return NextResponse.json({
     plan: stored,
-    day: forTheScreen(day, who.targets),
+    day: forTheScreen(day, who.targets, who.prefs),
     variant,
     shape,
     replaced:

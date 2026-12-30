@@ -529,6 +529,14 @@ export async function fetchCheckoutAttempts(
   return body.attempts ?? []
 }
 
+/** One allowed alternative for a single ingredient, worked out server-side. */
+export interface IngredientOption {
+  ref: string
+  label: string
+  caloriesDelta: number
+  proteinDelta: number
+}
+
 export interface MealPlanResponse {
   clientName: string
   targets: MacroTargets
@@ -536,6 +544,15 @@ export interface MealPlanResponse {
   summary?: string
   shopping?: ShoppingItem[]
   refusal?: Refusal
+  /**
+   * Alternatives per meal position, keyed by ingredient ref.
+   *
+   * Filtered against the client's allergies and diet before it left the server,
+   * because the portal is never given those. An empty list means no safe
+   * alternative, which is a real answer -- water has no substitute and a vegan's
+   * chicken has nowhere to go.
+   */
+  ingredientOptions?: Array<Record<string, IngredientOption[]>>
 }
 
 /**

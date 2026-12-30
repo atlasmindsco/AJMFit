@@ -427,7 +427,7 @@ export default function MealPlanPage() {
             </button>
           </div>
 
-          {result.plan.meals.map((pm) => (
+          {result.plan.meals.map((pm, mealIndex) => (
             <div key={pm.meal.id} className="mb-3 p-4 rounded-card bg-surface-raised border border-white/[0.10]">
               <p className="text-ink-3 text-caption font-body uppercase tracking-wide">{pm.meal.slot}</p>
               <p className="text-white text-body font-display font-bold mt-0.5">{pm.meal.name}</p>
@@ -440,6 +440,55 @@ export default function MealPlanPage() {
                   {pm.ingredients.map((i) => `${i.amount} ${i.food}`).join(' · ')}
                 </p>
               )}
+              {/*
+                WHAT EACH INGREDIENT COULD BE INSTEAD.
+
+                Until the 89 foods were tagged with their allergens there was no
+                safe way to answer this: the only available filter was
+                arithmetic, which would happily offer peanut butter to somebody
+                with a peanut allergy because the calories matched.
+
+                The alternatives arrive already filtered on this client's
+                allergies and diet -- the portal is never sent either, so it
+                cannot filter them here and should not be able to. An empty
+                list is a real answer and renders as nothing: a vegan's tofu
+                may have no safe substitute in the table.
+
+                The weight does not change, so the figures are what swapping
+                costs at the SAME grams. A '+' is written explicitly, because
+                "6g protein" beside a swap reads like the amount rather than
+                the change.
+              */}
+              {result.ingredientOptions?.[mealIndex] &&
+                pm.ingredients.some(
+                  (i) => (result.ingredientOptions?.[mealIndex]?.[i.ref]?.length ?? 0) > 0
+                ) && (
+                  <div className="mt-2.5 pt-2.5 border-t border-white/[0.06]">
+                    <p className="text-ink-3 text-caption font-body uppercase tracking-wide mb-1.5">
+                      Swap an ingredient
+                    </p>
+                    {pm.ingredients.map((i) => {
+                      const options = result.ingredientOptions?.[mealIndex]?.[i.ref] ?? []
+                      if (!options.length) return null
+                      return (
+                        <p
+                          key={i.ref}
+                          className="text-ink-2 text-label font-body leading-relaxed"
+                        >
+                          <span className="text-ink-3">{i.food}:</span>{' '}
+                          {options
+                            .map(
+                              (o) =>
+                                `${o.label} (${o.caloriesDelta >= 0 ? '+' : ''}${o.caloriesDelta} cal, ${
+                                  o.proteinDelta >= 0 ? '+' : ''
+                                }${o.proteinDelta}g protein)`
+                            )
+                            .join(' · ')}
+                        </p>
+                      )
+                    })}
+                  </div>
+                )}
               {pm.swaps.length > 0 && (
                 <p className="text-ink-3 text-caption font-body leading-relaxed mt-2">
                   Swap for: {pm.swaps.map((s) => s.name).join(' / ')}

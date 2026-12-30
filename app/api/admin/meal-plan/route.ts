@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { isTrainer, roleOf } from '@/lib/api-auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { buildDay, isRefusal, plainSummary, shoppingList } from '@/lib/meal-plan'
+import { swapsForIngredient } from '@/lib/ingredient-swap'
 import type { FoodPreferences } from '@/lib/food-preferences'
 import type { MacroTargets } from '@/lib/nutrition'
 import { resolveTargets } from '@/lib/macro-targets'
@@ -81,11 +82,38 @@ export async function GET(request: Request) {
     return NextResponse.json({ clientName: data.name, targets, refusal: built })
   }
 
+  /*
+   * What each ingredient could be swapped for, worked out HERE.
+   *
+   * The coach portal is given a client's plan but never their allergens -- see
+   * the note on fetchMealPlan in lib/admin.ts -- so the browser cannot filter
+   * these itself, and should not be able to. Computing them on this side keeps
+   * that true: the portal receives a list of allowed alternatives and no way to
+   * work out what was excluded or why.
+   *
+   * Keyed by meal position and ingredient ref rather than nested into the plan,
+   * so DayPlan's shape is untouched and no existing reader of it changes.
+   */
+  const ingredientOptions = built.meals.map((pm) =>
+    Object.fromEntries(
+      pm.ingredients.map((p) => [
+        p.ref,
+        swapsForIngredient(p, prefs).map((o) => ({
+          ref: o.ref,
+          label: o.label,
+          caloriesDelta: o.caloriesDelta,
+          proteinDelta: o.proteinDelta,
+        })),
+      ])
+    )
+  )
+
   return NextResponse.json({
     clientName: data.name,
     targets,
     plan: built,
     summary: plainSummary(built, targets),
     shopping: shoppingList(built),
+    ingredientOptions,
   })
 }
