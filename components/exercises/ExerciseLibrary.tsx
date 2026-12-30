@@ -217,7 +217,7 @@ export default function ExerciseLibrary() {
 function Clip({ src, poster, name }: { src: string; poster?: string; name: string }) {
   const className = 'w-full aspect-video rounded-control border-0 bg-black object-contain'
   return /\.(mp4|webm)(\?|$)/i.test(src) ? (
-    <video src={src} poster={poster} aria-label={`${name} demonstration`} className={className} controls autoPlay muted loop playsInline />
+    <video src={src} poster={poster} aria-label={`${name} demonstration`} className={className} controls controlsList="nodownload" autoPlay muted loop playsInline />
   ) : (
     <iframe src={src} title={`${name} demonstration`} className={className} allow="autoplay; encrypted-media" allowFullScreen />
   )

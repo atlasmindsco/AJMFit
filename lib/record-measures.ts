@@ -143,6 +143,7 @@ export const OWN_BODYWEIGHT_MOVEMENTS: readonly string[] = [
   'Bent-Knee Hip Raise',
   'Body Tricep Press',
   'Body-Up',
+  'Bodyweight Single-Leg Romanian Deadlift',
   'Bodyweight Squat',
   'Bodyweight Walking Lunge',
   'Bottoms Up',

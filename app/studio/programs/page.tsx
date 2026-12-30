@@ -5882,6 +5882,9 @@ function ExerciseVideo({
         aria-label={`${name} demonstration`}
         className={className}
         controls
+        /* The licence for the 3D clips forbids offering a download, and
+           Chrome's own controls include one unless told not to. */
+        controlsList="nodownload"
         autoPlay
         muted
         loop

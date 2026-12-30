@@ -1,0 +1,12 @@
+# Exercises of ours whose demonstration is a licensed 3D clip, not one of
+# Anthony's videos. Added 30 December 2026 because the library had no entry for
+# the movement shown, and a clip is never attached to a near miss: the library's
+# Goblet Squat uses a kettlebell, its kettlebell swing is one-armed.
+#
+# Every clip was watched before it was attached. The files live in our storage
+# and must never be committed here. If Anthony films one, his replaces it.
+Dumbbell Goblet Squat | (attached — licensed clip in our storage)
+Two-Arm Kettlebell Swing | (attached — licensed clip in our storage)
+Standing Single-Leg Dumbbell Calf Raise | (attached — licensed clip in our storage)
+Bodyweight Single-Leg Romanian Deadlift | (attached — licensed clip in our storage)
+Standing Cable Row | (attached — licensed clip in our storage)

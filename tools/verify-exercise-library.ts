@@ -47,6 +47,14 @@ ok(names('video', { search: '', group: 'back' }).join() === 'Pullups', 'so does 
 const page = read('components/exercises/ExerciseLibrary.tsx')
 ok(/if \(!res\.ok\) throw/.test(page) && /setState\('failed'\)/.test(page), 'a failed load is shown as a failure, not as "No video"')
 ok(/onClick=\{\(\) => void load\(\)\}/.test(page), 'and can be retried')
+for (const p of ['components/exercises/ExerciseLibrary.tsx', 'app/studio/programs/page.tsx']) {
+  const players = read(p).match(/<video\b[\s\S]*?\/>/g) ?? []
+  ok(
+    players.length > 0 && players.every((v) => /controlsList="nodownload"/.test(v)),
+    `${p} offers no download button: the licensed clips do not allow one`,
+    `${players.length} players`,
+  )
+}
 const helper = read('lib/exercise-videos.ts')
 const start = helper.indexOf('export async function getAllStoredExerciseVideos')
 const fn = helper.slice(start, helper.indexOf('export async function getStoredExerciseVideo('))

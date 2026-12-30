@@ -2467,6 +2467,31 @@
     ]
   },
   {
+    "id": "Bodyweight_Single-Leg_Romanian_Deadlift",
+    "name": "Bodyweight Single-Leg Romanian Deadlift",
+    "force": "pull",
+    "level": "intermediate",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": [
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "lower back"
+    ],
+    "instructions": [
+      "Stand on one leg with that knee slightly bent and your arms hanging down. Hold something steady if you need help balancing.",
+      "Breathe in and push your hips back. Lean your chest forward and let your other leg lift behind you.",
+      "Keep your back flat and go down until you feel a stretch in the back of the standing leg.",
+      "Breathe out and push your hips forward to stand tall again.",
+      "Repeat for the prescribed repetitions, then switch legs."
+    ],
+    "category": "strength",
+    "images": [],
+    "custom": true
+  },
+  {
     "id": "Bodyweight_Squat",
     "name": "Bodyweight Squat",
     "force": "push",
@@ -5937,6 +5962,32 @@
       "https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Dumbbell_Flyes/0.jpg",
       "https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Dumbbell_Flyes/1.jpg"
     ]
+  },
+  {
+    "id": "Dumbbell_Goblet_Squat",
+    "name": "Dumbbell Goblet Squat",
+    "force": "push",
+    "level": "beginner",
+    "mechanic": "compound",
+    "equipment": "dumbbell",
+    "primaryMuscles": [
+      "quadriceps"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "hamstrings",
+      "calves"
+    ],
+    "instructions": [
+      "Hold one dumbbell upright against your chest, with both hands cupped under its top end. Stand with your feet about shoulder width apart and your toes turned out a little. This is the starting position.",
+      "Breathe in and squat down between your legs, keeping your chest up and your knees in line with your toes.",
+      "Go as low as you can with your back flat and your heels on the floor.",
+      "Breathe out and push through your whole foot to stand back up.",
+      "Repeat for the prescribed repetitions."
+    ],
+    "category": "strength",
+    "images": [],
+    "custom": true
   },
   {
     "id": "Dumbbell_Incline_Row",
@@ -19462,6 +19513,31 @@
     ]
   },
   {
+    "id": "Standing_Cable_Row",
+    "name": "Standing Cable Row",
+    "force": "pull",
+    "level": "beginner",
+    "mechanic": "compound",
+    "equipment": "cable",
+    "primaryMuscles": [
+      "middle back"
+    ],
+    "secondaryMuscles": [
+      "lats",
+      "biceps"
+    ],
+    "instructions": [
+      "Set the pulley at about the height of your stomach and attach a handle that lets your palms face each other.",
+      "Hold the handle and step back until the cable is tight and your arms are straight. Stand tall with both feet planted.",
+      "Breathe out and pull the handle to your stomach, sliding your elbows back close to your sides. Squeeze your shoulder blades together.",
+      "Breathe in and let your arms straighten slowly. Do not lean back to move the weight.",
+      "Repeat for the prescribed repetitions."
+    ],
+    "category": "strength",
+    "images": [],
+    "custom": true
+  },
+  {
     "id": "Standing_Cable_Wood_Chop",
     "name": "Standing Cable Wood Chop",
     "force": "pull",
@@ -20257,6 +20333,28 @@
       "https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Rope_Crunch/0.jpg",
       "https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Rope_Crunch/1.jpg"
     ]
+  },
+  {
+    "id": "Standing_Single-Leg_Dumbbell_Calf_Raise",
+    "name": "Standing Single-Leg Dumbbell Calf Raise",
+    "force": "push",
+    "level": "intermediate",
+    "mechanic": "isolation",
+    "equipment": "dumbbell",
+    "primaryMuscles": [
+      "calves"
+    ],
+    "secondaryMuscles": [],
+    "instructions": [
+      "Hold a dumbbell in one hand. Put the ball of the foot on that same side on a weight plate or a low step, with the heel hanging off the edge.",
+      "Hold on to a rack or a wall with your other hand for balance, and lift your other foot off the floor.",
+      "Breathe out and rise up onto the ball of your foot as high as you can. Hold for a second at the top.",
+      "Breathe in and lower your heel slowly until you feel a stretch in the calf.",
+      "Repeat for the prescribed repetitions, then switch legs."
+    ],
+    "category": "strength",
+    "images": [],
+    "custom": true
   },
   {
     "id": "Standing_Soleus_And_Achilles_Stretch",
@@ -21589,6 +21687,32 @@
       "https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Two-Arm_Kettlebell_Row/0.jpg",
       "https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Two-Arm_Kettlebell_Row/1.jpg"
     ]
+  },
+  {
+    "id": "Two-Arm_Kettlebell_Swing",
+    "name": "Two-Arm Kettlebell Swing",
+    "force": "pull",
+    "level": "intermediate",
+    "mechanic": "compound",
+    "equipment": "kettlebells",
+    "primaryMuscles": [
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "lower back",
+      "shoulders"
+    ],
+    "instructions": [
+      "Stand with your feet about shoulder width apart and hold the kettlebell handle with both hands. Keep your back flat and your arms loose.",
+      "Push your hips back and let the kettlebell swing between your legs.",
+      "Drive your hips forward hard to stand up. The kettlebell floats up to about chest height. Your hips lift it, not your arms.",
+      "Let it fall, push your hips back again as it passes between your legs, and go straight into the next repetition.",
+      "Repeat for the prescribed repetitions."
+    ],
+    "category": "strength",
+    "images": [],
+    "custom": true
   },
   {
     "id": "Underhand_Cable_Pulldowns",
