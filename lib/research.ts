@@ -81,6 +81,14 @@ export type StudyDesign =
   | 'systematic_review'
   | 'randomised_trial'
   | 'observational'
+  /**
+   * A mathematical model fitted to measured data, not an observation of
+   * anybody. Added 29 Dec 2026 for [[RES-027]], whose abstract describes "a
+   * mathematical modelling approach to adult human metabolism". Calling it a
+   * systematic review would overstate it and calling it observational would
+   * misdescribe it: a model predicts, it does not observe.
+   */
+  | 'modelling_study'
   | 'narrative_review'
 
 /** Who a finding may be applied to. Nothing here is validated for minors. */
@@ -91,6 +99,15 @@ export type Population =
   | 'resistance_trained'
   | 'older_adults'
   | 'women'
+  /**
+   * Adults with obesity, as a population in their own right. Added 29 Dec 2026
+   * for [[RES-026]], where the whole point is WHO was measured -- people with
+   * obesity presenting for treatment, with a history of reporting that they
+   * could not lose weight. Folding them into 'mixed' would lose the fact that
+   * the under-reporting figure comes from the group most likely to be asking
+   * the question.
+   */
+  | 'adults_with_obesity'
   | 'mixed'
 
 /**
@@ -973,6 +990,70 @@ export const FINDINGS: Finding[] = [
     conflicts: null,
     lastReviewed: '2026-12-29',
   },
+  {
+    id: 'RES-026',
+    topic: 'whether a calorie figure a person logs can be used to work out what they burn',
+    citation: {
+      title:
+        'Discrepancy between self-reported and actual caloric intake and exercise in obese subjects',
+      authors: 'Lichtman SW, Pestone M, Dowling H, Offenbacher E, Weisel H, Heshka S, Matthews DE, Heymsfield SB',
+      journal: 'New England Journal of Medicine 327(27):1893-1898',
+      published: '1992-12',
+      doi: '10.1056/NEJM199212313272701',
+      sourceType: 'journal',
+      pmid: '1454084',
+      openAccess: null,
+      licence:
+        'Massachusetts Medical Society, subscription. Abstract read via NCBI E-utilities, 29 Dec 2026.',
+    },
+    design: 'observational',
+    populations: ['adults_with_obesity'],
+    sampleSize: 224,
+    participantExperience:
+      '224 consecutive people with obesity presenting for treatment. Ten of them -- nine women and one man -- had "a history of diet resistance", reporting that they could not lose weight while eating under 1,200 calories a day. Their actual intake and total expenditure were measured for 14 days by indirect calorimetry and body-composition analysis, against 80 controls.',
+    outcome:
+      'THE REPORTED NUMBERS WERE WRONG, NOT THE METABOLISMS. Measured total energy expenditure and resting metabolic rate in the diet-resistant group "were within 5 percent of the predicted values for body composition", and there was no difference between the groups in the thermic effects of food and exercise, so "Low energy expenditure was thus excluded as a mechanism of self-reported diet resistance." Instead, those subjects "underreported their actual food intake by an average (+/- SD) of 47 +/- 16 percent and overreported their physical activity by 51 +/- 75 percent."',
+    practicalRecommendation:
+      'THIS IS THE REASON lib/adaptive-expenditure.ts REFUSES RATHER THAN ESTIMATES. Working out what somebody burns from what they logged minus what the scale did requires the logged figure to be roughly true. In the population most likely to be asking, it was out by about half, and in the direction that makes a normal metabolism look slow. An app doing that arithmetic would hand a client the exact false conclusion this paper was written to refute -- and would say it in the app\'s own voice, which carries more weight than a guess. Note which way the error runs: under-reported intake makes the derived maintenance figure too LOW, so the advice that follows is to eat even less.',
+    limitations:
+      'Ten people in the diet-resistant group, selected for that history, so the 47% figure is not a population average for everybody who logs food -- it is what happened in the group whose reports were most in question. 1992, and paper diaries rather than a phone app with a barcode scanner, which plausibly helps accuracy on packaged food and not at all on a restaurant meal. It measures reporting, not logging software.',
+    grade: 'moderate',
+    contraindications:
+      'Studied adults with obesity. Says nothing directly about lean or athletic clients, though the mechanism -- people misremember what they ate -- has no obvious reason to spare them.',
+    conflicts: null,
+    lastReviewed: '2026-12-29',
+  },
+  {
+    id: 'RES-027',
+    topic: 'how fast bodyweight actually responds to eating differently',
+    citation: {
+      title: 'Quantification of the effect of energy imbalance on bodyweight',
+      authors: 'Hall KD, Sacks G, Chandramohan D, Chow CC, Wang YC, Gortmaker SL, Swinburn BA',
+      journal: 'Lancet 378(9793):826-837',
+      published: '2011-08',
+      doi: '10.1016/S0140-6736(11)60812-X',
+      sourceType: 'journal',
+      pmid: '21872751',
+      openAccess: null,
+      licence: 'Elsevier, subscription. Abstract read via NCBI E-utilities, 29 Dec 2026.',
+    },
+    design: 'modelling_study',
+    populations: ['healthy_adults', 'adults_with_obesity', 'mixed'],
+    sampleSize: null,
+    participantExperience:
+      'A mathematical model of adult human metabolism that "simulates energy expenditure adaptations during weight loss", with a population-averaged version fitted to the US adult obesity epidemic.',
+    outcome:
+      'TWO FINDINGS THAT BOUND WHAT ANY SHORT WINDOW CAN SHOW. First: "the bodyweight response to a change of energy intake is slow, with half times of about 1 year." Second, expenditure itself moves -- the model exists because it "simulates energy expenditure adaptations during weight loss" -- and "adults with greater adiposity have a larger expected weight loss for the same change of energy intake, and to reach their steady-state weight will take longer than it would for those with less initial body fat."',
+    practicalRecommendation:
+      'THIS IS WHY A FOUR-WEEK WINDOW CANNOT SETTLE THE QUESTION, and why the static 3,500-calories-per-pound rule is a short-horizon approximation rather than a law. If weight takes about a year to come halfway to its new level, then a fortnight of weigh-ins measures mostly water, gut contents and noise, whatever the arithmetic says. AJM Fit already caps its goal-date projection at 26 weeks for this reason, and lib/adaptive-expenditure.ts uses the same logic to require a long window and to report a RANGE rather than a figure. It also means expenditure genuinely does adapt, so the question Phase 7 asks is a real one -- it is the data that cannot answer it yet, not the concept that is wrong.',
+    limitations:
+      'A model, not a trial: its predictions are calibrated against measured data but it is not itself an observation of any individual. The half-time of about a year is a population property and says nothing about how fast one particular client will move. The paper is about the dynamics of energy imbalance and does not validate any app\'s method of inferring expenditure from logs.',
+    grade: 'moderate',
+    contraindications:
+      'Adults. The model is not presented as applying to children, pregnancy or clinical weight-loss contexts, all of which AJM Fit\'s health screen blocks anyway.',
+    conflicts: null,
+    lastReviewed: '2026-12-29',
+  },
 ]
 
 /* ── Where the sources disagree (brief section 3) ──────────────────────── */
@@ -1031,6 +1112,15 @@ export interface RuleAlignment {
  * list. Three rules come out supported, which matters as much as the gaps.
  */
 export const ALIGNMENT: RuleAlignment[] = [
+  {
+    rule: 'lib/adaptive-expenditure.ts compareToEquation',
+    current:
+      'Switched OFF (ADAPTIVE_EXPENDITURE_ENABLED = false) and wired to nothing. When enabled it would not produce an expenditure figure at all: it compares a client\'s own logged intake and weight change against the equation estimate, reports a range rather than a point, and when the two disagree downward it names under-logging rather than metabolism as the likely cause.',
+    findings: ['RES-026', 'RES-027'],
+    alignment: 'below_evidence',
+    note:
+      'ADDED 29 December 2026, deliberately refusing everybody. Phase 7 of the brief asks for adaptive expenditure, and the concept is real -- RES-027 exists precisely because expenditure "adapts during weight loss". What cannot support it is the data. MEASURED THE SAME DAY: 7 weigh-ins exist across 18 clients; five clients have exactly one, one client has three, and ZERO clients clear the gates (14 fully logged days, 3 weigh-ins, a 28-day span, 70% of the window logged). The nearest miss is one client with 12 logged days and 3 weigh-ins over 25 days. MARKED BELOW THE EVIDENCE BECAUSE THAT IS WHAT IT IS: the brief says "Do not claim the adaptive model is validated until it has undergone appropriate testing", and it has had none, so the module is more cautious than the science would license rather than less. The two findings govern the two inputs. RES-026 governs intake: Lichtman measured ten people who could not lose weight under a reported 1,200 calories, found their expenditure "within 5 percent of the predicted values" and their food reports out by "47 +/- 16 percent". Feed that error into maintenance = intake - (pounds x 3500 / days) and the answer comes out too LOW, so an app doing the arithmetic would tell a normal metabolism it is slow and advise eating less -- the exact conclusion the paper refutes, said in the app\'s own voice. That asymmetry is why the disagreement branch names logging first and why RANGE_SHARE is set from that paper\'s own standard deviation rather than from a confidence calculation nobody here can do. RES-027 governs the weight term: a response "half time of about 1 year" means a four-week window is near the floor of usefulness, which is why MIN_SPAN_DAYS is 28 and not 14. WHAT WOULD CHANGE THIS. Clients weighing in regularly, a dietitian reviewing the method, and a back-test against clients whose weight actually moved. Until then the flag stays false; flipping it wires nothing up by itself.',
+  },
   {
     rule: 'lib/nutrition-goals.ts calculateBMR',
     current:
