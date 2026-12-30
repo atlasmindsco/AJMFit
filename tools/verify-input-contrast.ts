@@ -104,10 +104,29 @@ ok(
 )
 
 /* The light surfaces that must NOT be swept up by a blanket fix. */
+
+/* THIS ASSERTION USED TO READ THE OTHER WAY. It pinned
+   `bg-white border border-gray-300` on the coach override inputs and called
+   navy text correct there, which was true while nothing rendered the
+   component. Wiring it to app/luffy/nutrition made it a dark screen, and the
+   four inputs carried a background, a border and NO text colour -- navy on
+   black, the same bug Anthony reported on the food screen. The check now
+   enforces the fix rather than the old state. */
 const coach = readFileSync('components/studio/CoachNutritionOverride.tsx', 'utf8')
 ok(
-  /bg-white border border-gray-300/.test(coach),
-  'the coach override inputs are still light, so navy text is right there',
+  !/bg-white border border-gray-300/.test(coach),
+  'the coach override inputs are no longer white',
+)
+ok(
+  /bg-surface-overlay border border-white\/\[0\.10\] rounded font-body text-body text-ink/.test(
+    coach
+  ),
+  'and every one of them carries an explicit text colour',
+)
+ok(
+  (coach.match(/text-body text-ink focus:outline-none/g) ?? []).length === 4,
+  'all four of them, not just the first',
+  String((coach.match(/text-body text-ink focus:outline-none/g) ?? []).length)
 )
 ok(
   /bg-white/.test(readFileSync('components/studio/FoodSearchSheet.tsx', 'utf8')),

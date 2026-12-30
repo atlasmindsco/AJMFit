@@ -81,9 +81,15 @@ export async function GET() {
    * rather than on the page because body_metrics and users are read through
    * the service role; lib/coach-nutrition-readiness.ts does the judging.
    */
+  /* The macro columns ride along with the readiness read rather than taking a
+     second round trip: the coach override needs exactly this roster, and the
+     whole point of serving it here is that the page below has no service-role
+     access of its own. */
   const { data: roster } = await admin
     .from('users')
-    .select('id, daily_cal_target, custom_cal_target')
+    .select(
+      'id, name, email, daily_cal_target, custom_cal_target, protein_target, carb_target, fat_target, custom_protein_target, custom_carb_target, custom_fat_target'
+    )
   const rosterIds = (roster ?? []).map((u: { id: string }) => u.id)
 
   const { data: metrics } = rosterIds.length
@@ -120,9 +126,61 @@ export async function GET() {
     }
   )
 
+  /*
+   * THE OVERRIDE PANEL'S DATA.
+   *
+   * CoachNutritionOverride was built with the nutrition goals system and
+   * rendered nowhere for three months -- the component, its API route and its
+   * eight database columns all existed and nothing imported it. It is served
+   * from here because it belongs beside the readiness panel: when the weekly
+   * review cannot run for anybody, setting a client's targets by hand is the
+   * only thing left that actually changes their numbers.
+   *
+   * Only clients who HAVE a calculated target appear. Overriding a target that
+   * was never worked out would write a number with nothing behind it, and the
+   * panel exists to adjust a figure, not to invent one.
+   */
+  const clients = (roster ?? [])
+    .filter(
+      (u: { daily_cal_target: number | null }) =>
+        u.daily_cal_target != null && u.daily_cal_target > 0
+    )
+    .map(
+      (u: {
+        id: string
+        name: string | null
+        email: string | null
+        daily_cal_target: number | null
+        protein_target: number | null
+        carb_target: number | null
+        fat_target: number | null
+        custom_cal_target: number | null
+        custom_protein_target: number | null
+        custom_carb_target: number | null
+        custom_fat_target: number | null
+      }) => ({
+        id: u.id,
+        name: u.name || u.email || 'Client',
+        current: {
+          calories: u.daily_cal_target ?? 0,
+          protein: u.protein_target ?? 0,
+          carbs: u.carb_target ?? 0,
+          fats: u.fat_target ?? 0,
+        },
+        custom: {
+          calories: u.custom_cal_target,
+          protein: u.custom_protein_target,
+          carbs: u.custom_carb_target,
+          fats: u.custom_fat_target,
+        },
+      })
+    )
+    .sort((a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name))
+
   return NextResponse.json({
     rows: rows.map((r: { user_id: string }) => ({ ...r, client_name: nameOf.get(r.user_id) ?? 'Client' })),
     readiness: explainEmptyQueue(evidence),
+    clients,
   })
 }
 

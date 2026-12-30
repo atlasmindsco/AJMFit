@@ -4,21 +4,25 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 
 /**
- * NOTHING RENDERS THIS.
+ * Coach-facing override for a client's macro targets.
  *
- * Checked on 25 December 2026: the only references to CoachNutritionOverride
- * anywhere in the repository are this file and three verifiers that list it
- * as a known light-themed component. No page, layout or component imports it.
- * It arrived in 7c70275 with the nutrition goals system and was never wired
- * to anything.
+ * FOR THREE MONTHS NOTHING RENDERED THIS. It arrived in 7c70275 with the
+ * nutrition goals system, complete with its /api/nutrition/override route and
+ * eight database columns, and no page, layout or component ever imported it.
+ * Every design audit found it and called it the app's last light-themed
+ * holdout; it was not a holdout, it was a finished feature nobody could reach.
  *
- * That matters for two reasons. It is the last fully light-themed thing in a
- * dark app, so every design audit finds it and calls it a holdout -- and it
- * is not a holdout, it is an unfinished feature. And a coach-facing override
- * for a client's macro targets is a real thing Anthony might want, so it is
- * NOT being deleted on my judgement. He decides: wire it up or drop it.
+ * Anthony chose to finish it rather than drop it, on 29 December 2026. It now
+ * renders on app/luffy/nutrition under the review queue, which is where it
+ * belongs: the queue is the engine proposing a change for him to approve, and
+ * this is him making one without the engine. Since the weekly review cannot
+ * currently run for a single client, this panel is the only way a target
+ * actually moves.
  *
- * Until then, nothing here reaches a customer.
+ * Converted to the 2.0 dark tokens at the same time. The number inputs got an
+ * explicit text-ink: they carried a background and a border and NO text
+ * colour, which on a dark surface renders navy on black -- exactly the bug
+ * Anthony reported on the food screen, waiting to happen again.
  */
 interface CoachNutritionOverrideProps {
   userId: string
@@ -118,11 +122,11 @@ export default function CoachNutritionOverride({
   return (
     <div className="space-y-3">
       {hasOverrides && (
-        <div className="bg-amber-50 border border-amber-200 rounded-control p-3">
-          <p className="text-label font-display uppercase tracking-[0.1em] text-amber-900 font-semibold">
+        <div className="bg-brand-gold/10 border border-brand-gold/30 rounded-control p-3">
+          <p className="text-label font-display uppercase tracking-[0.1em] text-brand-gold font-semibold">
             Coach Override Active
           </p>
-          <p className="text-label text-amber-800 mt-1">
+          <p className="text-label text-ink-2 mt-1">
             Custom targets: {overrides.calories} cal | {overrides.protein}g P | {overrides.carbs}g C |{' '}
             {overrides.fats}g F
           </p>
@@ -131,7 +135,7 @@ export default function CoachNutritionOverride({
 
       <button
         onClick={() => setOpen(!open)}
-        className="min-h-tap flex items-center justify-center w-full py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-display font-semibold text-label uppercase tracking-[0.1em] rounded-control transition-all"
+        className="min-h-tap flex items-center justify-center w-full py-2.5 bg-brand-bluefill hover:bg-brand-blue text-white font-display font-semibold text-label uppercase tracking-[0.1em] rounded-control transition-all"
       >
         {open ? 'Close Override' : hasOverrides ? 'Edit Override' : 'Set Custom Targets'}
       </button>
@@ -140,9 +144,9 @@ export default function CoachNutritionOverride({
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-gray-50 border border-gray-200 rounded-control p-5 space-y-4"
+          className="bg-surface-raised border border-white/[0.06] rounded-control p-5 space-y-4"
         >
-          <p className="text-label text-gray-600 font-body">
+          <p className="text-label text-ink-3 font-body">
             Calculated values: {currentTargets.calories} cal | {currentTargets.protein}g P |{' '}
             {currentTargets.carbs}g C | {currentTargets.fats}g F
           </p>
@@ -150,63 +154,63 @@ export default function CoachNutritionOverride({
           <div className="grid grid-cols-2 gap-3">
             {/* Calories */}
             <div>
-              <label className="block text-label font-display uppercase tracking-[0.1em] text-gray-700 mb-1">
+              <label className="block text-label font-display uppercase tracking-[0.1em] text-ink-2 mb-1">
                 Calories
               </label>
               <input
                 type="number"
                 value={overrides.calories}
                 onChange={(e) => setOverrides((prev) => ({ ...prev, calories: parseInt(e.target.value) }))}
-                className="min-h-tap w-full px-3 py-2 bg-white border border-gray-300 rounded font-body text-body focus:outline-none focus:border-blue-400"
+                className="min-h-tap w-full px-3 py-2 bg-surface-overlay border border-white/[0.10] rounded font-body text-body text-ink focus:outline-none focus:border-brand-blueink"
               />
             </div>
 
             {/* Protein */}
             <div>
-              <label className="block text-label font-display uppercase tracking-[0.1em] text-gray-700 mb-1">
+              <label className="block text-label font-display uppercase tracking-[0.1em] text-ink-2 mb-1">
                 Protein (g)
               </label>
               <input
                 type="number"
                 value={overrides.protein}
                 onChange={(e) => setOverrides((prev) => ({ ...prev, protein: parseInt(e.target.value) }))}
-                className="min-h-tap w-full px-3 py-2 bg-white border border-gray-300 rounded font-body text-body focus:outline-none focus:border-blue-400"
+                className="min-h-tap w-full px-3 py-2 bg-surface-overlay border border-white/[0.10] rounded font-body text-body text-ink focus:outline-none focus:border-brand-blueink"
               />
             </div>
 
             {/* Carbs */}
             <div>
-              <label className="block text-label font-display uppercase tracking-[0.1em] text-gray-700 mb-1">
+              <label className="block text-label font-display uppercase tracking-[0.1em] text-ink-2 mb-1">
                 Carbs (g)
               </label>
               <input
                 type="number"
                 value={overrides.carbs}
                 onChange={(e) => setOverrides((prev) => ({ ...prev, carbs: parseInt(e.target.value) }))}
-                className="min-h-tap w-full px-3 py-2 bg-white border border-gray-300 rounded font-body text-body focus:outline-none focus:border-blue-400"
+                className="min-h-tap w-full px-3 py-2 bg-surface-overlay border border-white/[0.10] rounded font-body text-body text-ink focus:outline-none focus:border-brand-blueink"
               />
             </div>
 
             {/* Fats */}
             <div>
-              <label className="block text-label font-display uppercase tracking-[0.1em] text-gray-700 mb-1">
+              <label className="block text-label font-display uppercase tracking-[0.1em] text-ink-2 mb-1">
                 Fats (g)
               </label>
               <input
                 type="number"
                 value={overrides.fats}
                 onChange={(e) => setOverrides((prev) => ({ ...prev, fats: parseInt(e.target.value) }))}
-                className="min-h-tap w-full px-3 py-2 bg-white border border-gray-300 rounded font-body text-body focus:outline-none focus:border-blue-400"
+                className="min-h-tap w-full px-3 py-2 bg-surface-overlay border border-white/[0.10] rounded font-body text-body text-ink focus:outline-none focus:border-brand-blueink"
               />
             </div>
           </div>
 
-          {error && <p className="text-label text-red-500">{error}</p>}
+          {error && <p className="text-label text-state-dangerlight">{error}</p>}
 
           <div className="flex gap-2">
             <button
               onClick={() => setOpen(false)}
-              className="min-h-tap flex-1 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 font-display font-semibold text-label uppercase tracking-[0.1em] rounded transition-colors"
+              className="min-h-tap flex-1 py-2 bg-surface-overlay hover:bg-white/[0.08] text-ink font-display font-semibold text-label uppercase tracking-[0.1em] rounded transition-colors"
             >
               Cancel
             </button>
@@ -214,7 +218,7 @@ export default function CoachNutritionOverride({
               <button
                 onClick={handleClear}
                 disabled={loading}
-                className="min-h-tap flex-1 py-2 bg-red-100 hover:bg-red-200 disabled:opacity-60 text-red-700 font-display font-semibold text-label uppercase tracking-[0.1em] rounded transition-colors"
+                className="min-h-tap flex-1 py-2 bg-state-danger/10 hover:bg-state-danger/20 disabled:opacity-60 text-state-dangerlight font-display font-semibold text-label uppercase tracking-[0.1em] rounded transition-colors"
               >
                 Clear
               </button>
@@ -222,7 +226,7 @@ export default function CoachNutritionOverride({
             <button
               onClick={handleSubmit}
               disabled={loading}
-              className="min-h-tap flex-1 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-display font-semibold text-label uppercase tracking-[0.1em] rounded transition-colors"
+              className="min-h-tap flex-1 py-2 bg-brand-bluefill hover:bg-brand-blue disabled:opacity-60 text-white font-display font-semibold text-label uppercase tracking-[0.1em] rounded transition-colors"
             >
               {loading ? 'Saving...' : 'Apply'}
             </button>

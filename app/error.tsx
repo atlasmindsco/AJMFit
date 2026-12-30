@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import Link from 'next/link'
 import Button from '@/components/ui/Button'
+import { reportClientError } from '@/lib/report-client-error'
 
 /* THE OTHER DEAD END
  *
@@ -34,8 +35,14 @@ export default function Error({
   error: Error & { digest?: string }
   reset: () => void
 }) {
+  /* This page used to be the whole response to an error: a decent screen that
+     told the client their money was safe, and told nobody else anything. The
+     console line went to the client's own browser console, where no one who
+     could fix it would ever read it. Now it reports, so a broken screen leaves
+     a record. */
   useEffect(() => {
     console.error('Page error:', error)
+    reportClientError({ where: 'page', error, scope: 'render' })
   }, [error])
 
   return (

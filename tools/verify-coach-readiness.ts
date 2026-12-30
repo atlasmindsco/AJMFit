@@ -241,9 +241,31 @@ ok(/from\('body_metrics'\)/.test(route), 'reading the weigh-ins it needs')
 ok(/\.not\('weight_lb', 'is', null\)/.test(route),
   'and counting only weigh-ins that carry a weight')
 ok(/requireTrainer\(\)/.test(route), 'behind the trainer check, like the rest of the route')
-/* The roster must be every client, not only those already in the queue. */
-ok(/\.from\('users'\)\n\s*\.select\('id, daily_cal_target, custom_cal_target'\)/.test(route),
-  'over the whole roster rather than only clients with proposals')
+/* The roster must be every client, not only those already in the queue.
+ *
+ * THIS USED TO PIN THE SELECT STRING VERBATIM. It read
+ * `.select('id, daily_cal_target, custom_cal_target')` and failed on 29 Dec
+ * when the macro target columns were added for the coach override panel --
+ * correct code, broken check. The property is that the roster read is
+ * UNFILTERED and still carries the target columns, so that is what it asks
+ * now. Pinning the column list froze an implementation detail; the thing that
+ * would actually break readiness is a filter.
+ */
+const rosterRead = route.slice(route.indexOf("const { data: roster }"))
+ok(rosterRead.length > 0, 'the roster read is findable')
+const rosterCall = rosterRead.slice(0, rosterRead.indexOf('rosterIds'))
+ok(
+  /\.from\('users'\)/.test(rosterCall),
+  'the roster comes from the users table'
+)
+ok(
+  /daily_cal_target/.test(rosterCall) && /custom_cal_target/.test(rosterCall),
+  'and carries both target columns readiness needs'
+)
+ok(
+  !/\.in\(|\.eq\(|\.limit\(/.test(rosterCall),
+  'over the whole roster rather than only clients with proposals'
+)
 
 console.log(
   failed === 0 ? `\nAll ${passed} checks passed.\n` : `\n${failed} CHECKS FAILED (${passed} passed)\n`

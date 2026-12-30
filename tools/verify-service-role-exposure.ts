@@ -57,6 +57,8 @@ const PUBLIC_BY_DESIGN: Record<string, string> = {
   'blueprint/resend-invite':
     'requires a valid PAID cs_… session id and mails only that session\u2019s own customer',
   'calendly/webhook': 'HMAC signature verified with crypto.timingSafeEqual',
+  'client-error':
+    'a render error in the root layout fires before any session exists, so requiring auth would lose exactly the worst errors; it only inserts a capped, scrubbed row, records no user id because a sent one would be a claim, and answers 204 to everything',
   newsletter:
     'writes only its own ops_action_log rows, to stop one request from becoming one email to the coach',
 }

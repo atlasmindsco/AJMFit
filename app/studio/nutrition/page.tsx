@@ -4,7 +4,12 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { getCurrentUserId } from '@/lib/current-user'
-import { needsEstimateMark, sourceLabel, type FoodLogSource } from '@/lib/food-log-quality'
+import {
+  needsEstimateMark,
+  sourceLabel,
+  reviewFoodLog,
+  type FoodLogSource,
+} from '@/lib/food-log-quality'
 import { provenanceShortLabel, type FoodProvenance } from '@/lib/food-provenance'
 import { CALORIES_PER_POUND } from '@/lib/nutrition-goals'
 import { weeklyIntake, onTargetDays } from '@/lib/log-completeness'
@@ -1409,6 +1414,57 @@ export default function NutritionPage() {
                                                   aria-label={sourceLabel(item.source)}
                                                 >
                                                   ·&nbsp;est.
+                                                </span>
+                                              )}
+                                              {/*
+                                                WHEN THE TWO NUMBERS DISAGREE.
+
+                                                32 live rows state calories
+                                                that their own macros cannot
+                                                make -- one says 110 and its
+                                                macros come to 227. Both
+                                                numbers are then counted: the
+                                                calories against the day's
+                                                target, the protein against the
+                                                protein goal. One of them is
+                                                simply wrong.
+
+                                                reviewFoodLog has been able to
+                                                spot these since the food
+                                                quality work, is tested, and
+                                                had ZERO callers -- the
+                                                detection existed and ran
+                                                nowhere, which is why nobody
+                                                ever saw one. This is the
+                                                caller.
+
+                                                A dot rather than a banner, and
+                                                only for the 'warn' level, so a
+                                                day's log stays readable. The
+                                                row is already tappable to
+                                                edit, which is the fix, so this
+                                                points at it rather than
+                                                explaining it.
+                                              */}
+                                              {reviewFoodLog({
+                                                foodName: item.food_name,
+                                                calories: Number(item.calories),
+                                                protein: Number(item.protein),
+                                                carbs: Number(item.carbs),
+                                                fats: Number(item.fats),
+                                                source: item.source,
+                                                servingSize: item.serving_size,
+                                              }).some(
+                                                (f) =>
+                                                  f.code === 'macros_disagree' &&
+                                                  f.severity === 'warn'
+                                              ) && (
+                                                <span
+                                                  className="text-state-dangerlight text-caption ml-1 cursor-help"
+                                                  title="The calories and the macros on this entry don't match. Tap to check it."
+                                                  aria-label="The calories and the macros on this entry don't match. Tap to check it."
+                                                >
+                                                  ·&nbsp;check
                                                 </span>
                                               )}
                                             </>

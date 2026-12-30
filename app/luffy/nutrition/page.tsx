@@ -3,6 +3,20 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import type { QueueMeaning } from '@/lib/coach-nutrition-readiness'
+import CoachNutritionOverride from '@/components/studio/CoachNutritionOverride'
+
+/** A client whose targets Anthony can set by hand. Served by the admin route. */
+interface OverrideClient {
+  id: string
+  name: string
+  current: { calories: number; protein: number; carbs: number; fats: number }
+  custom: {
+    calories: number | null
+    protein: number | null
+    carbs: number | null
+    fats: number | null
+  }
+}
 
 /**
  * Coach review queue for proposed nutrition adjustments.
@@ -45,6 +59,8 @@ const VERDICT_LABEL: Record<string, string> = {
 export default function LuffyNutritionPage() {
   const [rows, setRows] = useState<Row[]>([])
   const [readiness, setReadiness] = useState<QueueMeaning | null>(null)
+  const [clients, setClients] = useState<OverrideClient[]>([])
+  const [picked, setPicked] = useState<string>('')
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
   const [edits, setEdits] = useState<Record<string, string>>({})
@@ -59,6 +75,7 @@ export default function LuffyNutritionPage() {
       const data = await res.json()
       setRows((data.rows ?? []) as Row[])
       setReadiness((data.readiness ?? null) as QueueMeaning | null)
+      setClients((data.clients ?? []) as OverrideClient[])
     } catch (e) {
       console.error('[luffy/nutrition] load failed', e)
       setError('Could not load the queue.')
@@ -226,6 +243,75 @@ export default function LuffyNutritionPage() {
               </div>
             )
           })}
+        </div>
+      )}
+
+      {/*
+        SET A CLIENT'S TARGETS BY HAND.
+
+        CoachNutritionOverride, its /api/nutrition/override route and its eight
+        database columns were all built with the nutrition goals system and
+        then rendered nowhere -- checked 25 December, nothing in the app
+        imported the component. Three months of a finished coach feature that
+        no coach could reach.
+
+        It sits here, under the queue, because the two belong together: the
+        queue is the engine proposing a change and Anthony approving it, and
+        this is Anthony making one without the engine. While the review cannot
+        run for anybody -- which is the case today, for all 18 clients -- this
+        panel is the ONLY way a target actually moves.
+
+        It is below the queue rather than above it on purpose. The engine's
+        proposal carries evidence; a hand-set number carries none, so it should
+        not be the first thing on the screen.
+      */}
+      {clients.length > 0 && (
+        <div className="mt-6 bg-surface-raised rounded-card border border-white/[0.10] p-5">
+          <h2 className="font-display font-bold text-heading text-ink">Set targets by hand</h2>
+          <p className="text-ink-3 text-body font-body mt-1.5 leading-relaxed">
+            Changes a client&rsquo;s numbers straight away, without going
+            through the weekly review. The client sees the change in their
+            history.
+          </p>
+
+          <label
+            htmlFor="override-client"
+            className="block font-display font-semibold text-label uppercase tracking-[0.1em] text-ink-2 mt-5 mb-1.5"
+          >
+            Client
+          </label>
+          <select
+            id="override-client"
+            value={picked}
+            onChange={(e) => setPicked(e.target.value)}
+            className="min-h-tap w-full px-3 py-2 bg-surface-overlay border border-white/[0.10] rounded-control font-body text-body text-ink focus:outline-none focus:border-brand-blueink"
+          >
+            <option value="">Pick a client…</option>
+            {clients.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+                {c.custom.calories !== null ? ' — already overridden' : ''}
+              </option>
+            ))}
+          </select>
+
+          {picked &&
+            (() => {
+              const c = clients.find((x) => x.id === picked)
+              if (!c) return null
+              return (
+                <div className="mt-4">
+                  <CoachNutritionOverride
+                    userId={c.id}
+                    currentTargets={c.current}
+                    customTargets={c.custom}
+                    onSaved={() => {
+                      void load()
+                    }}
+                  />
+                </div>
+              )
+            })()}
         </div>
       )}
     </div>

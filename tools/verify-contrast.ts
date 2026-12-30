@@ -432,7 +432,10 @@ const LIGHT_SCREENS = [
   'app/studio/nutrition',
   'app/studio/setup-nutrition',
   'app/luffy/brief',
-  'components/studio/CoachNutritionOverride',
+  /* CoachNutritionOverride came off this list on 29 Dec 2026: it was converted
+     to the dark tokens when it was finally wired to a page. A component that
+     stays on an exemption list after it has been converted is exempt from the
+     checks that would catch it drifting back. */
   'components/studio/FoodSearchSheet',
 ]
 const stock: string[] = []

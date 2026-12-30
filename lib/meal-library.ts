@@ -44,6 +44,24 @@ export interface Meal {
 
 export const MEALS: Meal[] = [
   // --- Breakfast ---
+  /* FOUR MEALS UNDER-DECLARED, CORRECTED 29 DECEMBER 2026.
+   *
+   * d2, d13 and v20 all contain soy sauce and all declared `soy` alone.
+   * Standard soy sauce is brewed with wheat, so each of them should also have
+   * declared wheat_gluten -- three meals that a client avoiding gluten could
+   * have been handed. d9 contains coconut milk and declared `soy` alone;
+   * coconut is a tree nut on the FDA's definition, which is the definition a
+   * client avoiding tree nuts has usually been given.
+   *
+   * None of these was found by reading the list. They were found by
+   * lib/food-allergens.ts, which tags all 89 foods in FOOD_TABLE, rolling the
+   * ingredients in lib/meal-portions.ts up per meal and comparing the result
+   * with what the meal claims. Two hand-entered sources, cross-checked, and
+   * the disagreement was real four times out of 66.
+   *
+   * tools/verify-food-allergens.ts runs that comparison on every build, so a
+   * meal added later with a mis-stated allergen list fails rather than ships.
+   */
   // --- Allergens hidden inside a composite food ---
   //
   // CORRECTED 19 December 2026. FOOD_TABLE holds granola, light mayonnaise and
@@ -84,14 +102,14 @@ export const MEALS: Meal[] = [
 
   // --- Dinner ---
   { id: 'd1', name: 'Grilled salmon, potatoes and asparagus', slot: 'dinner', calories: 576, protein: 40, carbs: 43, fats: 26, prep: 25, contains: ['fish'], allergens: ['fish'] },
-  { id: 'd2', name: 'Lean beef stir fry with rice', slot: 'dinner', calories: 595, protein: 54, carbs: 66, fats: 12, prep: 20, contains: ['red_meat'], allergens: ['soy'] },
+  { id: 'd2', name: 'Lean beef stir fry with rice', slot: 'dinner', calories: 595, protein: 54, carbs: 66, fats: 12, prep: 20, contains: ['red_meat'], allergens: ['soy', 'wheat_gluten'] },
   { id: 'd3', name: 'Chicken thigh traybake with sweet potato', slot: 'dinner', calories: 605, protein: 49, carbs: 56, fats: 20, prep: 40, contains: ['poultry'], allergens: [] },
   { id: 'd4', name: 'Turkey meatballs with pasta and marinara', slot: 'dinner', calories: 631, protein: 61, carbs: 61, fats: 16, prep: 30, contains: ['poultry', 'eggs', 'dairy'], allergens: ['eggs', 'wheat_gluten', 'dairy'] },
   { id: 'd5', name: 'Cod with white beans and greens', slot: 'dinner', calories: 489, protein: 47, carbs: 42, fats: 17, prep: 25, contains: ['fish'], allergens: ['fish'] },
   { id: 'd6', name: 'Black bean and sweet potato chilli', slot: 'dinner', calories: 501, protein: 17, carbs: 79, fats: 15, prep: 35, contains: [], allergens: [] },
   { id: 'd7', name: 'Pork loin with rice and green beans', slot: 'dinner', calories: 576, protein: 46, carbs: 50, fats: 22, prep: 30, contains: ['pork'], allergens: [] },
   { id: 'd8', name: 'Chicken fajitas with tortillas', slot: 'dinner', calories: 570, protein: 49, carbs: 54, fats: 15, prep: 25, contains: ['poultry', 'dairy'], allergens: ['wheat_gluten', 'dairy'] },
-  { id: 'd9', name: 'Tofu and vegetable curry with rice', slot: 'dinner', calories: 522, protein: 34, carbs: 59, fats: 18, prep: 25, contains: [], allergens: ['soy'] },
+  { id: 'd9', name: 'Tofu and vegetable curry with rice', slot: 'dinner', calories: 522, protein: 34, carbs: 59, fats: 18, prep: 25, contains: [], allergens: ['soy', 'tree_nuts'] },
 
   // --- Snacks ---
   { id: 's1', name: 'Whey shake with water', slot: 'snack', calories: 120, protein: 24, carbs: 3, fats: 2, prep: 1, contains: ['dairy'], allergens: ['dairy'] },
@@ -150,7 +168,7 @@ export const MEALS: Meal[] = [
   { id: 'd11', name: 'Shop-cooked chicken with bagged salad and pitta', slot: 'dinner', calories: 464, protein: 53, carbs: 37, fats: 10, prep: 5, contains: ['poultry'], allergens: ['wheat_gluten', 'eggs'] },
   { id: 'd12', name: 'Eggs, beans and toast', slot: 'dinner', calories: 568, protein: 39, carbs: 60, fats: 18, prep: 8, contains: ['eggs'], allergens: ['eggs', 'wheat_gluten'] },
   // Vegan as well as fast, which is why it carries no `contains` tags.
-  { id: 'd13', name: 'Frozen stir fry vegetables with tofu', slot: 'dinner', calories: 475, protein: 43, carbs: 30, fats: 24, prep: 9, contains: [], allergens: ['soy'] },
+  { id: 'd13', name: 'Frozen stir fry vegetables with tofu', slot: 'dinner', calories: 475, protein: 43, carbs: 30, fats: 24, prep: 9, contains: [], allergens: ['soy', 'wheat_gluten'] },
   // The vegetarian dinner count was four; this makes five.
   { id: 'd14', name: 'Halloumi and roasted vegetable couscous', slot: 'dinner', calories: 591, protein: 31, carbs: 52, fats: 29, prep: 25, contains: ['dairy'], allergens: ['dairy', 'wheat_gluten'] },
 
@@ -205,7 +223,7 @@ export const MEALS: Meal[] = [
   { id: 'v17', name: 'Tofu and quinoa salad with hummus', slot: 'lunch', calories: 499, protein: 38, carbs: 46, fats: 21, prep: 15, contains: [], allergens: ['soy', 'sesame'] },
   { id: 'v18', name: 'Seitan steaks with potatoes and broccoli', slot: 'dinner', calories: 621, protein: 54, carbs: 64, fats: 18, prep: 25, contains: [], allergens: ['wheat_gluten'] },
   { id: 'v19', name: 'Pea protein shake with oat milk and peanut butter', slot: 'snack', calories: 341, protein: 34, carbs: 22, fats: 14, prep: 2, contains: [], allergens: ['peanuts'] },
-  { id: 'v20', name: 'Tofu and edamame bowl', slot: 'snack', calories: 274, protein: 29, carbs: 14, fats: 14, prep: 5, contains: [], allergens: ['soy'] },
+  { id: 'v20', name: 'Tofu and edamame bowl', slot: 'snack', calories: 274, protein: 29, carbs: 14, fats: 14, prep: 5, contains: [], allergens: ['soy', 'wheat_gluten'] },
 
   // --- The hole the false comment described ---
   //

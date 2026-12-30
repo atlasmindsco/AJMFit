@@ -161,15 +161,26 @@ console.log('\nWhat is still light is written down')
    CoachNutritionOverride was found by scanning all 64 studio controls for
    ones with no colour of their own: four inputs on `bg-white` with
    `border-gray-300`, which is the coach's macro override form. */
-const STILL_LIGHT = [
-  'components/studio/CoachNutritionOverride.tsx',
-  'components/studio/ResumeSession.tsx',
-]
+/* CoachNutritionOverride left this list on 29 Dec 2026. It was the coach's
+   macro override form and the reason it was still light was that nothing
+   rendered it -- there was no screen to look wrong on. Wiring it to
+   app/luffy/nutrition meant converting it, so one name remains. */
+const STILL_LIGHT = ['components/studio/ResumeSession.tsx']
 for (const f of STILL_LIGHT) {
   const s = read(f)
   ok(/brand-navy|bg-white(?![/\w-])/.test(s), `${name(f)} is still light and still on the list`)
 }
-ok(STILL_LIGHT.length === 2, 'two components are still to do')
+ok(STILL_LIGHT.length === 1, 'one component is still to do')
+/* And the converted one must not creep back. */
+const converted = read('components/studio/CoachNutritionOverride.tsx')
+ok(
+  !/bg-white(?![/\w-])|border-gray-\d{3}|text-gray-\d{3}/.test(converted),
+  'the coach override form is dark and stays dark'
+)
+ok(
+  /bg-surface-overlay/.test(converted),
+  'and sits on a 2.0 surface token'
+)
 
 console.log(failed === 0 ? `\nAll ${passed} checks passed.` : `\n${failed} CHECKS FAILED`)
 process.exit(failed === 0 ? 0 : 1)
