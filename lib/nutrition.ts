@@ -118,19 +118,11 @@ export async function fetchNutritionSetup(userId: string): Promise<NutritionSetu
   return data as NutritionSetupData
 }
 
-export async function updateTargets(userId: string, targets: MacroTargets) {
-  const { error } = await db
-    .from('users')
-    .update({
-      daily_cal_target: targets.calories,
-      protein_target: targets.protein,
-      carb_target: targets.carbs,
-      fat_target: targets.fats,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', userId)
-  if (error) throw error
-}
+/* updateTargets() used to live here: a browser-side write of the four target
+   columns. Nothing called it, and since 20261231_users_protected_columns.sql
+   a member's session cannot change targets at all; they are set by
+   /api/nutrition/setup, /api/nutrition/update and the coach, all with the
+   service role. Removed rather than left as a function that can only fail. */
 
 export interface TargetChangeNote {
   calories: number | null

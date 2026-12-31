@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { sendMail } from '@/lib/email'
+import { sendMail, escapeHtml } from '@/lib/email'
 import { ONBOARDING_LABELS, type OnboardingAnswers } from '@/lib/onboarding'
 
 /**
@@ -32,12 +32,15 @@ export async function POST() {
   if (!form) return NextResponse.json({ error: 'No form found' }, { status: 404 })
 
   const answers = (form.answers ?? {}) as OnboardingAnswers
-  const firstName = String(dbUser.name || '').trim().split(/\s+/)[0]
+  // The name and every answer are the client's own text: escaped so they
+  // read as text in the coach's inbox and can never become markup.
+  const firstName = escapeHtml(String(dbUser.name || '').trim().split(/\s+/)[0])
+  const name = escapeHtml(dbUser.name)
   const rows = (Object.keys(ONBOARDING_LABELS) as Array<keyof OnboardingAnswers>)
     .filter((k) => (answers[k] ?? '').toString().trim())
     .map(
       (k) => `<tr><td style="color:#94a3b8;font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:1.5px;padding:12px 0 2px;">${ONBOARDING_LABELS[k]}</td></tr>
-       <tr><td style="color:#1B2D50;font-size:15px;line-height:1.6;padding-bottom:10px;border-bottom:1px solid #eef1f5;">${String(answers[k])}</td></tr>`
+       <tr><td style="color:#1B2D50;font-size:15px;line-height:1.6;padding-bottom:10px;border-bottom:1px solid #eef1f5;">${escapeHtml(answers[k])}</td></tr>`
     )
     .join('')
 
@@ -55,7 +58,7 @@ export async function POST() {
       </td></tr>
       <tr><td style="padding:32px 32px 8px;">
         <p style="margin:0 0 4px;color:#F76B16;font-size:11px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;">Onboarding form submitted</p>
-        <h1 style="margin:0 0 6px;color:#1B2D50;font-size:22px;font-weight:800;">${dbUser.name}</h1>
+        <h1 style="margin:0 0 6px;color:#1B2D50;font-size:22px;font-weight:800;">${name}</h1>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F9;border-left:4px solid #F76B16;border-radius:6px;margin:16px 0 24px;">
           <tr><td style="padding:18px 20px;">
             <p style="margin:0 0 12px;color:#1B2D50;font-size:13px;font-weight:bold;text-transform:uppercase;letter-spacing:1px;">What to do next</p>

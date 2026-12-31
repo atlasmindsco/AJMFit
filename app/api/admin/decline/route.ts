@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { isTrainer, roleOf } from '@/lib/api-auth'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { sendMail } from '@/lib/email'
+import { sendMail, escapeHtml } from '@/lib/email'
 
 /**
  * Declines an application AND sends the applicant a polite, reason-specific
@@ -36,6 +36,10 @@ const REASON_COPY: Record<DeclineReason, { line: string; followUp: string }> = {
 
 function declineHTML(opts: { firstName: string; reason: DeclineReason; note?: string }): string {
   const copy = REASON_COPY[opts.reason]
+  // The name is the applicant's own text and the note is typed by the coach:
+  // both are escaped so they reach the inbox as text.
+  const firstName = escapeHtml(opts.firstName)
+  const note = opts.note ? escapeHtml(opts.note) : ''
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0f1420;padding:32px 0;font-family:Arial,Helvetica,sans-serif;">
   <tr><td align="center">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:12px;overflow:hidden;">
@@ -44,10 +48,10 @@ function declineHTML(opts: { firstName: string; reason: DeclineReason; note?: st
         <div style="color:#ffffff;font-size:14px;font-weight:bold;letter-spacing:3px;text-transform:uppercase;">AJM FIT</div>
       </td></tr>
       <tr><td style="padding:36px 32px 16px;">
-        <h1 style="margin:0 0 14px;color:#1B2D50;font-size:22px;font-weight:800;">Thank you for applying${opts.firstName ? ', ' + opts.firstName : ''}</h1>
+        <h1 style="margin:0 0 14px;color:#1B2D50;font-size:22px;font-weight:800;">Thank you for applying${firstName ? ', ' + firstName : ''}</h1>
         <p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.7;">I read every application personally, and I appreciate the time you put into yours.</p>
         <p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.7;">${copy.line}</p>
-        ${opts.note ? `<p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.7;font-style:italic;">"${opts.note}"</p>` : ''}
+        ${note ? `<p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.7;font-style:italic;">"${note}"</p>` : ''}
         <p style="margin:0 0 16px;color:#475569;font-size:15px;line-height:1.7;">${copy.followUp}</p>
         <p style="margin:0;color:#475569;font-size:15px;line-height:1.7;">Coach Anthony</p>
       </td></tr>

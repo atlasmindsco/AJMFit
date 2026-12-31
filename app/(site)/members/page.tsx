@@ -6,6 +6,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { safeNextPath } from '@/lib/safe-redirect'
 
 export default function MembersLogin() {
   const router = useRouter()
@@ -57,8 +58,10 @@ export default function MembersLogin() {
     // Route by role, honouring an optional ?next= destination.
     const role = (data.user?.app_metadata as { role?: string } | undefined)?.role
     const params = new URLSearchParams(window.location.search)
-    const next = params.get('next')
-    const dest = role === 'trainer' ? '/luffy' : next || '/studio'
+    // Reduced to a path on this site: /members?next=https://elsewhere must not
+    // carry somebody off the site the moment they sign in.
+    const next = safeNextPath(params.get('next'), '/studio')
+    const dest = role === 'trainer' ? '/luffy' : next
     router.push(dest)
     router.refresh()
   }

@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server'
 import { readJsonBody } from '@/lib/request-body'
 import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { sendMail, applicationNotificationHTML } from '@/lib/email'
+import { sendMail, applicationNotificationHTML, escapeHtml } from '@/lib/email'
 import { applyLimitVerdict, type ApplyCounts } from '@/lib/apply-limits'
+import { generateTempPassword } from '@/lib/temp-password'
 
 /* A fourth copy of the plan names used to live here, typed Record<string,
    string> — so unlike the other copies it produced no type error when a plan
@@ -226,7 +227,7 @@ export async function POST(request: Request) {
       const { data: u } = await db.from('users').select('auth_id').eq('id', userId).maybeSingle()
       if (!u?.auth_id) {
         // Generate a temporary password
-        const tempPassword = `AJM${Math.random().toString(36).substring(2, 11).toUpperCase()}`
+        const tempPassword = generateTempPassword()
 
         // Create auth account and confirm email immediately (no recovery link needed)
         const { data: authUser, error: authErr } = await db.auth.admin.createUser({
@@ -250,15 +251,15 @@ export async function POST(request: Request) {
                 </div>
                 <div style="background: white; padding: 30px; border-radius: 0 0 8px 8px; border: 1px solid #e5e7eb;">
                   <p style="color: #333; font-size: 16px; line-height: 1.6; margin: 0 0 20px;">
-                    Hi ${data.name},
+                    Hi ${escapeHtml(data.name)},
                   </p>
                   <p style="color: #333; font-size: 16px; line-height: 1.6; margin: 0 0 20px;">
                     Your application is approved! You can now access The Blueprint and start training immediately.
                   </p>
                   <div style="background: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
                     <p style="color: #666; font-size: 14px; margin: 0 0 10px;"><strong>Your Login Credentials:</strong></p>
-                    <p style="color: #333; font-size: 14px; margin: 5px 0;"><strong>Email:</strong> ${email}</p>
-                    <p style="color: #333; font-size: 14px; margin: 5px 0;"><strong>Password:</strong> <code style="background: white; padding: 4px 8px; border-radius: 4px;">${tempPassword}</code></p>
+                    <p style="color: #333; font-size: 14px; margin: 5px 0;"><strong>Email:</strong> ${escapeHtml(email)}</p>
+                    <p style="color: #333; font-size: 14px; margin: 5px 0;"><strong>Password:</strong> <code style="background: white; padding: 4px 8px; border-radius: 4px;">${escapeHtml(tempPassword)}</code></p>
                   </div>
                   <div style="text-align: center; margin: 30px 0;">
                     <a href="https://ajmfit.com/members" style="background: #3b82f6; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">

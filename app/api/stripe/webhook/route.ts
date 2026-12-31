@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import type Stripe from 'stripe'
 import { stripe } from '@/lib/stripe/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { authCallbackUrl } from '@/lib/site-url'
 
 export const runtime = 'nodejs'
 
@@ -125,14 +126,14 @@ export async function POST(request: Request) {
           : broke
             ? 'has a failed payment — they are paused and locked out until the card is fixed'
             : 'has set their plan to cancel at the end of the period'
-        const { sendMail } = await import('@/lib/email')
+        const { sendMail, escapeHtml } = await import('@/lib/email')
         await sendMail({
           to: (cs?.email as string) || 'anthony@ajmfit.com',
           replyTo: (u?.email as string) || undefined,
           subject: `Billing: ${u?.name ?? 'a client'} ${ended ? 'cancelled' : broke ? 'payment failed' : 'is cancelling'}`,
           text: `${who} ${what}.`,
           html: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1B2D50">
-            <p style="margin:0 0 10px"><strong>${who}</strong> ${what}.</p>
+            <p style="margin:0 0 10px"><strong>${escapeHtml(who)}</strong> ${what}.</p>
             <p style="color:#64748B;margin:0">Worth a message before they go quiet for good.</p>
           </div>`,
         })
@@ -229,9 +230,10 @@ export async function POST(request: Request) {
                 // Set-password invite (only if they have no login yet).
                 if (!user.auth_id) {
                   try {
-                    const origin = new URL(request.url).origin
+                    // Configured address, not the request's Host. See
+                    // lib/site-url.ts.
                     await db.auth.admin.inviteUserByEmail(email, {
-                      redirectTo: `${origin}/auth/callback`,
+                      redirectTo: authCallbackUrl(),
                     })
                   } catch (e) {
                     console.error('[stripe webhook] blueprint invite failed', e)

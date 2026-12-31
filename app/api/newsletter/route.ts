@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { readJsonBody } from '@/lib/request-body'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { sendMail } from '@/lib/email'
+import { sendMail, escapeHtml } from '@/lib/email'
 
 // Kit (formerly ConvertKit), Brains & Gains newsletter.
 // Signup flow: create subscriber -> add to welcome sequence (fires the welcome
@@ -160,11 +160,11 @@ export async function POST(req: NextRequest) {
               : `Newsletter problem: ${failuresThisHour} people signed up but will not get emails`,
           html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;color:#1B2D50;">
             <h2 style="color:#1B2D50;">A newsletter signup needs your attention</h2>
-            <p style="color:#475569;line-height:1.6;"><strong>${failuresThisHour === 1 ? `${firstName} (${email})` : `${failuresThisHour} people`}</strong> subscribed on the website in the last hour, but Kit refused to start their welcome emails (${[seqErr, tagErr].filter(Boolean).join(', ')}). They will not receive anything until this is fixed.</p>
+            <p style="color:#475569;line-height:1.6;"><strong>${failuresThisHour === 1 ? `${escapeHtml(firstName)} (${escapeHtml(email)})` : `${failuresThisHour} people`}</strong> subscribed on the website in the last hour, but Kit refused to start their welcome emails (${[seqErr, tagErr].filter(Boolean).join(', ')}). They will not receive anything until this is fixed.</p>
             <p style="color:#1B2D50;font-weight:bold;">What to do next:</p>
             <ol style="color:#475569;line-height:1.8;">
               <li>Log into Kit at <a href="https://app.kit.com">app.kit.com</a> and check <strong>Billing</strong>. If the plan shows as Free or expired, renew the Creator plan. This is the usual cause.</li>
-              <li>Then open <strong>Subscribers</strong>, find <strong>${email}</strong>, and add them to the <strong>Brains and Gains Welcome</strong> sequence and the <strong>Brains and Gains</strong> tag.</li>
+              <li>Then open <strong>Subscribers</strong>, find <strong>${escapeHtml(email)}</strong>, and add them to the <strong>Brains and Gains Welcome</strong> sequence and the <strong>Brains and Gains</strong> tag.</li>
               <li>Reply to this email if you get stuck and Shane can sort it out.</li>
             </ol>
           </div>`,
