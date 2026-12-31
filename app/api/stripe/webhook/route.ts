@@ -126,14 +126,14 @@ export async function POST(request: Request) {
           : broke
             ? 'has a failed payment — they are paused and locked out until the card is fixed'
             : 'has set their plan to cancel at the end of the period'
-        const { sendMail } = await import('@/lib/email')
+        const { sendMail, escapeHtml } = await import('@/lib/email')
         await sendMail({
           to: (cs?.email as string) || 'anthony@ajmfit.com',
           replyTo: (u?.email as string) || undefined,
           subject: `Billing: ${u?.name ?? 'a client'} ${ended ? 'cancelled' : broke ? 'payment failed' : 'is cancelling'}`,
           text: `${who} ${what}.`,
           html: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1B2D50">
-            <p style="margin:0 0 10px"><strong>${who}</strong> ${what}.</p>
+            <p style="margin:0 0 10px"><strong>${escapeHtml(who)}</strong> ${what}.</p>
             <p style="color:#64748B;margin:0">Worth a message before they go quiet for good.</p>
           </div>`,
         })
