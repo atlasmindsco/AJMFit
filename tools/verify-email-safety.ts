@@ -107,6 +107,9 @@ ok(!approval.includes('<script>') && !approval.includes('AJM<b>'), 'the approval
 
 const booking = sessionConfirmationHTML({ firstName: EVIL, type: EVIL, when: EVIL, durationMin: 30, joinUrl: 'https://zoom.us/j/1?pwd=a"b' })
 ok(!booking.includes('<script>') && !booking.includes('pwd=a"b'), 'the booking confirmation escapes its fields and the join link')
+ok(booking.includes('https://zoom.us/j/1?pwd=a&quot;b'), 'and still shows a real join link')
+const jsLink = sessionConfirmationHTML({ firstName: 'A', type: 'Call', when: 'Monday', durationMin: 30, joinUrl: 'javascript:alert(1)' })
+ok(!/javascript:/i.test(jsLink), 'a javascript: join link is dropped, not linked')
 
 for (const f of [
   'app/api/apply/route.ts',

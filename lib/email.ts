@@ -231,7 +231,9 @@ export function sessionConfirmationHTML(opts: {
   durationMin: number
   joinUrl?: string | null
 }): string {
-  const joinUrl = opts.joinUrl ? escapeHtml(opts.joinUrl) : ''
+  // Escaped for the attribute, and only a web link: a javascript: or data:
+  // URL would survive escaping and still run or mislead when tapped.
+  const joinUrl = opts.joinUrl && /^https?:\/\//i.test(opts.joinUrl) ? escapeHtml(opts.joinUrl) : ''
   const firstName = escapeHtml(opts.firstName)
   const cta = joinUrl
     ? `<a href="${joinUrl}" style="display:inline-block;background:#F76B16;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;padding:14px 28px;border-radius:8px;">Join on Zoom</a>
