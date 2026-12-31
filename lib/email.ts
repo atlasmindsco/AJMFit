@@ -56,6 +56,25 @@ export async function sendMail(opts: {
   return true
 }
 
+/**
+ * Escape text for an HTML email body or a quoted attribute.
+ *
+ * FOUND 31 December 2026. The application notification put the public apply
+ * form's answers into the coach's email as raw HTML, so anyone could make an
+ * email from this mailbox show a fake button, a hidden link or a lookalike
+ * login form, in an inbox that trusts it. Every value that a member, an
+ * applicant or a request body supplies goes through this before it lands in
+ * a template. Fixed copy written here does not.
+ */
+export function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 /** Minimal RFC-5545 VEVENT so the booking lands on the client's calendar. */
 export function buildEventICS(opts: {
   uid: string
@@ -99,6 +118,7 @@ export function approvalEmailHTML(opts: { firstName: string; tempPassword?: stri
   const step = (n: number, text: string) =>
     `<p style="margin:0 0 10px;color:#475569;font-size:14px;line-height:1.6;"><strong>${n}.</strong> ${text}</p>`
   const hasCredentials = opts.tempPassword && opts.email
+  const firstName = escapeHtml(opts.firstName)
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0f1420;padding:32px 0;font-family:Arial,Helvetica,sans-serif;">
   <tr><td align="center">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:12px;overflow:hidden;">
@@ -108,13 +128,13 @@ export function approvalEmailHTML(opts: { firstName: string; tempPassword?: stri
       </td></tr>
       <tr><td style="padding:36px 32px 12px;">
         <p style="margin:0 0 4px;color:#F76B16;font-size:11px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;">Application approved</p>
-        <h1 style="margin:0 0 12px;color:#1B2D50;font-size:24px;font-weight:800;">Welcome to AJM Fit${opts.firstName ? ', ' + opts.firstName : ''}</h1>
+        <h1 style="margin:0 0 12px;color:#1B2D50;font-size:24px;font-weight:800;">Welcome to AJM Fit${firstName ? ', ' + firstName : ''}</h1>
         <p style="margin:0 0 20px;color:#475569;font-size:15px;line-height:1.7;">Coach Anthony reviewed your application and you're in. Here's how to get started, in order:</p>
         ${hasCredentials ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#E8F5E9;border-left:4px solid #22C55E;border-radius:6px;margin:0 0 24px;">
           <tr><td style="padding:18px 20px;">
             <p style="margin:0 0 12px;color:#1B2D50;font-size:14px;font-weight:bold;">Your Login Credentials</p>
-            <p style="margin:0 0 8px;color:#475569;font-size:14px;"><strong>Email:</strong> ${opts.email}</p>
-            <p style="margin:0;color:#475569;font-size:14px;"><strong>Password:</strong> <code style="background:white;padding:4px 8px;border-radius:4px;font-family:monospace;">${opts.tempPassword}</code></p>
+            <p style="margin:0 0 8px;color:#475569;font-size:14px;"><strong>Email:</strong> ${escapeHtml(opts.email)}</p>
+            <p style="margin:0;color:#475569;font-size:14px;"><strong>Password:</strong> <code style="background:white;padding:4px 8px;border-radius:4px;font-family:monospace;">${escapeHtml(opts.tempPassword)}</code></p>
             <p style="margin:8px 0 0;color:#666;font-size:12px;">Change your password after logging in for security.</p>
           </td></tr>
         </table>` : ''}
@@ -152,10 +172,14 @@ export function applicationNotificationHTML(opts: {
   healthLimitations?: string | null
   referral?: string | null
 }): string {
+  // `value` is HTML: callers escape what they pass. Every applicant answer
+  // below goes through escapeHtml; only the mailto link is markup we wrote.
   const row = (label: string, value: string) =>
     `<tr><td style="color:#94a3b8;font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:1.5px;padding:12px 0 2px;">${label}</td></tr>
      <tr><td style="color:#1B2D50;font-size:15px;line-height:1.6;padding-bottom:10px;border-bottom:1px solid #eef1f5;">${value}</td></tr>`
-  const first = opts.name.trim().split(/\s+/)[0]
+  const name = escapeHtml(opts.name)
+  const first = escapeHtml(opts.name.trim().split(/\s+/)[0])
+  const email = escapeHtml(opts.email)
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0f1420;padding:32px 0;font-family:Arial,Helvetica,sans-serif;">
   <tr><td align="center">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:12px;overflow:hidden;">
@@ -165,8 +189,8 @@ export function applicationNotificationHTML(opts: {
       </td></tr>
       <tr><td style="padding:32px 32px 8px;">
         <p style="margin:0 0 4px;color:#F76B16;font-size:11px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;">New application</p>
-        <h1 style="margin:0 0 6px;color:#1B2D50;font-size:22px;font-weight:800;">${opts.name}</h1>
-        <p style="margin:0 0 20px;color:#475569;font-size:15px;line-height:1.6;">${first} applied for <strong>${opts.tierLabel}</strong> (${opts.billingCycle}).</p>
+        <h1 style="margin:0 0 6px;color:#1B2D50;font-size:22px;font-weight:800;">${name}</h1>
+        <p style="margin:0 0 20px;color:#475569;font-size:15px;line-height:1.6;">${first} applied for <strong>${escapeHtml(opts.tierLabel)}</strong> (${escapeHtml(opts.billingCycle)}).</p>
 
         <!-- What to do next -->
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F9;border-left:4px solid #F76B16;border-radius:6px;margin:0 0 24px;">
@@ -181,13 +205,13 @@ export function applicationNotificationHTML(opts: {
 
         <p style="margin:0 0 6px;color:#94a3b8;font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:1.5px;">Their application</p>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-          ${row('Email', `<a href="mailto:${opts.email}" style="color:#1A7BFF;">${opts.email}</a>`)}
-          ${row('Phone', opts.phone)}
-          ${row('Goals', opts.goals)}
-          ${row('Equipment', opts.equipment.join(', '))}
-          ${row('Availability', opts.availability)}
-          ${opts.healthLimitations ? row('Health notes', opts.healthLimitations) : ''}
-          ${opts.referral ? row('Referral', opts.referral) : ''}
+          ${row('Email', `<a href="mailto:${email}" style="color:#1A7BFF;">${email}</a>`)}
+          ${row('Phone', escapeHtml(opts.phone))}
+          ${row('Goals', escapeHtml(opts.goals))}
+          ${row('Equipment', escapeHtml(opts.equipment.join(', ')))}
+          ${row('Availability', escapeHtml(opts.availability))}
+          ${opts.healthLimitations ? row('Health notes', escapeHtml(opts.healthLimitations)) : ''}
+          ${opts.referral ? row('Referral', escapeHtml(opts.referral)) : ''}
         </table>
       </td></tr>
       <tr><td style="padding:24px 32px 32px;" align="center">
@@ -207,9 +231,11 @@ export function sessionConfirmationHTML(opts: {
   durationMin: number
   joinUrl?: string | null
 }): string {
-  const cta = opts.joinUrl
-    ? `<a href="${opts.joinUrl}" style="display:inline-block;background:#F76B16;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;padding:14px 28px;border-radius:8px;">Join on Zoom</a>
-       <p style="margin:18px 0 0;color:#94a3b8;font-size:13px;line-height:1.6;">Or paste this link into your browser:<br /><a href="${opts.joinUrl}" style="color:#1A7BFF;word-break:break-all;">${opts.joinUrl}</a></p>`
+  const joinUrl = opts.joinUrl ? escapeHtml(opts.joinUrl) : ''
+  const firstName = escapeHtml(opts.firstName)
+  const cta = joinUrl
+    ? `<a href="${joinUrl}" style="display:inline-block;background:#F76B16;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;padding:14px 28px;border-radius:8px;">Join on Zoom</a>
+       <p style="margin:18px 0 0;color:#94a3b8;font-size:13px;line-height:1.6;">Or paste this link into your browser:<br /><a href="${joinUrl}" style="color:#1A7BFF;word-break:break-all;">${joinUrl}</a></p>`
     : `<p style="margin:0;color:#475569;font-size:15px;line-height:1.6;">Coach Anthony will share the meeting details before your session.</p>`
 
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0f1420;padding:32px 0;font-family:Arial,Helvetica,sans-serif;">
@@ -220,11 +246,11 @@ export function sessionConfirmationHTML(opts: {
         <div style="color:#ffffff;font-size:14px;font-weight:bold;letter-spacing:3px;text-transform:uppercase;">AJM FIT</div>
       </td></tr>
       <tr><td style="padding:36px 32px 16px;">
-        <h1 style="margin:0 0 14px;color:#1B2D50;font-size:24px;font-weight:800;">You're booked${opts.firstName ? ', ' + opts.firstName : ''}</h1>
+        <h1 style="margin:0 0 14px;color:#1B2D50;font-size:24px;font-weight:800;">You're booked${firstName ? ', ' + firstName : ''}</h1>
         <p style="margin:0 0 20px;color:#475569;font-size:15px;line-height:1.6;">Your session with Coach Anthony is confirmed:</p>
         <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
-          <tr><td style="color:#1B2D50;font-size:16px;font-weight:700;padding-bottom:4px;">${opts.type}</td></tr>
-          <tr><td style="color:#475569;font-size:14px;">${opts.when} &middot; ${opts.durationMin} min</td></tr>
+          <tr><td style="color:#1B2D50;font-size:16px;font-weight:700;padding-bottom:4px;">${escapeHtml(opts.type)}</td></tr>
+          <tr><td style="color:#475569;font-size:14px;">${escapeHtml(opts.when)} &middot; ${escapeHtml(opts.durationMin)} min</td></tr>
         </table>
         ${cta}
       </td></tr>

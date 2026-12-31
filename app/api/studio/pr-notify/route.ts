@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { sendMail } from '@/lib/email'
+import { sendMail, escapeHtml } from '@/lib/email'
 
 export const runtime = 'nodejs'
 
@@ -54,8 +54,8 @@ export async function POST(request: Request) {
         subject: `New personal record: ${exerciseName} ${weight} lbs`,
         text: `${firstName}, you just hit a personal record on ${exerciseName}: ${weight} lbs${reps ? ` for ${reps} reps` : ''}.`,
         html: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1B2D50">
-          <p style="font-size:20px;margin:0 0 6px"><strong>${firstName}, that is a new personal record.</strong></p>
-          <p style="font-size:18px;margin:0 0 12px">${exerciseName} — ${weight} lbs${reps ? ` × ${reps}` : ''}${
+          <p style="font-size:20px;margin:0 0 6px"><strong>${escapeHtml(firstName)}, that is a new personal record.</strong></p>
+          <p style="font-size:18px;margin:0 0 12px">${escapeHtml(exerciseName)} — ${weight} lbs${reps ? ` × ${reps}` : ''}${
             previousWeight ? ` <span style="color:#64748B">(your previous best was ${previousWeight} lbs)</span>` : ''
           }</p>
           <p style="color:#64748B;margin:0">Logged in your training studio. Keep it going.</p>
