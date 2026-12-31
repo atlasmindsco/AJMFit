@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendMail, applicationNotificationHTML } from '@/lib/email'
 import { applyLimitVerdict, type ApplyCounts } from '@/lib/apply-limits'
+import { generateTempPassword } from '@/lib/temp-password'
 
 /* A fourth copy of the plan names used to live here, typed Record<string,
    string> — so unlike the other copies it produced no type error when a plan
@@ -226,7 +227,7 @@ export async function POST(request: Request) {
       const { data: u } = await db.from('users').select('auth_id').eq('id', userId).maybeSingle()
       if (!u?.auth_id) {
         // Generate a temporary password
-        const tempPassword = `AJM${Math.random().toString(36).substring(2, 11).toUpperCase()}`
+        const tempPassword = generateTempPassword()
 
         // Create auth account and confirm email immediately (no recovery link needed)
         const { data: authUser, error: authErr } = await db.auth.admin.createUser({

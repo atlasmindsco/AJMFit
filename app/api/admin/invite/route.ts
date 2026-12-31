@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { isTrainer, roleOf } from '@/lib/api-auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendMail, approvalEmailHTML } from '@/lib/email'
+import { generateTempPassword } from '@/lib/temp-password'
 
 /**
  * Sends a "set your password" invite to an approved client. Trainer-only.
@@ -46,8 +47,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Client not found' }, { status: 404 })
   }
 
-  const origin = new URL(request.url).origin
-
   // Send approval email with login credentials (no expiring links)
   const sendApprovalEmail = async (tempPassword?: string): Promise<boolean> => {
     try {
@@ -70,7 +69,7 @@ export async function POST(request: Request) {
   // temporary password and include it. Their old password stops working,
   // which is exactly what someone who lost access needs.
   if (target.auth_id) {
-    const tempPassword = `AJM${Math.random().toString(36).substring(2, 11).toUpperCase()}`
+    const tempPassword = generateTempPassword()
     const { error: pwErr } = await admin.auth.admin.updateUserById(target.auth_id, {
       password: tempPassword,
     })
@@ -85,7 +84,7 @@ export async function POST(request: Request) {
 
   // Create new auth account with temporary password (no expiring invite links)
   try {
-    const tempPassword = `AJM${Math.random().toString(36).substring(2, 11).toUpperCase()}`
+    const tempPassword = generateTempPassword()
 
     const { data: authUser, error: authErr } = await admin.auth.admin.createUser({
       email: target.email,
