@@ -73,6 +73,8 @@ for (const bad of ['https://evil.example', '//evil.example', '/\\evil.example', 
   ok(safeNextPath(bad) === '/members/reset', `${JSON.stringify(bad)} is refused`)
 }
 ok(/safeNextPath\(/.test(readFileSync('app/auth/callback/route.ts', 'utf8')), 'the callback route uses safeNextPath')
+ok(/safeNextPath\(params\.get\('next'\)/.test(readFileSync('app/(site)/members/page.tsx', 'utf8')), 'the sign-in page uses safeNextPath for ?next=')
+ok(safeNextPath('https://evil.example', '/studio') === '/studio', 'the sign-in page falls back to the studio')
 
 /* ── 3. Temporary passwords come from crypto ────────────────────────────── */
 console.log('\nTemporary passwords come from crypto\n')
@@ -117,6 +119,7 @@ for (const f of [
   'app/api/admin/decline/route.ts',
   'app/api/newsletter/route.ts',
   'app/api/studio/pr-notify/route.ts',
+  'app/api/stripe/webhook/route.ts',
 ]) {
   ok(/escapeHtml\(/.test(readFileSync(f, 'utf8')), `${f} escapes what it puts in its email`)
 }
