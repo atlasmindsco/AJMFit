@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import type Stripe from 'stripe'
 import { stripe } from '@/lib/stripe/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { authCallbackUrl } from '@/lib/site-url'
 
 export const runtime = 'nodejs'
 
@@ -229,9 +230,10 @@ export async function POST(request: Request) {
                 // Set-password invite (only if they have no login yet).
                 if (!user.auth_id) {
                   try {
-                    const origin = new URL(request.url).origin
+                    // Configured address, not the request's Host. See
+                    // lib/site-url.ts.
                     await db.auth.admin.inviteUserByEmail(email, {
-                      redirectTo: `${origin}/auth/callback`,
+                      redirectTo: authCallbackUrl(),
                     })
                   } catch (e) {
                     console.error('[stripe webhook] blueprint invite failed', e)

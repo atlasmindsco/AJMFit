@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { readJsonBody } from '@/lib/request-body'
 import { stripe } from '@/lib/stripe/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { authCallbackUrl } from '@/lib/site-url'
 
 export const runtime = 'nodejs'
 
@@ -40,10 +41,10 @@ export async function POST(request: Request) {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const admin = createAdminClient() as any
-  const origin = new URL(request.url).origin
-  // Bare URL only: a query string fails the Supabase redirect allow-list and
-  // falls back to the Site URL. The callback defaults to /members/reset.
-  const redirectTo = `${origin}/auth/callback`
+  // From configuration, never from the request: a Host-derived origin would
+  // let a forged host put its own link in a real recovery email. See
+  // lib/site-url.ts.
+  const redirectTo = authCallbackUrl()
 
   const { data: user } = await admin
     .from('users')
