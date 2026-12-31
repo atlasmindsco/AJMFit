@@ -21,7 +21,7 @@
   - **RapidAPI / ExerciseDB is NOT used anywhere in code** (verified Jun 21, 2026 — grep clean). The old RapidAPI Pro plan ($11.99/mo) is unused → CANCEL it. `RAPIDAPI_KEY` on Vercel is dead → remove. (There is NO `/api/exercises` route — earlier doc claim was wrong.)
 - **OpenAI**: `OPENAI_API_KEY` in `.env.local` for Chaedyn chatbot
 - **ClickUp**: workspace 9017723361, list 901711321605
-- **Email (Hostinger)**: anthony@ajmfit.com / `Iamdiamond1988$`
+- **Email (Hostinger)**: anthony@ajmfit.com (password stored in the password manager; it was committed here in plain text until 31 Dec 2026, so rotate it)
 - **Instagram**: https://www.instagram.com/anthony.j.martin?igsh=cm1qZXdsMW4wb212&utm_source=qr
 - **Cal.com**: REPLACING Calendly (decision Jul 10, 2026). API key `CALCOM_API_KEY` in `.env.local`. Migration not started — Calendly integration below still live until cal.com is wired in.
 - **Calendly**: account `anthony@ajmfit.com`, booking base `https://calendly.com/anthony-ajmfit`. Single-account integration via Personal Access Token. **Being replaced by Cal.com (see above).**
