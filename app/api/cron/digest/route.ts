@@ -1,3 +1,4 @@
+import { readAllRows, readOrThrow } from '@/lib/read-rows'
 import { NextResponse } from 'next/server'
 import { authoriseCron } from '@/lib/cron-auth'
 import { findDuplicates, duplicateHeadline } from '@/lib/duplicate-subs'
@@ -37,6 +38,27 @@ const waitLabel = (d: number) => (d === 0 ? 'today' : d === 1 ? '1 day' : `${d} 
  * here and false of the three routes that copied the same check.
  */
 export async function GET(request: Request) {
+  try {
+    return await run(request)
+  } catch (err) {
+    /* A read failed three times. Guessing from half the facts is how somebody
+       who trained yesterday gets told they have gone quiet, so nothing goes
+       out. */
+    console.error('[cron/digest] stopped:', err)
+    if (new URL(request.url).searchParams.get('dry') !== '1') {
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const admin = createAdminClient() as any
+        await admin.from('cron_runs').insert({ job: 'digest', summary: `stopped, nothing sent: ${String(err)}`, ok: false })
+      } catch {
+        // The error is already logged.
+      }
+    }
+    return NextResponse.json({ ok: false, error: 'Could not read everything needed' }, { status: 500 })
+  }
+}
+
+async function run(request: Request) {
   /* One door, in lib/cron-auth. Every route used to carry its own copy of
      this, and every copy fell back to the x-vercel-cron header when
      CRON_SECRET was unset - which is how production actually stood, so all
@@ -56,12 +78,12 @@ export async function GET(request: Request) {
   const admin = createAdminClient() as any
 
   const [
-    { data: allMsgRows },
-    { data: pending },
+    allMsgRows,
+    pending,
     { data: settings },
-    { data: awaitingCi },
-    { data: activeUsers },
-    { data: staleCheckouts },
+    awaitingCi,
+    activeUsers,
+    staleCheckouts,
   ] =
     await Promise.all([
       /* ALL messages, both directions -- not just the unread ones.
@@ -75,22 +97,30 @@ export async function GET(request: Request) {
          The check-in query four lines below had this right all along --
          `.is('coach_response', null)` asks whether he ANSWERED. These two sat
          side by side asking different questions. */
-      admin
-        .from('messages')
-        .select('user_id, body, created_at, from_trainer')
-        .order('created_at', { ascending: true }),
-      admin
-        .from('applications')
-        .select('user_id, tier, created_at')
-        .eq('status', 'pending')
-        .order('created_at', { ascending: true }),
+      readAllRows('messages', (from, to) =>
+        admin
+          .from('messages')
+          .select('user_id, body, created_at, from_trainer')
+          .order('created_at', { ascending: true })
+          .order('id')
+          .range(from, to)
+      ),
+      readOrThrow('applications', () =>
+        admin
+          .from('applications')
+          .select('user_id, tier, created_at')
+          .eq('status', 'pending')
+          .order('created_at', { ascending: true })
+      ),
       admin.from('coach_settings').select('email').limit(1).maybeSingle(),
       // Check-ins the coach has not replied to yet.
-      admin
-        .from('check_ins')
-        .select('user_id, submitted_at, energy, nutrition_adherence')
-        .is('coach_response', null)
-        .order('submitted_at', { ascending: true }),
+      readOrThrow('check-ins', () =>
+        admin
+          .from('check_ins')
+          .select('user_id, submitted_at, energy, nutrition_adherence')
+          .is('coach_response', null)
+          .order('submitted_at', { ascending: true })
+      ),
       /* created_at as well as id: a client who has never trained is
          described by how long they have been here, and nothing else.
          is_internal excluded: the developer's own account and a demo account
@@ -99,7 +129,9 @@ export async function GET(request: Request) {
          nothing assigned. Nothing is flagged until Anthony flags it, so this
          filter is a no-op on a fresh database. See
          supabase/migrations/20261213_internal_accounts.sql. */
-      admin.from('users').select('id, created_at').eq('status', 'active').eq('is_internal', false),
+      readOrThrow('clients', () =>
+        admin.from('users').select('id, created_at').eq('status', 'active').eq('is_internal', false)
+      ),
       /* THE ALARM THAT WAS MISSING.
          Every click on a buy button is recorded, and the webhook marks each
          one 'paid' or 'expired'. A Stripe checkout session expires within 24
@@ -112,13 +144,15 @@ export async function GET(request: Request) {
          recorded 109 real-browser buy clicks and had no way to notice that it
          had stopped hearing how any of them ended.
          Bots excluded: a crawler hitting the link is not a lost sale. */
-      admin
-        .from('checkout_attempts')
-        .select('created_at')
-        .eq('outcome', 'open')
-        .eq('looks_like_bot', false)
-        .lt('created_at', new Date(Date.now() - 48 * 3600 * 1000).toISOString())
-        .order('created_at', { ascending: true }),
+      readOrThrow('buy clicks', () =>
+        admin
+          .from('checkout_attempts')
+          .select('created_at')
+          .eq('outcome', 'open')
+          .eq('looks_like_bot', false)
+          .lt('created_at', new Date(Date.now() - 48 * 3600 * 1000).toISOString())
+          .order('created_at', { ascending: true })
+      ),
     ])
 
   /* Who is actually waiting: a client whose newest message has no reply from
@@ -154,12 +188,16 @@ export async function GET(request: Request) {
   const activeIds = activeRows.map((u) => u.id)
   const joinedOf = new Map(activeRows.map((u) => [u.id, u.created_at]))
   const cutoff = new Date(Date.now() - 10 * 86400000).toISOString().slice(0, 10)
-  const { data: recentWorkouts } = await admin
-    .from('workouts')
-    .select('user_id, date')
-    .in('user_id', activeIds.length ? activeIds : ['00000000-0000-0000-0000-000000000000'])
-    .gte('date', cutoff)
-  const trainedRecently = new Set(((recentWorkouts ?? []) as Array<{ user_id: string }>).map((w) => w.user_id))
+  const recentWorkouts = await readAllRows<{ user_id: string }>('recent workouts', (from, to) =>
+    admin
+      .from('workouts')
+      .select('user_id, date')
+      .in('user_id', activeIds.length ? activeIds : ['00000000-0000-0000-0000-000000000000'])
+      .gte('date', cutoff)
+      .order('id')
+      .range(from, to)
+  )
+  const trainedRecently = new Set(recentWorkouts.map((w) => w.user_id))
   const quietIds = activeIds.filter((id) => !trainedRecently.has(id))
 
   /* HAS THIS CLIENT EVER TRAINED, or only not lately?
@@ -172,20 +210,17 @@ export async function GET(request: Request) {
      for, and a silent truncation here would report a client who HAS trained
      as one who never has -- the exact mistake this is correcting, made in the
      other direction. */
-  const everWorkouts: Array<{ user_id: string; date: string }> = []
-  if (quietIds.length) {
-    for (let from = 0; ; from += 1000) {
-      const { data: page } = await admin
-        .from('workouts')
-        .select('user_id, date')
-        .in('user_id', quietIds)
-        .order('date', { ascending: false })
-        .range(from, from + 999)
-      const rows = (page ?? []) as Array<{ user_id: string; date: string }>
-      everWorkouts.push(...rows)
-      if (rows.length < 1000) break
-    }
-  }
+  const everWorkouts = quietIds.length
+    ? await readAllRows<{ user_id: string; date: string }>('older workouts', (from, to) =>
+        admin
+          .from('workouts')
+          .select('user_id, date')
+          .in('user_id', quietIds)
+          .order('date', { ascending: false })
+          .order('id')
+          .range(from, to)
+      )
+    : []
   /* Newest first, so the first row seen for a client is their latest session. */
   const lastWorkoutOf = new Map<string, string>()
   for (const w of everWorkouts) {
@@ -196,10 +231,14 @@ export async function GET(request: Request) {
      A client between blocks has had a program; a client with none has never
      had anything to open, and for them not training is our omission rather
      than their choice. */
-  const { data: assignedRows } = await admin
-    .from('program_assignments')
-    .select('user_id')
-    .in('user_id', quietIds.length ? quietIds : ['00000000-0000-0000-0000-000000000000'])
+  const assignedRows = await readAllRows('programs', (from, to) =>
+    admin
+      .from('program_assignments')
+      .select('user_id')
+      .in('user_id', quietIds.length ? quietIds : ['00000000-0000-0000-0000-000000000000'])
+      .order('id')
+      .range(from, to)
+  )
   const everAssigned = new Set(
     ((assignedRows ?? []) as Array<{ user_id: string }>).map((r) => r.user_id)
   )
@@ -208,10 +247,14 @@ export async function GET(request: Request) {
      whether they have ever trained. A client who signs in and looks around has
      found the door; one with no screen view ever has not. The digest said the
      same sentence about both until 23 Dec 2026. */
-  const { data: viewRows } = await admin
-    .from('screen_views')
-    .select('user_id')
-    .in('user_id', quietIds.length ? quietIds : ['00000000-0000-0000-0000-000000000000'])
+  const viewRows = await readAllRows('app opens', (from, to) =>
+    admin
+      .from('screen_views')
+      .select('user_id')
+      .in('user_id', quietIds.length ? quietIds : ['00000000-0000-0000-0000-000000000000'])
+      .order('id')
+      .range(from, to)
+  )
   const everOpened = new Set(
     ((viewRows ?? []) as Array<{ user_id: string }>).map((r) => r.user_id)
   )
@@ -235,11 +278,13 @@ export async function GET(request: Request) {
   // coachInitiates was declared and never read. A list of eight quiet names
   // is a prompt; a list that says which two of them are a commitment is the
   // promise actually being kept.
-  const { data: tierRows } = await admin
-    .from('applications')
-    .select('user_id, tier, created_at')
-    .in('user_id', quietIds.length ? quietIds : ['00000000-0000-0000-0000-000000000000'])
-    .order('created_at', { ascending: false })
+  const tierRows = await readOrThrow('plans', () =>
+    admin
+      .from('applications')
+      .select('user_id, tier, created_at')
+      .in('user_id', quietIds.length ? quietIds : ['00000000-0000-0000-0000-000000000000'])
+      .order('created_at', { ascending: false })
+  )
   const tierOf = new Map<string, Tier>()
   for (const r of (tierRows ?? []) as Array<{ user_id: string; tier: Tier }>) {
     if (!tierOf.has(r.user_id)) tierOf.set(r.user_id, r.tier)
@@ -337,7 +382,9 @@ export async function GET(request: Request) {
   for (const r of pendingRows) idSet[r.user_id] = true
   for (const r of checkInRows) idSet[r.user_id] = true
   for (const id of quietIds) idSet[id] = true
-  const { data: users } = await admin.from('users').select('id, name, email').in('id', Object.keys(idSet))
+  const users = await readOrThrow('client names', () =>
+    admin.from('users').select('id, name, email').in('id', Object.keys(idSet))
+  )
   const byId = new Map(
     ((users ?? []) as Array<{ id: string; name: string; email: string }>).map((u) => [u.id, u])
   )

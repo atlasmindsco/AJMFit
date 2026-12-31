@@ -1,3 +1,4 @@
+import { readAllRows, readOrThrow } from '@/lib/read-rows'
 import type { Tier } from '@/lib/stripe/catalog'
 import { isCoached } from '@/lib/tiers'
 import { NextResponse } from 'next/server'
@@ -34,6 +35,27 @@ export const maxDuration = 60
  * `?dry=1` decides everything and sends nothing.
  */
 export async function GET(request: Request) {
+  try {
+    return await run(request)
+  } catch (err) {
+    /* A read failed three times. Guessing from half the facts is how somebody
+       who trained yesterday gets told they have gone quiet, so nothing goes
+       out, and the next hourly run tries again. */
+    console.error('[cron/reminders] stopped:', err)
+    if (new URL(request.url).searchParams.get('dry') !== '1') {
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const admin = createAdminClient() as any
+        await admin.from('cron_runs').insert({ job: 'reminders', summary: `stopped, nothing sent: ${String(err)}`, ok: false })
+      } catch {
+        // The error is already logged.
+      }
+    }
+    return NextResponse.json({ ok: false, error: 'Could not read everything needed' }, { status: 500 })
+  }
+}
+
+async function run(request: Request) {
   /* One door, in lib/cron-auth. Every route used to carry its own copy of
      this, and every copy fell back to the x-vercel-cron header when
      CRON_SECRET was unset - which is how production actually stood, so all
@@ -62,16 +84,24 @@ export async function GET(request: Request) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const admin = createAdminClient() as any
 
-  const [{ data: users }, { data: apps }, { data: prefRows }, { data: checkIns }, { data: assignments }] = await Promise.all([
-    admin.from('users').select('id, name, status, timezone, created_at'),
-    admin.from('applications').select('user_id, tier').order('created_at', { ascending: false }),
-    admin.from('notification_prefs').select('*'),
-    admin.from('check_ins').select('user_id, week_of'),
-    admin
-      .from('program_assignments')
-      .select('user_id, training_days, assigned_at')
-      .is('ended_at', null)
-      .order('assigned_at', { ascending: false }),
+  type Page = [number, number]
+  const [users, apps, prefRows, checkIns, assignments] = await Promise.all([
+    readAllRows('clients', (...r: Page) => admin.from('users').select('id, name, status, timezone, created_at').order('id').range(...r)),
+    readAllRows('plans', (...r: Page) =>
+      admin.from('applications').select('user_id, tier').order('created_at', { ascending: false }).order('id').range(...r)
+    ),
+    // One row per client, and somebody who opted out must never be missed.
+    readAllRows('reminder settings', (...r: Page) => admin.from('notification_prefs').select('*').order('user_id').range(...r)),
+    readAllRows('check-ins', (...r: Page) => admin.from('check_ins').select('user_id, week_of').order('id').range(...r)),
+    readAllRows('programs', (...r: Page) =>
+      admin
+        .from('program_assignments')
+        .select('user_id, training_days, assigned_at')
+        .is('ended_at', null)
+        .order('assigned_at', { ascending: false })
+        .order('id')
+        .range(...r)
+    ),
   ])
 
   const active = ((users ?? []) as Array<{ id: string; status: string; timezone: string | null; created_at: string }>)
@@ -105,18 +135,21 @@ export async function GET(request: Request) {
   // Last logged workout per client, counting only sessions they actually
   // logged against — an opened-and-abandoned session is not training, and
   // treating it as such would silence the nudge for someone who needs it.
-  const { data: workouts } = await admin
-    .from('workouts')
-    .select('id, user_id, date, started_at')
-    .not('ended_at', 'is', null)
-    .order('started_at', { ascending: false })
-    .limit(500)
-  const workoutRows = (workouts ?? []) as Array<{ id: string; user_id: string; date: string | null; started_at: string }>
-  const { data: sets } = await admin
-    .from('workout_sets')
-    .select('workout_id')
-    .in('workout_id', workoutRows.length ? workoutRows.map((w) => w.id) : ['00000000-0000-0000-0000-000000000000'])
-  const logged = new Set(((sets ?? []) as Array<{ workout_id: string }>).map((s) => s.workout_id))
+  //
+  // The database does that test. Fetching every set to do it here hit the
+  // 1,000-row limit after about sixty sessions; see lib/read-rows.ts.
+  const workoutRows = await readAllRows<{ user_id: string; date: string | null; started_at: string }>(
+    'workouts',
+    (from, to) =>
+      admin
+        .from('workouts')
+        .select('id, user_id, date, started_at, workout_sets!inner(id)')
+        .not('ended_at', 'is', null)
+        .order('started_at', { ascending: false })
+        .order('id')
+        .limit(1, { foreignTable: 'workout_sets' })
+        .range(from, to)
+  )
 
   const lastWorkout: Record<string, string> = {}
   // Sessions in the last 7 days and the 7 before that, for the weekly
@@ -128,7 +161,6 @@ export async function GET(request: Request) {
   const fortnightAgo = dayAgo(14)
 
   for (const w of workoutRows) {
-    if (!logged.has(w.id)) continue
     const d = w.date || w.started_at.slice(0, 10)
     if (!lastWorkout[w.user_id] || d > lastWorkout[w.user_id]) lastWorkout[w.user_id] = d
     const c = (sessionCounts[w.user_id] ??= { now: 0, before: 0 })
@@ -250,42 +282,50 @@ async function sessionContext(
 ): Promise<{ nextSession: string | null; lastLift: { exercise: string; weight: number; reps: number } | null }> {
   const short = (n: string) => n.replace(/^day\s*\d+\s*[—–-]\s*/i, '').trim() || n
 
-  const { data: assignment } = await admin
-    .from('program_assignments')
-    .select('program_id')
-    .eq('user_id', userId)
-    .is('ended_at', null)
-    .order('assigned_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
+  const assignment = await readOrThrow<any>('program', () =>
+      admin
+      .from('program_assignments')
+      .select('program_id')
+      .eq('user_id', userId)
+      .is('ended_at', null)
+      .order('assigned_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    )
 
   let nextSession: string | null = null
   if (assignment?.program_id) {
-    const { data: days } = await admin
-      .from('program_days')
-      .select('id, day_index, name')
-      .eq('program_id', assignment.program_id)
-      .order('day_index', { ascending: true })
+    const days = await readOrThrow<any>('program days', () =>
+      admin
+        .from('program_days')
+        .select('id, day_index, name')
+        .eq('program_id', assignment.program_id)
+        .order('day_index', { ascending: true })
+    )
     const dayRows = (days ?? []) as Array<{ id: string; name: string }>
 
     if (dayRows.length) {
-      const { data: exCounts } = await admin
-        .from('program_exercises')
-        .select('program_day_id')
-        .in('program_day_id', dayRows.map((d) => d.id))
+      const exCounts = await readOrThrow<any>('exercises', () =>
+      admin
+          .from('program_exercises')
+          .select('program_day_id')
+          .in('program_day_id', dayRows.map((d) => d.id))
+    )
       const counts: Record<string, number> = {}
       for (const e of (exCounts ?? []) as Array<{ program_day_id: string }>) {
         counts[e.program_day_id] = (counts[e.program_day_id] ?? 0) + 1
       }
 
-      const { data: trained } = await admin
-        .from('workouts')
-        .select('day_name, ended_at')
-        .eq('user_id', userId)
-        .not('ended_at', 'is', null)
-        .not('day_name', 'is', null)
-        .order('ended_at', { ascending: false })
-        .limit(60)
+      const trained = await readOrThrow<any>('workouts', () =>
+      admin
+          .from('workouts')
+          .select('day_name, ended_at')
+          .eq('user_id', userId)
+          .not('ended_at', 'is', null)
+          .not('day_name', 'is', null)
+          .order('ended_at', { ascending: false })
+          .limit(60)
+    )
 
       const state = rotationState(
         dayRows.map((d) => short(d.name)),
@@ -301,22 +341,26 @@ async function sessionContext(
 
   let lastLift: { exercise: string; weight: number; reps: number } | null = null
   if (wantLift) {
-    const { data: recent } = await admin
-      .from('workouts')
-      .select('id')
-      .eq('user_id', userId)
-      .not('ended_at', 'is', null)
-      .order('started_at', { ascending: false })
-      .limit(1)
-      .maybeSingle()
+    const recent = await readOrThrow<any>('last workout', () =>
+      admin
+        .from('workouts')
+        .select('id')
+        .eq('user_id', userId)
+        .not('ended_at', 'is', null)
+        .order('started_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+    )
     if (recent?.id) {
-      const { data: rows } = await admin
-        .from('workout_sets')
-        .select('exercise_name, weight, reps')
-        .eq('workout_id', recent.id)
-        .eq('is_intensity_set', false)
-        .not('weight', 'is', null)
-        .not('reps', 'is', null)
+      const rows = await readOrThrow<any>('last sets', () =>
+      admin
+          .from('workout_sets')
+          .select('exercise_name, weight, reps')
+          .eq('workout_id', recent.id)
+          .eq('is_intensity_set', false)
+          .not('weight', 'is', null)
+          .not('reps', 'is', null)
+    )
       const best = ((rows ?? []) as Array<{ exercise_name: string; weight: number; reps: number }>)
         .filter((r) => Number(r.weight) > 0 && Number(r.reps) > 0)
         .sort((a, b) => Number(b.weight) - Number(a.weight))[0]

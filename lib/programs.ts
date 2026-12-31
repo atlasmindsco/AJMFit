@@ -99,19 +99,21 @@ export async function completeBlock(
  * whether a paying client has ever had anything to train at all.
  */
 export async function fetchEverAssigned(): Promise<Set<string>> {
-  const { data } = await db.from('program_assignments').select('user_id')
+  const { data, error } = await db.from('program_assignments').select('user_id')
+  if (error) throw error
   const out = new Set<string>()
   for (const row of (data ?? []) as Array<{ user_id: string }>) out.add(row.user_id)
   return out
 }
 
 export async function fetchActiveBlocks(): Promise<Map<string, Assignment>> {
-  const { data } = await db
+  const { data, error } = await db
     .from('program_assignments')
     .select('*')
     .is('ended_at', null)
     .is('completed_at', null)
     .order('assigned_at', { ascending: false })
+  if (error) throw error
   const out = new Map<string, Assignment>()
   for (const a of (data ?? []) as Assignment[]) {
     // Rows arrive newest first, so the first one seen per client is current.

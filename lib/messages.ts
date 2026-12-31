@@ -107,7 +107,7 @@ export async function fetchUnansweredThreads(): Promise<
     .from('messages')
     .select('user_id, from_trainer, body, created_at')
     .order('created_at', { ascending: false })
-  if (error) return []
+  if (error) throw error
 
   const rows = (data ?? []) as Array<{
     user_id: string

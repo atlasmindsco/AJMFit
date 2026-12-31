@@ -162,8 +162,9 @@ console.log('\nTHE READ THAT WAS SILENTLY TRUNCATED\n')
   // an unpaged read returns a short array that looks exactly like a small gym.
   const src = readFileSync('lib/admin.ts', 'utf8')
   const fn = src.slice(src.indexOf('export async function fetchStalledLifts'), src.indexOf('async function fetchPrescriptions'))
-  g('the sets read is paged', /\.range\(from, from \+ PAGE - 1\)/.test(fn), 'range()')
-  g('and loops until a short page', /data\.length < PAGE/.test(fn), 'break condition')
+  // The paging itself is run for real in tools/verify-complete-reads.ts.
+  g('the sets read is paged', /readAllRows<unknown>\('logged sets'/.test(fn) && /\.range\(from, to\)/.test(fn), 'readAllRows')
+  g('in an order that cannot repeat or skip a row', /\.in\('workout_id', workoutIds\)\s*\.order\('id'\)/.test(fn), 'order id')
   g('real prescriptions are loaded, not defaulted', /prescriptions: perClient/.test(fn), 'passed through')
   g('both signals run over the same history', /runawayLifts\(\{ history, prescriptions: perClient \}\)/.test(fn))
 }

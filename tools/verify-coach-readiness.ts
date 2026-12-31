@@ -251,7 +251,7 @@ ok(/requireTrainer\(\)/.test(route), 'behind the trainer check, like the rest of
  * now. Pinning the column list froze an implementation detail; the thing that
  * would actually break readiness is a filter.
  */
-const rosterRead = route.slice(route.indexOf("const { data: roster }"))
+const rosterRead = route.slice(route.indexOf("const { data: roster, error: rosterErr }"))
 ok(rosterRead.length > 0, 'the roster read is findable')
 const rosterCall = rosterRead.slice(0, rosterRead.indexOf('rosterIds'))
 ok(

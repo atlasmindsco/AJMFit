@@ -1,5 +1,8 @@
 'use client'
 
+import LoadFailed from '@/components/ui/LoadFailed'
+import PartlyLoaded from '@/components/ui/PartlyLoaded'
+import { partialLoad } from '@/lib/read-rows'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { fetchAllCheckIns, previousWeekOf, type CheckIn } from '@/lib/check-ins'
@@ -54,15 +57,22 @@ export default function CoachCheckInsPage() {
     liftsByUser: new Map(),
   })
 
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [missing, setMissing] = useState<string[]>([])
+  const [sendFailed, setSendFailed] = useState<string | null>(null)
+
   const load = async () => {
+    const parts = partialLoad()
     const supabase = createClient()
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const db = supabase as any
-    const [all, { data: users }, src] = await Promise.all([
-      fetchAllCheckIns().catch(() => []),
+    const [all, { data: users, error: usersErr }, src] = await Promise.all([
+      fetchAllCheckIns(),
       db.from('users').select('id, name, email'),
-      fetchBriefSource().catch(() => ({ sessionsByUser: new Map(), liftsByUser: new Map() })),
+      parts.part('their training history', fetchBriefSource(), { sessionsByUser: new Map(), liftsByUser: new Map() }),
     ])
+    if (usersErr) throw usersErr
+    setMissing(parts.missing)
     setSource(src)
     setCheckIns(all)
     setClients(new Map(((users ?? []) as ClientLite[]).map((u) => [u.id, u])))
@@ -70,13 +80,18 @@ export default function CoachCheckInsPage() {
   }
 
   useEffect(() => {
-    void load()
+    load().catch((err) => {
+      console.error('[check-ins] load failed', err)
+      setLoadFailed(true)
+      setLoading(false)
+    })
   }, [])
 
   const respond = async (id: string) => {
     const text = (drafts[id] ?? '').trim()
     if (!text) return
     setSending(id)
+    setSendFailed(null)
     try {
       const res = await fetch('/api/admin/check-in-respond', {
         method: 'POST',
@@ -85,9 +100,12 @@ export default function CoachCheckInsPage() {
       })
       if (!res.ok) throw new Error('failed')
       setDrafts((d) => ({ ...d, [id]: '' }))
-      await load()
+      // Sent. If only the refresh fails, the reply must not look unsent.
+      setCheckIns((all) => all.map((c) => (c.id === id ? { ...c, coach_response: text } : c)))
+      await load().catch((err) => console.error('[check-ins] refresh failed', err))
     } catch (e) {
       console.error('[check-in respond] failed', e)
+      setSendFailed(id)
     } finally {
       setSending(null)
     }
@@ -224,7 +242,8 @@ export default function CoachCheckInsPage() {
                 known. Software cannot make the DECIDING faster; it can remove
                 the gathering, which is the part with no coaching in it. */}
             {(() => {
-              const brief = briefFor(c)
+              // Without their history it would say they did not train.
+              const brief = missing.length ? null : briefFor(c)
               if (!brief) return null
               return (
                 <div className="mb-3 px-4 py-3 rounded-control bg-white/[0.03] border border-white/[0.07]">
@@ -267,6 +286,11 @@ export default function CoachCheckInsPage() {
             >
               {sending === c.id ? 'Sending…' : 'Send reply'}
             </button>
+            {sendFailed === c.id && (
+              <p role="alert" className="text-state-dangerlight text-label font-body mt-2">
+                That did not send. Your words are still here, so try again.
+              </p>
+            )}
           </>
         ) : (
           <div className="pt-3 border-t border-white/[0.06]">
@@ -288,8 +312,11 @@ export default function CoachCheckInsPage() {
     )
   }
 
+  if (loadFailed) return <LoadFailed title="Could not load check-ins" />
+
   return (
     <div className="max-w-3xl mx-auto">
+      <PartlyLoaded missing={missing} />
       <header className="mb-6">
         <h1 className="font-display font-extrabold text-2xl text-white tracking-tight">Check-ins</h1>
         <p className="text-ink-3 text-body font-body mt-1">

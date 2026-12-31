@@ -227,7 +227,7 @@ ok(
   'and the send-nothing guard names both halves rather than the old union',
   'a guard still speaking the old language is what drifts next',
 )
-ok(/\.range\(from, from \+ 999\)/.test(digest), 'the ever-trained lookup is paginated')
+ok(/readAllRows<[^>]*>\('older workouts', \(from, to\) =>/.test(digest), 'the ever-trained lookup is paginated')
 
 /* ---- the row cap, after Anthony chose to leave the two accounts in --------
    He was asked on 13 Dec 2026 whether to mark the developer and demo accounts
@@ -264,7 +264,7 @@ ok(
   `six real rows do not fit in ${ntCap}`,
 )
 ok(
-  /if \(rows\.length < 1000\) break/.test(digest),
+  /rows\.length < PAGE/.test(read('lib/read-rows.ts')),
   'and stops only when a short page says it is done',
   'a silent truncation would report somebody who HAS trained as somebody who never has',
 )

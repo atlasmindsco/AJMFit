@@ -1,3 +1,4 @@
+import { readAllRows } from '@/lib/read-rows'
 import { supabase } from '@/lib/supabase'
 import { stalledLifts, runawayLifts, historyFromSets, signalRank, type StalledLift } from '@/lib/coach-signals'
 import { buildSessions, type CoachSession } from '@/lib/coach-training'
@@ -64,18 +65,24 @@ export async function fetchClients(): Promise<ClientRow[]> {
   if (userIds.length === 0) return []
 
   // Fetch all applications for these users (latest first)
-  const { data: apps } = await db
+  const { data: apps, error: appsErr } = await db
     .from('applications')
     .select('id, user_id, tier, billing_cycle, goals, equipment, health_limitations, availability, referral, status, created_at')
     .in('user_id', userIds)
     .order('created_at', { ascending: false })
 
+  if (appsErr) throw appsErr
+
   // Fetch most recent workout per user (just started_at + user_id)
-  const { data: workouts } = await db
-    .from('workouts')
-    .select('user_id, started_at')
-    .in('user_id', userIds)
-    .order('started_at', { ascending: false })
+  const workouts = await readAllRows<{ user_id: string; started_at: string }>('workouts', (from, to) =>
+    db
+      .from('workouts')
+      .select('user_id, started_at')
+      .in('user_id', userIds)
+      .order('started_at', { ascending: false })
+      .order('id')
+      .range(from, to)
+  )
 
   // Map: user_id → latest application
   const latestApp = new Map<string, ClientRow['application']>()
@@ -98,7 +105,7 @@ export async function fetchClients(): Promise<ClientRow[]> {
 
   // Map: user_id → latest workout timestamp
   const latestWorkout = new Map<string, string>()
-  for (const w of workouts ?? []) {
+  for (const w of workouts) {
     if (!latestWorkout.has(w.user_id)) latestWorkout.set(w.user_id, w.started_at)
   }
 
@@ -225,11 +232,9 @@ export async function fetchStalledLifts(): Promise<Map<string, StalledLift[]>> {
   // Ninety days of history is enough to see a trend into that window.
   const since = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10)
 
-  const { data: workouts } = await db
-    .from('workouts')
-    .select('id, date, started_at')
-    .gte('date', since)
-  const rows = (workouts ?? []) as Array<{ id: string; date: string | null; started_at: string }>
+  const rows = await readAllRows<{ id: string; date: string | null; started_at: string }>('workouts', (from, to) =>
+    db.from('workouts').select('id, date, started_at').gte('date', since).order('id').range(from, to)
+  )
   if (rows.length === 0) return new Map()
 
   const dateOfWorkout: Record<string, string> = {}
@@ -254,19 +259,15 @@ export async function fetchStalledLifts(): Promise<Map<string, StalledLift[]>> {
    * total independently.
    */
   const workoutIds = Object.keys(dateOfWorkout)
-  const PAGE = 1000
-  const setRows: unknown[] = []
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await db
+  const setRows = await readAllRows<unknown>('logged sets', (from, to) =>
+    db
       .from('workout_sets')
       .select('user_id, exercise_name, weight, reps, rir, workout_id, is_intensity_set')
       .eq('is_warmup', false)
       .in('workout_id', workoutIds)
-      .range(from, from + PAGE - 1)
-    if (error) break
-    setRows.push(...(data ?? []))
-    if (!data || data.length < PAGE) break
-  }
+      .order('id')
+      .range(from, to)
+  )
 
   const prescriptions = await fetchPrescriptions()
   const byUser = historyFromSets(setRows as never, dateOfWorkout)
@@ -298,11 +299,12 @@ export async function fetchStalledLifts(): Promise<Map<string, StalledLift[]>> {
 async function fetchPrescriptions(): Promise<Map<string, Record<string, string>>> {
   const out = new Map<string, Record<string, string>>()
 
-  const { data: assignments } = await db
+  const { data: assignments, error: assignmentsErr } = await db
     .from('program_assignments')
     .select('user_id, program_id, assigned_at')
     .is('ended_at', null)
     .order('assigned_at', { ascending: false })
+  if (assignmentsErr) throw assignmentsErr
   const live = (assignments ?? []) as Array<{ user_id: string; program_id: string }>
   if (live.length === 0) return out
 
@@ -311,14 +313,16 @@ async function fetchPrescriptions(): Promise<Map<string, Record<string, string>>
   for (const a of live) if (!programOfUser.has(a.user_id)) programOfUser.set(a.user_id, a.program_id)
 
   const programIds = Array.from(new Set(programOfUser.values()))
-  const { data: days } = await db.from('program_days').select('id, program_id').in('program_id', programIds)
+  const { data: days, error: daysErr } = await db.from('program_days').select('id, program_id').in('program_id', programIds)
+  if (daysErr) throw daysErr
   const dayRows = (days ?? []) as Array<{ id: string; program_id: string }>
   if (dayRows.length === 0) return out
 
-  const { data: exs } = await db
+  const { data: exs, error: exsErr } = await db
     .from('program_exercises')
     .select('program_day_id, exercise_name, reps')
     .in('program_day_id', dayRows.map((d) => d.id))
+  if (exsErr) throw exsErr
   const exRows = (exs ?? []) as Array<{ program_day_id: string; exercise_name: string; reps: string | null }>
 
   const programOfDay = new Map(dayRows.map((d) => [d.id, d.program_id]))
@@ -348,11 +352,13 @@ async function fetchPrescriptions(): Promise<Map<string, Record<string, string>>
  * Nutrition tab, so a proposal can sit for a week without anyone seeing it.
  */
 export async function fetchPendingNutritionProposals(): Promise<Map<string, { created_at: string }>> {
-  const { data } = await db
-    .from('nutrition_adjustments')
-    .select('user_id, created_at, status')
-    .eq('status', 'proposed')
-    .order('created_at', { ascending: true })
+  /* Through the route, which is the only way in: the table grants nothing to
+     a signed-in browser. This asked it directly, and for a status that does
+     not exist ('proposed', where the table says 'pending'), so the flag could
+     never have shown. */
+  const res = await fetch('/api/admin/nutrition-adjustment')
+  if (!res.ok) throw new Error(`nutrition proposals: ${res.status}`)
+  const { rows: data } = (await res.json()) as { rows?: Array<{ user_id: string; created_at: string }> }
   const out = new Map<string, { created_at: string }>()
   for (const r of (data ?? []) as Array<{ user_id: string; created_at: string }>) {
     // Oldest first, so the first seen per client is the longest wait.
@@ -379,12 +385,13 @@ export interface RecentWin {
  */
 export async function fetchRecentWins(days = 7, limit = 8): Promise<RecentWin[]> {
   const since = new Date(Date.now() - days * 86400000).toISOString()
-  const { data } = await db
+  const { data, error } = await db
     .from('exercise_prs')
     .select('user_id, exercise_name, weight, reps, set_at')
     .gte('set_at', since)
     .order('set_at', { ascending: false })
     .limit(limit)
+  if (error) throw error
   const rows = (data ?? []) as Array<{
     user_id: string
     exercise_name: string
@@ -394,10 +401,11 @@ export async function fetchRecentWins(days = 7, limit = 8): Promise<RecentWin[]>
   }>
   if (rows.length === 0) return []
 
-  const { data: users } = await db
+  const { data: users, error: usersErr } = await db
     .from('users')
     .select('id, name')
     .in('id', Array.from(new Set(rows.map((r) => r.user_id))))
+  if (usersErr) throw usersErr
   const nameOf = new Map(((users ?? []) as Array<{ id: string; name: string }>).map((u) => [u.id, u.name]))
 
   return rows.map((r) => ({
@@ -422,11 +430,11 @@ export async function fetchBriefSource(days = 70): Promise<{
   liftsByUser: Map<string, BriefSession[]>
 }> {
   const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10)
-  const { data: workouts } = await db
-    .from('workouts')
-    .select('id, user_id, date, started_at')
-    .gte('date', since)
-  const rows = (workouts ?? []) as Array<{ id: string; user_id: string; date: string | null; started_at: string }>
+  const rows = await readAllRows<{ id: string; user_id: string; date: string | null; started_at: string }>(
+    'workouts',
+    (from, to) =>
+      db.from('workouts').select('id, user_id, date, started_at').gte('date', since).order('id').range(from, to)
+  )
 
   const sessionsByUser = new Map<string, string[]>()
   const dateOf: Record<string, string> = {}
@@ -442,15 +450,20 @@ export async function fetchBriefSource(days = 70): Promise<{
 
   const liftsByUser = new Map<string, BriefSession[]>()
   if (rows.length > 0) {
-    const { data: sets } = await db
-      .from('workout_sets')
-      .select('workout_id, exercise_name, weight, reps, is_intensity_set')
-      .eq('is_warmup', false)
-      .in('workout_id', rows.map((w) => w.id))
+    const workoutIds = rows.map((w) => w.id)
+    const sets = await readAllRows<unknown>('logged sets', (from, to) =>
+      db
+        .from('workout_sets')
+        .select('workout_id, exercise_name, weight, reps, is_intensity_set')
+        .eq('is_warmup', false)
+        .in('workout_id', workoutIds)
+        .order('id')
+        .range(from, to)
+    )
 
     // Top set per exercise per session, which is what the brief compares.
     const best = new Map<string, BriefSession>()
-    for (const s of (sets ?? []) as Array<{
+    for (const s of sets as Array<{
       workout_id: string
       exercise_name: string
       weight: number | null
@@ -647,12 +660,13 @@ export async function fetchClientSessions(
   userId: string,
   limitWorkouts = 20
 ): Promise<CoachSession[]> {
-  const { data: workouts } = await db
+  const { data: workouts, error: workoutsErr } = await db
     .from('workouts')
     .select('id, date, day_name, duration_seconds, started_at')
     .eq('user_id', userId)
     .order('started_at', { ascending: false })
     .limit(limitWorkouts)
+  if (workoutsErr) throw workoutsErr
 
   const wRows = (workouts ?? []) as Array<{
     id: string
@@ -673,20 +687,16 @@ export async function fetchClientSessions(
   }
 
   const ids = wRows.map((w) => w.id)
-  const sets: Array<Record<string, unknown>> = []
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await db
+  const sets = await readAllRows<Record<string, unknown>>('logged sets', (from, to) =>
+    db
       .from('workout_sets')
       .select('workout_id, exercise_name, original_exercise_name, weight, reps, rir, set_number, is_intensity_set, completed')
       .eq('is_warmup', false)
       .in('workout_id', ids)
       .order('set_number', { ascending: true })
-      .range(from, from + 999)
-    if (error) break
-    const page = (data ?? []) as Array<Record<string, unknown>>
-    sets.push(...page)
-    if (page.length < 1000) break
-  }
+      .order('id')
+      .range(from, to)
+  )
 
   const rows = sets
     .filter((s) => s.completed !== false)

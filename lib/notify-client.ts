@@ -58,7 +58,9 @@ async function claim(
     .from('notifications_sent')
     .insert({ user_id: userId, kind, channel, occurrence_key: occurrenceKey })
   // A duplicate-key violation is the system working, not a failure.
-  if (error) return false
+  if (error?.code === '23505') return false
+  // Anything else means we do not know, which is not the same as "already sent".
+  if (error) throw error
   return true
 }
 
@@ -218,13 +220,24 @@ export async function sendReminder(input: {
 }): Promise<ReminderOutcome> {
   // Claim first. If another run already sent this, the insert fails and we
   // stop here rather than sending a second copy.
-  const claimed = await claim(input.userId, input.kind, 'email', input.occurrenceKey)
+  let claimed: boolean
+  try {
+    claimed = await claim(input.userId, input.kind, 'email', input.occurrenceKey)
+  } catch (err) {
+    console.error('[notify-client] could not claim the send:', err)
+    return 'failed'
+  }
   if (!claimed) return 'already_sent'
 
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const admin = createAdminClient() as any
-    const { data: u } = await admin.from('users').select('name, email').eq('id', input.userId).maybeSingle()
+    const { data: u, error: userErr } = await admin
+      .from('users')
+      .select('name, email')
+      .eq('id', input.userId)
+      .maybeSingle()
+    if (userErr) throw userErr
     const email = (u?.email as string) || ''
     if (!email) {
       // Claimed, but there is nobody to send to. Give it back.

@@ -1,3 +1,4 @@
+import { readOrThrow } from '@/lib/read-rows'
 import { decideAdjustment, type AdjustmentInputs, type AdjustmentResult } from '@/lib/nutrition-adjustment'
 import {
   calculateBMR,
@@ -39,18 +40,24 @@ export async function resolveTiers(
   const out = new Map<string, string | null>()
   if (userIds.length === 0) return out
 
-  const { data: apps } = await admin
-    .from('applications')
-    .select('user_id, tier, created_at')
-    .in('user_id', userIds)
-    .order('created_at', { ascending: true })
+  const apps = await readOrThrow<any>('plans', () =>
+    admin
+      .from('applications')
+      .select('user_id, tier, created_at')
+      .in('user_id', userIds)
+      .order('created_at', { ascending: true })
+  )
   for (const a of apps ?? []) out.set(a.user_id, a.tier)
 
-  const { data: subs } = await admin
-    .from('subscriptions')
-    .select('user_id, tier, status')
-    .in('user_id', userIds)
-    .in('status', ['trialing', 'active', 'past_due'])
+  const subs = await readOrThrow<any>('memberships', () =>
+    admin
+      .from('subscriptions')
+      .select('user_id, tier, status, created_at')
+      .in('user_id', userIds)
+      .in('status', ['trialing', 'active', 'past_due'])
+      // Oldest first, so with two the newest is the one left standing.
+      .order('created_at', { ascending: true })
+  )
   for (const s of subs ?? []) if (s.tier) out.set(s.user_id, s.tier)
 
   return out
@@ -112,12 +119,14 @@ export async function evaluateClient(
   // page, and would tell a diligent weekly client "not enough data" forever.
   //
   // The midpoints are still 14 days apart, so the rate maths is unchanged.
-  const { data: weights } = await admin
-    .from('body_metrics')
-    .select('recorded_on, weight_lb, waist_in')
-    .eq('user_id', user.id)
-    .gte('recorded_on', iso(new Date(today.getTime() - 35 * DAY)))
-    .order('recorded_on', { ascending: false })
+  const weights = await readOrThrow<any>('weigh-ins', () =>
+    admin
+      .from('body_metrics')
+      .select('recorded_on, weight_lb, waist_in')
+      .eq('user_id', user.id)
+      .gte('recorded_on', iso(new Date(today.getTime() - 35 * DAY)))
+      .order('recorded_on', { ascending: false })
+  )
 
   const rows = (weights ?? []) as WeightRow[]
   const recent = windowMean(rows, iso(new Date(today.getTime() - 13 * DAY)), iso(today))
@@ -135,46 +144,54 @@ export async function evaluateClient(
     waists.length >= 2 ? Number(waists[0].waist_in) - Number(waists[waists.length - 1].waist_in) : null
 
   // --- Most recent check-in ---
-  const { data: checkIns } = await admin
-    .from('check_ins')
-    .select('nutrition_adherence, energy, hunger, sleep_quality, training_performance, week_of')
-    .eq('user_id', user.id)
-    .order('week_of', { ascending: false })
-    .limit(3)
+  const checkIns = await readOrThrow<any>('check-ins', () =>
+    admin
+      .from('check_ins')
+      .select('nutrition_adherence, energy, hunger, sleep_quality, training_performance, week_of')
+      .eq('user_id', user.id)
+      .order('week_of', { ascending: false })
+      .limit(3)
+  )
   const latest = (checkIns ?? [])[0] ?? {}
   const previous = (checkIns ?? [])[1] ?? {}
 
   // --- History ---
-  const { data: history } = await admin
-    .from('nutrition_target_history')
-    .select('created_at')
-    .eq('user_id', user.id)
-    .order('created_at', { ascending: false })
-    .limit(1)
+  const history = await readOrThrow<any>('target history', () =>
+    admin
+      .from('nutrition_target_history')
+      .select('created_at')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+  )
   const lastChange = (history ?? [])[0]?.created_at
   const daysSinceLastChange = lastChange
     ? Math.floor((today.getTime() - new Date(lastChange).getTime()) / DAY)
     : null
 
-  const { data: firstHistory } = await admin
-    .from('nutrition_target_history')
-    .select('created_at')
-    .eq('user_id', user.id)
-    .order('created_at', { ascending: true })
-    .limit(1)
+  const firstHistory = await readOrThrow<any>('target history', () =>
+    admin
+      .from('nutrition_target_history')
+      .select('created_at')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: true })
+      .limit(1)
+  )
   const startedAt = (firstHistory ?? [])[0]?.created_at
   const weeksInDeficit =
     user.nutrition_goal === 'lose_fat' && startedAt
       ? Math.floor((today.getTime() - new Date(startedAt).getTime()) / (7 * DAY))
       : 0
 
-  const { data: priorAdj } = await admin
-    .from('nutrition_adjustments')
-    .select('verdict, evidence')
-    .eq('user_id', user.id)
-    .in('status', ['approved', 'auto_applied', 'rejected'])
-    .order('created_at', { ascending: false })
-    .limit(4)
+  const priorAdj = await readOrThrow<any>('past changes', () =>
+    admin
+      .from('nutrition_adjustments')
+      .select('verdict, evidence')
+      .eq('user_id', user.id)
+      .in('status', ['approved', 'auto_applied', 'rejected'])
+      .order('created_at', { ascending: false })
+      .limit(4)
+  )
 
   // Trailing runs, newest first, stopping at the first period that broke the run.
   let priorSlowPeriods = 0
@@ -264,7 +281,7 @@ export async function evaluateClient(
 
   const autoApply = !result.requiresApproval && result.newCalories !== null
 
-  const { data: inserted } = await admin
+  const { data: inserted, error: insertErr } = await admin
     .from('nutrition_adjustments')
     .insert({
       user_id: user.id,
@@ -287,10 +304,18 @@ export async function evaluateClient(
     .select('id')
     .single()
 
+  // No record, no change: a target must never move without a line saying why.
+  if (insertErr || !inserted) throw insertErr ?? new Error('Could not record the change')
+
   if (!autoApply) return { ...base, result, applied: false, skipped: null }
 
-  await applyAdjustment(admin, user.id, result, 'auto')
-  void inserted
+  try {
+    await applyAdjustment(admin, user.id, result, 'auto')
+  } catch (err) {
+    // The record says it was applied and it was not. Take that back.
+    await admin.from('nutrition_adjustments').update({ status: 'superseded' }).eq('id', inserted.id)
+    throw err
+  }
   return { ...base, result, applied: true, skipped: null }
 }
 
@@ -312,14 +337,16 @@ export async function applyAdjustment(
 ): Promise<void> {
   if (result.newCalories === null) return
 
-  const { data: before } = await admin
-    .from('users')
-    .select('custom_cal_target')
-    .eq('id', userId)
-    .maybeSingle()
+  const before = await readOrThrow<any>('current targets', () =>
+    admin
+      .from('users')
+      .select('custom_cal_target')
+      .eq('id', userId)
+      .maybeSingle()
+  )
   const overridden = before?.custom_cal_target !== null && before?.custom_cal_target !== undefined
 
-  await admin
+  const { error: updateErr } = await admin
     .from('users')
     .update({
       daily_cal_target: result.newCalories,
@@ -329,6 +356,7 @@ export async function applyAdjustment(
       updated_at: new Date().toISOString(),
     })
     .eq('id', userId)
+  if (updateErr) throw updateErr
 
   await recordTargetChange(admin, {
     userId,

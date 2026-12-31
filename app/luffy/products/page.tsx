@@ -16,6 +16,7 @@
  * public bucket, an upload widget and a read policy is real work to solve what
  * pasting the product image address already solves.
  */
+import LoadFailed from '@/components/ui/LoadFailed'
 import { useCallback, useEffect, useState } from 'react'
 import {
   fetchAllRecommendations,
@@ -50,6 +51,7 @@ export default function ProductsAdmin() {
   const [clicks, setClicks] = useState<Map<string, number>>(new Map())
   const [draft, setDraft] = useState<Draft | null>(null)
   const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -59,6 +61,9 @@ export default function ProductsAdmin() {
       const [rows, counts] = await Promise.all([fetchAllRecommendations(), fetchClickCounts().catch(() => new Map())])
       setItems(rows)
       setClicks(counts)
+    } catch (err) {
+      console.error('[Products] load failed:', err)
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
@@ -99,6 +104,8 @@ export default function ProductsAdmin() {
 
   const field = 'w-full px-3 py-2.5 rounded-control bg-white/[0.04] border border-white/[0.08] text-white text-body font-body placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink'
   const label = 'block text-ink-3 text-caption font-display font-bold uppercase tracking-wide mb-1.5'
+
+  if (loadFailed) return <LoadFailed title="Could not load your products" />
 
   return (
     <div className="max-w-3xl mx-auto">

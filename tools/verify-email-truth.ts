@@ -69,9 +69,11 @@ ok(unclaimCalls >= 2, 'it is called on BOTH failure paths', `${unclaimCalls} cal
 
 /* The reminder function must not be able to return false after claiming
    without releasing. Checked by region rather than by eye. */
-const claimAt = notify.indexOf('const claimed = await claim(')
+const claimAt = notify.indexOf('claimed = await claim(')
 ok(claimAt > 0, 'the claim-then-send flow was found (anti-vacuous)')
-const afterClaim = notify.slice(claimAt)
+/* From the point the slot is held. A claim that errored is not released: we
+   cannot tell whose it is, and one missed nudge beats the same one twice. */
+const afterClaim = notify.slice(notify.indexOf('if (!claimed) return', claimAt))
 const body = afterClaim.slice(0, afterClaim.indexOf('\n}\n') + 3)
 /* sendReminder used to answer with a bare boolean and now answers with a
    word -- 'sent', 'already_sent', 'no_email' or 'failed' -- because a plain
@@ -92,7 +94,7 @@ ok(
 
 /* The claim must still come FIRST. Releasing is not a licence to send twice. */
 ok(
-  notify.indexOf('const claimed = await claim(') < notify.indexOf('await unclaim('),
+  notify.indexOf('claimed = await claim(') < notify.indexOf('await unclaim('),
   'the claim still happens before any send — duplicates stay impossible',
 )
 

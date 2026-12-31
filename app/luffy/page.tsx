@@ -15,6 +15,9 @@ import { fetchActiveBlocks, fetchEverAssigned, type Assignment } from '@/lib/pro
 import { fetchPainSwaps } from '@/lib/workout'
 import { blockProgress } from '@/lib/blocks'
 import Link from 'next/link'
+import LoadFailed from '@/components/ui/LoadFailed'
+import PartlyLoaded from '@/components/ui/PartlyLoaded'
+import { partialLoad } from '@/lib/read-rows'
 import { fadeInAdmin as fadeIn } from '@/lib/animations'
 import { fetchClients, tierLabel, relativeTime, fetchStalledLifts, fetchPendingNutritionProposals, fetchRecentWins, type ClientRow, type RecentWin } from '@/lib/admin'
 import type { StalledLift } from '@/lib/coach-signals'
@@ -79,24 +82,32 @@ export default function AdminDashboard() {
   /** Buy-button clicks and what became of them. See lib/checkout-funnel.ts. */
   const [funnel, setFunnel] = useState<FunnelSummary | null>(null)
   const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
+  /** Parts that did not arrive, named on screen. An empty list is not an all-clear. */
+  const [missing, setMissing] = useState<string[]>([])
 
   useEffect(() => {
     let active = true
     ;(async () => {
+      const load = partialLoad()
+      const missed = (label: string) => () => {
+        if (active) setMissing((m) => [...m, label])
+      }
       try {
         const [s, c, f, ci, bl, st, pr, rw, ea, ps] = await Promise.all([
           fetch('/api/admin/stats').then((r) => (r.ok ? r.json() : null)),
           fetchClients(),
-          fetchFeedback().catch(() => []),
-          fetchAllCheckIns().catch(() => []),
-          fetchActiveBlocks().catch(() => new Map()),
-          fetchStalledLifts().catch(() => new Map()),
-          fetchPendingNutritionProposals().catch(() => new Map()),
-          fetchRecentWins().catch(() => []),
-          fetchEverAssigned().catch(() => new Set<string>()),
-          fetchPainSwaps().catch(() => []),
+          load.part('feedback', fetchFeedback(), []),
+          load.part('check-ins', fetchAllCheckIns(), []),
+          load.part('training blocks', fetchActiveBlocks(), new Map()),
+          load.part('stalled lifts', fetchStalledLifts(), new Map()),
+          load.part('nutrition changes', fetchPendingNutritionProposals(), new Map()),
+          load.part('recent wins', fetchRecentWins(), []),
+          load.part('who has a program', fetchEverAssigned(), new Set<string>()),
+          load.part('swaps because of pain', fetchPainSwaps(), []),
         ])
         if (!active) return
+        setMissing([...load.missing, ...(s ? [] : ['the totals'])])
         setStats(s)
         /* Both inputs come from the Promise.all above: bl is the open blocks
            the dashboard already reads, and last_workout_at is already on the
@@ -114,7 +125,7 @@ export default function AdminDashboard() {
           .then((rows) => {
             if (active) setWaiting(new Map(rows.map((r) => [r.userId, r.waitingDays])))
           })
-          .catch(() => {})
+          .catch(missed('who is waiting on a reply'))
         /* Alongside the cron check rather than in the blocking Promise.all
            above: the dashboard must still render its clients if this one
            read fails, and a funnel card is not worth a blank screen. */
@@ -122,12 +133,12 @@ export default function AdminDashboard() {
           .then((rows) => {
             if (active) setFunnel(summarize(rows))
           })
-          .catch(() => {})
+          .catch(missed('buy button results'))
         void fetchCronRuns()
           .then((runs) => {
             if (active) setCronWarn(cronWarning(cronHealth(runs, ['digest', 'reminders'])))
           })
-          .catch(() => {})
+          .catch(missed('whether the daily jobs ran'))
         setClients(c)
         setFeedback(f)
         setCheckIns(ci)
@@ -139,6 +150,7 @@ export default function AdminDashboard() {
         setPainSwaps(ps)
       } catch (err) {
         console.error('[Admin dashboard] load failed', err)
+        if (active) setLoadFailed(true)
       } finally {
         if (active) setLoading(false)
       }
@@ -163,6 +175,8 @@ export default function AdminDashboard() {
 
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
 
+  if (loadFailed) return <LoadFailed title="Could not load your dashboard" />
+
   return (
     <div className="p-6 lg:p-10 max-w-[1400px] mx-auto">
       <div className="mb-10">
@@ -171,6 +185,8 @@ export default function AdminDashboard() {
         </motion.h1>
         <p className="text-ink-3 font-body text-body mt-2">{today}</p>
       </div>
+
+      <PartlyLoaded missing={missing} />
 
       {cronWarn && (
         <div className="mb-8 rounded-card bg-state-danger/[0.10] border border-state-danger/30 px-5 py-4">

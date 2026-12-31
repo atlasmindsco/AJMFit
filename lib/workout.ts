@@ -1,3 +1,4 @@
+import { readAllRows } from '@/lib/read-rows'
 import { supabase } from '@/lib/supabase'
 import { summariseSessions } from '@/lib/exercise-sessions'
 import { localDate, localWeekStart } from '@/lib/dates'
@@ -181,7 +182,7 @@ export async function fetchWorkoutHistory(userId: string, limit = 12): Promise<W
   const volumes = new Map<string, number>()
   const PAGE = 1000
   for (let from = 0; ; from += PAGE) {
-    const { data: page } = await db
+    const { data: page, error: pageErr } = await db
       .from('workout_sets')
       .select('workout_id, weight, reps, completed')
       /* Warm-ups are out of the count and the volume here. An empty-bar
@@ -189,7 +190,9 @@ export async function fetchWorkoutHistory(userId: string, limit = 12): Promise<W
          of the work. */
       .eq('is_warmup', false)
       .in('workout_id', ids)
+      .order('id')
       .range(from, from + PAGE - 1)
+    if (pageErr) throw pageErr
     const batch = (page ?? []) as Array<{
       workout_id: string
       weight: number | null
@@ -328,22 +331,28 @@ export async function fetchTrainedDays(
   // started_at, not ended_at: a session begun under this program and finished
   // after midnight still belongs to it.
   if (since) query = query.gte('started_at', since)
-  const { data: workouts } = await query
+  const { data: workouts, error: workoutsErr } = await query
     .order('ended_at', { ascending: false })
     .limit(limit)
+  if (workoutsErr) throw workoutsErr
   const rows = (workouts ?? []) as Array<{ id: string; day_name: string; ended_at: string }>
   if (rows.length === 0) return []
 
   // A session with no sets was opened and abandoned — 7 of 41 in production.
   // Counting those would skip the client past a day they never trained.
-  const { data: sets } = await db
-    .from('workout_sets')
-    .select('workout_id')
-    /* A session where the client only warmed up did not train that
-       day, so it must not move them past it. */
-    .eq('is_warmup', false)
-    .in('workout_id', rows.map((w) => w.id))
-  const logged = new Set((sets ?? []).map((s: { workout_id: string }) => s.workout_id))
+  const ids = rows.map((w) => w.id)
+  const sets = await readAllRows<{ workout_id: string }>('logged sets', (from, to) =>
+    db
+      .from('workout_sets')
+      .select('workout_id')
+      /* A session where the client only warmed up did not train that
+         day, so it must not move them past it. */
+      .eq('is_warmup', false)
+      .in('workout_id', ids)
+      .order('id')
+      .range(from, to)
+  )
+  const logged = new Set(sets.map((s) => s.workout_id))
 
   return rows
     .filter((w) => logged.has(w.id))
@@ -611,12 +620,13 @@ export async function saveSwap(
  */
 export async function fetchPainSwaps(sinceDays = 30): Promise<Array<{ user_id: string; original_exercise_name: string; created_at: string }>> {
   const since = new Date(Date.now() - sinceDays * 86400000).toISOString()
-  const { data } = await db
+  const { data, error } = await db
     .from('exercise_swaps')
     .select('user_id, original_exercise_name, created_at')
     .eq('reason', 'hurts')
     .gte('created_at', since)
     .order('created_at', { ascending: false })
+  if (error) throw error
   return (data ?? []) as Array<{ user_id: string; original_exercise_name: string; created_at: string }>
 }
 

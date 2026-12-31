@@ -1,5 +1,8 @@
 'use client'
 
+import LoadFailed from '@/components/ui/LoadFailed'
+import PartlyLoaded from '@/components/ui/PartlyLoaded'
+import { partialLoad } from '@/lib/read-rows'
 import { priceLabel, TIER_ORDER, TIER_LABELS, type Tier } from '@/lib/stripe/catalog'
 
 /* The dot beside each plan in the Tier Breakdown. Keyed by Tier, so adding
@@ -81,6 +84,8 @@ export default function ClientsPage() {
   const [clients, setClients] = useState<ClientRow[]>([])
   const [loading, setLoading] = useState(true)
   const [processing, setProcessing] = useState<string | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [missing, setMissing] = useState<string[]>([])
 
   const [onboardingMap, setOnboardingMap] = useState<Map<string, OnboardingForm>>(new Map())
   /** Everything clientStatus needs to say how a client is really doing. */
@@ -99,17 +104,20 @@ export default function ClientsPage() {
 
   const loadClients = () => {
     setLoading(true)
+    const load = partialLoad()
     Promise.all([
       fetchClients(),
-      fetchAllOnboarding().catch(() => new Map<string, OnboardingForm>()),
-      fetchAllCheckIns().catch(() => []),
-      fetchActiveBlocks().catch(() => new Map()),
-      fetchEverAssigned().catch(() => new Set<string>()),
-      fetchStalledLifts().catch(() => new Map()),
-      fetchPainSwaps().catch(() => []),
-      fetchAllSubscriptions().catch(() => []),
+      load.part('intake forms', fetchAllOnboarding(), new Map<string, OnboardingForm>()),
+      load.part('check-ins', fetchAllCheckIns(), []),
+      load.part('training blocks', fetchActiveBlocks(), new Map()),
+      load.part('who has a program', fetchEverAssigned(), new Set<string>()),
+      load.part('stalled lifts', fetchStalledLifts(), new Map()),
+      load.part('swaps because of pain', fetchPainSwaps(), []),
+      load.part('memberships', fetchAllSubscriptions(), []),
     ])
       .then(([rows, forms, checkIns, blocks, everAssigned, stalls, painSwaps, subs]) => {
+        setMissing(load.missing)
+        setLoadFailed(false)
         setClients(rows)
         setOnboardingMap(forms)
         // Ranked by lib/roster.ts, the same call the dashboard makes, so the
@@ -128,6 +136,7 @@ export default function ClientsPage() {
       })
       .catch((err) => {
         console.error('[Clients] Failed to load:', err)
+        setLoadFailed(true)
       })
       .finally(() => setLoading(false))
   }
@@ -243,8 +252,11 @@ export default function ClientsPage() {
     }
   }
 
+  if (loadFailed) return <LoadFailed title="Could not load your clients" />
+
   return (
     <div className="p-6 lg:p-10 max-w-[1400px] mx-auto">
+      <PartlyLoaded missing={missing} />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>

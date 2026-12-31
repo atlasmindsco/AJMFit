@@ -85,20 +85,22 @@ export async function GET() {
      second round trip: the coach override needs exactly this roster, and the
      whole point of serving it here is that the page below has no service-role
      access of its own. */
-  const { data: roster } = await admin
+  const { data: roster, error: rosterErr } = await admin
     .from('users')
     .select(
       'id, name, email, daily_cal_target, custom_cal_target, protein_target, carb_target, fat_target, custom_protein_target, custom_carb_target, custom_fat_target'
     )
+  if (rosterErr) return NextResponse.json({ error: 'Failed to load' }, { status: 500 })
   const rosterIds = (roster ?? []).map((u: { id: string }) => u.id)
 
-  const { data: metrics } = rosterIds.length
+  const { data: metrics, error: metricsErr } = rosterIds.length
     ? await admin
         .from('body_metrics')
         .select('user_id, recorded_on, weight_lb')
         .in('user_id', rosterIds)
         .not('weight_lb', 'is', null)
-    : { data: [] }
+    : { data: [], error: null }
+  if (metricsErr) return NextResponse.json({ error: 'Failed to load' }, { status: 500 })
 
   const weighByUser = new Map<string, string[]>()
   for (const m of (metrics ?? []) as { user_id: string; recorded_on: string }[]) {
@@ -219,7 +221,7 @@ export async function POST(request: Request) {
       .maybeSingle()
 
     if (body.action === 'reject') {
-      await admin
+      const { error: rejectErr } = await admin
         .from('nutrition_adjustments')
         .update({
           status: 'rejected',
@@ -227,6 +229,7 @@ export async function POST(request: Request) {
           decided_at: new Date().toISOString(),
         })
         .eq('id', body.id)
+      if (rejectErr) throw rejectErr
       return NextResponse.json({ ok: true, status: 'rejected' })
     }
 
@@ -282,7 +285,7 @@ export async function POST(request: Request) {
       coachRow?.id
     )
 
-    await admin
+    const { error: approveErr } = await admin
       .from('nutrition_adjustments')
       .update({
         status: 'approved',
@@ -295,6 +298,7 @@ export async function POST(request: Request) {
         decided_at: new Date().toISOString(),
       })
       .eq('id', body.id)
+    if (approveErr) throw approveErr
 
     return NextResponse.json({ ok: true, status: 'approved', calories, floored })
   } catch (err) {

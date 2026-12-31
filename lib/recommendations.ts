@@ -73,22 +73,24 @@ export const CATEGORIES = [
 
 /** Published products, in the order Anthony set. */
 export async function fetchRecommendations(): Promise<Recommendation[]> {
-  const { data } = await db
+  const { data, error } = await db
     .from('product_recommendations')
     .select('*')
     .eq('is_active', true)
     .order('sort_order', { ascending: true })
     .order('name', { ascending: true })
+  if (error) throw error
   return (data ?? []) as Recommendation[]
 }
 
 /** Everything, published or not. Trainer only — RLS enforces it. */
 export async function fetchAllRecommendations(): Promise<Recommendation[]> {
-  const { data } = await db
+  const { data, error } = await db
     .from('product_recommendations')
     .select('*')
     .order('sort_order', { ascending: true })
     .order('name', { ascending: true })
+  if (error) throw error
   return (data ?? []) as Recommendation[]
 }
 
@@ -124,7 +126,8 @@ export async function recordClick(productId: string): Promise<void> {
 
 /** Click counts per product, for the admin screen. Trainer only. */
 export async function fetchClickCounts(): Promise<Map<string, number>> {
-  const { data } = await db.from('product_clicks').select('product_id')
+  const { data, error } = await db.from('product_clicks').select('product_id')
+  if (error) throw error
   const counts = new Map<string, number>()
   for (const row of (data ?? []) as Array<{ product_id: string }>) {
     counts.set(row.product_id, (counts.get(row.product_id) ?? 0) + 1)
