@@ -1,5 +1,6 @@
 'use client'
 
+import { getSignedInAuthId } from '@/lib/current-user'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import CalendlyEmbed from '@/components/studio/CalendlyEmbed'
@@ -36,17 +37,15 @@ export default function SchedulePage() {
     let cancelled = false
 
     const load = async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser()
-      if (!user) {
+      const authId = await getSignedInAuthId()
+      if (!authId) {
         if (!cancelled) setLoading(false)
         return
       }
       const { data: u, error: userErr } = await supabase
         .from('users')
         .select('id, name, email')
-        .eq('auth_id', user.id)
+        .eq('auth_id', authId)
         .maybeSingle<Client>()
       if (userErr) throw userErr
       if (cancelled || !u) {

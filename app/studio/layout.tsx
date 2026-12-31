@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { preconnect } from 'react-dom'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
@@ -13,7 +14,7 @@ import { SessionChromeProvider, useSessionChrome } from '@/components/studio/Ses
 import { NAV_TABS, PROFILE_LINKS, owns } from '@/lib/nav'
 import { signedAvatarUrl } from '@/lib/avatar'
 import { recordView } from '@/lib/screen-views'
-import { signOut } from '@/lib/current-user'
+import { getSignedInAuthId, rememberUserId, signOut } from '@/lib/current-user'
 import { createClient } from '@/lib/supabase/client'
 
 /* The nav table, who owns which route, and the profile menu all live in
@@ -31,6 +32,10 @@ export default function ClientPortalLayout({
 }: {
   children: React.ReactNode
 }) {
+  /* Opens the line to the database while the app's own code is still
+     downloading, so the first question does not have to wait for it. */
+  preconnect(process.env.NEXT_PUBLIC_SUPABASE_URL!, { crossOrigin: 'anonymous' })
+
   const pathname = usePathname()
 
   const router = useRouter()
@@ -78,11 +83,10 @@ export default function ClientPortalLayout({
       new URLSearchParams(window.location.search).has('subscribed')
 
     ;(async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser()
+      // The middleware has already checked this sign-in with the server.
+      const authId = await getSignedInAuthId()
       if (cancelled) return
-      if (!user) {
+      if (!authId) {
         setGate('out')
         return
       }
@@ -91,13 +95,14 @@ export default function ClientPortalLayout({
         const { data: u } = await supabase
           .from('users')
           .select('id,status,name,is_beta,avatar_path')
-          .eq('auth_id', user.id)
+          .eq('auth_id', authId)
           .maybeSingle<{ id: string; status: string; name: string | null; is_beta: boolean; avatar_path: string | null }>()
         if (cancelled) return
         if (!u) {
           setGate('out')
           return
         }
+        rememberUserId(authId, u.id)
         if (u.name) setClientName(u.name)
         // The signed-in client's own id, kept only so navigation can be
         // counted. See the view recorder below.

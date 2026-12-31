@@ -30,7 +30,7 @@ import { fetchMyBlock, blockProgressDaysLeft } from '@/lib/programs'
 import { fetchCheckInForWeek, replyOverdueHours, weekOf } from '@/lib/check-ins'
 import type { Tier } from '@/lib/stripe/catalog'
 import { fadeIn } from '@/lib/animations'
-import { getCurrentUserId } from '@/lib/current-user'
+import { getCurrentUserId, getSignedInAuthId } from '@/lib/current-user'
 import { createClient } from '@/lib/supabase/client'
 import { todayShape, weeklyTarget, weekLine } from '@/lib/today'
 import { bestLift, liftLine } from '@/lib/progress-lines'
@@ -183,7 +183,19 @@ export default function ClientDashboard() {
         // Booked calls are no longer read here — they live on Schedule, which
         // is also where you book them. One fewer query on the screen clients
         // open most often.
-        const [workouts, prRows, program, onboarding, myTier, history, streak, metrics, nutri, welcomeBooked, thisWeekCheckIn, myBlock, photoAge, macroTargets, todaysFood] =
+        /* Today's session needs the program's days, which need the block.
+           Started here so that chain runs beside everything else; it used to
+           begin only once all of it had arrived. Caught here so that a failed
+           plan leaves the rest of the screen standing. */
+        const block = fetchMyBlock(id)
+        const session = Promise.all([
+          block.then((b) => (b ? loadAssignedProgram(b.program_id) : null)),
+          fetchTrainedDays(id),
+        ]).catch((err) => {
+          console.error('[Dashboard] Could not work out today’s session:', err)
+          return null
+        })
+        const [workouts, prRows, program, onboarding, myTier, history, streak, metrics, nutri, welcomeBooked, thisWeekCheckIn, myBlock, photoAge, macroTargets, todaysFood, ready, dayLog] =
           await Promise.all([
             fetchWorkoutsThisWeek(id),
             fetchPRs(id),
@@ -196,10 +208,20 @@ export default function ClientDashboard() {
             fetchNutritionSetup(id).catch(() => null),
             hasBookedOnboarding(id).catch(() => false),
             fetchCheckInForWeek(id, weekOf()).catch(() => null),
-            fetchMyBlock(id).catch(() => null),
+            block.catch(() => null),
             daysSinceLastPhoto(id).catch(() => undefined),
             fetchTargets(id).catch(() => null),
             fetchTodaysLogs(id).catch(() => []),
+            /* Both from today's daily_logs row, which usually does not exist.
+               Each has its own catch so neither can take the screen down. */
+            fetchTodaysReadiness(id).catch((err) => {
+              console.error('[Today] readiness could not be read:', err)
+              return null
+            }),
+            fetchDailyLog(id).catch((err) => {
+              console.error('[Today] water could not be read:', err)
+              return null
+            }),
           ])
         if (!active) return
         setPhotoAgeDays(photoAge)
@@ -240,27 +262,8 @@ export default function ClientDashboard() {
         }
         /* Target without intake is a tile that says "0 / 2575" to somebody who
            has simply not eaten yet, so both have to be present. */
-        /* Today’s readiness, from the same daily_logs row. Read separately
-           for the same reason water is: the usual case is no row at all. */
-        try {
-          const r = await fetchTodaysReadiness(id)
-          if (active) setReadiness(r)
-        } catch (readyErr) {
-          console.error('[Today] readiness could not be read:', readyErr)
-          if (active) setReadiness(null)
-        }
-
-        /* Water comes from the same daily_logs row the Food screen writes.
-           Read separately from the Promise.all above so a missing row -- the
-           normal case, since nobody has ever logged water -- cannot take the
-           rest of the dashboard down with it. */
-        try {
-          const dl = await fetchDailyLog(id)
-          if (active) setWaterOz(dl?.water_oz ?? 0)
-        } catch (waterErr) {
-          console.error('[Today] water could not be read:', waterErr)
-          if (active) setWaterOz(0)
-        }
+        setReadiness(ready)
+        setWaterOz(dayLog?.water_oz ?? 0)
 
         if (macroTargets && macroTargets.calories > 0) {
           const eaten = sumTotals(todaysFood ?? [])
@@ -292,12 +295,9 @@ export default function ClientDashboard() {
         // client opens the app to ask, "what am I doing today", was the one
         // thing the home screen would not answer.
         if (program) {
-          try {
-            const [loaded, trained] = await Promise.all([
-              loadAssignedProgram(program.id),
-              fetchTrainedDays(id),
-            ])
-            if (!active || !loaded) return
+          const [loaded, trained] = (await session) ?? [null, []]
+          if (!active) return
+          if (loaded) {
             setTrainedDates(trained.map((t) => t.at))
             const state = rotationState(
               loaded.weeklyPlan.map((d) => d.name),
@@ -306,8 +306,6 @@ export default function ClientDashboard() {
             )
             const day = state.todayIndex >= 0 ? loaded.weeklyPlan[state.todayIndex] : null
             if (day) setToday({ index: state.todayIndex, day })
-          } catch (err) {
-            console.error('[Dashboard] Could not work out today’s session:', err)
           }
         }
       } catch (err) {
@@ -325,12 +323,12 @@ export default function ClientDashboard() {
   useEffect(() => {
     let active = true
     const supabase = createClient()
-    supabase.auth.getUser().then(async ({ data }) => {
-      if (!data.user || !active) return
+    getSignedInAuthId().then(async (authId) => {
+      if (!authId || !active) return
       const { data: u } = await supabase
         .from('users')
         .select('name')
-        .eq('auth_id', data.user.id)
+        .eq('auth_id', authId)
         .maybeSingle<{ name: string | null }>()
       if (active && u?.name) setFirstName(u.name.trim().split(/\s+/)[0])
     })

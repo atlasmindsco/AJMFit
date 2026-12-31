@@ -735,29 +735,33 @@ export default function ProgramsPage() {
     // What they own. Undefined means never asked, which equipment.ts
     // reads as "has it" — so nothing changes for anyone who picked a
     // program before the question existed.
-    const bench = uid ? await fetchHasBench(uid).catch(() => null) : null
-    const loaded = await loadAssignedProgram(programId, { bench: bench ?? undefined })
+    const kit = (uid ? fetchHasBench(uid).catch(() => null) : Promise.resolve(null)).then((bench) => ({
+      bench: bench ?? undefined,
+    }))
+    // Bounded to this program's own life. Day names repeat across the
+    // library — "Upper A" is in eleven of the sixty-eight — so without the
+    // boundary a previous program's sessions can close out this one's lap.
+    const history = uid
+      ? fetchAssignmentStart(uid, programId)
+          .then((since) => dbFetchTrainedDays(uid, 60, since))
+          .catch((err) => {
+            console.error('[Rotation] Failed to read history:', err)
+            return null
+          })
+      : null
+    const [loaded, trained] = await Promise.all([loadAssignedProgram(programId, kit), history])
     if (!loaded) return
 
     let plan = loaded.weeklyPlan
     let today = plan.findIndex((d) => d.exercises.length > 0)
-    if (uid) {
-      try {
-        // Bounded to this program's own life. Day names repeat across the
-        // library — "Upper A" is in eleven of the sixty-eight — so without the
-        // boundary a previous program's sessions can close out this one's lap.
-        const since = await fetchAssignmentStart(uid, programId)
-        const trained = await dbFetchTrainedDays(uid, 60, since)
-        const state = rotationState(
-          plan.map((d) => d.name),
-          plan.map((d) => d.exercises.length > 0),
-          trained
-        )
-        plan = plan.map((d) => ({ ...d, completed: state.completed.has(d.name) }))
-        today = state.todayIndex
-      } catch (err) {
-        console.error('[Rotation] Failed to read history:', err)
-      }
+    if (trained) {
+      const state = rotationState(
+        plan.map((d) => d.name),
+        plan.map((d) => d.exercises.length > 0),
+        trained
+      )
+      plan = plan.map((d) => ({ ...d, completed: state.completed.has(d.name) }))
+      today = state.todayIndex
     }
 
     setWeeklyPlan(plan)
@@ -785,11 +789,13 @@ export default function ProgramsPage() {
         if (!active) return
         // The studio is behind a sign-in, so no id means the lookup failed.
         if (!id) throw new Error('Could not read who is signed in')
-        const [tier, program, onboarding, trainingExperience] = await Promise.all([
+        const [tier, program, onboarding, trainingExperience, weighed, b] = await Promise.all([
           fetchMyTier(id),
           fetchMyProgram(id),
           fetchMyOnboarding(id).catch(() => null),
           fetchTrainingExperience(id).catch(() => null),
+          latestBodyWeight(id).catch(() => null),
+          fetchMyBlock(id).catch(() => null),
         ])
         if (!active) return
 
@@ -802,7 +808,6 @@ export default function ProgramsPage() {
            always declined, and one client is currently being told to add 5 lb
            to a glute bridge he logs at his own bodyweight. The end of a
            workout asks for a weigh-in now, which is where this comes from. */
-        const weighed = await latestBodyWeight(id).catch(() => null)
         const cw = Number(onboarding?.answers?.currentWeight)
         if (weighed != null) setBodyWeightLb(weighed)
         else if (Number.isFinite(cw) && cw > 0) setBodyWeightLb(cw)
@@ -810,8 +815,6 @@ export default function ProgramsPage() {
         // The block this client is in. If it has run its eight weeks and has
         // not been reviewed yet, build the review now — this is the moment the
         // product has never had, where a program actually finishes.
-        const b = await fetchMyBlock(id).catch(() => null)
-        if (!active) return
         setBlock(b)
         if (b && !b.completed_at) {
           const prog = blockProgress(b.assigned_at, b.block_weeks)

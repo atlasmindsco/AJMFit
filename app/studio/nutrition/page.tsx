@@ -325,6 +325,17 @@ export default function NutritionPage() {
         return
       }
       try {
+        /* Reads only, started beside the setup check rather than after it.
+           ensureDefaultMeals writes, so it still waits to know they stay. */
+        const reads = Promise.all([
+          fetchTargets(id),
+          fetchTodaysLogs(id),
+          fetchDailyLog(id),
+          fetchWeeklyCalories(id),
+          fetchLatestTargetChange(id),
+          fetchRecentFoods(id, 10),
+        ])
+        reads.catch(() => undefined) // Reported where it is awaited, below.
         const setup = await fetchNutritionSetup(id)
         setPrefs({
           eatingPattern: (setup.eating_pattern ?? 'none') as FoodPreferences['eatingPattern'],
@@ -338,15 +349,7 @@ export default function NutritionPage() {
           return
         }
 
-        const [t, m, l, dl, w, change, usual] = await Promise.all([
-          fetchTargets(id),
-          ensureDefaultMeals(id),
-          fetchTodaysLogs(id),
-          fetchDailyLog(id),
-          fetchWeeklyCalories(id),
-          fetchLatestTargetChange(id),
-          fetchRecentFoods(id, 10),
-        ])
+        const [m, [t, l, dl, w, change, usual]] = await Promise.all([ensureDefaultMeals(id), reads])
         setTargets(t)
         setMeals(m)
         setLogs(l)

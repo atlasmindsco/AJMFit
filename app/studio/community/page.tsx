@@ -1,5 +1,6 @@
 'use client'
 
+import { getSignedInAuthId } from '@/lib/current-user'
 import { motion } from 'framer-motion'
 import { useEffect, useState, useCallback } from 'react'
 import { getCurrentUserId } from '@/lib/current-user'
@@ -66,12 +67,12 @@ export default function CommunityPage() {
 
   useEffect(() => {
     const supabase = createClient()
-    supabase.auth.getUser().then(async ({ data }) => {
-      if (data.user) {
+    getSignedInAuthId().then(async (authId) => {
+      if (authId) {
         /* id only. This page used to read users.name as well, to stamp on
            posts; the display name comes from the community profile now, and
            the real name has no business on this screen. */
-        const { data: u } = await supabase.from('users').select('id, role').eq('auth_id', data.user.id).maybeSingle<{ id: string; role: string | null }>()
+        const { data: u } = await supabase.from('users').select('id, role').eq('auth_id', authId).maybeSingle<{ id: string; role: string | null }>()
         if (u) {
           setUserId(u.id)
           setIsCoach(u.role === 'trainer')
