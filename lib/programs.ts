@@ -43,7 +43,7 @@ export interface Assignment {
 
 /** The block a client is currently in, or null if they have no program. */
 export async function fetchMyBlock(userId: string): Promise<Assignment | null> {
-  const { data } = await db
+  const { data, error } = await db
     .from('program_assignments')
     .select('*')
     .eq('user_id', userId)
@@ -51,6 +51,7 @@ export async function fetchMyBlock(userId: string): Promise<Assignment | null> {
     .order('assigned_at', { ascending: false })
     .limit(1)
     .maybeSingle()
+  if (error) throw error
   return (data as Assignment) ?? null
 }
 
@@ -130,7 +131,7 @@ export async function fetchAssignmentStart(
   userId: string,
   programId: string
 ): Promise<string | null> {
-  const { data } = await db
+  const { data, error } = await db
     .from('program_assignments')
     .select('assigned_at')
     .eq('user_id', userId)
@@ -138,6 +139,7 @@ export async function fetchAssignmentStart(
     .order('assigned_at', { ascending: true })
     .limit(1)
     .maybeSingle()
+  if (error) throw error
   return ((data as { assigned_at: string } | null)?.assigned_at) ?? null
 }
 
@@ -290,14 +292,20 @@ export async function fetchActiveAssignments(): Promise<
 
 export async function assignProgram(userId: string, programId: string): Promise<void> {
   // close any existing active assignment for this client, then add the new one
-  await db.from('program_assignments').update({ ended_at: new Date().toISOString() }).eq('user_id', userId).is('ended_at', null)
+  const { error: endErr } = await db
+    .from('program_assignments')
+    .update({ ended_at: new Date().toISOString() })
+    .eq('user_id', userId)
+    .is('ended_at', null)
+  // Carrying on would leave the client on two programs at once.
+  if (endErr) throw endErr
   const { error } = await db.from('program_assignments').insert({ user_id: userId, program_id: programId })
   if (error) throw error
 }
 
 /** Client: their currently-assigned program (or null). */
 export async function fetchMyProgram(userId: string): Promise<Program | null> {
-  const { data: a } = await db
+  const { data: a, error: aErr } = await db
     .from('program_assignments')
     .select('program_id')
     .eq('user_id', userId)
@@ -305,8 +313,10 @@ export async function fetchMyProgram(userId: string): Promise<Program | null> {
     .order('assigned_at', { ascending: false })
     .limit(1)
     .maybeSingle()
+  if (aErr) throw aErr
   if (!a) return null
-  const { data: p } = await db.from('programs').select('*').eq('id', a.program_id).maybeSingle()
+  const { data: p, error: pErr } = await db.from('programs').select('*').eq('id', a.program_id).maybeSingle()
+  if (pErr) throw pErr
   return (p as Program) ?? null
 }
 

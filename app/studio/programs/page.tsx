@@ -69,7 +69,7 @@ import {
 } from '@/lib/custom-program'
 import { emptyWeek, genericWeek, type BuilderTemplate } from '@/lib/builder-templates'
 import { alertRestOver, primeRestAudio, primeRestNotifications } from '@/lib/rest-alert'
-import { enqueue, flushQueue, queueSize } from '@/lib/set-queue'
+import { dropQueued, enqueue, flushQueue, queueSize } from '@/lib/set-queue'
 import { acquireWakeLock, releaseWakeLock, hasWakeLock } from '@/lib/wake-lock'
 import { judgeSet, judgeHold, formatRecord, type RecordHit } from '@/lib/records'
 import { measureOf } from '@/lib/record-measures'
@@ -83,6 +83,7 @@ import { submitFeedback } from '@/lib/feedback'
 import { normaliseLibraryImages } from '@/lib/exercise-images'
 import BlueprintPicker from '@/components/studio/BlueprintPicker'
 import EmptyState from '@/components/ui/EmptyState'
+import LoadFailed from '@/components/ui/LoadFailed'
 import { loadAssignedProgram, type BlueprintGoal, type BlueprintLocation, type PlanDay, type PlanProgram } from '@/lib/blueprint'
 import {
   PROGRESSION,
@@ -634,6 +635,8 @@ export default function ProgramsPage() {
   // Gates the whole page. Without this the placeholder program rendered while
   // the real one was still in flight.
   const [loading, setLoading] = useState(true)
+  /** The load failed, which must never be shown as having no program. */
+  const [loadFailed, setLoadFailed] = useState(false)
   // What this client did last time on each exercise, shown while they log.
   const [lastSets, setLastSets] = useState<Record<string, LastSet[]>>({})
   /** Last six sessions per exercise. One session cannot tell a stall from a bad day. */
@@ -779,11 +782,13 @@ export default function ProgramsPage() {
     ;(async () => {
       try {
         const id = await getCurrentUserId()
-        if (!active || !id) return
+        if (!active) return
+        // The studio is behind a sign-in, so no id means the lookup failed.
+        if (!id) throw new Error('Could not read who is signed in')
         const [tier, program, onboarding, trainingExperience] = await Promise.all([
           fetchMyTier(id),
           fetchMyProgram(id),
-          fetchMyOnboarding(id),
+          fetchMyOnboarding(id).catch(() => null),
           fetchTrainingExperience(id).catch(() => null),
         ])
         if (!active) return
@@ -805,7 +810,7 @@ export default function ProgramsPage() {
         // The block this client is in. If it has run its eight weeks and has
         // not been reviewed yet, build the review now — this is the moment the
         // product has never had, where a program actually finishes.
-        const b = await fetchMyBlock(id)
+        const b = await fetchMyBlock(id).catch(() => null)
         if (!active) return
         setBlock(b)
         if (b && !b.completed_at) {
@@ -850,6 +855,9 @@ export default function ProgramsPage() {
           setIsBeginnerFlow(isNewUser)
           setShowPicker(true)
         }
+      } catch (err) {
+        console.error('[Program] load failed:', err)
+        if (active) setLoadFailed(true)
       } finally {
         if (active) setLoading(false)
       }
@@ -1015,7 +1023,7 @@ export default function ProgramsPage() {
         // names would rewrite history belonging to a program the client is not
         // editing — see loadIntoBuilder.
         const loaded = await loadIntoBuilder(sourceProgramId, { keepKeys: Boolean(editingId) })
-        if (!loaded) return
+        if (!loaded) throw new Error('That program could not be read')
         draft = editingId ? loaded : { ...loaded, name: `${loaded.name} (my version)`.slice(0, 80) }
       } else {
         draft = { name: 'My program', days: genericWeek(4) }
@@ -1027,6 +1035,7 @@ export default function ProgramsPage() {
       setView('builder')
     } catch (err) {
       console.error('[Builder] Could not open:', err)
+      setWriteError('Could not open that program. Check your connection and try again.')
     }
   }
 
@@ -1113,9 +1122,25 @@ export default function ProgramsPage() {
     setView('builder')
   }
 
+  /**
+   * Refresh the screen after a save that has already landed.
+   *
+   * Kept apart from the save itself: if only the refresh fails, "could not
+   * save" is untrue, and saving again would make a second copy.
+   */
+  const showSaved = async (refresh: () => Promise<unknown>) => {
+    try {
+      await refresh()
+    } catch (err) {
+      console.error('[Builder] Saved, but could not refresh:', err)
+      setWriteError('Your program is saved, but this screen could not refresh. Reload the page to see it.')
+    }
+  }
+
   const handleBuilderSave = async (program: BuilderProgram, activate: boolean) => {
     if (!userId) return
     setBuilderSaving(true)
+    setWriteError(null)
     try {
       const { programId: id, sessionsMoved } = await saveCustomProgram({
         userId,
@@ -1131,7 +1156,7 @@ export default function ProgramsPage() {
         await activateCustomProgram(userId, id, {
           continueBlock: id === assignedProgramId,
         })
-        await applyLoadedProgram(id, userId)
+        await showSaved(() => applyLoadedProgram(id, userId))
         setSelectedDay(null)
         // A Blueprint client with no program yet reaches the builder from the
         // picker screen, and the picker outranks everything in the render
@@ -1140,7 +1165,7 @@ export default function ProgramsPage() {
         setShowPicker(false)
         setView('preview')
       } else {
-        setMyPrograms(await fetchMyCustomPrograms(userId))
+        await showSaved(async () => setMyPrograms(await fetchMyCustomPrograms(userId)))
         setView('myPrograms')
       }
       setBuilderDraft(null)
@@ -1149,8 +1174,7 @@ export default function ProgramsPage() {
       setBuilderDirty(false)
       // A rename on the program they are ON changes which day is today, and
       // the loaded plan is now stale against it.
-      if (!activate && assignedProgramId === id) await applyLoadedProgram(id, userId)
-      setWriteError(null)
+      if (!activate && assignedProgramId === id) await showSaved(() => applyLoadedProgram(id, userId))
     } catch (err) {
       console.error('[Builder] Save failed:', err)
       // The draft is deliberately left on screen. It is the only copy of
@@ -1224,6 +1248,8 @@ export default function ProgramsPage() {
       const { programId: savedId } = await saveCustomProgram({
         userId,
         program: {
+          // Everything else about it, gym-or-home and goal included.
+          ...draft,
           name: editingOwn ? draft.name : `${draft.name} (my version)`,
           days,
         },
@@ -1242,8 +1268,10 @@ export default function ProgramsPage() {
       await Promise.all(names.map((n) => dbRemoveSwap(userId, n).catch(() => {})))
       setSwappedExercises({})
 
-      await applyLoadedProgram(savedId, userId)
-      setMyPrograms(await fetchMyCustomPrograms(userId))
+      await showSaved(async () => {
+        await applyLoadedProgram(savedId, userId)
+        setMyPrograms(await fetchMyCustomPrograms(userId))
+      })
       setKeptSwaps(changed)
     } catch (err) {
       console.error('[Keep swaps] Failed:', err)
@@ -1477,9 +1505,19 @@ export default function ProgramsPage() {
    * tick, because that tick reads local state rather than the write. Nothing
    * about this changes the happy path; it only stops a failure being silent.
    */
+  const saveAttempts = useRef<Record<string, number>>({})
   const saveSetSafely = useCallback(async (slot: string, payload: Parameters<typeof dbSaveSet>[0]) => {
+    /* The workout is part of the key: the slot alone is "day and exercise", so
+       a set still held from last week was replaced by this week's. */
+    const held = `${payload.workoutId}|${slot}`
+    const attempt = (saveAttempts.current[held] ?? 0) + 1
+    saveAttempts.current[held] = attempt
+    // Only the newest copy of a set may touch the queue. An older one timing
+    // out late would otherwise be held and later sent over the correction.
+    const newest = () => saveAttempts.current[held] === attempt
     try {
       await dbSaveSet(payload)
+      if (newest()) setPendingSets(dropQueued(held))
       // A success means the connection is back, so anything held goes now.
       if (queueSize() > 0) {
         const { remaining } = await flushQueue((p) => dbSaveSet(p as Parameters<typeof dbSaveSet>[0]))
@@ -1487,7 +1525,7 @@ export default function ProgramsPage() {
       }
     } catch (err) {
       console.error('[Set save] Queued after failure:', err)
-      setPendingSets(enqueue(slot, payload))
+      if (newest()) setPendingSets(enqueue(held, payload))
     }
   }, [])
 
@@ -2263,6 +2301,8 @@ export default function ProgramsPage() {
       </div>
     )
   }
+
+  if (loadFailed) return <LoadFailed title="Could not load your program" />
 
   /* A failed write, on screen rather than in the console. Rendered in every
      branch that can produce one, which is both places the builder appears
@@ -5416,17 +5456,17 @@ export default function ProgramsPage() {
                         <button
                           onClick={async () => {
                             if (!userId) return
+                            setWriteError(null)
                             try {
                               // Re-picking the program they are already on is
                               // not a switch and must not restart the block.
                               await activateCustomProgram(userId, p.id, {
                                 continueBlock: p.id === assignedProgramId,
                               })
-                              await applyLoadedProgram(p.id, userId)
+                              await showSaved(() => applyLoadedProgram(p.id, userId))
                               setSelectedDay(null)
                               setShowPicker(false)
                               setView('preview')
-                              setWriteError(null)
                             } catch (err) {
                               // This throws when the current assignment could
                               // not be closed, which would otherwise leave the
@@ -5457,8 +5497,15 @@ export default function ProgramsPage() {
                         <button
                           onClick={async () => {
                             if (!userId || myPrograms.length >= MAX_CUSTOM_PROGRAMS) return
-                            await duplicateCustomProgram(userId, p.id)
-                            setMyPrograms(await fetchMyCustomPrograms(userId))
+                            setWriteError(null)
+                            try {
+                              await duplicateCustomProgram(userId, p.id)
+                            } catch (err) {
+                              console.error('[Duplicate program] Failed:', err)
+                              setWriteError(`Could not copy "${p.name}". Check your connection and try again.`)
+                              return
+                            }
+                            await showSaved(async () => setMyPrograms(await fetchMyCustomPrograms(userId)))
                           }}
                           disabled={myPrograms.length >= MAX_CUSTOM_PROGRAMS}
                           className="min-h-tap inline-flex items-center justify-center text-ink-4 hover:text-ink-2 disabled:opacity-40 text-caption font-body transition-colors duration-150"
@@ -5468,8 +5515,15 @@ export default function ProgramsPage() {
                         <button
                           onClick={async () => {
                             if (!userId) return
-                            await deleteCustomProgram(p.id)
-                            setMyPrograms(await fetchMyCustomPrograms(userId))
+                            setWriteError(null)
+                            try {
+                              await deleteCustomProgram(p.id)
+                            } catch (err) {
+                              console.error('[Delete program] Failed:', err)
+                              setWriteError(`Could not delete "${p.name}". It is still here, so try again.`)
+                              return
+                            }
+                            setMyPrograms((mine) => mine.filter((m) => m.id !== p.id))
                           }}
                           className="min-h-tap inline-flex items-center justify-center text-ink-4 hover:text-state-danger text-caption font-body transition-colors duration-150"
                         >

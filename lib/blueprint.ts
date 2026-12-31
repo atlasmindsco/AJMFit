@@ -116,28 +116,31 @@ export async function loadAssignedProgram(
    */
   kit: { bench?: boolean } = {}
 ): Promise<LoadedProgram | null> {
-  const { data: prog } = await db
+  const { data: prog, error: progErr } = await db
     .from('programs')
     .select('id, name, level, split, location, goal, source')
     .eq('id', programId)
     .maybeSingle()
+  if (progErr) throw progErr
   if (!prog) return null
 
-  const { data: days } = await db
+  const { data: days, error: daysErr } = await db
     .from('program_days')
     .select('id, day_index, name, focus, notes')
     .eq('program_id', programId)
     .order('day_index', { ascending: true })
+  if (daysErr) throw daysErr
 
   const dayRows = (days ?? []) as DayRow[]
   if (dayRows.length === 0) return null
 
   const dayIds = dayRows.map((d) => d.id)
-  const { data: exs } = await db
+  const { data: exs, error: exsErr } = await db
     .from('program_exercises')
     .select('program_day_id, order_index, exercise_name, sets, reps, rest_seconds, superset_group, target_rir, notes')
     .in('program_day_id', dayIds)
     .order('order_index', { ascending: true })
+  if (exsErr) throw exsErr
   const exRows = (exs ?? []) as ExRow[]
 
   const byDay = new Map<string, ExRow[]>()

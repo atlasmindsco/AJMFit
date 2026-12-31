@@ -1,3 +1,4 @@
+import { currentSubscription } from '@/lib/current-subscription'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -84,7 +85,14 @@ export async function POST(request: Request) {
   // Prefer the Stripe subscription; fall back to the latest application's tier
   // (beta testers and admin-activated clients have no subscriptions row —
   // matches fetchMyTier in lib/scheduling.ts, which is what shows the picker).
-  const { data: sub } = await admin.from('subscriptions').select('tier').eq('user_id', dbUser.id).maybeSingle()
+  const { data: subs, error: subErr } = await admin
+    .from('subscriptions')
+    .select('tier, status, created_at')
+    .eq('user_id', dbUser.id)
+  if (subErr) return NextResponse.json({ error: 'Could not check your plan. Please try again.' }, { status: 500 })
+  const sub = currentSubscription(
+    subs as Array<{ tier: string; status: string | null; created_at: string | null }> | null
+  )
   let tier: string | undefined = sub?.tier
   if (!tier) {
     const { data: app } = await admin

@@ -121,23 +121,25 @@ export async function fetchLibraryPrograms(): Promise<LibraryProgram[]> {
   // eq('blueprint') rather than neq('custom'): a NULL source would slip
   // through a <> comparison in Postgres, and the ownership constraint added
   // with the custom-programs migration treats NULL source as not-custom.
-  const { data } = await db
+  const { data, error } = await db
     .from('programs')
     .select('id, name, days_per_week, split')
     .eq('source', 'blueprint')
     .order('days_per_week', { ascending: true })
     .order('name', { ascending: true })
+  if (error) throw error
   return (data ?? []) as LibraryProgram[]
 }
 
 /** The client's own programs, newest first. */
 export async function fetchMyCustomPrograms(userId: string): Promise<CustomProgramRow[]> {
-  const { data } = await db
+  const { data, error } = await db
     .from('programs')
     .select('id, name, days_per_week, created_at, created_by')
     .eq('created_by', userId)
     .eq('source', 'custom')
     .order('created_at', { ascending: false })
+  if (error) throw error
   return (data ?? []) as CustomProgramRow[]
 }
 
@@ -158,18 +160,20 @@ export async function loadIntoBuilder(
   programId: string,
   opts: { keepKeys?: boolean } = {}
 ): Promise<BuilderProgram | null> {
-  const { data: prog } = await db
+  const { data: prog, error: progErr } = await db
     .from('programs')
     .select('id, name, location, goal')
     .eq('id', programId)
     .maybeSingle()
+  if (progErr) throw progErr
   if (!prog) return null
 
-  const { data: days } = await db
+  const { data: days, error: daysErr } = await db
     .from('program_days')
     .select('id, day_index, name')
     .eq('program_id', programId)
     .order('day_index', { ascending: true })
+  if (daysErr) throw daysErr
   const dayRows = (days ?? []) as Array<{ id: string; name: string }>
   if (dayRows.length === 0)
     return {
@@ -179,11 +183,12 @@ export async function loadIntoBuilder(
       days: [],
     }
 
-  const { data: exs } = await db
+  const { data: exs, error: exsErr } = await db
     .from('program_exercises')
     .select('program_day_id, order_index, exercise_name, sets, reps, rest_seconds, notes, superset_group')
     .in('program_day_id', dayRows.map((d) => d.id))
     .order('order_index', { ascending: true })
+  if (exsErr) throw exsErr
 
   const byDay = new Map<string, BuilderExercise[]>()
   for (const e of (exs ?? []) as Array<{
@@ -282,11 +287,18 @@ function shortDayName(name: string): string {
   return name.replace(/^day\s*\d+\s*[—–-]\s*/i, '').trim() || name
 }
 
+/** Delete days, and with them their exercises, which cascade. */
+async function removeDays(ids: string[]): Promise<void> {
+  if (ids.length === 0) return
+  const { error } = await db.from('program_days').delete().in('id', ids)
+  if (error) throw error
+}
+
 /**
  * Write a builder program to the database, replacing its content.
  *
- * Content is deleted and re-inserted rather than diffed. A program is at most
- * six days of a handful of exercises, the delete cascades, and a diff would be
+ * Content is written afresh and the old then deleted, rather than diffed. A program
+ * is at most six days of a handful of exercises, the delete cascades, and a diff would be
  * a lot of machinery to avoid writing forty small rows. Crucially this does
  * NOT touch workout history, which keys on exercise name rather than on these
  * rows.
@@ -317,6 +329,12 @@ export async function saveCustomProgram(input: {
      no goal at all, where writing theirs would blank it. */
   const goalToWrite = program.goal ?? trainingGoal ?? null
 
+  /* Old days stay until the new ones are safely in. This used to delete first
+     and write second, so a connection lost between the two left the client
+     with a program that had nothing in it. */
+  let oldDayIds: string[] = []
+  let indexBase = 0
+
   let programId = input.programId
   if (programId) {
     const { error } = await db
@@ -329,11 +347,15 @@ export async function saveCustomProgram(input: {
       })
       .eq('id', programId)
     if (error) throw error
-    // Replace the content wholesale.
-    const { data: oldDays } = await db.from('program_days').select('id').eq('program_id', programId)
-    const ids = ((oldDays ?? []) as Array<{ id: string }>).map((d) => d.id)
-    if (ids.length) await db.from('program_exercises').delete().in('program_day_id', ids)
-    await db.from('program_days').delete().eq('program_id', programId)
+    const { data: oldDays, error: oldErr } = await db
+      .from('program_days')
+      .select('id, day_index')
+      .eq('program_id', programId)
+    if (oldErr) throw oldErr
+    const old = (oldDays ?? []) as Array<{ id: string; day_index: number }>
+    oldDayIds = old.map((d) => d.id)
+    // (program_id, day_index) is unique, so the new days sit after the old.
+    indexBase = old.reduce((m, d) => Math.max(m, d.day_index), 0)
   } else {
     const { data, error } = await db
       .from('programs')
@@ -362,79 +384,108 @@ export async function saveCustomProgram(input: {
   const renames = input.original ? renamesFor(input.original.days, program.days) : []
 
   if (program.days.length === 0) {
+    await removeDays(oldDayIds)
     const sessionsMoved = await migrateDayNames({ userId, programId, renames })
     return { programId, sessionsMoved }
   }
 
-  const { data: dayRows, error: dErr } = await db
-    .from('program_days')
-    .insert(
-      program.days.map((d, i) => ({
-        program_id: programId,
-        day_index: i + 1,
-        name: d.name,
-        focus: null,
-      }))
+  let newDayIds: string[] = []
+  try {
+    const { data: dayRows, error: dErr } = await db
+      .from('program_days')
+      .insert(
+        program.days.map((d, i) => ({
+          program_id: programId,
+          day_index: indexBase + i + 1,
+          name: d.name,
+          focus: null,
+        }))
+      )
+      .select('id, day_index')
+    if (dErr) throw dErr
+    newDayIds = ((dayRows ?? []) as Array<{ id: string }>).map((d) => d.id)
+
+    const idByIndex = new Map(
+      ((dayRows ?? []) as Array<{ id: string; day_index: number }>).map((d) => [d.day_index, d.id])
     )
-    .select('id, day_index')
-  if (dErr) throw dErr
 
-  const idByIndex = new Map(
-    ((dayRows ?? []) as Array<{ id: string; day_index: number }>).map((d) => [d.day_index, d.id])
-  )
+    /* The client's own goal, so the effort target is theirs rather than a
+       middle value.
 
-  /* The client's own goal, so the effort target is theirs rather than a
-     middle value.
+       targetRirFor has always branched on goal and has always been called with
+       null, because this function had no goal in scope and the program itself
+       does not carry one. The client does: users.nutrition_goal, which is the
+       only place in the app a goal is actually recorded. It speaks the nutrition
+       vocabulary, so fetchTrainingGoal puts it through the bridge in
+       lib/goals.ts.
 
-     targetRirFor has always branched on goal and has always been called with
-     null, because this function had no goal in scope and the program itself
-     does not carry one. The client does: users.nutrition_goal, which is the
-     only place in the app a goal is actually recorded. It speaks the nutrition
-     vocabulary, so fetchTrainingGoal puts it through the bridge in
-     lib/goals.ts.
+       It returns null for the client who said "maintain" and for the eleven of
+       eighteen who have set no nutrition goal at all, and null is what
+       targetRirFor already handles -- it falls back to 2, which is what every
+       client got before this. So this can only make the number more specific,
+       never less.
 
-     It returns null for the client who said "maintain" and for the eleven of
-     eighteen who have set no nutrition goal at all, and null is what
-     targetRirFor already handles -- it falls back to 2, which is what every
-     client got before this. So this can only make the number more specific,
-     never less.
+       Resolved at the top of this function now, because programs.goal needs it
+       too. One fetch, two uses. */
 
-     Resolved at the top of this function now, because programs.goal needs it
-     too. One fetch, two uses. */
+    /* Record the rep range and effort target alongside the text.
+       The seeded catalog carries these on all 1,400-odd prescriptions; a
+       program built here did not, so the moment a client saved one they had a
+       program the structured checks could not read. The text was right — the
+       builder's presets are mostly ranges already — but the columns were
+       empty, and anything that comes to rely on them would have been wrong
+       about exactly the programs people made themselves.
 
-  /* Record the rep range and effort target alongside the text.
-     The seeded catalog carries these on all 1,400-odd prescriptions; a
-     program built here did not, so the moment a client saved one they had a
-     program the structured checks could not read. The text was right — the
-     builder's presets are mostly ranges already — but the columns were
-     empty, and anything that comes to rely on them would have been wrong
-     about exactly the programs people made themselves.
+       `boundsFor`, not `rangeFor`: this records what the client chose rather
+       than widening it. Somebody who sets an exercise to 5 means 5. */
+    const exerciseRows = program.days.flatMap((d, i) =>
+      d.exercises.map((e, j) => {
+        const bounds = boundsFor(e.reps)
+        return {
+          program_day_id: idByIndex.get(indexBase + i + 1),
+          order_index: j + 1,
+          exercise_name: e.exerciseName,
+          sets: e.sets,
+          reps: e.reps,
+          rest_seconds: e.restSeconds,
+          notes: e.notes ?? null,
+          superset_group: e.supersetGroup ?? null,
+          rep_min: bounds?.min ?? null,
+          rep_max: bounds?.max ?? null,
+          // The client's goal where they have one, the middle value where they
+          // do not. It is a suggestion on a screen, not a rule.
+          target_rir: bounds ? targetRirFor(trainingGoal) : null,
+        }
+      })
+    )
+    if (exerciseRows.length) {
+      const { error: eErr } = await db.from('program_exercises').insert(exerciseRows)
+      if (eErr) throw eErr
+    }
+  } catch (err) {
+    // Put it back how it was. Best effort: if this fails too, the program
+    // holds both copies, which the next Save tidies, and nothing is lost.
+    if (input.programId) await removeDays(newDayIds).catch(() => {})
+    else await db.from('programs').delete().eq('id', programId)
+    throw err
+  }
 
-     `boundsFor`, not `rangeFor`: this records what the client chose rather
-     than widening it. Somebody who sets an exercise to 5 means 5. */
-  const exerciseRows = program.days.flatMap((d, i) =>
-    d.exercises.map((e, j) => {
-      const bounds = boundsFor(e.reps)
-      return {
-        program_day_id: idByIndex.get(i + 1),
-        order_index: j + 1,
-        exercise_name: e.exerciseName,
-        sets: e.sets,
-        reps: e.reps,
-        rest_seconds: e.restSeconds,
-        notes: e.notes ?? null,
-        superset_group: e.supersetGroup ?? null,
-        rep_min: bounds?.min ?? null,
-        rep_max: bounds?.max ?? null,
-        // The client's goal where they have one, the middle value where they
-        // do not. It is a suggestion on a screen, not a rule.
-        target_rir: bounds ? targetRirFor(trainingGoal) : null,
-      }
-    })
-  )
-  if (exerciseRows.length) {
-    const { error: eErr } = await db.from('program_exercises').insert(exerciseRows)
-    if (eErr) throw eErr
+  /* Everything new is written, so the old content can go. Outside the block
+     above on purpose: if the reply to this delete is lost, the old days may
+     already be gone, and undoing the new ones would leave nothing at all. */
+  await removeDays(oldDayIds)
+
+  /* Back to 1..n. Only the order is ever read, so a failure here is cosmetic.
+     Ascending, so each number is free by the time it is wanted. */
+  if (indexBase > 0) {
+    for (let i = 0; i < program.days.length; i++) {
+      const { error: renumberErr } = await db
+        .from('program_days')
+        .update({ day_index: i + 1 })
+        .eq('program_id', programId)
+        .eq('day_index', indexBase + i + 1)
+      if (renumberErr) break
+    }
   }
 
   const sessionsMoved = await migrateDayNames({ userId, programId, renames })
@@ -469,7 +520,7 @@ export async function activateCustomProgram(
   // fact about their life, not a property of the program, and dropping them
   // silently re-opens the "which days do you train?" card they already
   // answered.
-  const { data: current } = await db
+  const { data: current, error: currentErr } = await db
     .from('program_assignments')
     .select('assigned_at, block_weeks, training_days')
     .eq('user_id', userId)
@@ -477,6 +528,8 @@ export async function activateCustomProgram(
     .order('assigned_at', { ascending: false })
     .limit(1)
     .maybeSingle()
+  // Unread, the client's training days and place in the block would be dropped.
+  if (currentErr) throw currentErr
   const open = current as
     | { assigned_at: string; block_weeks: number | null; training_days: number[] | null }
     | null
@@ -494,11 +547,12 @@ export async function activateCustomProgram(
     .select('id')
   if (endErr) throw endErr
 
-  const { data: stillOpen } = await db
+  const { data: stillOpen, error: stillErr } = await db
     .from('program_assignments')
     .select('id')
     .eq('user_id', userId)
     .is('ended_at', null)
+  if (stillErr) throw stillErr
   if ((stillOpen ?? []).length > 0) {
     // Refuse rather than add a second open program. Two live assignments make
     // block progress, the rotation boundary and the coach dashboard disagree

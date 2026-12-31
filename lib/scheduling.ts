@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { currentSubscription } from '@/lib/current-subscription'
 import type { Tier } from '@/lib/stripe/catalog'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -65,22 +66,25 @@ export async function setSessionStatus(id: string, status: Session['status']): P
  * admin-activated client) have NO subscriptions row and would otherwise be
  * locked out of booking calls entirely.
  */
+type SubscriptionRow = { tier: string | null; status: string | null; created_at: string | null }
+
 export async function fetchMyTier(userId: string): Promise<Tier | null> {
-  const { data } = await db
+  const { data, error } = await db
     .from('subscriptions')
-    .select('tier')
+    .select('tier, status, created_at')
     .eq('user_id', userId)
-    .maybeSingle()
-  const subTier = data?.tier as Tier | undefined
+  if (error) throw error
+  const subTier = currentSubscription(data as SubscriptionRow[])?.tier as Tier | undefined
   if (subTier) return subTier
 
-  const { data: app } = await db
+  const { data: app, error: appErr } = await db
     .from('applications')
     .select('tier')
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle()
+  if (appErr) throw appErr
   return (app?.tier as Tier | undefined) ?? null
 }
 
@@ -101,22 +105,24 @@ function weekBounds(now = new Date()): { start: string; end: string } {
  */
 export async function fetchWeekSessions(userId: string): Promise<Session[]> {
   const { start, end } = weekBounds()
-  const { data } = await db
+  const { data, error } = await db
     .from('scheduled_sessions')
     .select('*')
     .eq('user_id', userId)
     .neq('status', 'cancelled')
     .gte('starts_at', start)
     .lt('starts_at', end)
+  if (error) throw error
   return (data ?? []) as Session[]
 }
 
 /** Whether the client has an active (non-cancelled) welcome/onboarding call booked. */
 export async function hasBookedOnboarding(userId: string): Promise<boolean> {
-  const { data } = await db
+  const { data, error } = await db
     .from('scheduled_sessions')
     .select('type')
     .eq('user_id', userId)
     .neq('status', 'cancelled')
+  if (error) throw error
   return (data ?? []).some((s: { type: string | null }) => /welcome|onboarding/i.test(s.type ?? ''))
 }

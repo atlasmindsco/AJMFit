@@ -69,12 +69,13 @@ export async function fetchMyCheckIns(userId: string, limit = 12): Promise<Check
 }
 
 export async function fetchCheckInForWeek(userId: string, week: string): Promise<CheckIn | null> {
-  const { data } = await db
+  const { data, error } = await db
     .from('check_ins')
     .select('*')
     .eq('user_id', userId)
     .eq('week_of', week)
     .maybeSingle()
+  if (error) throw error
   return (data ?? null) as CheckIn | null
 }
 

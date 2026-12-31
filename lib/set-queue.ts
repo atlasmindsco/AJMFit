@@ -17,6 +17,8 @@
  * actually did land is harmless. That is what makes retrying safe at all.
  */
 
+import { drainQueue } from '@/lib/drain-queue'
+
 const KEY = 'ajmfit_pending_sets'
 /** Beyond this a queue is a sign of something badly wrong, not a blip. */
 const MAX = 200
@@ -70,6 +72,18 @@ export function enqueue(slot: string, payload: unknown): number {
   return rows.length
 }
 
+/**
+ * Forget a held set, because a newer copy of it has just been saved.
+ *
+ * Without this, a set that failed and was then corrected on a good connection
+ * still had its old numbers waiting, and the next flush put them back.
+ */
+export function dropQueued(slot: string): number {
+  const rows = read().filter((r) => r.slot !== slot)
+  write(rows)
+  return rows.length
+}
+
 export function clearQueue(): void {
   write([])
 }
@@ -77,28 +91,15 @@ export function clearQueue(): void {
 /**
  * Try everything in the queue, oldest first.
  *
- * Stops at the first failure rather than grinding through the whole queue on a
+ * Sets logged while this is running are kept; see lib/drain-queue.ts.
+ *
+ * Stops at the first dropped connection rather than grinding through the whole queue on a
  * connection that is still down — the next flush will pick up where this one
  * left off. Returns what is left so the UI can say so.
  */
 export async function flushQueue(
   send: (payload: unknown) => Promise<unknown>
 ): Promise<{ sent: number; remaining: number }> {
-  const rows = read()
-  if (rows.length === 0) return { sent: 0, remaining: 0 }
-
-  let sent = 0
-  for (const row of rows) {
-    try {
-      await send(row.payload)
-      sent++
-    } catch {
-      row.attempts++
-      break
-    }
-  }
-
-  const remaining = rows.slice(sent)
-  write(remaining)
-  return { sent, remaining: remaining.length }
+  const { sentKeys, remaining } = await drainQueue(read, write, (r) => r.slot, send)
+  return { sent: sentKeys.length, remaining }
 }

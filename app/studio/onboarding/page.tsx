@@ -22,6 +22,7 @@ import { fadeIn } from '@/lib/animations'
 import { getCurrentUserId } from '@/lib/current-user'
 import { fetchMyOnboarding, saveMyOnboarding, type OnboardingAnswers } from '@/lib/onboarding'
 import { fetchMyTier } from '@/lib/scheduling'
+import LoadFailed from '@/components/ui/LoadFailed'
 
 const inputCls =
   'min-h-tap w-full px-4 py-3 bg-[#222] border border-white/[0.10] rounded-control text-white text-body font-body placeholder:text-ink-4 focus:outline-none focus:border-brand-blueink transition-colors'
@@ -65,6 +66,8 @@ export default function CoachingAssessmentPage() {
   const [userId, setUserId] = useState<string | null>(null)
   const [answers, setAnswers] = useState<OnboardingAnswers>({})
   const [loading, setLoading] = useState(true)
+  /** Shown instead of the form: a blank one sent now would replace their answers. */
+  const [loadFailed, setLoadFailed] = useState(false)
   const [saving, setSaving] = useState(false)
   const [done, setDone] = useState(false)
   const [error, setError] = useState('')
@@ -76,6 +79,7 @@ export default function CoachingAssessmentPage() {
       const id = await getCurrentUserId()
       if (!active) return
       if (!id) {
+        setLoadFailed(true)
         setLoading(false)
         return
       }
@@ -93,6 +97,9 @@ export default function CoachingAssessmentPage() {
           setAnswers(existing.answers ?? {})
           setAlreadyFilled(true)
         }
+      } catch (err) {
+        console.error('[Assessment] load failed:', err)
+        if (active) setLoadFailed(true)
       } finally {
         if (active) setLoading(false)
       }
@@ -140,6 +147,8 @@ export default function CoachingAssessmentPage() {
       </div>
     )
   }
+
+  if (loadFailed) return <LoadFailed title="Could not load your answers" />
 
   if (done) {
     return (

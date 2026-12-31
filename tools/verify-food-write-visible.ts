@@ -97,7 +97,7 @@ for (const m of messages) {
 /* The workout queue must stay wired. It is the thing this screen is being
    measured against, and a silent regression there would be worse. */
 const programs = codeOnly(readFileSync('app/studio/programs/page.tsx', 'utf8'))
-ok(/enqueue\(slot, payload\)/.test(programs), 'the workout screen still queues a failed set')
+ok(/enqueue\(held, payload\)/.test(programs), 'the workout screen still queues a failed set')
 ok(/flushQueue\(/.test(programs), 'and still retries the queue')
 
 /* THE COLOUR, WHICH IS NOT A DETAIL.

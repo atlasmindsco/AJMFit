@@ -15,6 +15,7 @@ import {
 } from '@/lib/check-ins'
 import { fetchMyTier } from '@/lib/scheduling'
 import { isCoached } from '@/lib/tiers'
+import LoadFailed from '@/components/ui/LoadFailed'
 
 const labelCls = 'font-display font-bold text-white text-label'
 const hintCls = 'text-ink-3 text-label font-body mt-0.5 mb-2.5'
@@ -107,6 +108,9 @@ export default function CheckInPage() {
   const [win, setWin] = useState('')
   const [obstacle, setObstacle] = useState('')
 
+  /** Shown instead of the form: a blank one sent now would replace this week's. */
+  const [loadFailed, setLoadFailed] = useState(false)
+
   const week = weekOf()
 
   useEffect(() => {
@@ -116,6 +120,7 @@ export default function CheckInPage() {
       if (!active) return
       setUserId(id)
       if (!id) {
+        setLoadFailed(true)
         setLoading(false)
         return
       }
@@ -162,6 +167,7 @@ export default function CheckInPage() {
         }
       } catch (e) {
         console.error('[Check-in] load failed', e)
+        if (active) setLoadFailed(true)
       } finally {
         if (active) setLoading(false)
       }
@@ -288,6 +294,8 @@ export default function CheckInPage() {
   }
 
   const answered = history.filter((h) => h.coach_response)
+
+  if (loadFailed) return <LoadFailed title="Could not load your check-in" />
 
   return (
     <div className="max-w-xl mx-auto">

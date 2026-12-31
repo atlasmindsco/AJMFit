@@ -60,11 +60,12 @@ export interface OnboardingForm {
 
 /** The signed-in client's onboarding form, or null if not filled yet. */
 export async function fetchMyOnboarding(userId: string): Promise<OnboardingForm | null> {
-  const { data } = await db
+  const { data, error } = await db
     .from('onboarding_forms')
     .select('*')
     .eq('user_id', userId)
     .maybeSingle()
+  if (error) throw error
   return (data as OnboardingForm) ?? null
 }
 

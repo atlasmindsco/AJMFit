@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import CalendlyEmbed from '@/components/studio/CalendlyEmbed'
 import TrainingDays from '@/components/studio/TrainingDays'
+import LoadFailed from '@/components/ui/LoadFailed'
 import EmptyState from '@/components/ui/EmptyState'
 import {
   fetchMySessions,
@@ -27,13 +28,14 @@ export default function SchedulePage() {
   const [tier, setTier] = useState<Tier | null>(null)
   const [onboardingDone, setOnboardingDone] = useState(false)
   const [weekSessions, setWeekSessions] = useState<Session[]>([])
+  const [loadFailed, setLoadFailed] = useState(false)
   const [sessions, setSessions] = useState<Session[]>([])
 
   useEffect(() => {
     const supabase = createClient()
     let cancelled = false
 
-    ;(async () => {
+    const load = async () => {
       const {
         data: { user },
       } = await supabase.auth.getUser()
@@ -41,11 +43,12 @@ export default function SchedulePage() {
         if (!cancelled) setLoading(false)
         return
       }
-      const { data: u } = await supabase
+      const { data: u, error: userErr } = await supabase
         .from('users')
         .select('id, name, email')
         .eq('auth_id', user.id)
         .maybeSingle<Client>()
+      if (userErr) throw userErr
       if (cancelled || !u) {
         if (!cancelled) setLoading(false)
         return
@@ -65,7 +68,13 @@ export default function SchedulePage() {
       setWeekSessions(week)
       setSessions(mine)
       setLoading(false)
-    })()
+    }
+    load().catch((err) => {
+      console.error('[Schedule] load failed:', err)
+      if (cancelled) return
+      setLoadFailed(true)
+      setLoading(false)
+    })
 
     return () => {
       cancelled = true
@@ -79,6 +88,8 @@ export default function SchedulePage() {
       </div>
     )
   }
+
+  if (loadFailed) return <LoadFailed title="Could not load your schedule" />
 
   const config = tier ? TIER_SCHEDULING[tier] : null
   const prefill = {

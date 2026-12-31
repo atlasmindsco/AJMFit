@@ -30,6 +30,8 @@
  * is standing there, which a queue in the page handles completely.
  */
 
+import { drainQueue } from '@/lib/drain-queue'
+
 const KEY = 'ajmfit_pending_foods'
 /** Beyond this something is wrong in a way retrying will not fix. */
 const MAX = 100
@@ -116,30 +118,15 @@ export function clearFoodQueue(): void {
 /**
  * Try everything in the queue, oldest first.
  *
- * Stops at the first failure rather than grinding through on a connection that
- * is still down; the next flush picks up where this one left off. Returns what
+ * Food logged while this is running is kept; see lib/drain-queue.ts.
+ *
+ * Stops at the first dropped connection rather than grinding through on one
+ * that is still down; the next flush picks up where this one left off. Returns what
  * is left so the screen can say so.
  */
 export async function flushFoodQueue(
   send: (payload: unknown) => Promise<unknown>
 ): Promise<{ sent: number; remaining: number; sentIds: string[] }> {
-  const rows = read()
-  if (rows.length === 0) return { sent: 0, remaining: 0, sentIds: [] }
-
-  let sent = 0
-  const sentIds: string[] = []
-  for (const row of rows) {
-    try {
-      await send(row.payload)
-      sentIds.push(row.id)
-      sent++
-    } catch {
-      row.attempts++
-      break
-    }
-  }
-
-  const remaining = rows.slice(sent)
-  write(remaining)
-  return { sent, remaining: remaining.length, sentIds }
+  const { sentKeys, remaining } = await drainQueue(read, write, (r) => r.id, send)
+  return { sent: sentKeys.length, remaining, sentIds: sentKeys }
 }

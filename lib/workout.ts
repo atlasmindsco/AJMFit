@@ -47,7 +47,7 @@ export async function startWorkout(input: StartWorkoutInput): Promise<string> {
   // Starting a workout that is already open should hand back the one already
   // running. It cannot lose data, and it removes the only way a single session
   // could ever split in two.
-  const { data: open } = await db
+  const { data: open, error: openErr } = await db
     .from('workouts')
     .select('id')
     .eq('user_id', input.userId)
@@ -57,6 +57,9 @@ export async function startWorkout(input: StartWorkoutInput): Promise<string> {
     .order('started_at', { ascending: false })
     .limit(1)
     .maybeSingle()
+  // Not knowing is not the same as there being none: inserting here is how one
+  // session became two.
+  if (openErr) throw openErr
 
   if (open?.id) return open.id as string
 

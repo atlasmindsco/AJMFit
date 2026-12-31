@@ -49,6 +49,7 @@ import {
   setWater,
   sumTotals,
 } from '@/lib/nutrition'
+import LoadFailed from '@/components/ui/LoadFailed'
 import MacroRing from '@/components/ui/MacroRing'
 import Image from 'next/image'
 import ReadinessCheck from '@/components/studio/ReadinessCheck'
@@ -100,6 +101,8 @@ export default function ClientDashboard() {
   const [myProgram, setMyProgram] = useState<Program | null>(null)
   /** The session to offer, and where it sits in the program. */
   const [today, setToday] = useState<{ index: number; day: PlanDay } | null>(null)
+  /** The load failed, so nothing on this screen can be claimed either way. */
+  const [loadFailed, setLoadFailed] = useState(false)
   const [needsOnboarding, setNeedsOnboarding] = useState(false)
   const [tier, setTier] = useState<string | null>(null)
   // Whether this client has ever logged a workout. Defaults to true so the
@@ -171,6 +174,8 @@ export default function ClientDashboard() {
       const id = await getCurrentUserId()
       setMyUserId(id)
       if (!id) {
+        // The studio is behind a sign-in, so no id means the lookup failed.
+        if (active) setLoadFailed(true)
         if (active) setLoading(false)
         return
       }
@@ -307,6 +312,7 @@ export default function ClientDashboard() {
         }
       } catch (err) {
         console.error('[Dashboard] Failed to load:', err)
+        if (active) setLoadFailed(true)
       } finally {
         if (active) setLoading(false)
       }
@@ -375,6 +381,8 @@ export default function ClientDashboard() {
   const totalSetsToday = today
     ? today.day.exercises.reduce((n, ex) => n + (Number(ex.sets) || 0), 0)
     : 0
+
+  if (loadFailed) return <LoadFailed title="Could not load your day" />
 
   return (
     <div className="max-w-2xl mx-auto">
