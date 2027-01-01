@@ -1,14 +1,14 @@
 'use client'
 
-import { useCallback, useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { preconnect } from 'react-dom'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
-import CheaChat from '@/components/chat/CheaChat'
 import ResumeSession from '@/components/studio/ResumeSession'
 import MembershipPaywall from '@/components/studio/MembershipPaywall'
 import FeedbackSheet from '@/components/studio/FeedbackSheet'
+import StrikerScreen, { useStrikerScreen } from '@/components/studio/StrikerScreen'
 import ActiveWorkoutBar from '@/components/studio/ActiveWorkoutBar'
 import { SessionChromeProvider, useSessionChrome } from '@/components/studio/SessionChrome'
 import { NAV_TABS, PROFILE_LINKS, owns } from '@/lib/nav'
@@ -42,8 +42,7 @@ export default function ClientPortalLayout({
   const [profileOpen, setProfileOpen] = useState(false)
   /* Both of these used to belong to the floating chrome at the bottom of the
      screen. They are up here now because their buttons are in the header. */
-  const [chatOpen, setChatOpen] = useState(false)
-  const openChat = useCallback(() => setChatOpen(true), [])
+  const { open: chatOpen, openChat, closeChat, leaveChat } = useStrikerScreen(pathname)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [clientName, setClientName] = useState('')
   /**
@@ -235,7 +234,7 @@ export default function ClientPortalLayout({
                   character that large, that permanent and that unused was
                   costing every screen in the app a sixth of a phone. */}
               <button
-                onClick={() => setChatOpen(!chatOpen)}
+                onClick={chatOpen ? closeChat : openChat}
                 aria-expanded={chatOpen}
                 aria-label="Ask Kid Striker, AI Assistant"
                 className="w-tap h-tap rounded-full flex items-center justify-center hover:bg-white/[0.06] active:scale-95 transition-all duration-200 motion-reduce:transition-none motion-reduce:active:scale-100"
@@ -380,11 +379,16 @@ export default function ClientPortalLayout({
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface-base/95 backdrop-blur border-t border-white/[0.08] pb-[env(safe-area-inset-bottom)]">
         <div className="grid grid-cols-5">
           {NAV_TABS.map((tab) => {
-            const isActive = owns(tab, pathname)
+            /* Dark while he is open: he belongs to no tab, and a lit tab you
+               are not looking at is a bar that lies. Any tab leaves him, and
+               takes his place in the history so Back never lands on him. */
+            const isActive = !chatOpen && owns(tab, pathname)
             return (
               <Link
                 key={tab.href}
                 href={tab.href}
+                replace={chatOpen}
+                onClick={leaveChat}
                 aria-current={isActive ? 'page' : undefined}
                 className={`flex flex-col items-center justify-center gap-1 py-2.5 transition-colors duration-200 ${
                   isActive ? 'text-brand-blueink' : 'text-ink-3 active:text-ink-2'
@@ -398,7 +402,8 @@ export default function ClientPortalLayout({
         </div>
       </nav>
 
-      <FloatingChrome chatOpen={chatOpen} setChatOpen={setChatOpen} />
+      <FloatingChrome />
+      <StrikerScreen open={chatOpen} onClose={closeChat} onNavigate={leaveChat} />
       <FeedbackSheet open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </div>
     </SessionChromeProvider>
@@ -406,36 +411,19 @@ export default function ClientPortalLayout({
 }
 
 /**
- * What sits in the bottom corner, and what gets to take it over.
+ * The way back to an open workout, from every screen but the workout itself.
  *
- * Three things want that strip of screen and only one of them can have it:
- *
- *   The chat bubble and the feedback button float over every screen. Both
- *   are there for the app's benefit rather than the client's, and on the
- *   training screen they sit on top of the one display that has earned the
- *   whole of it — the exercise, the weight, the reps, and what was lifted
- *   last time. They step aside for it entirely.
- *
- *   The resume bar outranks both of them everywhere else. A client who has
- *   left a session open needs the way back more than they need a chat
- *   bubble, and stacking it above them would put a third fixed element into
- *   a corner that is already how this app got crowded.
+ * The chat window shared this corner and had to step aside for a session.
+ * Kid Striker is a screen of his own now (StrikerScreen), so mid-workout,
+ * when a question about a lift actually comes up, he can be asked.
  *
  * Its own component so it can read the session context; the layout above it
  * provides it.
  */
-function FloatingChrome({
-  chatOpen,
-  setChatOpen,
-}: {
-  chatOpen: boolean
-  setChatOpen: (v: boolean) => void
-}) {
+function FloatingChrome() {
   const pathname = usePathname()
   const { sessionActive, active, refreshActive } = useSessionChrome()
 
-  // Not merely hidden: an open chat window would otherwise stay on screen
-  // over the session it was told to get out of the way of.
   if (sessionActive) return null
 
   /* A workout is open and they are looking at something else. The training
@@ -452,25 +440,9 @@ function FloatingChrome({
      is a Resume button pointing at the page you are already on — and a flash
      of it during the moment between the bar loading and the rehydrate
      setting sessionActive. */
-  /* Unless they have just asked for the chat: with a workout open, both of
-     his buttons did nothing at all. */
-  if (active && !chatOpen && !pathname?.startsWith('/studio/programs')) {
+  if (active && !pathname?.startsWith('/studio/programs')) {
     return <ActiveWorkoutBar workout={active} totalExercises={0} onAbandoned={refreshActive} />
   }
 
-  return (
-    <>
-      {/* The chat window, and nothing else.
-
-          It used to open 160px up the screen because a 100px character was
-          standing at 88px and the window had to clear him. He is in the
-          header now, so it sits just above the tab bar where a sheet
-          belongs. */}
-      {chatOpen && (
-        <div className="fixed bottom-[calc(84px+env(safe-area-inset-bottom))] md:bottom-6 right-4 md:right-6 z-50 w-[calc(100vw-2rem)] max-w-[380px] h-[460px] md:h-[520px] shadow-[0_20px_60px_rgba(0,0,0,0.5)] rounded-card overflow-hidden">
-          <CheaChat portal="client" onNavigate={() => setChatOpen(false)} />
-        </div>
-      )}
-    </>
-  )
+  return null
 }

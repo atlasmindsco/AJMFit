@@ -48,7 +48,17 @@ ok(!/<span[^>]*> \/ 7<\/span>/.test(today) && !/trainedThisWeek/.test(today), 't
 ok(/checkInAskedAbove = attention\.some/.test(today) && /!checkInAskedAbove \? checkInDone : null/.test(today), 'the weekly check-in is not asked for twice')
 ok(/onReadiness=\{/.test(today) && /openSignal=\{checkOpens\}/.test(today), 'the daily check row opens the daily check')
 ok(/onClick=\{openChat\}[\s\S]{0,300}?Ask\s*<\/button>/.test(today), 'Ask opens Kid Striker, not the coach inbox')
-ok(/active && !chatOpen &&/.test(code('app/studio/layout.tsx')), 'and still does with a workout open')
+
+console.log('\nKid Striker is a screen with a way back\n')
+const shell = code('app/studio/layout.tsx')
+const striker = code('components/studio/StrikerScreen.tsx')
+const chrome = shell.slice(at(shell, 'function FloatingChrome'))
+ok(!/Striker|Chat/.test(chrome) && /<StrikerScreen open=\{chatOpen\}/.test(shell), 'a workout being open does not stop him opening')
+ok(/inset-x-0 top-0/.test(striker), 'he fills a phone from the top, rather than floating over the page')
+ok(/onClick=\{onClose\}[\s\S]{0,600}?Back\s*<\/button>/.test(code('components/chat/CheaChat.tsx')), 'Back is a word on a button, not only an icon')
+ok(/pushState\(/.test(striker) && /addEventListener\('popstate', onPop, true\)/.test(striker), "the phone's own back gesture closes him")
+ok(/stopImmediatePropagation\(\)/.test(striker), 'and is not also taken as a step back through the program')
+ok(/replace=\{chatOpen\}\s*onClick=\{leaveChat\}/.test(shell), 'every tab leaves him too')
 
 console.log('\nFood is logged before it is advertised\n')
 ok(at(food, 'meals.map((meal) =>') < at(food, 'Build me a day of food'), 'the meals come before the plan builder')

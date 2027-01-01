@@ -14,8 +14,16 @@ type Message = {
 
 type CheaChatProps = {
   portal: 'client' | 'admin'
+  /** Leave him and go back to the screen underneath. */
+  onClose?: () => void
+  /** Called as one of his buttons takes them somewhere else. */
   onNavigate?: () => void
 }
+
+/* Three things people ask a coach, and all three he can answer from the
+   client's own records. An empty thread with a box under it asks the client to
+   think of a question first. */
+const STARTERS = ['What weight should I use next?', 'How is my food going today?', 'How hard should I push my sets?']
 
 function formatTime(date: Date) {
   return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
@@ -46,7 +54,7 @@ function parseAssistant(content: string): { text: string; links: Array<{ route: 
   return { text, links }
 }
 
-export default function CheaChat({ portal, onNavigate }: CheaChatProps) {
+export default function CheaChat({ portal, onClose, onNavigate }: CheaChatProps) {
   const router = useRouter()
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -63,15 +71,15 @@ export default function CheaChat({ portal, onNavigate }: CheaChatProps) {
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }, [messages])
 
-  const sendMessage = async () => {
-    if (!input.trim() || isStreaming) return
+  const sendMessage = async (text: string = input) => {
+    if (!text.trim() || isStreaming) return
 
     const userMessage: Message = {
       role: 'user',
-      content: input.trim(),
+      content: text.trim(),
       timestamp: new Date(),
     }
 
@@ -136,7 +144,9 @@ export default function CheaChat({ portal, onNavigate }: CheaChatProps) {
     }
 
     setIsStreaming(false)
-    inputRef.current?.focus()
+    /* Not on a phone: it brings the keyboard back up over the answer that has
+       just arrived. */
+    if (window.matchMedia('(pointer: fine)').matches) inputRef.current?.focus()
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -147,9 +157,21 @@ export default function CheaChat({ portal, onNavigate }: CheaChatProps) {
   }
 
   return (
-    <div className="flex flex-col h-full rounded-card border overflow-hidden bg-surface-raised border-white/[0.10]">
+    <div className={`flex flex-col h-full overflow-hidden bg-surface-raised ${onClose ? '' : 'rounded-card border border-white/[0.10]'}`}>
       {/* Header */}
       <div className="px-4 py-3 border-b flex items-center gap-3 shrink-0 border-white/[0.06]">
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-tap -ml-2 pl-1 pr-2 shrink-0 flex items-center gap-1 rounded-control text-brand-blueink text-body font-body font-semibold hover:bg-white/[0.06] transition-colors duration-200"
+          >
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2} aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+            </svg>
+            Back
+          </button>
+        )}
         <div className="relative w-11 shrink-0 flex items-end justify-center">
           <Image
             src="/kid-striker.webp"
@@ -168,24 +190,10 @@ export default function CheaChat({ portal, onNavigate }: CheaChatProps) {
             <span className="text-caption font-body text-ink-4">Online now</span>
           </div>
         </div>
-        {/* Only where he floats over a screen. Until this, the one way to close
-            him was the small button in the header that had opened him. */}
-        {onNavigate && (
-          <button
-            type="button"
-            onClick={onNavigate}
-            aria-label="Close Kid Striker"
-            className="w-tap h-tap -mr-2 shrink-0 flex items-center justify-center rounded-full text-ink-3 hover:text-white hover:bg-white/[0.06] transition-colors duration-200"
-          >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-              <path strokeLinecap="round" d="M6 6l12 12M18 6 6 18" />
-            </svg>
-          </button>
-        )}
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 bg-surface-base">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 space-y-3 bg-surface-base">
         <AnimatePresence initial={false}>
           {messages.map((msg, i) => {
             const isUser = msg.role === 'user'
@@ -238,10 +246,13 @@ export default function CheaChat({ portal, onNavigate }: CheaChatProps) {
                         <button
                           key={l.route}
                           onClick={() => {
-                            router.push(l.route)
+                            /* In his place, so Back returns to the screen
+                               they asked from. */
+                            if (onNavigate) router.replace(l.route)
+                            else router.push(l.route)
                             onNavigate?.()
                           }}
-                          className="group inline-flex items-center gap-1 pl-3 pr-2.5 py-1.5 rounded-full bg-brand-bluefill text-white text-caption font-body font-semibold hover:bg-brand-bluefillhover active:scale-95 transition-all duration-200"
+                          className="group min-h-tap inline-flex items-center gap-1 pl-3 pr-2.5 py-1.5 rounded-full bg-brand-bluefill text-white text-caption font-body font-semibold hover:bg-brand-bluefillhover active:scale-95 transition-all duration-200"
                         >
                           {l.label}
                           <svg className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -262,6 +273,20 @@ export default function CheaChat({ portal, onNavigate }: CheaChatProps) {
             )
           })}
         </AnimatePresence>
+        {portal === 'client' && messages.length === 1 && (
+          <div className="flex flex-col items-start gap-2 pl-9">
+            {STARTERS.map((q) => (
+              <button
+                key={q}
+                type="button"
+                onClick={() => void sendMessage(q)}
+                className="min-h-tap px-4 rounded-full bg-white/[0.06] border border-white/[0.12] text-left text-brand-blueink text-body font-body hover:bg-white/[0.10] active:scale-[0.98] transition-transform duration-150"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+        )}
         <div ref={messagesEndRef} />
       </div>
 
@@ -279,7 +304,7 @@ export default function CheaChat({ portal, onNavigate }: CheaChatProps) {
             className="flex-1 min-w-0 min-h-tap rounded-full px-4 py-2 text-body font-body focus:outline-none focus:border focus:border-brand-blueink transition-colors duration-200 bg-white/[0.06] text-ink-2 placeholder:text-ink-4 focus:bg-white/[0.08]"
           />
           <button
-            onClick={sendMessage}
+            onClick={() => void sendMessage()}
             disabled={!input.trim() || isStreaming}
             aria-label="Send message"
             className="w-tap h-tap rounded-full bg-brand-bluefill flex items-center justify-center hover:bg-brand-bluefillhover active:scale-95 transition-all duration-200 disabled:opacity-30 shrink-0"
