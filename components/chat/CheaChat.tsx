@@ -146,16 +146,10 @@ export default function CheaChat({ portal, onNavigate }: CheaChatProps) {
     }
   }
 
-  const isDark = portal === 'admin'
-
   return (
-    <div className={`flex flex-col h-full rounded-card border overflow-hidden ${
-      isDark ? 'bg-white/[0.03] border-white/[0.06]' : 'bg-white border-brand-navy/[0.06]'
-    }`}>
+    <div className="flex flex-col h-full rounded-card border overflow-hidden bg-surface-raised border-white/[0.10]">
       {/* Header */}
-      <div className={`px-4 py-3 border-b flex items-center gap-3 shrink-0 ${
-        isDark ? 'border-white/[0.06]' : 'border-brand-navy/[0.06]'
-      }`}>
+      <div className="px-4 py-3 border-b flex items-center gap-3 shrink-0 border-white/[0.06]">
         <div className="relative w-11 shrink-0 flex items-end justify-center">
           <Image
             src="/kid-striker.webp"
@@ -166,18 +160,32 @@ export default function CheaChat({ portal, onNavigate }: CheaChatProps) {
           />
         </div>
         <div className="flex-1">
-          <h2 className={`font-display font-bold text-heading ${isDark ? 'text-white' : 'text-brand-navy'}`}>
+          <h2 className="font-display font-bold text-heading text-white">
             Kid Striker
           </h2>
           <div className="flex items-center gap-1.5">
             <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            <span className={`text-caption font-body ${isDark ? 'text-ink-4' : 'text-brand-slate'}`}>Online now</span>
+            <span className="text-caption font-body text-ink-4">Online now</span>
           </div>
         </div>
+        {/* Only where he floats over a screen. Until this, the one way to close
+            him was the small button in the header that had opened him. */}
+        {onNavigate && (
+          <button
+            type="button"
+            onClick={onNavigate}
+            aria-label="Close Kid Striker"
+            className="w-tap h-tap -mr-2 shrink-0 flex items-center justify-center rounded-full text-ink-3 hover:text-white hover:bg-white/[0.06] transition-colors duration-200"
+          >
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+              <path strokeLinecap="round" d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        )}
       </div>
 
       {/* Messages */}
-      <div className={`flex-1 overflow-y-auto px-4 py-3 space-y-3 ${isDark ? 'bg-[#0d1820]' : 'bg-[#F5F6F8]'}`}>
+      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 bg-surface-base">
         <AnimatePresence initial={false}>
           {messages.map((msg, i) => {
             const isUser = msg.role === 'user'
@@ -209,12 +217,10 @@ export default function CheaChat({ portal, onNavigate }: CheaChatProps) {
 
                 {/* Bubble */}
                 <div className="max-w-[75%]">
-                  <div className={`px-3.5 py-2.5 text-caption font-body leading-relaxed whitespace-pre-wrap ${
+                  <div className={`px-3.5 py-2.5 text-body font-body leading-relaxed whitespace-pre-wrap ${
                     isUser
                       ? 'bg-brand-bluefill text-white rounded-card rounded-br-md'
-                      : isDark
-                        ? 'bg-white/[0.08] text-ink rounded-card rounded-bl-md'
-                        : 'bg-white text-brand-navy rounded-card rounded-bl-md shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
+                      : 'bg-white/[0.08] text-ink rounded-card rounded-bl-md'
                   }`}>
                     {displayText || (
                       <span className="flex items-center gap-1 py-0.5">
@@ -248,7 +254,7 @@ export default function CheaChat({ portal, onNavigate }: CheaChatProps) {
 
                   <p className={`text-badge font-body mt-0.5 px-1 ${
                     isUser ? 'text-right' : ''
-                  } ${isDark ? 'text-white/15' : 'text-brand-slate/40'}`}>
+                  } text-ink-4`}>
                     {formatTime(msg.timestamp)}
                   </p>
                 </div>
@@ -260,9 +266,7 @@ export default function CheaChat({ portal, onNavigate }: CheaChatProps) {
       </div>
 
       {/* Input */}
-      <div className={`px-3 py-2.5 border-t shrink-0 ${
-        isDark ? 'border-white/[0.06]' : 'border-brand-navy/[0.06]'
-      }`}>
+      <div className="px-3 py-2.5 border-t shrink-0 border-white/[0.06]">
         <div className="flex items-center gap-2">
           <input
             ref={inputRef}
@@ -272,17 +276,13 @@ export default function CheaChat({ portal, onNavigate }: CheaChatProps) {
             onKeyDown={handleKeyDown}
             placeholder="Message Kid Striker..."
             disabled={isStreaming}
-            className={`flex-1 rounded-full px-4 py-2 text-body font-body focus:outline-none focus:border focus:border-brand-blueink transition-colors duration-200 ${
-              isDark
-                ? 'bg-white/[0.06] text-ink-2 placeholder:text-ink-4 focus:bg-white/[0.08]'
-                : 'bg-[#F5F6F8] text-brand-navy placeholder:text-brand-slate focus:bg-[#ECEEF2]'
-            }`}
+            className="flex-1 min-w-0 min-h-tap rounded-full px-4 py-2 text-body font-body focus:outline-none focus:border focus:border-brand-blueink transition-colors duration-200 bg-white/[0.06] text-ink-2 placeholder:text-ink-4 focus:bg-white/[0.08]"
           />
           <button
             onClick={sendMessage}
             disabled={!input.trim() || isStreaming}
             aria-label="Send message"
-            className="w-9 h-9 rounded-full bg-brand-blue flex items-center justify-center hover:bg-brand-bluedark active:scale-95 transition-all duration-200 disabled:opacity-30 shrink-0"
+            className="w-tap h-tap rounded-full bg-brand-bluefill flex items-center justify-center hover:bg-brand-bluefillhover active:scale-95 transition-all duration-200 disabled:opacity-30 shrink-0"
           >
             <svg className="w-4 h-4 text-white" viewBox="0 0 24 24" fill="currentColor">
               <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />

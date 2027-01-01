@@ -860,6 +860,10 @@ export default function NutritionPage() {
     )
   }
 
+  /* Asked once and read twice: above the meals when it refuses, below them
+     when it does not. */
+  const refusal = prefs ? blockersFor(targets, prefs, 'client') : null
+
   return (
     <div>
       {scanningMealId && (
@@ -1220,8 +1224,6 @@ export default function NutritionPage() {
           them forward. Inviting somebody to build a plan the builder will
           turn down is worse than not mentioning it. */}
       {(() => {
-        if (!prefs) return null
-        const refusal = blockersFor(targets, prefs, 'client')
         if (refusal) {
           return (
             <button
@@ -1238,41 +1240,8 @@ export default function NutritionPage() {
             </button>
           )
         }
-        return (
-          <button
-            onClick={() => setSection('myplan')}
-            className="min-h-tap w-full text-left flex items-center justify-between gap-4 mb-4 p-4 rounded-card bg-brand-blue/[0.05] border border-brand-blue/20 hover:bg-brand-blue/[0.08] transition-colors"
-          >
-            <div className="min-w-0">
-              <p className="font-display font-bold text-ink text-body">Build me a day of food</p>
-              <p className="text-ink-2 text-body font-body mt-0.5 leading-relaxed">
-                A full day built to your own numbers, from food you said you eat. Swap anything you
-                do not fancy and log the lot in one tap.
-              </p>
-            </div>
-            <span className="shrink-0 text-brand-blueink font-display font-bold text-label uppercase tracking-wide">
-              Open
-            </span>
-          </button>
-        )
+        return null
       })()}
-
-      {/* The tracker answers "how much". This is the way through to "what". */}
-      <button
-        onClick={() => setSection('meals')}
-        className="min-h-tap w-full text-left flex items-center justify-between gap-4 mb-6 p-4 rounded-card bg-brand-blue/[0.05] border border-brand-blue/20 hover:bg-brand-blue/[0.08] transition-colors"
-      >
-        <div className="min-w-0">
-          <p className="font-display font-bold text-ink text-label">Not sure what to eat?</p>
-          <p className="text-ink-2 text-body font-body mt-0.5">
-            Meal ideas that fit your targets, portion sizes you can judge by eye, and what to order when you
-            are out.
-          </p>
-        </div>
-        <span className="shrink-0 text-brand-blueink font-display font-bold text-label uppercase tracking-wide">
-          Open
-        </span>
-      </button>
 
       {/* Hydration used to be the second column here. With it moved up beside
           calories and macros, the meal list and the week take the full width
@@ -1281,7 +1250,7 @@ export default function NutritionPage() {
         <div className="space-y-4">
           <motion.div custom={1} variants={fadeIn} initial="hidden" animate="visible" className="bg-surface-raised rounded-card border border-white/[0.06]">
             <div className="px-5 py-4 border-b border-white/[0.06] flex items-center justify-between">
-              <h2 className="font-display font-bold text-heading text-ink">Meal Plan</h2>
+              <h2 className="font-display font-bold text-heading text-ink">Today&rsquo;s meals</h2>
               <span className="text-ink-3 text-label font-body">
                 {mealsLogged} / {meals.length} logged
               </span>
@@ -1924,6 +1893,44 @@ export default function NutritionPage() {
               })}
             </div>
           </motion.div>
+
+          {/* Below the meals, not above them. These two invitations stood between
+              the calories left and the place food is logged, which put the
+              one daily job on this screen off the bottom of a phone. */}
+          {prefs && !refusal && (
+            <button
+              onClick={() => setSection('myplan')}
+              className="min-h-tap w-full text-left flex items-center justify-between gap-4 p-4 rounded-card bg-brand-blue/[0.05] border border-brand-blue/20 hover:bg-brand-blue/[0.08] transition-colors"
+            >
+              <div className="min-w-0">
+                <p className="font-display font-bold text-ink text-body">Build me a day of food</p>
+                <p className="text-ink-2 text-body font-body mt-0.5 leading-relaxed">
+                  A full day built to your own numbers, from food you said you eat. Swap anything you
+                  do not fancy and log the lot in one tap.
+                </p>
+              </div>
+              <span className="shrink-0 text-brand-blueink font-display font-bold text-label uppercase tracking-wide">
+                Open
+              </span>
+            </button>
+          )}
+
+          {/* The tracker answers "how much". This is the way through to "what". */}
+          <button
+            onClick={() => setSection('meals')}
+            className="min-h-tap w-full text-left flex items-center justify-between gap-4 p-4 rounded-card bg-brand-blue/[0.05] border border-brand-blue/20 hover:bg-brand-blue/[0.08] transition-colors"
+          >
+            <div className="min-w-0">
+              <p className="font-display font-bold text-ink text-label">Not sure what to eat?</p>
+              <p className="text-ink-2 text-body font-body mt-0.5">
+                Meal ideas that fit your targets, portion sizes you can judge by eye, and what to order when you
+                are out.
+              </p>
+            </div>
+            <span className="shrink-0 text-brand-blueink font-display font-bold text-label uppercase tracking-wide">
+              Open
+            </span>
+          </button>
 
           <motion.div custom={2} variants={fadeIn} initial="hidden" animate="visible" className="bg-surface-raised rounded-card border border-white/[0.06]">
             <div className="px-5 py-4 border-b border-white/[0.06]">

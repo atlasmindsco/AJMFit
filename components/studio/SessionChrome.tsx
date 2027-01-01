@@ -35,6 +35,8 @@ interface SessionChrome {
   active: ActiveWorkout | null
   /** Re-read it. Called after starting, finishing or abandoning one. */
   refreshActive: () => void
+  /** Open Kid Striker, who belongs to the layout, from any screen. */
+  openChat: () => void
 }
 
 const Ctx = createContext<SessionChrome>({
@@ -42,13 +44,16 @@ const Ctx = createContext<SessionChrome>({
   setSessionActive: () => {},
   active: null,
   refreshActive: () => {},
+  openChat: () => {},
 })
 
 export function SessionChromeProvider({
   userId,
+  openChat,
   children,
 }: {
   userId: string | null
+  openChat: () => void
   children: React.ReactNode
 }) {
   const [sessionActive, setSessionActive] = useState(false)
@@ -90,8 +95,8 @@ export function SessionChromeProvider({
   }, [refreshActive])
 
   const value = useMemo(
-    () => ({ sessionActive, setSessionActive, active, refreshActive }),
-    [sessionActive, active, refreshActive]
+    () => ({ sessionActive, setSessionActive, active, refreshActive, openChat }),
+    [sessionActive, active, refreshActive, openChat]
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

@@ -30,12 +30,9 @@ function Tick({ done }: { done: boolean }) {
   )
 }
 
-function Row({ step, first }: { step: PlanStep; first: boolean }) {
-  return (
-    <Link
-      href={step.href}
-      className="flex items-center gap-3 min-h-tap px-1 -mx-1 rounded-control active:scale-[0.99] transition-transform duration-150"
-    >
+function Row({ step, first, onPress }: { step: PlanStep; first: boolean; onPress?: () => void }) {
+  const body = (
+    <>
       <Tick done={step.done} />
       <span className="min-w-0 flex-1">
         <span
@@ -59,11 +56,21 @@ function Row({ step, first }: { step: PlanStep; first: boolean }) {
           Optional
         </span>
       )}
+    </>
+  )
+  /* The daily check lives on this same screen, so a link to it went nowhere. */
+  return onPress ? (
+    <button type="button" onClick={onPress} className="w-full text-left flex items-center gap-3 min-h-tap px-1 rounded-control active:scale-[0.99] transition-transform duration-150">
+      {body}
+    </button>
+  ) : (
+    <Link href={step.href} className="flex items-center gap-3 min-h-tap px-1 rounded-control active:scale-[0.99] transition-transform duration-150">
+      {body}
     </Link>
   )
 }
 
-export default function GamePlan({ input }: { input: PlanInput }) {
+export default function GamePlan({ input, onReadiness }: { input: PlanInput; onReadiness?: () => void }) {
   const steps = gamePlan(input)
   if (steps.length === 0) return null
 
@@ -92,7 +99,11 @@ export default function GamePlan({ input }: { input: PlanInput }) {
       <div className="mt-2 divide-y divide-white/[0.06]">
         {steps.map((s, idx) => (
           <div key={s.kind} className="py-1">
-            <Row step={s} first={idx === firstUndone} />
+            <Row
+              step={s}
+              first={idx === firstUndone}
+              onPress={s.kind === 'readiness' ? onReadiness : undefined}
+            />
           </div>
         ))}
       </div>

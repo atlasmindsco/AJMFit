@@ -12,7 +12,7 @@
  * It never says "recovery score". It is an average of self-reported answers
  * and the limitations sentence is shown with it, not behind a tooltip.
  */
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   READINESS_SCALES,
   explainReadiness,
@@ -50,10 +50,13 @@ export default function ReadinessCheck({
   userId,
   existing,
   onSaved,
+  openSignal = 0,
 }: {
   userId: string
   existing: ReadinessInput | null
   onSaved?: (input: ReadinessInput) => void
+  /** Goes up each time something else on the screen asks for the form. */
+  openSignal?: number
 }) {
   const [answers, setAnswers] = useState<ReadinessInput>(existing ?? EMPTY)
   const [open, setOpen] = useState(false)
@@ -70,6 +73,15 @@ export default function ReadinessCheck({
    */
   const [saved, setSaved] = useState(existing !== null && hasAnyAnswer(existing))
   const [failed, setFailed] = useState(false)
+  const card = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (openSignal > 0) setOpen(true)
+  }, [openSignal])
+  /* After the form has drawn, so it scrolls to the form and not to the row. */
+  useEffect(() => {
+    if (open && openSignal > 0) card.current?.scrollIntoView({ block: 'start' })
+  }, [open, openSignal])
 
   const verdict = scoreReadiness(answers)
   const suggestion = suggestTraining(verdict)
@@ -102,11 +114,31 @@ export default function ReadinessCheck({
     )
   }
 
+  /* NOT ANSWERED, NOT ASKED FOR: ONE ROW. The open form is 580px of an
+     optional question, standing between the session and everything below it on
+     the one screen everybody opens. */
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-expanded={false}
+        className="mb-5 w-full min-h-tap px-5 py-4 flex items-center justify-between gap-3 text-left rounded-card bg-surface-raised border border-white/[0.06] hover:border-white/[0.12] transition-colors duration-200"
+      >
+        <span className="min-w-0">
+          <span className="block text-white text-body font-display font-bold">How do you feel today?</span>
+          <span className="block text-ink-3 text-body font-body mt-0.5">Optional. About fifteen seconds.</span>
+        </span>
+        <span className="shrink-0 text-brand-blueink text-label font-display font-bold">Answer</span>
+      </button>
+    )
+  }
+
   const set = (k: ReadinessScale, v: number) =>
     setAnswers((a) => ({ ...a, [k]: a[k] === v ? null : v }))
 
   return (
-    <div className="mb-5 px-5 py-4 rounded-card bg-surface-raised border border-white/[0.06]">
+    <div ref={card} className="mb-5 px-5 py-4 scroll-mt-20 rounded-card bg-surface-raised border border-white/[0.06]">
       <p className="text-ink-3 text-caption font-display font-bold uppercase tracking-[0.18em]">
         Today&rsquo;s check
       </p>
@@ -215,15 +247,13 @@ export default function ReadinessCheck({
         >
           {saving ? 'Saving…' : hasAnyAnswer(answers) ? 'Save' : 'Answer one to save'}
         </button>
-        {saved && (
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            className="min-h-tap px-4 rounded-control bg-white/[0.06] border border-white/[0.08] text-ink-2 text-label font-body"
-          >
-            Cancel
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="min-h-tap px-4 rounded-control bg-white/[0.06] border border-white/[0.08] text-ink-2 text-label font-body"
+        >
+          {saved ? 'Cancel' : 'Not now'}
+        </button>
       </div>
     </div>
   )

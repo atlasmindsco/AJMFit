@@ -2722,7 +2722,12 @@ export default function ProgramsPage() {
       </AnimatePresence>
       {/* MAIN CONTENT */}
       <div className="lg:col-span-8">
-        {/* Program Header */}
+        {/* Program Header, the block and the coaching notes.
+            NOT ON THE WORKOUT. These three stacked to 580px above the session,
+            so Start Workout on Today landed on three cards about the program
+            with the exercises off the bottom of the screen, and the button that
+            starts the clock 1,424px down. They are one tap back. */}
+        {view !== 'workout' && (
         <div className="bg-surface-raised rounded-card border border-white/[0.10] p-6 mb-4">
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div>
@@ -2750,12 +2755,13 @@ export default function ProgramsPage() {
             </div>
           </div>
         </div>
+        )}
 
         {/* Where you are in the block.
             A program used to have no length, so it had no end and no week
             number — clients sat on one template for weeks without ever being
             told how far through they were or that there was a finish line. */}
-        {block && !block.completed_at && (() => {
+        {view !== 'workout' && block && !block.completed_at && (() => {
           const prog = blockProgress(block.assigned_at, block.block_weeks)
           return (
             <div className="bg-surface-raised rounded-card border border-white/[0.10] p-5 mb-4">
@@ -2794,7 +2800,7 @@ export default function ProgramsPage() {
         {/* How to progress. The library prescribes sets and reps but never said
             how this week should differ from last week, which is the difference
             between a program and a list of workouts. */}
-        {(() => {
+        {view !== 'workout' && (() => {
           const p = PROGRESSION[(programGoal ?? 'muscle') as ProgressionGoal]
           /* Blue, because these two are the only coaching on the screen.
              They were the same grey as every other label in the product,
@@ -2964,8 +2970,8 @@ export default function ProgramsPage() {
                                   // The row carries the green too, not just the
                                   // badge. A badge is read after the row has
                                   // been found; a border is what finds it.
-                                  ? 'bg-[#222] border border-state-success/40 cursor-pointer'
-                                  : 'bg-[#222] border border-white/[0.10] hover:bg-[#222] hover:border-white/[0.12] cursor-pointer'
+                                  ? 'bg-surface-overlay border border-state-success/40 cursor-pointer'
+                                  : 'bg-surface-overlay border border-white/[0.10] hover:bg-surface-overlay hover:border-white/[0.12] cursor-pointer'
                             }`}
                           >
                             {/* Thumbnail or rest icon */}
@@ -3180,7 +3186,7 @@ export default function ProgramsPage() {
                     </svg>
                     <span className="text-label font-display font-semibold uppercase tracking-wide">Back to Program</span>
                   </button>
-                  <h2 className="font-display font-bold text-lg text-white">Workout Overview</h2>
+                  <h2 className="font-display font-extrabold text-2xl text-white leading-tight">{selected.name}</h2>
                   <p className="text-ink-3 text-label font-body mt-0.5">{selected.muscles}</p>
                 </div>
 
@@ -3264,6 +3270,113 @@ export default function ProgramsPage() {
                       </p>
                     </div>
                   </div>
+                )}
+
+                {/* START SITS ABOVE THE LIFTS, as it does on Today. At the foot of
+                    the list it was two screens away from the tap that opened
+                    this one. */}
+                {!sessionActive && (
+                <div className="px-4 pt-4">
+                    <button
+                      onClick={async () => {
+                        if (selectedDay === null || !selected) return
+                        // Must happen inside the tap. A browser will not open an
+                        // audio context from a timer callback, so priming it
+                        // anywhere else means the rest beep never sounds.
+                        primeRestAudio()
+                        void primeRestNotifications()
+                        setWorkoutStartTime((prev) => ({ ...prev, [selectedDay]: Date.now() }))
+                        setWorkoutElapsed(0)
+                        setFocusIndex(0)
+                        setSkipped({})
+                        const firstExercise = selected.exercises[0]
+                        if (firstExercise) setExpandedWorkoutExercise(firstExercise.name)
+
+                        // Persist workout if user is identified
+                        if (userId) {
+                          try {
+                            const wid = await dbStartWorkout({
+                              userId,
+                              dayName: selected.name,
+                              programName: currentProgram.name,
+                              programPhase: currentProgram.phase,
+                            })
+                            setWorkoutIds((prev) => ({ ...prev, [selectedDay]: wid }))
+                          } catch (err) {
+                            console.error('[Workout] Failed to create:', err)
+                          }
+                        }
+                      }}
+                      className="min-h-tap w-full py-4 bg-brand-bluefill text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-card hover:bg-brand-bluefillhover active:scale-[0.98] transition-transform duration-200"
+                    >
+                      Start Workout
+                    </button>
+                  {/* SHORT ON TIME.
+                      The commonest reason a session does not happen is not
+                      motivation, it is that the hour it needs is not there —
+                      and until now the choice was the whole workout or
+                      nothing. People pick nothing.
+                      Above Start rather than inside the session, because the
+                      decision is made before you walk in. The pace comes from
+                      this client's own finished sessions; the rules for what
+                      survives a cut are in lib/time-cut.ts, and the first
+                      exercise never does. */}
+                  {!sessionActive && selected && selected.exercises.length > 1 && (
+                    <div className="mt-4">
+                      <p className="text-ink-4 text-caption font-display font-bold uppercase tracking-[0.18em]">
+                        Short on time?
+                      </p>
+                      <div className="flex gap-2 mt-2">
+                        {[20, 30, 45].map((mins) => {
+                          const on = cutMinutes === mins
+                          return (
+                            <button
+                              key={mins}
+                              onClick={() => applyTimeCut(on ? null : mins)}
+                              aria-pressed={on}
+                              className={`flex-1 h-tap rounded-control text-label font-display font-bold transition-colors duration-150 ${
+                                on
+                                  ? 'bg-brand-orange/20 border border-brand-orange text-brand-orange'
+                                  : 'bg-white/[0.04] border border-white/[0.08] text-ink-2 hover:bg-white/[0.07]'
+                              }`}
+                            >
+                              {mins} min
+                            </button>
+                          )
+                        })}
+                        <button
+                          onClick={() => applyTimeCut(null)}
+                          aria-pressed={cutMinutes === null}
+                          className={`flex-1 h-tap rounded-control text-label font-display font-bold transition-colors duration-150 ${
+                            cutMinutes === null
+                              ? 'bg-white/[0.12] border border-white/[0.18] text-white'
+                              : 'bg-white/[0.04] border border-white/[0.08] text-ink-2 hover:bg-white/[0.07]'
+                          }`}
+                        >
+                          Full
+                        </button>
+                      </div>
+                      {/* What the cut did, said plainly. A session that
+                          quietly became easier is how somebody stops trusting
+                          the number at the end of it. */}
+                      {cutMinutes !== null && cutSummary && (
+                        <p className="text-ink-2 text-label font-body mt-2.5 leading-relaxed">
+                          {cutHeadline(cutSummary)}
+                          {cutSummary.dropped.length > 0 && (
+                            <span className="text-ink-4">
+                              {' · '}saving {cutSummary.dropped.join(', ')} for next time
+                            </span>
+                          )}
+                          {cutSummary.overruns && (
+                            <span className="text-state-warning">
+                              {' · '}this will run a little over
+                            </span>
+                          )}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
                 )}
 
                 <div className="p-4 space-y-4">
@@ -3492,12 +3605,12 @@ export default function ProgramsPage() {
                           const cardState = exerciseProgress.find((p) => p.name === exercise.name)
                           const isFocused = sessionActive && selected?.exercises[focusIndex]?.name === exercise.name
                           const cardTone = cardState?.skipped
-                            ? 'bg-[#1E1E1E] border-white/[0.06]'
+                            ? 'bg-surface-raised border-white/[0.06]'
                             : cardState?.complete
-                              ? 'bg-[#222] border-state-success/30'
+                              ? 'bg-surface-overlay border-state-success/30'
                               : isFocused
-                                ? 'bg-[#222] border-brand-blue/40'
-                                : 'bg-[#222] border-white/[0.10]'
+                                ? 'bg-surface-overlay border-brand-blue/40'
+                                : 'bg-surface-overlay border-white/[0.10]'
                           return (
                             <div
                               key={exercise.name}
@@ -3658,7 +3771,17 @@ export default function ProgramsPage() {
                                         in a larger form. */}
                                     {!isOpen && (
                                       <p className="text-ink-3 text-label font-body">
-                                        Reps: {exercise.reps} &middot; {intensityEnabled ? `${workingSetCount} + 2 intensity` : `${totalSets} sets${extraSets > 0 ? ` (${prescribed} + ${extraSets})` : ''}`}
+                                        {intensityEnabled
+                                          ? `${workingSetCount} + 2 intensity`
+                                          : extraSets > 0
+                                            ? `${prescribed} + ${extraSets}`
+                                            : totalSets}{' '}
+                                        sets &middot; {exercise.reps} reps
+                                        {exercise.rest && (
+                                          <span className="block text-ink-4 text-caption tabular-nums">
+                                            {exercise.rest} rest
+                                          </span>
+                                        )}
                                       </p>
                                     )}
                                     {/* The PR badge is gone, not enlarged.
@@ -3712,7 +3835,8 @@ export default function ProgramsPage() {
                                 ) : (
                                   <button
                                     onClick={() => setExpandedWorkoutExercise(isOpen ? null : exercise.name)}
-                                    className="min-h-tap text-right shrink-0 flex flex-col items-end"
+                                    aria-label={`${isOpen ? 'Close' : 'Open'} ${displayName}`}
+                                    className="min-h-tap min-w-tap text-right shrink-0 flex flex-col items-end justify-center"
                                   >
                                     {/* How far through this one the client got,
                                         on the collapsed row. The green border
@@ -3733,14 +3857,6 @@ export default function ProgramsPage() {
                                           ? 'Done'
                                           : `${cardState.done} of ${cardState.total}`}
                                       </span>
-                                    )}
-                                    <p className="text-brand-orange text-label font-display font-bold">
-                                      {intensityEnabled ? `${workingSetCount}+2` : totalSets} sets &middot; {exercise.reps} reps
-                                    </p>
-                                    {exercise.rest && (
-                                      <p className="text-ink-4 text-caption font-body tabular-nums">
-                                        {exercise.rest} rest
-                                      </p>
                                     )}
                                     <svg className={`w-4 h-4 text-ink-4 mt-0.5 transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                       <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
@@ -5237,108 +5353,7 @@ export default function ProgramsPage() {
                         End Workout
                       </button>
                     </div>
-                  ) : (
-                    <button
-                      onClick={async () => {
-                        if (selectedDay === null || !selected) return
-                        // Must happen inside the tap. A browser will not open an
-                        // audio context from a timer callback, so priming it
-                        // anywhere else means the rest beep never sounds.
-                        primeRestAudio()
-                        void primeRestNotifications()
-                        setWorkoutStartTime((prev) => ({ ...prev, [selectedDay]: Date.now() }))
-                        setWorkoutElapsed(0)
-                        setFocusIndex(0)
-                        setSkipped({})
-                        const firstExercise = selected.exercises[0]
-                        if (firstExercise) setExpandedWorkoutExercise(firstExercise.name)
-
-                        // Persist workout if user is identified
-                        if (userId) {
-                          try {
-                            const wid = await dbStartWorkout({
-                              userId,
-                              dayName: selected.name,
-                              programName: currentProgram.name,
-                              programPhase: currentProgram.phase,
-                            })
-                            setWorkoutIds((prev) => ({ ...prev, [selectedDay]: wid }))
-                          } catch (err) {
-                            console.error('[Workout] Failed to create:', err)
-                          }
-                        }
-                      }}
-                      className="min-h-tap w-full py-4 bg-brand-bluefill text-white text-label font-display font-bold uppercase tracking-[0.12em] rounded-card hover:bg-brand-bluefillhover active:scale-[0.98] transition-transform duration-200"
-                    >
-                      Start Workout
-                    </button>
-                  )}
-
-                  {/* SHORT ON TIME.
-                      The commonest reason a session does not happen is not
-                      motivation, it is that the hour it needs is not there —
-                      and until now the choice was the whole workout or
-                      nothing. People pick nothing.
-                      Above Start rather than inside the session, because the
-                      decision is made before you walk in. The pace comes from
-                      this client's own finished sessions; the rules for what
-                      survives a cut are in lib/time-cut.ts, and the first
-                      exercise never does. */}
-                  {!sessionActive && selected && selected.exercises.length > 1 && (
-                    <div className="mt-4">
-                      <p className="text-ink-4 text-caption font-display font-bold uppercase tracking-[0.18em]">
-                        Short on time?
-                      </p>
-                      <div className="flex gap-2 mt-2">
-                        {[20, 30, 45].map((mins) => {
-                          const on = cutMinutes === mins
-                          return (
-                            <button
-                              key={mins}
-                              onClick={() => applyTimeCut(on ? null : mins)}
-                              aria-pressed={on}
-                              className={`flex-1 h-tap rounded-control text-label font-display font-bold transition-colors duration-150 ${
-                                on
-                                  ? 'bg-brand-orange/20 border border-brand-orange text-brand-orange'
-                                  : 'bg-white/[0.04] border border-white/[0.08] text-ink-2 hover:bg-white/[0.07]'
-                              }`}
-                            >
-                              {mins} min
-                            </button>
-                          )
-                        })}
-                        <button
-                          onClick={() => applyTimeCut(null)}
-                          aria-pressed={cutMinutes === null}
-                          className={`flex-1 h-tap rounded-control text-label font-display font-bold transition-colors duration-150 ${
-                            cutMinutes === null
-                              ? 'bg-white/[0.12] border border-white/[0.18] text-white'
-                              : 'bg-white/[0.04] border border-white/[0.08] text-ink-2 hover:bg-white/[0.07]'
-                          }`}
-                        >
-                          Full
-                        </button>
-                      </div>
-                      {/* What the cut did, said plainly. A session that
-                          quietly became easier is how somebody stops trusting
-                          the number at the end of it. */}
-                      {cutMinutes !== null && cutSummary && (
-                        <p className="text-ink-2 text-label font-body mt-2.5 leading-relaxed">
-                          {cutHeadline(cutSummary)}
-                          {cutSummary.dropped.length > 0 && (
-                            <span className="text-ink-4">
-                              {' · '}saving {cutSummary.dropped.join(', ')} for next time
-                            </span>
-                          )}
-                          {cutSummary.overruns && (
-                            <span className="text-state-warning">
-                              {' · '}this will run a little over
-                            </span>
-                          )}
-                        </p>
-                      )}
-                    </div>
-                  )}
+                  ) : null}
                 </div>
               </div>
             </motion.div>
@@ -5700,8 +5715,9 @@ export default function ProgramsPage() {
         </AnimatePresence>
       </div>
 
-      {/* SIDEBAR */}
-      <div className="lg:col-span-4 space-y-4">
+      {/* SIDEBAR. Under the program, not under a session: on a phone these
+          are 2,000px of past workouts below the one being done. */}
+      <div className={`lg:col-span-4 space-y-4 ${view === 'workout' ? 'hidden lg:block' : ''}`}>
         {/* Personal records.
             Moved off the home screen, which should answer one question —
             what am I doing today — and was answering eight. This is the
@@ -5802,7 +5818,7 @@ export default function ProgramsPage() {
           </div>
           <div className="p-5">
             <p className="text-ink-3 text-body font-body leading-relaxed">
-              A personalized program built around your goals is on the way. In the meantime, follow this sample routine and message Coach Anthony anytime.
+              Questions about your program, your form or what to change? Message Coach Anthony anytime.
             </p>
             <a
               href="/studio/messages"

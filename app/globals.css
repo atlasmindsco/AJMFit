@@ -86,6 +86,23 @@ body {
   background: var(--blue);
 }
 
+/* The studio is dark and these were not: a white bar sat under the Food tabs
+   and down the side of the coach chat on any browser that draws them. */
+html:has(.studio-shell)::-webkit-scrollbar-track,
+.studio-shell ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html:has(.studio-shell)::-webkit-scrollbar-thumb,
+.studio-shell ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.studio-shell ::-webkit-scrollbar {
+  width: 6px;
+  height: 4px;
+}
+
 /* ---- Entrance animation ----
    Above-the-fold content uses this instead of a JS-driven fade. A motion
    library's initial={{opacity:0}} ships invisible in the server HTML and only

@@ -53,6 +53,7 @@ import LoadFailed from '@/components/ui/LoadFailed'
 import MacroRing from '@/components/ui/MacroRing'
 import Image from 'next/image'
 import ReadinessCheck from '@/components/studio/ReadinessCheck'
+import { useSessionChrome } from '@/components/studio/SessionChrome'
 import GamePlan from '@/components/studio/GamePlan'
 import { hasAnyAnswer } from '@/lib/readiness'
 import { WATER_GOAL_OZ } from '@/lib/nutrition-goals'
@@ -77,6 +78,8 @@ export default function ClientDashboard() {
      this screen can link to (?day=N and ?view=preview) are Start Workout and
      My Plan -- a third button pointing at either would be a door to a room
      you are already being offered. */
+  const { openChat } = useSessionChrome()
+  const [checkOpens, setCheckOpens] = useState(0)
   const [showAllExercises, setShowAllExercises] = useState(false)
   /**
    * One sentence about a lift that really moved, or null.
@@ -372,13 +375,42 @@ export default function ClientDashboard() {
       isToday: iso === todayIso,
     }
   })
-  /* Trained days this week, for the count beside the circles. A fact, not
-     a plan: a scheduled day that nobody turned up for must not be in it. */
-  const trainedThisWeek = weekCells.filter((c) => c.trained).length
-
   const totalSetsToday = today
     ? today.day.exercises.reduce((n, ex) => n + (Number(ex.sets) || 0), 0)
     : 0
+
+  const attention = topAttention(
+    {
+    coached: isCoached(tier as Tier),
+    // Not loaded on this screen yet, so the card simply never fires.
+    // Better an absent card than one driven by a guess.
+    unreadFromCoach: 0,
+    checkInDoneThisWeek: isCoached(tier as Tier) ? checkInDone : null,
+    hasProgram: !!myProgram,
+    blockDaysLeft,
+    daysSinceLastWorkout: lastWorkoutDate
+      ? Math.floor((Date.now() - new Date(`${lastWorkoutDate}T00:00:00`).getTime()) / 86400000)
+      : null,
+    trainingDaysSet: trainingDays != null,
+    lastPr: recentPRs[0]
+      ? {
+          exercise: recentPRs[0].exercise_name,
+          weight: Number(recentPRs[0].weight),
+          reps: Number(recentPRs[0].reps),
+          daysAgo: Math.floor((Date.now() - new Date(recentPRs[0].set_at).getTime()) / 86400000),
+        }
+      : null,
+    // A week of logged food is needed and this screen holds one day.
+    replyOverdueHours: replyLateHours,
+    daysSinceLastPhoto: photoAgeDays,
+    proteinRatio: null,
+    recommendation: null,
+    },
+    1
+  )
+  /* One ask for the weekly check-in, not two. When the card at the top is
+     already it, the list underneath does not repeat it. */
+  const checkInAskedAbove = attention.some((c) => c.kind === 'check_in_due')
 
   if (loadFailed) return <LoadFailed title="Could not load your day" />
 
@@ -427,35 +459,7 @@ export default function ClientDashboard() {
           important than the session underneath them. */}
       {!loading && (
         <AttentionStack
-          cards={topAttention(
-            {
-            coached: isCoached(tier as Tier),
-            // Not loaded on this screen yet, so the card simply never fires.
-            // Better an absent card than one driven by a guess.
-            unreadFromCoach: 0,
-            checkInDoneThisWeek: isCoached(tier as Tier) ? checkInDone : null,
-            hasProgram: !!myProgram,
-            blockDaysLeft,
-            daysSinceLastWorkout: lastWorkoutDate
-              ? Math.floor((Date.now() - new Date(`${lastWorkoutDate}T00:00:00`).getTime()) / 86400000)
-              : null,
-            trainingDaysSet: trainingDays != null,
-            lastPr: recentPRs[0]
-              ? {
-                  exercise: recentPRs[0].exercise_name,
-                  weight: Number(recentPRs[0].weight),
-                  reps: Number(recentPRs[0].reps),
-                  daysAgo: Math.floor((Date.now() - new Date(recentPRs[0].set_at).getTime()) / 86400000),
-                }
-              : null,
-            // A week of logged food is needed and this screen holds one day.
-            replyOverdueHours: replyLateHours,
-            daysSinceLastPhoto: photoAgeDays,
-            proteinRatio: null,
-            recommendation: null,
-            },
-            1
-          )}
+          cards={attention}
         />
       )}
 
@@ -486,8 +490,9 @@ export default function ClientDashboard() {
             waterOz,
             waterGoalOz: WATER_GOAL_OZ,
             coached: isCoached(tier as Tier),
-            checkInDoneThisWeek: isCoached(tier as Tier) ? checkInDone : null,
+            checkInDoneThisWeek: isCoached(tier as Tier) && !checkInAskedAbove ? checkInDone : null,
           }}
+          onReadiness={() => setCheckOpens((n) => n + 1)}
         />
       )}
 
@@ -688,7 +693,7 @@ export default function ClientDashboard() {
           stays the first thing on the screen, and this is read on the way
           past it rather than standing in front of it. */}
       {!loading && myUserId && readiness !== undefined && (
-        <ReadinessCheck userId={myUserId} existing={readiness} onSaved={setReadiness} />
+        <ReadinessCheck userId={myUserId} existing={readiness} onSaved={setReadiness} openSignal={checkOpens} />
       )}
 
       {/* How the week is going, as seven marks.
@@ -701,18 +706,20 @@ export default function ClientDashboard() {
             <p className="text-ink-3 text-caption font-display font-bold uppercase tracking-[0.18em]">
               Weekly consistency
             </p>
-            <p className="text-ink-4 text-caption font-body tabular-nums">{week}</p>
+            <p className="text-ink-2 text-caption font-body tabular-nums">
+              {week ?? `${workoutsThisWeek} ${workoutsThisWeek === 1 ? 'session' : 'sessions'} this week`}
+            </p>
           </div>
 
-          {/* Circles with the letter above, and the count beside them, as in
-              the mockup. The three states are unchanged and still mean what
+          {/* Circles with the letter above. The three states are unchanged and still mean what
               they meant: TRAINED is a fact, SCHEDULED is a plan, and a plain
               ring is a rest day. Only the shape changed.
 
-              The count is trained days, not scheduled ones -- "4 / 7" has to
-              be something that happened. */}
-          <div className="flex items-center gap-4">
-            <div className="grid grid-cols-7 gap-1.5 flex-1 min-w-0">
+              The count is said once, in the line above. It also stood beside
+              the circles as "2 / 7", next to "2 of 4 sessions" -- two different
+              answers to one question, and nobody here trains seven days. */}
+          <div>
+            <div className="grid grid-cols-7 gap-1.5">
               {weekCells.map((c, i) => (
                 <div key={`${c.iso}-${i}`} className="flex flex-col items-center gap-1.5">
                   <span className={`text-badge font-body ${c.isToday ? 'text-ink-2' : 'text-ink-4'}`}>
@@ -742,15 +749,6 @@ export default function ClientDashboard() {
                   </div>
                 </div>
               ))}
-            </div>
-            <div className="shrink-0 pl-4 border-l border-white/[0.08] text-center">
-              <p className="font-display font-extrabold text-metric text-brand-orange leading-none tabular-nums">
-                {trainedThisWeek}
-                <span className="text-ink-4 text-title"> / 7</span>
-              </p>
-              <p className="text-ink-3 text-caption font-body mt-1">
-                {trainedThisWeek === 1 ? 'Workout' : 'Workouts'}
-              </p>
             </div>
           </div>
         </div>
@@ -910,7 +908,7 @@ export default function ClientDashboard() {
             <p className="text-white text-body font-display font-bold mt-0.5 truncate">
               New personal record
             </p>
-            <p className="text-ink-2 text-label font-body mt-0.5 truncate tabular-nums">
+            <p className="text-ink-2 text-label font-body mt-0.5 tabular-nums">
               {freshPR.exercise_name} &mdash; {Number(freshPR.weight)} lbs × {Number(freshPR.reps)}
             </p>
           </div>
@@ -924,6 +922,9 @@ export default function ClientDashboard() {
           door to the same room -- which the mockup asks for, and which is
           defensible here for one reason: in five months not one client has
           ever started a conversation with him. Nobody is finding the tab.
+
+          ASK OPENS HIM. It went to /studio/messages, which is Anthony's own
+          inbox, so a question for Kid Striker was typed to the coach.
 
           The line is an invitation, not an insight. A generated "here is what
           to focus on" would have to come from somewhere, and inventing one
@@ -943,12 +944,13 @@ export default function ClientDashboard() {
               Ask about your program, your targets, or why a lift was picked.
             </p>
           </div>
-          <Link
-            href="/studio/messages"
+          <button
+            type="button"
+            onClick={openChat}
             className="shrink-0 min-h-tap px-4 flex items-center rounded-control bg-brand-bluefill text-white text-label font-display font-bold hover:bg-brand-bluefillhover active:scale-[0.98] transition-all duration-200"
           >
             Ask
-          </Link>
+          </button>
         </div>
       )}
 

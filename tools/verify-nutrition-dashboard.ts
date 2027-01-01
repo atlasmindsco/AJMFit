@@ -118,7 +118,7 @@ ok(/text-state-dangerlight text-label/.test(page),
 
 console.log('\nHydration is at the top, with calories and macros')
 const waterAt = at('aria-label="Add 8 oz of water"')
-const mealListAt = at('Meal Plan</h2>')
+const mealListAt = at('Today&rsquo;s meals</h2>')
 const weekAt = at('{weekly.map((day) => {')
 ok(waterAt > 0, 'the water control exists')
 ok(waterAt < mealListAt, 'water comes before the meal list', `${waterAt} vs ${mealListAt}`)

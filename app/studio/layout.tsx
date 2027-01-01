@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useCallback, useState, useEffect } from 'react'
 import { preconnect } from 'react-dom'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -43,6 +43,7 @@ export default function ClientPortalLayout({
   /* Both of these used to belong to the floating chrome at the bottom of the
      screen. They are up here now because their buttons are in the header. */
   const [chatOpen, setChatOpen] = useState(false)
+  const openChat = useCallback(() => setChatOpen(true), [])
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [clientName, setClientName] = useState('')
   /**
@@ -169,8 +170,8 @@ export default function ClientPortalLayout({
   }
 
   return (
-    <SessionChromeProvider userId={studioUserId}>
-    <div className="min-h-screen bg-surface-base">
+    <SessionChromeProvider userId={studioUserId} openChat={openChat}>
+    <div className="studio-shell min-h-screen bg-surface-base">
       {/* Top Navbar */}
       <nav className="bg-surface-base border-b border-white/[0.06] sticky top-0 z-50">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -451,7 +452,9 @@ function FloatingChrome({
      is a Resume button pointing at the page you are already on — and a flash
      of it during the moment between the bar loading and the rehydrate
      setting sessionActive. */
-  if (active && !pathname?.startsWith('/studio/programs')) {
+  /* Unless they have just asked for the chat: with a workout open, both of
+     his buttons did nothing at all. */
+  if (active && !chatOpen && !pathname?.startsWith('/studio/programs')) {
     return <ActiveWorkoutBar workout={active} totalExercises={0} onAbandoned={refreshActive} />
   }
 
