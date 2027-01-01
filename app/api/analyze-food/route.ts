@@ -1,10 +1,22 @@
 import { NextResponse } from 'next/server'
+import { createClient } from '@/lib/supabase/server'
 import { analyzeFood } from '@/lib/food-recognition'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
 
 export async function POST(req: Request) {
+  // Signed-in members only: every photo is a paid OpenAI call. Asked before the
+  // upload is read, so a stranger cannot make us take in 10 MB either.
+  // tools/verify-paid-lookups.ts calls this route as a stranger.
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) {
+    return NextResponse.json({ error: 'Please sign in again to look up food.' }, { status: 401 })
+  }
+
   try {
     const formData = await req.formData()
     const file = formData.get('image')
